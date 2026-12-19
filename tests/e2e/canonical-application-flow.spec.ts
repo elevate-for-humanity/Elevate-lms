@@ -139,6 +139,10 @@ test.describe('Canonical application flow', () => {
     await expect(page.getByRole('heading', { name: /Talk with PARIS/i })).toBeVisible({ timeout: 45_000 });
     // Inquiry remains non-activating until the separate paid enrollment flow.
     await expect(page.getByText(/No payment, enrollment, dashboard activation/i)).toBeVisible();
+    // A new interview opens on the bilingual language gate and starts the
+    // session only in the chosen language, so choose English before
+    // asserting the composer below.
+    await page.getByRole('button', { name: 'Continue in English' }).click();
     // The composer renders only after the interview session starts; on the
     // deployed site that start can exceed 20s (tablet-chrome, job
     // 154471086479) while the static heading already passed. Match the
@@ -242,8 +246,12 @@ test.describe('Canonical application flow', () => {
     test(`${slug} intake becomes interactive`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.goto(`/apply/student?program=${slug}&intent=inquiry`);
+      // A new interview opens on the bilingual language gate and starts the
+      // session only in the chosen language, so choose English before
+      // asserting the composer below.
+      await page.getByRole('button', { name: 'Continue in English' }).click();
       await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 50_000 });
-      await expect(page.getByText('Preparing PARIS…', { exact: true })).toHaveCount(0);
+      await expect(page.getByText('Preparing PARIS… / Preparando a PARIS…', { exact: true })).toHaveCount(0);
     });
 
     test(`${slug} installment entry becomes interactive`, async ({ page }) => {
@@ -270,14 +278,14 @@ test.describe('Canonical application flow', () => {
     await installInterviewFault(page, true);
     const query = 'program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone';
     const destination = `/apply/student/form?${query}`;
-    const preparing = page.getByRole('status').filter({ hasText: /^\s*Preparing PARIS…\s*$/ });
+    const preparing = page.getByRole('status').filter({ hasText: /^\s*Preparing PARIS… \/ Preparando a PARIS…\s*$/ });
     try {
       // A live request event alone cannot prove interception. Wait for
       // the injected fetch boundary to acknowledge the held resume.
       await page.goto(`/apply/student?${query}`, { waitUntil: 'domcontentloaded' });
       await waitForInterviewFault(page);
       await expect(preparing).toBeVisible();
-      for (const name of ['Use standard form instead', 'Continue with the standard application']) {
+      for (const name of ['Use standard form instead', 'Continue with the standard application / Continuar con la solicitud estándar']) {
         const link = page.getByRole('link', { name, exact: true });
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', destination);
@@ -297,7 +305,7 @@ test.describe('Canonical application flow', () => {
     await waitForInterviewFault(page);
     await expect(page.getByRole('alert').filter({ hasText: 'Unable to resume the application interview' })).toBeVisible({ timeout: 20_000 });
     await expectNoInterviewWrites(page);
-    const fallback = page.getByRole('link', { name: 'Continue with the standard application', exact: true });
+    const fallback = page.getByRole('link', { name: 'Continue with the standard application / Continuar con la solicitud estándar', exact: true });
     await expect(fallback).toBeVisible();
     await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry');
     await fallback.click();

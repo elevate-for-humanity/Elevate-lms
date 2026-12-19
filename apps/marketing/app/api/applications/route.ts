@@ -2,6 +2,12 @@ import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { EMT_INQUIRY_HREF, EMT_INQUIRY_MESSAGE, isEmtInquiryOnly } from '@/lib/programs/emt-inquiry-only';
 import { verifyPaidApplication, activatePaidApplication } from '@/lib/enrollment/paid-application';
 import { applicationMatchesProgram, resolveCanonicalSlug } from '@/lib/programs/slug';
+import {
+  applicationStatusTrackUrl,
+  closedApplicationStatusFilter,
+  duplicateApplicationMessage,
+  findBlockingApplication,
+} from '@/lib/applications/duplicate-application';
 import { paidInvoiceMatchesProgram, requiresSelfPayProgramPayment } from '@/lib/programs/paid-intake-policy.mjs';
 import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
 import { isWorkforceFundingValue, workforceSourceOfferedFor } from '@/lib/programs/funding-options';
@@ -155,6 +161,7 @@ function identityPacketFromBody(body: any): ApplicationIdentityPacketInput {
     : [];
   return {
     ssn: typeof body.ssn === 'string' && body.ssn.trim() ? body.ssn : null,
+    taxIdType: body.taxIdType === 'itin' || body.taxIdType === 'ssn' ? body.taxIdType : null,
     idType: body.idType || null,
     idState: body.idState || null,
     idExpiration: body.idExpiration || null,
@@ -435,7 +442,7 @@ async function _POST(req: Request) {
 
     // Match historical names only when the record has no authoritative program ID.
     const programId = catalogResult.data.id;
-    const closedStatuses = '("rejected","withdrawn","duplicate")';
+    const closedStatuses = closedApplicationStatusFilter();
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const [emailMatches, phoneMatches] = await Promise.all([
       supabase.from('applications')
@@ -701,7 +708,12 @@ async function _POST(req: Request) {
       type: 'student',
       intake_stage: fullEnrollment ? 'enrollment' : 'inquiry',
       metadata: { full_application_submitted_at: fullEnrollment ? new Date().toISOString() : null,
-        has_host_shop: body.hasHostShop || null, host_shop_name: body.hostShopName || null },
+        has_host_shop: body.hasHostShop || null, host_shop_name: body.hostShopName || null,
+        // Referral step (Dec 18, 2026): the picked host shop / referring
+        // salon or employer from the application. The readable value also
+        // lands in support_notes via the How Did You Hear notes line above;
+        // the picked shop's record id rides here when one was chosen.
+        referral: body.referral || null, referral_shop_id: body.referralShopId || null },
       ...(verifiedPaidInvoice ? { payment_status: 'paid', payment_provider: 'quickbooks',
         payment_amount_cents: verifiedPaidInvoice.total_cents,
         payment_received_at: verifiedPaidInvoice.paid_at } : {}),
@@ -847,8 +859,39 @@ async function _POST(req: Request) {
     }
 
     if (error?.code === '23505' && String(error.message).includes('unique_applicant_per_program')) {
+      // A genuinely ACTIVE application blocks this one (closed records —
+      // withdrawn / rejected / duplicate — are excluded by the lookup and
+      // by the index itself, so they never land here). Answer with a
+      // working path, in the applicant's language: the existing record's
+      // reference number, the public status tracker (reference + email,
+      // no account needed), and the Admissions phone. The old bare string
+      // pointed at a status check that did not exist for PARIS applicants
+      // (live E2E, Dec 18, 2026).
+      const submitLocale = body.locale === 'es' ? 'es' : 'en';
+      const blocking = await findBlockingApplication(
+        supabase,
+        { email: body.email, programId, programSlug: program },
+        applicationMatchesProgram,
+      ).catch(() => null);
+      const referenceNumber = blocking?.reference_number ?? blocking?.id ?? null;
       return NextResponse.json(
-        { error: 'An application already exists for this program. Check your application status or contact Admissions.' },
+        {
+          ok: false,
+          duplicate: true,
+          error: referenceNumber
+            ? duplicateApplicationMessage(submitLocale, {
+                referenceNumber,
+                admissionsPhone: PLATFORM_DEFAULTS.mainPhone,
+              })
+            : submitLocale === 'es'
+              ? `Ya existe una solicitud activa para este programa. Llame a Admisiones al ${PLATFORM_DEFAULTS.mainPhone} y le ayudarán a consultar su estado. No es necesario enviar otra solicitud.`
+              : `An application already exists for this program. Call Admissions at ${PLATFORM_DEFAULTS.mainPhone} and they can look up its status with you. You do not need to submit another application.`,
+          referenceNumber,
+          publicStatusToken: blocking?.public_status_token ?? null,
+          applicationStatus: blocking?.status ?? null,
+          statusUrl: referenceNumber ? applicationStatusTrackUrl(referenceNumber) : null,
+          admissionsPhone: PLATFORM_DEFAULTS.mainPhone,
+        },
         { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
       );
     }
@@ -864,7 +907,10 @@ async function _POST(req: Request) {
       });
       return NextResponse.json(
         {
-          error: `Failed to save application. Please call ${PLATFORM_DEFAULTS.mainPhone} for immediate assistance.`,
+          error:
+            body.locale === 'es'
+              ? `No se pudo guardar la solicitud. Llame al ${PLATFORM_DEFAULTS.mainPhone} para recibir ayuda inmediata.`
+              : `Failed to save application. Please call ${PLATFORM_DEFAULTS.mainPhone} for immediate assistance.`,
           debug: process.env.NODE_ENV === 'development' ? (error as any)?.message : undefined,
         },
         { status: 500 },

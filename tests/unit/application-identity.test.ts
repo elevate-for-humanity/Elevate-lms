@@ -298,6 +298,33 @@ describe('captureApplicationIdentity (submission time)', () => {
     expect(result.linkedDocumentIds.sort()).toEqual(['doc-back', 'doc-front', 'doc-selfie']);
   });
 
+  it('accepts an ITIN and stores it typed as an ITIN, never as an SSN (Dec 18, 2026)', async () => {
+    const result = await captureApplicationIdentity(db as any, {
+      userId: USER_ID,
+      applicationId: APPLICATION_ID,
+      email: 'michelle@example.com',
+      programSlug: 'cosmetology-apprenticeship',
+      packet: { ssn: '900-50-0001', taxIdType: 'itin' },
+    });
+    expect(result.ssnStored).toBe(true);
+    const secure = db.rows('secure_identity');
+    expect(secure).toHaveLength(1);
+    expect(secure[0].tax_id_type).toBe('itin');
+    expect(secure[0].ssn_last4).toBe('0001');
+    expect(db.dump()).not.toContain('900500001');
+    expect(db.dump()).not.toContain('900-50-0001');
+  });
+
+  it('stores a real SSN typed as an SSN', async () => {
+    const result = await captureApplicationIdentity(db as any, {
+      userId: USER_ID,
+      applicationId: APPLICATION_ID,
+      packet: { ssn: SSN, taxIdType: 'ssn' },
+    });
+    expect(result.ssnStored).toBe(true);
+    expect(db.rows('secure_identity')[0].tax_id_type).toBe('ssn');
+  });
+
   it('never throws on an invalid SSN — the packet simply stays incomplete', async () => {
     const result = await captureApplicationIdentity(db as any, {
       userId: USER_ID,

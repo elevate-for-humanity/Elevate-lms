@@ -118,6 +118,10 @@ function createInterviewHarness() {
     const body = JSON.parse(String(init?.body ?? '{}')) as Record<string, unknown>;
     requests.push(body);
     if (body.action === 'start') {
+      // Mirror the route: a fresh start creates the engine state in the
+      // locale the applicant chose at the language gate.
+      state = createApplicationInterviewState(body.locale === 'es' ? 'es' : 'en');
+      messages = [];
       appendPromptMessage();
       return jsonResponse(payload());
     }
@@ -173,12 +177,18 @@ function typeAndSend(label: string, sendLabel: string, value: string) {
 async function startEnglish(harness: ReturnType<typeof createInterviewHarness>) {
   vi.stubGlobal('fetch', harness.fetchMock);
   render(<ParisApplicationWorkspace programs={[]} />);
+  // A new interview opens on the bilingual language gate and starts the
+  // session only in the chosen language.
+  fireEvent.click(await screen.findByRole('button', { name: 'Continue in English' }));
   await expectVisible('What is your legal first name?');
 }
 
 async function startSpanish(harness: ReturnType<typeof createInterviewHarness>) {
-  await startEnglish(harness);
-  fireEvent.click(screen.getByRole('button', { name: 'Español' }));
+  vi.stubGlobal('fetch', harness.fetchMock);
+  render(<ParisApplicationWorkspace programs={[]} />);
+  // Choosing Español at the language gate starts the session in Spanish
+  // from the first question.
+  fireEvent.click(await screen.findByRole('button', { name: 'Continuar en español' }));
   await expectVisible('¿Cuál es su nombre legal?');
 }
 

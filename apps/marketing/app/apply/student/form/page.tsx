@@ -10,6 +10,7 @@ import { resolveSlug } from '@/lib/program-registry';
 import StudentApplicationForm from '../StudentApplicationForm';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import {
+  applicationProgramOptionLabel,
   fallbackApplicationProgramOptions,
   loadApplicationProgramOptions,
 } from '@/lib/programs/application-program-options';
@@ -91,7 +92,7 @@ export default async function StandardStudentApplicationPage({
     const options = await loadApplicationProgramOptions(db);
     programOptions = (options ?? fallbackApplicationProgramOptions())
       .filter((program) => !isEmtInquiryOnly(program.slug))
-      .map((program) => ({ value: program.slug, label: program.title }));
+      .map((program) => ({ value: program.slug, label: applicationProgramOptionLabel(program, 'en') }));
   } catch {
     programOptions = undefined;
   }

@@ -7,7 +7,7 @@ import { TaxSiteShell, taxButton } from './_components/TaxSiteShell';
 export const metadata: Metadata = {
   title: { absolute: 'Indianapolis Tax Preparation & Tax Business Classes | Supersonic Fast Cash' },
   description:
-    'First W-2 free for qualifying simple returns, plus free simple-return preparation for seniors, students and people with disabilities. Get professional tax help in Indianapolis.',
+    'Get professional tax help, prepare your own return information, explore tax training or apply for office and remote tax work with Supersonic Fast Cash.',
   alternates: { canonical: '/tax' },
   openGraph: {
     title: 'Supersonic Fast Cash',
@@ -97,8 +97,15 @@ export default function TaxSoftwarePage() {
               </p>
               <ul className="my-6 list-disc space-y-3 pl-5 text-sm">
                 <li>Free to start your return information</li>
-                <li>Review additional form charges before choosing services</li>
-                <li>Save your progress in your account</li>
+                <li>Guided interview, secure document upload, save and resume</li>
+                <li>Review your full return line by line before signing</li>
+                <li>
+                  Additional form charges are listed on the{' '}
+                  <Link href="/tax-software/pricing" className="font-semibold underline">
+                    pricing page
+                  </Link>{' '}
+                  before you commit
+                </li>
               </ul>
               <Link
                 href="/tax-software/self-file"
@@ -107,22 +114,29 @@ export default function TaxSoftwarePage() {
                 Open my tax workspace →
               </Link>
               <p className="mt-4 text-xs leading-6 text-slate-600">
-                The workspace currently supports preparation. Electronic IRS submission is not
-                available through it yet. After you prepare your return, you can ask our team
-                about professional review and filing options (any fee and authorization are
-                confirmed with you first), or print, sign and mail the return yourself following
-                the IRS and state instructions. Track a filed refund with the IRS{' '}
+                The workspace prepares your return; it does not submit it to
+                the IRS. To finish, print, sign and mail the packet from your
+                workspace, or authorize a preparer to e-file for you with
+                Form 8879. Track your return in the workspace and your refund
+                at{' '}
                 <a
                   href="https://www.irs.gov/refunds"
                   target="_blank"
                   rel="noopener noreferrer"
-                  className="font-bold underline"
+                  className="font-semibold underline"
                 >
-                  Where&apos;s My Refund
-                </a>{' '}
-                tool.
+                  IRS Where&apos;s My Refund
+                </a>
+                .
               </p>
             </article>
+          </div>
+            <Link
+              href="/tax-software/contact#free-preparation"
+              className="font-bold text-[#073ca2] underline underline-offset-4"
+            >
+              Check my options →
+            </Link>
           </div>
         </section>
         <section className="bg-[#082b66] px-6 py-14 !text-white sm:px-10 lg:px-14">
@@ -191,7 +205,11 @@ export default function TaxSoftwarePage() {
               ],
               [
                 'How much does preparation cost?',
-                'Qualifying simple first W-2 returns and simple returns for seniors, students and people with disabilities have free preparation. Other forms or services may cost extra; we confirm the scope and price before work starts.',
+                'Qualifying simple first W-2 returns and simple returns for seniors, students and people with disabilities have free preparation. Starting a return and base federal preparation in the workspace are also free. Each additional form or schedule has a listed charge on the pricing page, shown in your workspace estimate before you commit. Professional preparation is quoted in writing after reviewing your situation, before work begins.',
+              ],
+              [
+                'How do I actually file after preparing my return?',
+                'The workspace does not submit returns to the IRS. When your full return is reviewed and signed, download the print/sign/mail packet and mail it to the IRS, or authorize a preparer to e-file for you with Form 8879. Your workspace tracker records each step, and refund status is checked at IRS Where\u2019s My Refund.',
               ],
               [
                 'Can preparation fees come out of my refund?',

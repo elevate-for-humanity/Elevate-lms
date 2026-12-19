@@ -74,8 +74,10 @@ export default function Pricing() {
             ))}
           </div>
           <p className="mt-4 text-sm leading-6 text-slate-600">
-            Starting a workspace does not submit a return. Electronic filing and bank-product
-            availability require separate provider setup and authorization.
+            Starting a workspace does not submit a return, and the workspace
+            does not e-file. Finish by print/sign/mail from your workspace, or
+            authorize a preparer to e-file with Form 8879. Bank-product
+            availability requires separate provider setup and authorization.
           </p>
         </section>
         <section className="px-6 py-14 sm:px-10 lg:px-14">
@@ -107,6 +109,30 @@ export default function Pricing() {
               ))}
             </tbody>
           </table>
+          <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6">
+            <h2 className="text-xl font-bold">Prices confirmed before you commit</h2>
+            <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
+              <li>
+                Professional preparation: quoted in writing after reviewing
+                your situation, before work begins. (Owner to publish a
+                starting price or range here.)
+              </li>
+              <li>
+                Refund Transfer / bank products: availability and the exact
+                fee are confirmed in the bank agreement before you enroll.
+                (Owner to publish the fee here.)
+              </li>
+              <li>
+                Preparer e-file handoff (Form 8879): any preparation or
+                transmission fee is quoted before you authorize filing.
+                (Owner to publish here.)
+              </li>
+            </ul>
+            <p className="mt-3 text-sm leading-6 text-slate-600">
+              No charge above is taken from your refund or billed until you
+              have seen and accepted it.
+            </p>
+          </div>
           <div className="mt-8 grid gap-4 md:grid-cols-2">
             <article className="rounded-2xl bg-slate-50 p-6">
               <h2 className="text-xl font-bold">Hire a professional</h2>

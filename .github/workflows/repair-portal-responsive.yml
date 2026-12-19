@@ -1,0 +1,32 @@
+name: Repair portal responsive spec
+
+on:
+  push:
+    branches:
+      - fix/dec19-release-build-and-applicant-ci
+    paths:
+      - .github/workflows/repair-portal-responsive.yml
+
+permissions:
+  contents: write
+
+jobs:
+  repair:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: fix/dec19-release-build-and-applicant-ci
+          fetch-depth: 0
+      - name: Restore portal responsive spec from main and set the Case Manager login base
+        run: |
+          git checkout 239cabcdfc3699ef194e5290f0dd520e55c09d84 -- tests/e2e/portal-responsive-design.spec.ts
+          sed -i "/'caseManager',/{
+            n
+            s/MARKETING_BASE/BASE/
+          }" tests/e2e/portal-responsive-design.spec.ts
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add tests/e2e/portal-responsive-design.spec.ts
+          git commit -m "test(e2e): sign Case Manager in at the canonical LMS login"
+          git push origin HEAD:fix/dec19-release-build-and-applicant-ci

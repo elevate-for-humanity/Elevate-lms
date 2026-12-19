@@ -2,6 +2,7 @@ import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
+import ShellActionButton from '@/components/admin/ShellActionButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -18,6 +19,7 @@ export default async function DelegatesPage() {
   const { data: rawDelegates, error } = await supabase
     .from('delegates')
     .select('*')
+    .eq('is_active', true)
     .order('created_at', { ascending: false });
   if (error) throw new Error('Delegate records could not load.');
 
@@ -58,15 +60,13 @@ export default async function DelegatesPage() {
               <h1 className="text-3xl font-bold text-slate-900">Delegates</h1>
               <p className="text-slate-700 mt-2">Manage users with delegated access</p>
             </div>
-            <button disabled aria-describedby="delegate-access-unavailable" className="cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2 text-slate-600">
+            <ShellActionButton action="delegate-add" prompts={[{ key: 'email', label: 'Delegate email (must already have a platform account)', required: true }, { key: 'role', label: 'Role scope: delegate, viewer, or editor', initial: 'delegate' }, { key: 'expiresAt', label: 'Expiry date YYYY-MM-DD (optional)' }]} className="rounded-lg bg-brand-blue-600 px-4 py-2 text-white hover:bg-brand-blue-700">
               Add Delegate
-            </button>
+            </ShellActionButton>
           </div>
         </div>
 
-        <p id="delegate-access-unavailable" role="status" className="mb-4 text-sm text-amber-900">
-          Delegate access changes are unavailable here because no authorized add or remove workflow is connected. Existing access is unchanged.
-        </p>
+        <p className="mb-4 text-sm text-slate-600">Delegates are existing platform users granted scoped access. Removal revokes access immediately and is audit-logged.</p>
         <div className="bg-white rounded-lg shadow-sm border">
           <div className="divide-y">
             {delegates && delegates.length > 0 ? (
@@ -90,9 +90,9 @@ export default async function DelegatesPage() {
                     <span className="px-2 py-1 bg-brand-blue-100 text-brand-blue-800 rounded-full text-xs">
                       {delegate.role || 'delegate'}
                     </span>
-                    <button disabled aria-describedby="delegate-access-unavailable" className="cursor-not-allowed text-sm text-slate-500">
+                    <ShellActionButton action="delegate-remove" payload={{ id: delegate.id }} confirmText="Remove this delegate's access?" className="text-sm text-red-600 hover:underline">
                       Remove
-                    </button>
+                    </ShellActionButton>
                   </div>
                 </div>
               ))

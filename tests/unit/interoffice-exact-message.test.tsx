@@ -44,7 +44,7 @@ it('shows a readable authorized email preview and retains the exact secure deep 
  expect(presentation.title).toContain('student@example.com');
  expect(presentation.body).toContain('I need a training location.');
  const destination=new URL(emailAlertUrl(notice,true));
- expect(destination.pathname).toBe('/phone/email');
+ expect(destination.pathname).toBe('/mail');
  expect(destination.searchParams.get('mailboxId')).toBe(mailboxId);
  expect(destination.searchParams.get('threadId')).toBe(threadId);
 });

@@ -19,6 +19,7 @@ import { logger } from '@/lib/logger';
 import type { SupabaseClient } from '@/lib/supabase';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { ensureDigitalBinder } from '@/lib/enrollment/ensure-digital-binder';
+import { ensureJriParticipantRegistration } from '@/lib/enrollment/jri-participant';
 import { paidAccessGrantFields } from '@/lib/enrollment/paid-access.mjs';
 
 export type EnrollmentInput = {
@@ -151,7 +152,7 @@ export async function createOrUpdateEnrollment(
   try {
     const { data: existing } = await supabase
       .from('program_enrollments')
-      .select('id, status, access_granted_at, self_pay_application_verified_at')
+      .select('id, status, funding_source, enrolled_at, access_granted_at, self_pay_application_verified_at')
       .eq('user_id', userId)
       .eq('program_id', programId)
       .maybeSingle();
@@ -161,6 +162,17 @@ export async function createOrUpdateEnrollment(
       // enrollment exists. Repair the binder on every verified payment instead
       // of assuming the first provisioning attempt completed every side effect.
       await ensurePaidEnrollmentAccess(supabase, userId, existing.id);
+      // Same repair principle for the JRI registry: a JRI-funded enrollment
+      // that predates automatic registration (or whose first registration
+      // attempt failed) gets its participant row here. Fail-safe — the
+      // helper logs and never throws, so enrollment state is unaffected.
+      await ensureJriParticipantRegistration(supabase, {
+        userId,
+        programId,
+        fundingSource: existing.funding_source,
+        enrollmentStatus: existing.status,
+        enrolledAt: existing.enrolled_at,
+      });
       logger.info(
         `[enrollment-service] Already ${existing.status}: program ${programId} for user ${userId}`,
       );
@@ -232,6 +244,20 @@ export async function createOrUpdateEnrollment(
     logger.info(
       `[enrollment-service] ${action}: ${enrollment.id} (program ${programId} for user ${userId})`,
     );
+
+    // Automatic Job Ready Indy participant registration: a JRI-funded
+    // enrollment creates its jri_participants registry row here so staff no
+    // longer have to add participants by hand. No-op for every other
+    // funding source, idempotent on retries, and fail-safe — the helper
+    // logs failures and never throws, so registration can never block or
+    // fail the enrollment itself.
+    await ensureJriParticipantRegistration(supabase, {
+      userId,
+      programId,
+      fundingSource: resolvedFundingSource,
+      enrollmentStatus: resolvedStatus,
+      enrolledAt: now,
+    });
 
     // Idempotently activate dashboard routing and create/repair the binder for
     // every verified paid enrollment, including deposits and webhook retries.

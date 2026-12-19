@@ -9,7 +9,7 @@ export const runtime='nodejs';
 export const dynamic='force-dynamic';
 const UUID=/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 // Only emit fixed diagnostic classes. Never log recordings, callers, credentials or provider bodies.
-const SAFE_VOICEMAIL_FAILURES=new Set(['voice_identity_unavailable','system_lookup_unavailable','workspace_lookup_unavailable','extension_lookup_unavailable','voicemail_lookup_unavailable','private_audio_storage_unavailable','voicemail_bucket_must_be_private','audio_persistence_unavailable','call_persistence_unavailable','voicemail_persistence_unavailable','callback_persistence_unavailable']);
+const SAFE_VOICEMAIL_FAILURES=new Set(['voice_identity_unavailable','system_lookup_unavailable','workspace_lookup_unavailable','extension_lookup_unavailable','voicemail_lookup_unavailable','private_audio_storage_unavailable','voicemail_bucket_must_be_private','audio_persistence_unavailable','call_persistence_unavailable','voicemail_persistence_unavailable','callback_persistence_unavailable','speech_audio_unsupported']);
 async function readBody(request:Request){
  const reader=request.body?.getReader();if(!reader)throw Error('missing_body');
  const chunks:Uint8Array[]=[];let size=0;
@@ -17,11 +17,32 @@ async function readBody(request:Request){
  finally{await reader.cancel().catch(()=>{});}
  return JSON.parse(Buffer.concat(chunks).toString('utf8'));
 }
+// Google Speech LINEAR16 is raw PCM, not a WAV container: send only the
+// data chunk of the bounded 8 kHz mono PCM16 recording Asterisk/probes make.
+function wavPcm(audio:Buffer){
+ let format:{encoding:number,channels:number,sampleRate:number,bits:number}|null=null;
+ for(let offset=12;offset+8<=audio.length;){
+  const kind=audio.toString('ascii',offset,offset+4),size=audio.readUInt32LE(offset+4),start=offset+8;
+  if(start+size>audio.length)break;
+  if(kind==='fmt '&&size>=16)format={encoding:audio.readUInt16LE(start),channels:audio.readUInt16LE(start+2),sampleRate:audio.readUInt32LE(start+4),bits:audio.readUInt16LE(start+14)};
+  if(kind==='data'){
+   if(!format||format.encoding!==1||format.channels!==1||format.sampleRate!==8000||format.bits!==16||size<2||size%2)throw Error('speech_audio_unsupported');
+   return audio.subarray(start,start+size);
+  }
+  offset=start+size+(size%2);
+ }
+ throw Error('speech_audio_unsupported');
+}
 async function speech(audio:Buffer){
- const identity=await fetch('http://169.254.169.254/computeMetadata/v1/instance/service-accounts/default/token',{headers:{'Metadata-Flavor':'Google'},redirect:'error',signal:AbortSignal.timeout(5000)});
- if(!identity.ok)throw Error('voice_identity_unavailable');
- const token=(await identity.json()).access_token;if(typeof token!=='string')throw Error('voice_identity_unavailable');
- const response=await fetch('https://speech.googleapis.com/v1/speech:recognize',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({config:{encoding:'LINEAR16',sampleRateHertz:8000,languageCode:'en-US',model:'phone_call',enableAutomaticPunctuation:true},audio:{content:audio.toString('base64')}}),redirect:'error',signal:AbortSignal.timeout(45000)});
+ const pcm=wavPcm(audio);
+ // This route runs on Cloud Run, whose metadata server is
+ // metadata.google.internal (as in lib/phone/transcript-api.ts); the
+ // 169.254.169.254 address is the PBX VM's and is unreachable here, which
+ // made every validateOnly speech probe fail voice_identity_unavailable.
+ const identity=await fetch('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token',{headers:{'Metadata-Flavor':'Google'},redirect:'error',cache:'no-store',signal:AbortSignal.timeout(5000)});
+ if(!identity.ok||identity.headers.get('Metadata-Flavor')!=='Google')throw Error('voice_identity_unavailable');
+ const token=(await identity.json()).access_token;if(typeof token!=='string'||!token)throw Error('voice_identity_unavailable');
+ const response=await fetch('https://speech.googleapis.com/v1/speech:recognize',{method:'POST',headers:{Authorization:'Bearer '+token,'Content-Type':'application/json'},body:JSON.stringify({config:{encoding:'LINEAR16',sampleRateHertz:8000,languageCode:'en-US',model:'phone_call',enableAutomaticPunctuation:true},audio:{content:pcm.toString('base64')}}),redirect:'error',signal:AbortSignal.timeout(45000)});
  if(!response.ok)throw Error('speech_http_'+response.status);
  const result=await response.json();return (result.results||[]).map((part:any)=>part.alternatives?.[0]?.transcript||'').join(' ').trim().slice(0,20000);
 }
@@ -60,7 +81,7 @@ export async function POST(request:Request){
     if(body.validateOnly===true)throw error;
     // Persist the voicemail anyway; the inbox transcript panel retries transcription later.
     const msg = error instanceof Error ? error.message : '';
-    const reason=/^(speech_http_[0-9]{3}|voice_identity_unavailable)$/.test(msg)?msg:error instanceof Error && error.name==='TimeoutError'?'speech_timeout':'speech_unavailable';
+    const reason=/^(speech_http_[0-9]{3}|voice_identity_unavailable|speech_audio_unsupported)$/.test(msg)?msg:error instanceof Error && error.name==='TimeoutError'?'speech_timeout':'speech_unavailable';
     console.error('phone_voicemail_transcription_deferred',{reason});
     transcript='';
     awaitingTranscript=true;
@@ -89,7 +110,7 @@ export async function POST(request:Request){
   return NextResponse.json({saved:true,transcriptAvailable:Boolean(transcript)});
  }catch(error){
   const msg = error instanceof Error ? error.message : '';
-  const code=/^speech_http_[0-9]{3}$/.test(msg)?msg:'voicemail_processing_unavailable';
+  const code=/^speech_http_[0-9]{3}$/.test(msg)||SAFE_VOICEMAIL_FAILURES.has(msg)?msg:'voicemail_processing_unavailable';
   const reason=SAFE_VOICEMAIL_FAILURES.has(msg)?msg:code==='voicemail_processing_unavailable'?'unexpected_failure':code;
   console.error('phone_voicemail_processing_failed',{reason});
   return NextResponse.json({error:'Voicemail processing is unavailable; retry without discarding the original recording.',code},{status:503});

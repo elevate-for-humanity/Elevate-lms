@@ -353,6 +353,7 @@ export default function UnifiedCourseBuilder({
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
+              type="button"
               onClick={() => selectTab(id)}
               className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${tab === id ? 'bg-cyan-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800'}`}
             >
@@ -430,7 +431,7 @@ export default function UnifiedCourseBuilder({
             <p className="text-sm text-slate-300">{lessonSelection?.title || selectedCourse?.title || 'Choose a course and lesson on the left.'}</p>
           </header>
           <div ref={setPreviewTarget} className="min-h-0 flex-1 overflow-auto">
-            {!currentBuildId && selectedCourse && <iframe title={selectedCourse.title+' — learner preview'}
+            {!currentBuildId && selectedCourse && <iframe loading="lazy" title={selectedCourse.title+' — learner preview'}
               src={'/api/admin/course-builder/preview?'+new URLSearchParams({courseId:selectedCourse.id,revision:String(previewRevision),...(requestedLessonId?{lessonId:requestedLessonId}:{})})}
               className="h-full min-h-0 w-full border-0 bg-white" allow="autoplay; fullscreen" />}
           </div>

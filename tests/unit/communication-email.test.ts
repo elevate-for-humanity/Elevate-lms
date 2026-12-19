@@ -66,19 +66,26 @@ describe('communication email helpers', () => {
     );
   });
 
-  it('prefers organization mailboxes over personal and shared mailboxes', () => {
+  it('prefers the personal mailbox over organization and shared mailboxes', () => {
     expect(
       selectPrimaryMailbox([
         { id: 'department', mailboxKind: 'department' },
         { id: 'individual', mailboxKind: 'individual' },
         { id: 'shop', mailboxKind: 'host_shop' },
+        { id: 'holder', mailboxKind: 'program_holder' },
       ])?.id,
-    ).toBe('shop');
+    ).toBe('individual');
     expect(
       selectPrimaryMailbox([
         { id: 'department', mailboxKind: 'department' },
         { id: 'holder', mailboxKind: 'program_holder' },
       ])?.id,
     ).toBe('holder');
+    expect(
+      selectPrimaryMailbox([
+        { id: 'department', mailboxKind: 'department' },
+        { id: 'shop', mailboxKind: 'host_shop' },
+      ])?.id,
+    ).toBe('shop');
   });
 });

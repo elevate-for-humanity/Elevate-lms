@@ -643,8 +643,8 @@ export default async function StudentDashboard() {
                 Choose your next training step
               </h1>
               <p className="mt-3 max-w-2xl font-medium leading-7 text-slate-100">
-                You do not currently have an active course enrollment. Review your programs,
-                application status, and funding options before starting training.
+                You do not currently have an active course enrollment. Review your programs
+                and application status before starting training.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link

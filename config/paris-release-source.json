@@ -69,17 +69,18 @@
     {
       "source": "app/tax-software/page.tsx",
       "target": "apps/marketing/app/tax-software/page.tsx",
-      "sha256": "692ce10b0fb427e2405c2f924da7c49e314136d3ceaa1ca070b896577bde339c",
+      "sha256": "fc1127bbf8e6834c1d7e48ed512e2d52d790d9a09b1ee892aea720791e0d8a12",
       "sourceSha256": "f3bd148ab41437d72f1d10003e04d6c3f93d6375dfd12fee449186bf85138a7f",
       "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths",
-      "changeReason": "Site cleanup 2026-11-27: remove literal check-mark bullets from the Supersonic landing page under the site design rule (plain disc bullets instead); preserve the pinned upstream source digest."
+      "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
     },
     {
       "source": "app/tax-software/pricing/page.tsx",
       "target": "apps/marketing/app/tax-software/pricing/page.tsx",
-      "sha256": "d755d65595c0ddf8f49c4da7796a7cc6649cf24f38c6b969f2bd8b7ea2f80c9b",
+      "sha256": "ff4eeb78443bcc5aad6dc038587a1e9422fe2e6d1d47ed816bf65cc7ffa773b5",
       "sourceSha256": "1f9631ccd4b5e39ded65942f769608a1a2922c10341b484d20749127464e52a0",
-      "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths"
+      "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths",
+      "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
     },
     {
       "source": "app/tax-software/professional/page.tsx",
@@ -96,17 +97,18 @@
     {
       "source": "app/tax-software/self-file/page.tsx",
       "target": "apps/marketing/app/tax-software/self-file/page.tsx",
-      "sha256": "5b0f745ca65099bd6b59d7fdee02c578c89d295472a7de12bb9501f73b0e5cc4",
+      "sha256": "50ff2b1abe59fb26a53e374aba7109ff70a37191f32346de9c28367d7aba94bc",
       "sourceSha256": "dfd70447bc4078d61ed787a153bf9129c4eade3b209dfbe4cdd1e3b3fd29733d",
-      "localRevisionReason": "Reviewed signed-in account display, manual W-2 entry links and return-bound OCR imports."
+      "localRevisionReason": "Reviewed signed-in account display, manual W-2 entry links and return-bound OCR imports.",
+      "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
     },
     {
       "source": "app/tax-software/self-file/return/page.tsx",
       "target": "apps/marketing/app/tax-software/self-file/return/page.tsx",
-      "sha256": "fb7645d1ad376d1653dc98957ba4e731514d6abbc022a6b73f55762705f91393",
+      "sha256": "8b9e16a93c7fcb469c5d985e02c22366e38522f41f7d78836541a1ae44cee4b7",
       "sourceSha256": "deb47a15cccdc64c911ea90ac333a46ab6431c16fd7eb55ddfb3cab0f9e0ea4b",
       "localRevisionReason": "Reviewed branded return workspace, preparation navigation, manual-income entry and calculated refund/amount-owed display.",
-      "changeReason": "Connect owned business worksheets and separate Supersonic payment preferences to the return workspace."
+      "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
     },
     {
       "source": "app/tax-software/self-file/w2/confirm/page.tsx",
@@ -118,17 +120,18 @@
     {
       "source": "app/api/tax/interview/route.ts",
       "target": "apps/marketing/app/api/tax/interview/route.ts",
-      "sha256": "a495160b159f6f9d7a8ee798a99b14894ef01d6ba2183dd30dc75aa9a75eb685",
+      "sha256": "ceb25d3717a5948febe0732cc3b9b5653ad583fb8ce154efc3f953167756255f",
       "sourceSha256": "160b55896475b8aefdb8847d1d7b361b0a2e19db7a018ad3a9133ac54dbd26a3",
-      "localRevisionReason": "Authorized federal calculation, taxpayer data protection and IRS export implementation. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read."
+      "localRevisionReason": "Authorized federal calculation, taxpayer data protection and IRS export implementation. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read.",
+      "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
     },
     {
       "source": "app/api/tax/returns/calculate/route.ts",
       "target": "apps/marketing/app/api/tax/returns/calculate/route.ts",
-      "sha256": "d25eee0ea301e0d42057b049edab9ea16ff9fa5e5994d62f6bb06518c02565c1",
+      "sha256": "21a4d80960aed5a98d61d0e79ecc028ef6d8bbf8a85afabbce4711af87ef48e6",
       "sourceSha256": "4abe0d40e8551ecb71e3ef731fe56f27c3af6a93e7c929c9e4a4ce77de732bd1",
       "localRevisionReason": "Reviewed Oct 27 consolidation of tax repair 4005e98e: use private responses and reject saving a calculation against a concurrently changed return; four tax save/W-2 regression tests passed. Dec 11, 2026 reviewed revision (PR #3262 consolidation): session reads converted to the shared verified resolver getVerifiedUser; the endpoint still requires the same authenticated user, and a temporary verification failure now answers 503 instead of proceeding on an unverified session read.",
-      "changeReason": "Connect owned Schedule C records and complete business-source snapshots to federal calculations and exports."
+      "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
     },
     {
       "source": "app/api/tax/returns/route.ts",
@@ -230,4 +233,3 @@
     }
   ]
 }
-

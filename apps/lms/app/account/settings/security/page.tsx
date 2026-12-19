@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { Key, Smartphone, History, Mail } from 'lucide-react';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { TwoFactorSettings, SignOutOtherSessions } from '@/components/lms/SecuritySettingsActions';
 
 export const dynamic = 'force-dynamic';
 
@@ -100,14 +101,7 @@ export default async function SecuritySettingsPage() {
                 <p className="text-slate-700 text-sm mt-1">
                   Add an extra layer of security to your account.
                 </p>
-                <div className="mt-4 flex items-center gap-4">
-                  <span className="px-3 py-1 bg-yellow-100 text-yellow-800 rounded-full text-sm">
-                    Not Enabled
-                  </span>
-                  <button className="px-4 py-2 bg-brand-green-600 text-white rounded-lg hover:bg-brand-green-700 transition">
-                    Enable 2FA
-                  </button>
-                </div>
+                <TwoFactorSettings />
               </div>
             </div>
           </div>
@@ -134,9 +128,7 @@ export default async function SecuritySettingsPage() {
                     </span>
                   </div>
                 </div>
-                <button className="mt-4 px-4 py-2 text-brand-red-600 hover:text-brand-red-700 transition">
-                  Sign Out All Other Sessions
-                </button>
+                <SignOutOtherSessions />
               </div>
             </div>
           </div>

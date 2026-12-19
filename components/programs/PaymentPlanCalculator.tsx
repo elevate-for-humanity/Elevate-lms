@@ -121,6 +121,9 @@ export default function PaymentPlanCalculator({
   }, [programSlug, refresh]);
 
   function continueToEnrollment(paymentPlan: 'full' | 'installments') {
+    // Payment integrity: never start enrollment from unconfirmed pricing.
+    // The estimate warning above offers Retry pricing until the current
+    // tuition is confirmed, so the path forward is always visible.
     if (!pricingConfirmed || !pricing || checkoutLoading !== null) return;
     if (paymentPlan === 'installments' && /apprentice/i.test(programSlug)) {
       try { programInstallmentTerms(programSlug, pricing.tuition_cents, downPaymentCents(downPayment)); }

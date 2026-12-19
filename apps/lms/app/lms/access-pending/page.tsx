@@ -20,7 +20,7 @@ export default async function LearnerAccessPendingPage() {
       <h1 className="text-3xl font-bold text-slate-950">Enrollment review pending</h1>
       <p className="mt-4 text-base leading-7 text-slate-700">
         Your account is available, but training materials and the learner dashboard
-        remain locked until your enrollment is active. For state-funded enrollment, an administrator must approve your funding and enrollment.
+        remain locked until your enrollment is active.
       </p>
       <p className="mt-3 text-sm text-slate-600">
         If you paid directly, submit the full enrollment application with your verified payment to activate access. Please do not pay again to unlock the portal.

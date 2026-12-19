@@ -24,10 +24,10 @@ export default async function OutcomesPage() {
           <h1 className="text-3xl font-bold">Workforce Outcomes</h1>
           <p className="text-gray-600 mt-1">Track participant outcomes and employment metrics</p>
         </div>
-        <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2">
+        <a href="/api/export?type=participants&format=csv&status=completed" className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2">
           <Download className="w-4 h-4" />
-          Export Report
-        </button>
+          Export Report (CSV)
+        </a>
       </div>
 
       {/* Stats Grid */}
@@ -50,7 +50,7 @@ export default async function OutcomesPage() {
             </div>
             <div>
               <div className="text-sm text-gray-500">Placed in Jobs</div>
-              <div className="text-2xl font-bold text-green-600">87%</div>
+              <div className="text-2xl font-bold text-green-600">Not collected</div>
             </div>
           </div>
         </div>
@@ -61,7 +61,7 @@ export default async function OutcomesPage() {
             </div>
             <div>
               <div className="text-sm text-gray-500">Avg. Starting Wage</div>
-              <div className="text-2xl font-bold">$18.50</div>
+              <div className="text-2xl font-bold">Not collected</div>
             </div>
           </div>
         </div>
@@ -72,7 +72,7 @@ export default async function OutcomesPage() {
             </div>
             <div>
               <div className="text-sm text-gray-500">Certifications</div>
-              <div className="text-2xl font-bold">92%</div>
+              <div className="text-2xl font-bold">Not collected</div>
             </div>
           </div>
         </div>

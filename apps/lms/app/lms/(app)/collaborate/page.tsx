@@ -28,7 +28,7 @@ const collaborationTools = [
     title: 'Study Groups',
     description: 'Join or create study groups for your courses',
     icon: Users,
-    href: '/lms/collaborate/meetings',
+    href: '/lms/groups',
     color: 'blue',
   },
   {
@@ -49,7 +49,7 @@ const collaborationTools = [
     title: 'Group Calendar',
     description: 'Coordinate schedules with your study partners',
     icon: Calendar,
-    href: '/lms/collaborate/calendar',
+    href: '/lms/calendar',
     color: 'orange',
   },
 ];
@@ -66,6 +66,21 @@ export default async function CollaboratePage() {
   if (!user) {
     redirect('/login?redirect=/lms/collaborate');
   }
+
+  const [{ data: memberships }, { data: sessions }] = await Promise.all([
+    supabase.from('study_group_members').select('study_group_id').eq('user_id', user.id),
+    supabase
+      .from('study_sessions')
+      .select('id,title,scheduled_at,meeting_url')
+      .eq('host_id', user.id)
+      .gte('scheduled_at', new Date().toISOString())
+      .order('scheduled_at', { ascending: true })
+      .limit(5),
+  ]);
+  const groupIds = [...new Set((memberships ?? []).map((m: any) => m.study_group_id).filter(Boolean))];
+  const { data: groups } = groupIds.length
+    ? await supabase.from('study_groups').select('id,name,description').in('id', groupIds)
+    : { data: [] };
 
   return (
     <div className="min-h-screen bg-white">
@@ -90,10 +105,10 @@ export default async function CollaboratePage() {
               Work together with classmates on projects and study sessions
             </p>
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 bg-brand-blue-600 text-white rounded-lg hover:bg-brand-blue-700">
+          <Link href="/lms/groups?create=1" className="flex items-center gap-2 px-4 py-2 bg-brand-blue-600 text-white rounded-lg hover:bg-brand-blue-700">
             <Plus className="w-5 h-5" />
             Create Group
-          </button>
+          </Link>
         </div>
 
         {/* Collaboration Tools */}
@@ -145,24 +160,34 @@ export default async function CollaboratePage() {
             <div className="p-6 border-b flex items-center justify-between">
               <h2 className="font-semibold text-slate-900">My Study Groups</h2>
               <Link
-                href="/lms/collaborate/meetings"
+                href="/lms/groups"
                 className="text-brand-blue-600 hover:text-brand-blue-700 text-sm font-medium"
               >
                 View All
               </Link>
             </div>
             <div className="p-6">
-              <div className="text-center py-8">
-                <Users className="w-12 h-12 text-slate-700 mx-auto mb-4" />
-                <h3 className="font-medium text-slate-900 mb-2">No groups yet</h3>
-                <p className="text-slate-700 text-sm mb-4">Join a study group or create your own</p>
-                <Link
-                  href="/lms/collaborate/meetings"
-                  className="text-brand-blue-600 hover:text-brand-blue-700 font-medium text-sm"
-                >
-                  Browse Study Groups →
-                </Link>
-              </div>
+              {(groups ?? []).length > 0 ? (
+                <ul className="space-y-3">
+                  {(groups ?? []).map((group: any) => (
+                    <li key={group.id}>
+                      <Link href="/lms/groups" className="block rounded-lg border border-slate-200 p-4 hover:border-brand-blue-300">
+                        <span className="font-medium text-slate-900">{group.name}</span>
+                        {group.description && <span className="mt-1 block text-sm text-slate-700">{group.description}</span>}
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-center py-8">
+                  <Users className="w-12 h-12 text-slate-700 mx-auto mb-4" />
+                  <h3 className="font-medium text-slate-900 mb-2">No groups yet</h3>
+                  <p className="text-slate-700 text-sm mb-4">Join a study group or create your own</p>
+                  <Link href="/lms/groups" className="text-brand-blue-600 hover:text-brand-blue-700 font-medium text-sm">
+                    Browse Study Groups →
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
 
@@ -178,16 +203,30 @@ export default async function CollaboratePage() {
               </Link>
             </div>
             <div className="p-6">
-              <div className="text-center py-8">
-                <Calendar className="w-12 h-12 text-slate-700 mx-auto mb-4" />
-                <h3 className="font-medium text-slate-900 mb-2">No upcoming sessions</h3>
-                <p className="text-slate-700 text-sm mb-4">
-                  Schedule a study session with your group
-                </p>
-                <button className="text-brand-blue-600 hover:text-brand-blue-700 font-medium text-sm">
-                  Schedule Session →
-                </button>
-              </div>
+              {(sessions ?? []).length > 0 ? (
+                <ul className="space-y-3">
+                  {(sessions ?? []).map((session: any) => (
+                    <li key={session.id} className="flex items-center justify-between gap-4 rounded-lg border border-slate-200 p-4">
+                      <div>
+                        <p className="font-medium text-slate-900">{session.title}</p>
+                        <p className="text-sm text-slate-700">{session.scheduled_at ? new Date(session.scheduled_at).toLocaleString('en-US') : ''}</p>
+                      </div>
+                      {session.meeting_url && (
+                        <Link href={session.meeting_url} className="shrink-0 rounded-lg bg-brand-blue-600 px-3 py-2 text-sm font-semibold text-white hover:bg-brand-blue-700">Join</Link>
+                      )}
+                    </li>
+                  ))}
+                </ul>
+              ) : (
+                <div className="text-center py-8">
+                  <Calendar className="w-12 h-12 text-slate-700 mx-auto mb-4" />
+                  <h3 className="font-medium text-slate-900 mb-2">No upcoming sessions</h3>
+                  <p className="text-slate-700 text-sm mb-4">Schedule a study session with your group</p>
+                  <Link href="/lms/collaborate/meetings" className="text-brand-blue-600 hover:text-brand-blue-700 font-medium text-sm">
+                    Schedule Session →
+                  </Link>
+                </div>
+              )}
             </div>
           </div>
         </div>

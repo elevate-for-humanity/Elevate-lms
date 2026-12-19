@@ -1,5 +1,6 @@
 import { appOrigin, peerOrigin } from './helpers/app-origins';
 import { waitForHydratedForm } from './helpers/form-hydration';
+import { navigateLoginWithRecovery } from './helpers/login-navigation';
 import { test, expect, type APIRequestContext, type Page, type Request } from '@playwright/test';
 
 const BASE = appOrigin('lms');
@@ -31,10 +32,14 @@ async function login(page: Page, loginBase: string, email: string, password: str
   // A dev-server Fast Refresh full reload can remount the form after it was
   // filled, so the submit posts empty fields. Reload and retry the sign-in.
   for (let attempt = 1; ; attempt += 1) {
-    const response = await page.goto(`${loginBase}/login`, {
-      waitUntil: 'domcontentloaded',
-      timeout: 30_000,
-    });
+    const response = await navigateLoginWithRecovery(
+      loginBase,
+      () => page.goto(`${loginBase}/login`, {
+        waitUntil: 'domcontentloaded',
+        timeout: 30_000,
+      }),
+      () => waitForAppReady(page.request, new URL(loginBase).origin),
+    );
     expect(response?.status() ?? 200, `${loginBase}/login returned a server error`).toBeLessThan(500);
     // A slow earlier attempt may already have established the session.
     if (attempt > 1 && !/\/login(?:\/|$)/.test(new URL(page.url()).pathname)) break;
@@ -101,10 +106,32 @@ async function login(page: Page, loginBase: string, email: string, password: str
   await waitForWorkspace(page);
 }
 
-async function waitForWorkspace(page: Page) {
+async function assertWorkspace(page: Page) {
   await page.waitForLoadState('domcontentloaded', { timeout: 30_000 });
   expect(new URL(page.url()).pathname).not.toMatch(/^\/(login|unauthorized)(\/|$)/);
   await expect(page.locator('[data-elevate-dashboard-content]:visible')).toBeVisible({ timeout: 30_000 });
+}
+
+async function waitForWorkspace(page: Page) {
+  try {
+    await assertWorkspace(page);
+  } catch (error) {
+    // The post-login landing can be the LMS root error boundary instead of
+    // the dashboard shell when a dev-server memory-threshold restart aborts
+    // a Supabase query under post-restart load — the exact failure
+    // isLmsErrorBoundary/navigateDashboard below already retries for direct
+    // navigations (run 49354858769), and the Employer certification hit it
+    // on the login path on 2026-12-17, where waitForWorkspace had no retry.
+    // The sign-in POST already established the session, so the recovery is
+    // a plain reload (GET) after the server answers again — never a replay
+    // of the POST — and every assertion in assertWorkspace runs unchanged
+    // on the reloaded page. Any other failure rethrows as before.
+    if (!(await isLmsErrorBoundary(page))) throw error;
+    const ready = await waitForAppReady(page.request, new URL(page.url()).origin);
+    if (!ready) throw error;
+    await page.reload({ waitUntil: 'domcontentloaded', timeout: 30_000 });
+    await assertWorkspace(page);
+  }
 }
 
 // A navigation failure that a dev-server restart or a cold-route compile
@@ -112,7 +139,7 @@ async function waitForWorkspace(page: Page) {
 // commit/respond before the navigation timeout. Mirrors the transient
 // classification in tests/e2e/public-site.spec.ts.
 const NAVIGATION_TRANSIENT_MESSAGE =
-  /ERR_ABORTED|ERR_CONNECTION_RESET|ERR_EMPTY_RESPONSE|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|(?:page\.goto|page\.waitForLoadState): Timeout \d+ms exceeded/i;
+  /ERR_ABORTED|ERR_CONNECTION_RESET|ERR_CONNECTION_CLOSED|ERR_EMPTY_RESPONSE|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|(?:page\.goto|page\.waitForLoadState): Timeout \d+ms exceeded/i;
 
 // Poll an app origin until it answers again (bounded). This is the
 // condition the navigation retry below actually needs — the server
@@ -122,10 +149,17 @@ const NAVIGATION_TRANSIENT_MESSAGE =
 // 30s on either attempt while the LMS dev server was saturated, and the
 // Program Holder / Staff / Case Manager certifications all flaked).
 async function waitForAppReady(request: APIRequestContext, origin: string): Promise<boolean> {
-  const deadline = Date.now() + 120_000;
+  // Bounded well inside the calling test's budget: a 120s poll after a
+  // 45s navigation timeout and sign-in outlived the Studio test's 180s
+  // budget, so the test timeout closed the page (page.goto: Target page,
+  // context or browser has been closed) before the retry could run.
+  // Mirrors the 45s bound in student-login-flow.spec.ts.
+  const deadline = Date.now() + 45_000;
   while (Date.now() < deadline) {
     try {
-      const response = await request.get(`${origin}/`, { maxRedirects: 5, timeout: 5_000 });
+      // /api/version, not /: polling the root recompiles/renders the
+      // homepage on the memory-pressured server we are waiting to recover.
+      const response = await request.get(`${origin}/api/version`, { timeout: 5_000 });
       if (response.status() < 400) return true;
     } catch {
       // Server is down or still restarting; keep polling until the deadline.
@@ -153,6 +187,28 @@ async function isLmsErrorBoundary(page: Page): Promise<boolean> {
     const heading = page
       .locator('section[role="alert"] h1')
       .filter({ hasText: 'We could not load this portal screen.' });
+    return (await heading.count()) > 0;
+  } catch {
+    return false;
+  }
+}
+
+// The Admin root error boundary (components/admin/AdminErrorBoundary.tsx)
+// is the same content-level transient on the Admin app: the navigation
+// commits, but a page-level throw renders the boundary instead of the
+// dashboard shell, so the shell assertion fails with no transport error
+// in the message and the retry above never engaged. Run 50302612861
+// shard 4/4: under post-restart load the Admin server logged supabase
+// circuit-breaker failures and requireRole threw ROLE_LOOKUP_UNAVAILABLE
+// in PhonePage (apps/admin/app/phone/page.tsx), leaving /phone on this
+// boundary with a shell count of 0 for the full assertion window.
+// Landing on it earns the same wait-and-retry as the LMS boundary;
+// landing on it twice fails exactly as before.
+async function isAdminErrorBoundary(page: Page): Promise<boolean> {
+  try {
+    const heading = page
+      .locator('div[role="alert"] h2')
+      .filter({ hasText: 'Dashboard records could not load' });
     return (await heading.count()) > 0;
   } catch {
     return false;
@@ -196,7 +252,30 @@ async function navigateDashboard(page: Page, target: string) {
       const transportTransient =
         NAVIGATION_TRANSIENT_MESSAGE.test(message) ||
         /ERR_CONNECTION_(RESET|CLOSED)|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_EMPTY_RESPONSE|ECONNRESET/i.test(transportError);
-      if (!transportTransient && !(await isLmsErrorBoundary(page))) throw error;
+      // A third content-level shape (run 50359877152 shard 4/4,
+      // Instructor): the navigation committed with a sub-500 response,
+      // the document request itself never failed, and the page is
+      // neither error boundary — but the app server's memory-threshold
+      // restart and an ECONNRESET abort on it dropped the streamed
+      // response after commit, so the dashboard shell never settled and
+      // only the shell-count assertion timed out. That assertion's
+      // timeout message matches no transport pattern (the matcher
+      // requires a page.goto/page.waitForLoadState prefix) and the
+      // boundary checks see a blank in-flight page, so the retry never
+      // engaged. The shell assertion failing in this state earns the
+      // same wait-and-retry; every earlier assertion in the attempt
+      // (status, login/unauthorized redirects) keeps its own message and
+      // still fails immediately, and a second shell failure stands.
+      const shellSettleTransient = message.includes(
+        'must settle to one canonical dashboard shell',
+      );
+      if (
+        !transportTransient &&
+        !shellSettleTransient &&
+        !(await isLmsErrorBoundary(page)) &&
+        !(await isAdminErrorBoundary(page))
+      )
+        throw error;
       const ready = await waitForAppReady(page.request, new URL(target).origin);
       if (!ready) throw error;
     }
@@ -225,6 +304,33 @@ async function assertResponsivePage(page: Page, pathOrUrl: string) {
     await expect(
       page.locator('textarea[aria-label="Tell Paris what you need done..."]'),
     ).toBeVisible({ timeout: 30_000 });
+  }
+
+  // Learner surfaces stream PARIS guide / dashboard cards after the shell
+  // paints; measuring geometry mid-stream catches transient overflow.
+  // Wait for fonts, network quiet, and two stable layout frames first.
+  if (new URL(target).pathname.startsWith('/lms/')) {
+    // networkidle rarely fires in dev (HMR socket, PARIS polling), so a
+    // 15s wait mostly burned budget on every learner path; 5s is enough
+    // for the streamed cards that matter. Then wait out transient
+    // overflow itself: the previous stable-size check exited after
+    // ~750ms even while overflowing, and could also pass stable just
+    // before a late card streamed in. Poll until no page-level overflow
+    // or the deadline; persistent overflow still fails the geometry
+    // assertion below with its element list.
+    await page.waitForLoadState('networkidle', { timeout: 5_000 }).catch(() => undefined);
+    await page.evaluate(async () => {
+      await document.fonts.ready;
+      await new Promise((resolve) => requestAnimationFrame(() => requestAnimationFrame(resolve)));
+      const deadline = Date.now() + 10_000;
+      while (Date.now() < deadline) {
+        const overflow =
+          Math.max(document.documentElement.scrollWidth, document.body?.scrollWidth || 0) -
+          window.innerWidth;
+        if (overflow <= 2) break;
+        await new Promise((resolve) => setTimeout(resolve, 250));
+      }
+    });
   }
 
   const geometry = await page.evaluate(() => {
@@ -615,11 +721,16 @@ test.describe('Authenticated portal responsive design certification', () => {
 test.describe('Studio single-session access and composer', () => {
   test.skip(!creds.admin[0] || !creds.admin[1], 'Disposable admin identity is required');
   test('Admin session opens Studio and optional external browser tools remain usable on the active device', async ({ page }, testInfo) => {
-    test.setTimeout(180_000);
+    // 300s: the Course Builder outage re-navigation below (ready-wait +
+    // goto + heading) cannot fit the old 180s alongside the rest.
+    test.setTimeout(300_000);
     await login(page, ADMIN_BASE, creds.admin[0], creds.admin[1]);
     for (let attempt = 0; attempt < 2; attempt++) {
       try {
-        await page.goto(`${ADMIN_BASE}/studio`, { waitUntil: 'domcontentloaded' });
+        // Explicit 30s bound (not the 45s navigation default) so a hung
+        // Studio compile fails as a classified transient and reaches the
+        // wait-and-retry below instead of eating the 180s test budget.
+        await page.goto(`${ADMIN_BASE}/studio`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
         break;
       } catch (error) {
         if (attempt === 1) throw error;
@@ -632,7 +743,7 @@ test.describe('Studio single-session access and composer', () => {
       }
     }
     const composer = page.getByRole('textbox', { name: 'Tell Paris what you need done...', exact: true });
-    await expect(composer).toBeVisible();
+    await expect(composer).toBeVisible({ timeout: 30_000 });
     await expect.poll(() => composer.evaluate(el => parseFloat(getComputedStyle(el).fontSize))).toBeGreaterThanOrEqual(20);
     await composer.fill('Readability test draft');
     await page.screenshot({ path: testInfo.outputPath('studio-readable-chat.png') });
@@ -640,9 +751,61 @@ test.describe('Studio single-session access and composer', () => {
     await navigateDashboard(page, `${ADMIN_BASE}/dashboard`);
     const access = page.getByRole('region', { name: 'Course and media access' });
     await expect(access.getByRole('link', { name: 'Open Course Builder' })).toHaveAttribute('href', '/studio/courses');
-    await access.getByRole('link', { name: 'Open Course Builder' }).click();
-    await expect(page).toHaveURL(`${ADMIN_BASE}/studio/courses`, { timeout: 30_000 });
-    await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible();
+    // Same guard as the Envato click below: /studio/courses is the
+    // heaviest Admin route, and clicking into an Admin dev server that
+    // is mid memory-threshold restart lands on a chrome error page (or
+    // a streamed duplicate of the page) instead of the Studio. Prove
+    // the destination answers before clicking.
+    const courseBuilderReady = await waitForAppReady(page.request, ADMIN_BASE);
+    expect(courseBuilderReady, 'Admin origin did not answer before opening Course Builder').toBe(true);
+    // Track an Admin dev-server outage (memory-threshold restart) during
+    // the click + heading wait, as openLms does in student-portal.spec.ts:
+    // the heading is server-rendered, so its absence for the full 30s
+    // with the URL already committed means the document never finished
+    // rendering — a restart mid-navigation leaves exactly that state,
+    // and waitForAppReady before the click cannot see a restart that
+    // starts after it. Only an observed outage earns one re-navigation;
+    // a heading missing with no outage is a real failure and throws.
+    let studioOutage = false;
+    const onStudioRequestFailed = (request: Request) => {
+      try {
+        if (new URL(request.url()).origin === new URL(ADMIN_BASE).origin) studioOutage = true;
+      } catch { /* non-URL request */ }
+    };
+    const onStudioResponse = (response: import('@playwright/test').Response) => {
+      try {
+        if (response.status() >= 500 && new URL(response.url()).origin === new URL(ADMIN_BASE).origin)
+          studioOutage = true;
+      } catch { /* non-URL response */ }
+    };
+    page.on('requestfailed', onStudioRequestFailed);
+    page.on('response', onStudioResponse);
+    try {
+      await access.getByRole('link', { name: 'Open Course Builder' }).click();
+      await expect(page).toHaveURL(`${ADMIN_BASE}/studio/courses`, { timeout: 30_000 });
+      // 30s, not the 5s default: cold Studio compile + inventory fetch on
+      // a shared dev server cannot meet 5s, and a strict-mode duplicate
+      // heading must fail here rather than be masked with .first().
+      await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible({ timeout: 30_000 });
+    } catch (error) {
+      // Run 50134192402 shard 4/4 (2026-12-17): an Admin memory-threshold
+      // restart landed during the click itself and the click timed out
+      // waiting for the link, with no request in flight for the listeners
+      // above to observe, so studioOutage stayed false. The link's href
+      // was already asserted above, so a click timeout on this page is
+      // the same dead-page restart state: earn the same one
+      // ready-wait + re-navigation. Any other failure still throws.
+      const message = error instanceof Error ? error.message : String(error);
+      if (!studioOutage && !/locator\.click: Timeout/.test(message)) throw error;
+      const ready = await waitForAppReady(page.request, ADMIN_BASE);
+      if (!ready) throw error;
+      await page.goto(`${ADMIN_BASE}/studio/courses`, { waitUntil: 'domcontentloaded', timeout: 30_000 });
+      await expect(page.getByRole('heading', { name: 'Course Production Studio', exact: true })).toBeVisible({ timeout: 30_000 });
+    } finally {
+      page.off('requestfailed', onStudioRequestFailed);
+      page.off('response', onStudioResponse);
+    }
+    await expect(page.locator('#ultimate-course-selector')).toHaveCount(1, { timeout: 30_000 });
     await navigateDashboard(page, `${ADMIN_BASE}/dashboard`);
     await expect(access).toBeVisible();
     // Clean up the exact disposable browser session independently of UI state.
@@ -670,9 +833,23 @@ test.describe('Studio single-session access and composer', () => {
     await expect(page.getByRole('heading', { name: /sign in to elevate/i })).toHaveCount(0);
     // Diagnose browser-session admission before reporting a responsive-design failure.
     // Keep the real stream assertion: runtime failures must never be accepted as passes.
-    const runtimeResponse = await page.request.get(`${ADMIN_BASE}/api/admin/dev-studio/browser/session`, {
-      failOnStatusCode: false,
-    });
+    // A memory-threshold restart of the Admin dev server drops this GET
+    // mid-flight (socket hang up, shard 4/4 2026-12-17). It is a read-only
+    // status check, so wait for the origin to answer and retry it once;
+    // the status assertion below is unchanged.
+    let runtimeResponse;
+    for (let attempt = 0; ; attempt += 1) {
+      try {
+        runtimeResponse = await page.request.get(`${ADMIN_BASE}/api/admin/dev-studio/browser/session`, {
+          failOnStatusCode: false,
+        });
+        break;
+      } catch (error) {
+        const message = error instanceof Error ? error.message : String(error);
+        if (attempt > 0 || !/socket hang up|ECONNRESET|ECONNREFUSED/i.test(message)) throw error;
+        if (!(await waitForAppReady(page.request, ADMIN_BASE))) throw error;
+      }
+    }
     const runtime = await runtimeResponse.json().catch(() => ({}));
     expect(runtimeResponse.status(), 'Studio browser runtime check must succeed').toBe(200);
     if (!runtime.configured) {
@@ -688,10 +865,28 @@ test.describe('Studio single-session access and composer', () => {
       // STUDIO_BROWSER_* values to a deployed browser service.
       expect(runtime.configured, 'Studio browser must report unconfigured').toBe(false);
       expect(runtime.ready, 'Studio browser must report not ready when unconfigured').toBe(false);
-      const createResponse = await page.request.post(
-        `${ADMIN_BASE}/api/admin/dev-studio/browser/session`,
-        { data: {}, failOnStatusCode: false },
-      );
+      // Same restart exposure as the runtime GET above (run 50325477444
+      // shard 4/4: the Admin dev server logged its memory-threshold
+      // restart immediately before this POST and the raw request died
+      // with socket hang up, outside any recovery wrapper). Replaying
+      // this POST is safe in the unconfigured branch — the runtime
+      // creates nothing and deterministically refuses with 503 — so
+      // wait for the origin to answer and retry it once; the 503 and
+      // error-body assertions below are unchanged.
+      let createResponse;
+      for (let attempt = 0; ; attempt += 1) {
+        try {
+          createResponse = await page.request.post(
+            `${ADMIN_BASE}/api/admin/dev-studio/browser/session`,
+            { data: {}, failOnStatusCode: false },
+          );
+          break;
+        } catch (error) {
+          const message = error instanceof Error ? error.message : String(error);
+          if (attempt > 0 || !/socket hang up|ECONNRESET|ECONNREFUSED|connection reset/i.test(message)) throw error;
+          if (!(await waitForAppReady(page.request, ADMIN_BASE))) throw error;
+        }
+      }
       expect(createResponse.status(), 'Unconfigured Studio browser must refuse sessions').toBe(503);
       const createBody = await createResponse.json().catch(() => ({}));
       expect(createBody.error, 'Unconfigured Studio browser must explain the refusal').toContain(
@@ -786,7 +981,12 @@ test.describe('Admin PWA mobile keyboard clearance', () => {
   test.skip(!creds.admin[0] || !creds.admin[1], 'Disposable admin identity is required');
 
   test('bottom dock clears focused form controls and returns after editing', async ({ page }) => {
-    test.skip((page.viewportSize()?.width ?? 1280) >= 768, 'Phone viewport required');
+    // No mobile project runs this spec in PR CI, so a phone-viewport skip
+    // meant it never ran anywhere. Emulate the phone viewport in whichever
+    // project picks it up instead of skipping.
+    if ((page.viewportSize()?.width ?? 1280) >= 768) {
+      await page.setViewportSize({ width: 390, height: 844 });
+    }
     await login(page, ADMIN_BASE, creds.admin[0], creds.admin[1]);
     await page.goto(`${ADMIN_BASE}/dashboard`, { waitUntil: 'domcontentloaded' });
     const dock = page.getByRole('navigation', { name: 'Mobile admin navigation' });

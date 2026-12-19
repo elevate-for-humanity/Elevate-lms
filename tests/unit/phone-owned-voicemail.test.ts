@@ -7,7 +7,11 @@ vi.mock('@/lib/phone/message-notifications',()=>({notifyAssignee:mock.notice}));
 import {POST} from '@/apps/admin/app/api/internal/phone/voicemail/route';
 const id='11111111-1111-4111-a111-111111111111';
 let secret:string;
-const audio=Buffer.alloc(44);audio.write('RIFF');audio.write('WAVE',8);
+const pcm=Buffer.alloc(16000);for(let i=0;i<pcm.length;i+=2)pcm.writeInt16LE(Math.round(8000*Math.sin(i/40)),i);
+const audio=Buffer.alloc(44+pcm.length);audio.write('RIFF');audio.writeUInt32LE(36+pcm.length,4);audio.write('WAVE',8);
+audio.write('fmt ',12);audio.writeUInt32LE(16,16);audio.writeUInt16LE(1,20);audio.writeUInt16LE(1,22);
+audio.writeUInt32LE(8000,24);audio.writeUInt32LE(16000,28);audio.writeUInt16LE(2,32);audio.writeUInt16LE(16,34);
+audio.write('data',36);audio.writeUInt32LE(pcm.length,40);pcm.copy(audio,44);
 const body={id,extension:'101',caller:'+13175550100',durationSeconds:2,createdAt:'2026-10-12T12:00:00Z',audioBase64:audio.toString('base64')};
 function request(authorization=true){return new Request('https://example.invalid/api/internal/phone/voicemail',{method:'POST',headers:authorization?{Authorization:'Bearer '+secret}:{},body:JSON.stringify(body)});}
 function database(extension:any={id:'extension',profile_id:'recipient',department:'Training'},failedTable=''){
@@ -20,7 +24,7 @@ function database(extension:any={id:'extension',profile_id:'recipient',departmen
 beforeEach(()=>{
  vi.clearAllMocks();secret=randomBytes(32).toString('base64url');
  vi.stubEnv('PBX_PROVISIONING_TOKEN',secret);vi.stubEnv('PBX_PHONE_SYSTEM_ID',id);vi.stubEnv('ELEVATE_RUNTIME_CONFIG_PROVIDER','google-secret-manager');
- vi.stubGlobal('fetch',vi.fn(async(url:string)=>Response.json(url.includes('169.254')?{access_token:'fixture-token'}:{results:[{alternatives:[{transcript:'Please return my call.'}]}]})));
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>String(url).includes('metadata')?Response.json({access_token:'fixture-token'},{headers:{'Metadata-Flavor':'Google'}}):Response.json({results:[{alternatives:[{transcript:'Please return my call.'}]}]})));
 });
 describe('owned voicemail boundary',()=>{
  it('rejects unauthenticated ingestion before database or audio access',async()=>{
@@ -52,7 +56,7 @@ describe('non-delivering voicemail acceptance',()=>{
  });
  it('reports a stable speech permission error without exposing provider bodies',async()=>{
   database();
-  vi.mocked(fetch).mockImplementation(async(url:any)=>String(url).includes('169.254')?Response.json({access_token:'fixture-token'}):new Response('private provider details',{status:403}));
+  vi.mocked(fetch).mockImplementation(async(url:any)=>String(url).includes('metadata')?Response.json({access_token:'fixture-token'},{headers:{'Metadata-Flavor':'Google'}}):new Response('private provider details',{status:403}));
   const probe=new Request('https://example.invalid/api/internal/phone/voicemail',{method:'POST',headers:{Authorization:'Bearer '+secret},body:JSON.stringify({...body,validateOnly:true})});
   const response=await POST(probe);expect(response.status).toBe(503);
   expect(await response.json()).toMatchObject({code:'speech_http_403'});
@@ -61,7 +65,7 @@ describe('non-delivering voicemail acceptance',()=>{
  it('persists the voicemail without a transcript when Speech is unavailable',async()=>{
   const {writes,upload}=database();
   const log=vi.spyOn(console,'error').mockImplementation(()=>{});
-  vi.mocked(fetch).mockImplementation(async(url:any)=>String(url).includes('169.254')?Response.json({access_token:'fixture-token'}):new Response('private provider details',{status:403}));
+  vi.mocked(fetch).mockImplementation(async(url:any)=>String(url).includes('metadata')?Response.json({access_token:'fixture-token'},{headers:{'Metadata-Flavor':'Google'}}):new Response('private provider details',{status:403}));
   try{
    const response=await POST(request());
    expect(response.status).toBe(200);
@@ -85,6 +89,17 @@ describe('non-delivering voicemail acceptance',()=>{
    expect(JSON.stringify(log.mock.calls)).not.toContain('private provider details');
    expect(JSON.stringify(log.mock.calls)).not.toContain(secret);
   }finally{log.mockRestore();}
+ });
+ it('uses the Cloud Run metadata host and sends only WAV PCM data as LINEAR16',async()=>{
+  database();
+  const probe=new Request('https://example.invalid/api/internal/phone/voicemail',{method:'POST',headers:{Authorization:'Bearer '+secret},body:JSON.stringify({...body,validateOnly:true})});
+  const response=await POST(probe);
+  expect(response.status).toBe(200);
+  const calls=vi.mocked(fetch).mock.calls;
+  expect(String(calls[0][0])).toBe('http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token');
+  const speechBody=JSON.parse(String((calls[1][1] as any).body));
+  expect(speechBody.config).toMatchObject({encoding:'LINEAR16',sampleRateHertz:8000});
+  expect(Buffer.from(speechBody.audio.content,'base64')).toEqual(pcm);
  });
  it('redacts unexpected exception messages from voicemail diagnostics',async()=>{
   database();

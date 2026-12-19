@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import { logger } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -11,11 +12,11 @@ export const dynamic = 'force-dynamic';
 /**
  * POST /api/admin/audit-export
  *
- * Exports audit_logs rows since last export to Supabase Storage
- * as a JSONL file. Creates an offsite survivability copy that
- * persists independently of the audit_logs table.
- *
- * Requires admin/admin role.
+ * Exports audit_logs rows since the last completed export to Supabase
+ * Storage as JSONL. Watermark lives in audit_export_log (to_timestamp of
+ * the last completed export). Previously called a nonexistent
+ * export_audit_snapshot RPC and uploaded to a differently-named bucket
+ * than it created, so it could never succeed (shell audit 2026-12-12).
  */
 async function _POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'strict');
@@ -24,75 +25,67 @@ async function _POST(request: NextRequest) {
   if (auth.error) return auth.error;
 
   const supabase = await requireAdminClient();
-  if (!supabase) {
-    return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
-  }
+  if (!supabase) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
 
   try {
-    // Step 1: Get export snapshot metadata
-    const { data: snapshot, error: snapError } = await supabase.rpc('export_audit_snapshot');
-    if (snapError) {
-      return NextResponse.json({ error: 'Snapshot failed' }, { status: 500 });
-    }
+    const { data: last, error: lastError } = await supabase
+      .from('audit_export_log')
+      .select('to_timestamp')
+      .eq('status', 'completed')
+      .order('to_timestamp', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (lastError) return NextResponse.json({ error: 'Snapshot failed' }, { status: 500 });
 
-    if (snapshot.status === 'no_new_rows') {
-      return NextResponse.json({
-        status: 'no_new_rows',
-        message: 'No new audit entries since last export',
-      });
-    }
-
-    // Step 2: Fetch the actual rows
+    const from = last?.to_timestamp ?? '1970-01-01T00:00:00.000Z';
+    const to = new Date().toISOString();
     const { data: rows, error: fetchError } = await supabase
       .from('audit_logs')
       .select('*')
-      .gt('created_at', snapshot.from)
-      .lte('created_at', snapshot.to)
-      .order('created_at', { ascending: true });
+      .gt('created_at', from)
+      .lte('created_at', to)
+      .order('created_at', { ascending: true })
+      .limit(10000);
+    if (fetchError || !rows) return NextResponse.json({ error: 'Fetch failed' }, { status: 500 });
 
-    if (fetchError || !rows) {
-      return NextResponse.json({ error: 'Fetch failed' }, { status: 500 });
+    if (rows.length === 0) {
+      return NextResponse.json({ status: 'no_new_rows', message: 'No new audit entries since last export' });
     }
 
-    // Step 3: Convert to JSONL (one JSON object per line)
     const jsonl = rows.map((r: Record<string, unknown>) => JSON.stringify(r)).join('\n');
-    const blob = new Blob([jsonl], { type: 'application/jsonl' });
-
-    // Step 4: Upload to Supabase Storage
-    const timestamp = new Date().toISOString().replace(/[:.]/g, '-');
+    const checksum = createHash('sha256').update(jsonl).digest('hex');
+    const timestamp = to.replace(/[:.]/g, '-');
     const storagePath = `audit-exports/${timestamp}.jsonl`;
 
-    // Ensure bucket exists
-    await supabase.storage.createBucket('audit-archive', {
-      public: false,
-      fileSizeLimit: 52428800, // 50MB
-    });
-
+    await supabase.storage.createBucket('audit-archive', { public: false, fileSizeLimit: 52428800 });
     const { error: uploadError } = await supabase.storage
-      .from('audit_archive')
-      .upload(storagePath, blob, {
+      .from('audit-archive')
+      .upload(storagePath, new Blob([jsonl], { type: 'application/jsonl' }), {
         contentType: 'application/jsonl',
         upsert: false,
       });
+    if (uploadError) return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
 
-    if (uploadError) {
-      return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
-    }
-
-    // Step 5: Mark export as completed
-    await supabase
-      .from('audit_export_log')
-      .update({ status: 'completed', storage_path: storagePath })
-      .eq('id', snapshot.export_id);
+    const exportedTo = rows[rows.length - 1].created_at ?? to;
+    const { data: log, error: logError } = await supabase.from('audit_export_log').insert({
+      export_time: to,
+      rows_exported: rows.length,
+      from_timestamp: from,
+      to_timestamp: exportedTo,
+      storage_path: storagePath,
+      checksum,
+      status: 'completed',
+    }).select('id').single();
+    if (logError) return NextResponse.json({ error: 'Export stored but watermark failed to record' }, { status: 500 });
 
     return NextResponse.json({
       status: 'exported',
-      export_id: snapshot.export_id,
-      rows_exported: snapshot.rows,
+      export_id: log.id,
+      rows_exported: rows.length,
       storage_path: storagePath,
-      checksum: snapshot.checksum,
-      from: snapshot.from,
-      to: snapshot.to,
+      checksum,
+      from,
+      to: exportedTo,
     });
   } catch (e) {
     logger.error('Audit export failed', e instanceof Error ? e : undefined);

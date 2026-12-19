@@ -49,6 +49,7 @@ import {
 } from '@/lib/lms/manufacturing-simulation';
 import { loadManufacturingSimulationSpec } from '@/lib/lms/manufacturing-simulation-store';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { loadBarberTheoryGateForCourse } from '@/lib/apprenticeship/barber-theory-gate';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -246,6 +247,13 @@ export default async function LessonPage({
     const adminDb = await requireAdminClient();
     const paymentGate = await loadBeautyPaymentGate(adminDb, user.id, user.email, beautySlug);
     if (paymentGate?.locked) redirect('/lms/enrollment-pending');
+    if (beautySlug === 'barber-apprenticeship') {
+      const theoryGate = await loadBarberTheoryGateForCourse(adminDb, {
+        userId: user.id,
+        courseSlug: course.slug,
+      });
+      if (theoryGate?.locked) redirect('/apprentice/theory');
+    }
   }
   const { data: program } = course.program_id
     ? await db.from('programs').select('slug').eq('id', course.program_id).maybeSingle()
@@ -567,7 +575,10 @@ export default async function LessonPage({
                   <p className="mt-3 rounded-xl bg-amber-50 p-4 font-bold text-amber-950">
                     Use the timeclock only for supervised hands-on training. Online theory and
                     workbook study do not require clocking in. Your lesson progress saves
-                    separately.
+                    separately.{' '}
+                    <a href="/lms/attendance" className="underline">
+                      Open hands-on attendance
+                    </a>
                   </p>
                 ) : !preview.active && course.id !== BOOKKEEPING_COURSE_ID ? (
                   <div id="theory-timeclock-slot" className="mt-4" />

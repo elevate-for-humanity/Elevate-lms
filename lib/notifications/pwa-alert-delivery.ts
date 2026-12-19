@@ -3,6 +3,7 @@ import webpush from 'web-push';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getSecrets } from '@/lib/secrets';
 import { alertPresentation, isPushEndpoint, emailAlertUrl } from './pwa-alert-settings';
+import { appsForAlertKind } from './push-scope';
 export async function processPwaAlerts() {
   const db = await requireAdminClient();
   const { error: emitError } = await db.rpc('emit_recorded_student_alerts');
@@ -40,11 +41,15 @@ export async function processPwaAlerts() {
         const profile = Array.isArray(preferences?.profile)
           ? preferences.profile[0]
           : preferences?.profile;
+        // App-scoped: call/voicemail alerts ring only the phone app, email
+        // only Mail/Admin/LMS, student alerts only Admin/LMS (P3/M1).
+        const alertKind = String(notification.metadata?.alert_kind ?? row.kind ?? '');
         const { data: devices, error: deviceError } = await db
           .from('push_subscriptions')
           .select('endpoint,p256dh,auth')
           .eq('user_id', row.user_id)
           .eq('active', true)
+          .in('app', appsForAlertKind(row.kind === 'email' ? 'email' : alertKind))
           .limit(5);
         if (deviceError) throw Error('Device list unavailable');
         if (devices?.length) {

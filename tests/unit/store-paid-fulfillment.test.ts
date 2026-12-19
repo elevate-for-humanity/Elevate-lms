@@ -26,6 +26,12 @@ vi.mock('@/lib/billing/fulfillment', () => ({
     state.calls.push(job);
   },
 }));
+vi.mock('@/lib/billing/recurring-sweep', () => ({
+  runRecurringBillingSweep: async () => ({ ok: true }),
+}));
+vi.mock('@/lib/cleaning/apply-site-config', () => ({
+  applyCleaningCommerceConfig: async () => ({ applied: false, alreadyApplied: true }),
+}));
 vi.mock('@/lib/supabase/admin', () => ({
   requireAdminClient: async () => ({
     rpc: async (name: string, input: { p_invoice_id: string }) => {

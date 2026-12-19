@@ -3,7 +3,6 @@
 import InstructionalTimelineOverview from './InstructionalTimelineOverview';
 import { useEffect, useMemo, useState } from 'react';
 import {
-  BookOpenCheck,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
@@ -75,6 +74,7 @@ export default function InteractiveLessonExperience({
   const [payload, setPayload] = useState<Payload | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
+  const [reloadCount, setReloadCount] = useState(0);
 
   useEffect(() => {
     let active = true;
@@ -111,7 +111,7 @@ export default function InteractiveLessonExperience({
       window.clearTimeout(timeout);
       controller.abort();
     };
-  }, [courseId, lessonId, lessonSlug]);
+  }, [courseId, lessonId, lessonSlug, reloadCount]);
 
   const interactions = payload?.interactions ?? [];
   const flashcards = payload?.flashcards ?? [];
@@ -190,6 +190,7 @@ export default function InteractiveLessonExperience({
               interaction={interaction}
               courseId={courseId}
               lessonId={lessonId}
+              onRetry={() => setReloadCount((count) => count + 1)}
             />
           );
         if (
@@ -394,10 +395,12 @@ function KnowledgeCheck({
   interaction,
   courseId,
   lessonId,
+  onRetry,
 }: {
   interaction: Interaction;
   courseId: string;
   lessonId: string;
+  onRetry?: () => void;
 }) {
   const questions = Array.isArray(interaction.data)
     ? interaction.data
@@ -409,14 +412,18 @@ function KnowledgeCheck({
   const [saving, setSaving] = useState(false);
   const [result, setResult] = useState<any>(null);
   const [saveError, setSaveError] = useState('');
-  if (!questions.length)
-    return (
-      <PlaceholderActivity
-        icon={<BookOpenCheck className="h-5 w-5" />}
-        title={interaction.title}
-        text="Knowledge-check structure is enabled for this lesson. Questions will appear when the lesson is enriched or assessment bank is attached."
-      />
-    );
+  // A retry refetches the interactions payload, and the server rotates the
+  // question and option order by attempt count. When the rotated presentation
+  // arrives, drop the previous attempt's local state so the learner answers
+  // the new sequence, not a stale copy of the old one.
+  const questionsKey = questions.map((q: any) => String(q?.question ?? '')).join('|');
+  useEffect(() => {
+    setAnswers({});
+    setSubmitted(false);
+    setResult(null);
+    setSaveError('');
+  }, [questionsKey]);
+  if (!questions.length) return null;
   const score = questions.reduce(
     (n: number, q: any, i: number) =>
       n + (answers[i] === Number(q.correct ?? q.correctAnswer) ? 1 : 0),
@@ -507,9 +514,12 @@ function KnowledgeCheck({
                 setSubmitted(false);
                 setResult(null);
                 setSaveError('');
+                // Refetch so the server serves the next rotated presentation
+                // for this attempt count instead of the identical sequence.
+                onRetry?.();
               }}
               className="rounded-lg border p-2"
-              title="Retry"
+              title="Retry with a new question order"
             >
               <RotateCcw className="h-4 w-4" />
             </button>
@@ -634,14 +644,9 @@ function HotspotActivity({ interaction }: { interaction: Interaction }) {
   const data = interaction.data;
   const hotspots = Array.isArray(data) ? data : Array.isArray(data?.hotspots) ? data.hotspots : [];
   const [revealed, setRevealed] = useState<Set<number>>(new Set());
-  if (!hotspots.length)
-    return (
-      <PlaceholderActivity
-        icon={<Eye className="h-5 w-5" />}
-        title={interaction.title}
-        text="Interactive diagram is enabled. Add an image and hotspots in the Course Builder to turn this into click-to-identify practice."
-      />
-    );
+  // No practice-looking box for an activity with nothing in it — an empty
+  // interaction renders nothing rather than a dead-end promise.
+  if (!hotspots.length) return null;
   return (
     <div className="rounded-2xl border border-blue-200 bg-white p-5">
       <div className="flex items-center gap-2">
@@ -695,14 +700,7 @@ function MatchingActivity({ interaction }: { interaction: Interaction }) {
   const pairs = Array.isArray(data.pairs) ? data.pairs : [];
   const [answers, setAnswers] = useState<Record<string, string>>({});
   const [checked, setChecked] = useState(false);
-  if (!items.length || !targets.length)
-    return (
-      <PlaceholderActivity
-        icon={<FlaskConical className="h-5 w-5" />}
-        title={interaction.title}
-        text="Matching/drag-and-drop is enabled. Add items and targets in the Course Builder to create tool matching, categorization, sequencing or labeling practice."
-      />
-    );
+  if (!items.length || !targets.length) return null;
   const correct = items.filter((item: any) =>
     pairs.some((pair: any) => pair.itemId === item.id && pair.targetId === answers[item.id]),
   ).length;
@@ -972,14 +970,7 @@ function StandardPracticalActivity({
 
 function InteractiveVideo({ interaction }: { interaction: Interaction }) {
   const data = interaction.data ?? {};
-  if (!data.videoUrl)
-    return (
-      <PlaceholderActivity
-        icon={<Video className="h-5 w-5" />}
-        title={interaction.title}
-        text="Interactive-video questions are enabled. Attach a lesson video and timestamped questions in the Course Builder."
-      />
-    );
+  if (!data.videoUrl) return null;
   return (
     <div className="rounded-2xl border border-slate-200 bg-white p-5">
       <h3 className="flex items-center gap-2 text-lg font-extrabold">
@@ -994,26 +985,6 @@ function InteractiveVideo({ interaction }: { interaction: Interaction }) {
       <p className="mt-3 text-sm font-medium text-slate-600">
         Pause points and questions: {Array.isArray(data.questions) ? data.questions.length : 0}
       </p>
-    </div>
-  );
-}
-
-function PlaceholderActivity({
-  icon,
-  title,
-  text,
-}: {
-  icon: React.ReactNode;
-  title: string;
-  text: string;
-}) {
-  return (
-    <div className="rounded-2xl border border-dashed border-slate-300 bg-slate-50 p-5">
-      <div className="flex items-center gap-2 text-slate-800">
-        {icon}
-        <h3 className="font-extrabold">{title}</h3>
-      </div>
-      <p className="mt-2 text-sm font-medium leading-6 text-slate-600">{text}</p>
     </div>
   );
 }

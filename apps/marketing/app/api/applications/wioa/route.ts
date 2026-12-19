@@ -5,6 +5,7 @@ import { NextResponse } from 'next/server';
 
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
+import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export const runtime = 'nodejs';
@@ -143,19 +144,27 @@ async function _POST(req: Request) {
       .eq('id', canonical.id)
       .maybeSingle();
 
+    // The canonical application is already saved at this point. A failure
+    // to attach the supplemental WIOA notes must never be reported to the
+    // applicant as a failed application (the previous 500s did exactly
+    // that, and a retry then hit the canonical dedupe). Report the saved
+    // application honestly, flag the unattached details, and log for staff
+    // follow-up; the fingerprint makes a later attach idempotent.
+    let wioaDetailsAttached = !readError;
     if (readError) {
-      return NextResponse.json({ error: 'Application saved, but WIOA intake details could not be verified.' }, { status: 500 });
-    }
-
-    const existingNotes = String(current?.support_notes || '');
-    if (!existingNotes.includes(`WIOA Intake Fingerprint: ${fingerprint}`)) {
-      const nextNotes = [existingNotes.trim(), wioaNotes].filter(Boolean).join('\n\n');
-      const { error: updateError } = await supabase
-        .from('applications')
-        .update({ support_notes: nextNotes })
-        .eq('id', canonical.id);
-      if (updateError) {
-        return NextResponse.json({ error: 'Application saved, but WIOA intake details could not be attached.' }, { status: 500 });
+      logger.error('[applications/wioa] support notes read failed after save', readError, { applicationId: canonical.id });
+    } else {
+      const existingNotes = String(current?.support_notes || '');
+      if (!existingNotes.includes(`WIOA Intake Fingerprint: ${fingerprint}`)) {
+        const nextNotes = [existingNotes.trim(), wioaNotes].filter(Boolean).join('\n\n');
+        const { error: updateError } = await supabase
+          .from('applications')
+          .update({ support_notes: nextNotes })
+          .eq('id', canonical.id);
+        if (updateError) {
+          wioaDetailsAttached = false;
+          logger.error('[applications/wioa] support notes attach failed after save', updateError, { applicationId: canonical.id });
+        }
       }
     }
 
@@ -166,6 +175,7 @@ async function _POST(req: Request) {
         referenceNumber: canonical.referenceNumber,
         existing: Boolean(canonical.existing),
         canonicalAuthority: 'applications',
+        wioaDetailsAttached,
       },
       { status: 200 },
     );

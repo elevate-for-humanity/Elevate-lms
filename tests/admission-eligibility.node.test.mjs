@@ -50,6 +50,7 @@ const executable = stripTypeScriptTypes(source.replace(/^import .*;\n/gm, '')).r
 const approve = new Function('logger', 'attachPartnerRouting', 'cachePortalTypeForEnrollment',
   'ensureDigitalBinder', 'randomBytes', 'primaryProfileTenant',
   'generateEnrollmentPasswordSetupLink', 'assembleApplicationIdentity', 'isStateFunded',
+  'createApplicationPaymentLink', 'findPaidApplicationInvoice', 'isFundedFundingType',
   `${executable}\nreturn approveApplication;`)(
   { info() {}, warn() {}, error() {} }, async () => {}, async () => {},
   async () => ({ binderId: 'binder' }),
@@ -57,6 +58,17 @@ const approve = new Function('logger', 'attachPartnerRouting', 'cachePortalTypeF
   primaryProfileTenant,
   async () => 'https://app.elevateforhumanity.org/reset-password',
   assembleApplicationIdentity, isStateFunded,
+  // Application payment gate helpers (lib/enrollment/application-payment.ts).
+  // Every call in this harness bypasses the payment gate, so the link/lookup
+  // stand-ins are never exercised here; isFundedFundingType runs on every
+  // approval, so it mirrors the production funded-path list.
+  async () => null,
+  async () => null,
+  (fundingType) => {
+    const value = String(fundingType ?? '').toLowerCase();
+    return ['wioa', 'wrg', 'workone', 'workforce', 'employer', 'agency', 'grant',
+      'scholarship', 'dol', 'jri', 'apprenticeship', 'unsure'].some((funded) => value.includes(funded));
+  },
 );
 
 for (const eligibility of ['incomplete', 'conditional_review', 'eligible', 'ineligible', null]) {

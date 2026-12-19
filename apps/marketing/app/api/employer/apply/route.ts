@@ -4,6 +4,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { notifyApplicationSubmission } from '@/lib/applications/submission-notifications';
+import { findPendingApplication } from '@/lib/applications/pending-application.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -39,8 +40,8 @@ export async function POST(request: Request) {
     const phone = clean(body.phone, 50);
     const industry = clean(body.industry, 120);
     const employeeCount = clean(body.employeeCount, 50);
-    const hiringNeeds = clean(body.hiringNeeds || body.interestedIn, 1500);
-    const notes = clean(body.notes, 2000);
+    const hiringNeeds = clean(body.hiringNeeds || body.interestedIn, 6000);
+    const notes = clean(body.notes, 6000);
 
     if (!companyName || !contactName || !email) {
       return NextResponse.json(
@@ -63,6 +64,29 @@ export async function POST(request: Request) {
           error: `Employer applications are temporarily unavailable. Please call ${PLATFORM_DEFAULTS.mainPhone}.`,
         },
         { status: 503 },
+      );
+    }
+
+    // One live application per employer email. A repeat submit (double
+    // click, retry after a slow response) returns the existing application
+    // instead of stacking a duplicate row in the review queue. Dead records
+    // (approved/rejected/withdrawn) never block a fresh application.
+    const pending = await findPendingApplication(admin, {
+      applicationType: 'employer',
+      destinationTable: 'employer_applications',
+      email,
+    });
+    if (pending) {
+      return NextResponse.json(
+        {
+          ok: true,
+          existing: true,
+          applicationId: pending.referenceNumber,
+          referenceNumber: pending.referenceNumber,
+          applicationType: 'employer',
+          notificationStatus: 'existing',
+        },
+        { status: 200 },
       );
     }
 

@@ -15,8 +15,14 @@
  * PRODUCE: content and course production work. The engine:
  *
  *   1. Claims LIZZY rows from `ai_tasks` in a claimable state
- *      (`queued` / `planning`) with an optimistic status+attempts fence,
- *      so two runners can never execute the same row twice.
+ *      (`pending` / `queued` / `planning`) with an optimistic
+ *      status+attempts fence, so two runners can never execute the
+ *      same row twice. `pending` is claimable because it is the
+ *      table's DEFAULT status (migration 20240615000003) and several
+ *      producers insert it explicitly (e.g. the admin unified-workflows
+ *      route): before Dec 18, 2026 no claimer included it, so 71
+ *      production rows — 58 of them at attempts=0, never touched —
+ *      sat in `pending` forever while every drain reported success.
  *   2. Executes through the platform's REAL tool paths: the command is
  *      planned with `planAIToolFromCommand` and run through the
  *      canonical runtime `executeAICommand`
@@ -38,7 +44,8 @@
  *
  * Wiring: `drainLizzyQueue` is called on every platform-autopilot tick
  * (lib/autopilot/platform-autopilot.ts), so a newly created LIZZY task
- * in `queued`/`planning` is picked up without a human pressing anything.
+ * in `pending`/`queued`/`planning` is picked up without a human
+ * pressing anything.
  * Studio owns its synchronous and interactive work. The background
  * drain must never win those claims without the original auth context.
  *
@@ -80,8 +87,14 @@ const LANE_FORBIDDEN_TOOLS: Record<AiLaneAgent, ReadonlySet<string>> = {
   ZORA: new Set(['studio.engineering.execute', 'studio.runtime.exec']),
 };
 
-/** Statuses the engine may claim. Approval and terminal rows are never claimed. */
-export const LIZZY_CLAIMABLE_STATUSES = ['queued', 'planning'] as const;
+/**
+ * Statuses the engine may claim. `pending` is the ai_tasks default and
+ * an explicit insert status for several producers, so excluding it
+ * strands every such row at attempts=0. Approval (`awaiting_approval`,
+ * or `approval_status` other than `not_required`), `blocked`, and
+ * terminal rows are never claimed — see `eligibleForDrain`.
+ */
+export const LIZZY_CLAIMABLE_STATUSES = ['pending', 'queued', 'planning'] as const;
 
 /** The retired provider tool. Lizzy never dispatches it. */
 export const RETIRED_OPENHANDS_TOOL = 'openhands.execute';
@@ -158,7 +171,7 @@ export function createSupabaseLaneStore(
         .eq('agent_type', agentType)
         .in('status', [...statuses]);
       // Restrict the drain before pagination, leaving recovery scans intact.
-      if (statuses.every(status => status === 'queued' || status === 'planning')) {
+      if (statuses.every(status => status === 'pending' || status === 'queued' || status === 'planning')) {
         query = query.is('studio_run_id', null).is('studio_run_step_id', null)
           .is('tool_input->>__executionMode', null).is('tool_input->>__studioBoundBeforeDispatch', null)
           .is('tool_input->>__unifiedTaskId', null);

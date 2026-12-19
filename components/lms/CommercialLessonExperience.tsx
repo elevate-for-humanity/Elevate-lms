@@ -189,6 +189,16 @@ export default function CommercialLessonExperience({ experience, showResources =
                   <span className="font-semibold">Deliverable:</span>{' '}
                   <LinkedLearningText text={String(exercise.expectedArtifact ?? '')} />
                 </p>
+                {workbookHref ? (
+                  <p className="mt-3 text-sm">
+                    <a
+                      href={workbookHref}
+                      className="font-semibold text-blue-800 underline"
+                    >
+                      Answer this exercise in this lesson’s workbook answer box
+                    </a>
+                  </p>
+                ) : null}
               </article>
             ))}
           </div>

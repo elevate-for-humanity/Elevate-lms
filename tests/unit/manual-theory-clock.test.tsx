@@ -74,7 +74,11 @@ it('allows restarting theory tracking after a completion attempt is rejected', a
     expect(screen.getByRole('button', { name: 'Stop theory timeclock' })).not.toBeDisabled(),
   );
   fireEvent.click(screen.getByRole('button', { name: 'Mark lesson complete' }));
-  await waitFor(() => expect(screen.getByText('Minimum time requirement not met')).toBeTruthy());
+  // The seat-time refusal is surfaced as a live remaining-time message built
+  // from the server's required/actual seconds, not the raw error string.
+  await waitFor(() =>
+    expect(screen.getByText(/of study time remaining — keep this lesson open/)).toBeTruthy(),
+  );
   expect(screen.getByRole('button', { name: 'Start theory timeclock' })).not.toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Start theory timeclock' }));
   await waitFor(() =>

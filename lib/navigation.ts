@@ -71,6 +71,7 @@ export const NAV_ITEMS: NavItem[] = [
     { name: 'Curvature Body Sculpting', href: ROUTES.curvatureBodySculpting },
     { name: 'Supersonic Fast Cash', href: ROUTES.supersonicFastCash },
     { name: '2Exclusive Platinum Cleaning', href: ROUTES.platinumCleaning },
+    { name: 'Rise Forward Foundation', href: '/rise-forward-foundation' },
   ] },
 ];
 

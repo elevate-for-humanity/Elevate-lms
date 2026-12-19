@@ -1,5 +1,5 @@
 import 'server-only';
-import { reviseUnpaidProgramInvoice } from '../revise-unpaid-program-invoice';
+import { InvoiceTermsConflict, reviseUnpaidProgramInvoice } from '../revise-unpaid-program-invoice';
 import { resolveQuickBooksInvoiceLink } from '../quickbooks-invoice-link';
 import { createHash } from 'node:crypto';
 
@@ -18,6 +18,16 @@ import {
 } from '@/lib/integrations/quickbooks-client';
 
 type Database = any;
+
+function matchesProgramInvoiceTotal(invoice: { TotalAmt?: unknown }, expectedCents: number): boolean {
+  return typeof invoice.TotalAmt === 'number' && Number.isFinite(invoice.TotalAmt) &&
+    Number.isSafeInteger(Math.round(invoice.TotalAmt * 100)) &&
+    Math.round(invoice.TotalAmt * 100) === expectedCents;
+}
+
+function programInvoiceConflict() {
+  return new InvoiceTermsConflict('The QuickBooks invoice amount or identity could not be verified. Contact admissions before paying.');
+}
 
 export interface ExternalPaymentInput {
   idempotencyKey: string;
@@ -255,6 +265,22 @@ export function createQuickBooksBillingProvider(db: Database): BillingProviderAd
         if (changedTerms && input.allowUnpaidProgramRevision)
           return reviseUnpaidProgramInvoice(db, existing.data, input, totalCents);
         let paymentUrl = existing.data.payment_url || undefined;
+        if (input.fulfillment?.type === 'program_enrollment') {
+          if (changedTerms || existing.data.fulfillment_type !== 'program_enrollment' ||
+              existing.data.customer_external_key !== input.customer.externalKey ||
+              existing.data.customer_email?.toLowerCase() !== input.customer.email.toLowerCase() ||
+              !['enrollment_id', 'student_id', 'program_id'].every(key =>
+                typeof input.fulfillment?.payload[key] === 'string' &&
+                existing.data.fulfillment_payload?.[key] === input.fulfillment.payload[key]))
+            throw programInvoiceConflict();
+          const config = await loadQuickBooksConfig(db);
+          const result = await quickBooksRequest<any>(db, config,
+            `invoice/${encodeURIComponent(existing.data.provider_invoice_id)}?include=invoiceLink`);
+          if (!result.Invoice || String(result.Invoice.Id) !== String(existing.data.provider_invoice_id) ||
+              !matchesProgramInvoiceTotal(result.Invoice, totalCents))
+            throw programInvoiceConflict();
+          paymentUrl = result.Invoice.InvoiceLink || paymentUrl;
+        }
         if (!paymentUrl && ['open', 'past_due'].includes(existing.data.status)) {
           const config = await loadQuickBooksConfig(db);
           paymentUrl = await resolveQuickBooksInvoiceLink(
@@ -351,14 +377,19 @@ export function createQuickBooksBillingProvider(db: Database): BillingProviderAd
           }),
         });
         const invoice = result.Invoice;
-        let paymentUrl = invoice.InvoiceLink || undefined;
+        if (!invoice?.Id) throw new Error('QuickBooks did not return an invoice ID.');
+        const mismatchedProgramTotal = input.fulfillment?.type === 'program_enrollment' &&
+          !matchesProgramInvoiceTotal(invoice, totalCents);
+        // Preserve the provider ID for reconciliation even when the invoice is
+        // not payable through this checkout. Never expose a mismatched link.
+        let paymentUrl = mismatchedProgramTotal ? undefined : invoice.InvoiceLink || undefined;
         const inserted = await db
           .from('billing_invoices')
           .update({
             provider_invoice_id: invoice.Id,
             invoice_number: invoice.DocNumber || null,
             status: 'open',
-            payment_url: paymentUrl,
+            payment_url: paymentUrl ?? null,
             provider_payload: invoice,
             updated_at: new Date().toISOString(),
           })
@@ -368,6 +399,7 @@ export function createQuickBooksBillingProvider(db: Database): BillingProviderAd
           throw new Error(
             `Invoice created in QuickBooks but local tracking failed: ${inserted.error.message}`,
           );
+        if (mismatchedProgramTotal) throw programInvoiceConflict();
         // Save the created invoice ID before reading its link so a retry cannot create another invoice.
         if (!paymentUrl) {
           paymentUrl = await resolveQuickBooksInvoiceLink(invoice, (path) =>

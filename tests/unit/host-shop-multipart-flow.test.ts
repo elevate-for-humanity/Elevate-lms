@@ -1,15 +1,19 @@
 // @vitest-environment node
 import { beforeEach, expect, it, vi } from 'vitest';
 import { NextRequest } from 'next/server';
-const mocks = vi.hoisted(() => ({ upload: vi.fn(), remove: vi.fn(), insert: vi.fn(), provision: vi.fn(), notify: vi.fn(), existing: false }));
+const mocks = vi.hoisted(() => ({ upload: vi.fn(), remove: vi.fn(), insert: vi.fn(), provision: vi.fn(), notify: vi.fn(), existing: false, existingStatus: 'submitted', partner: false, partnerOwners: 0 }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
 vi.mock('@/lib/partners/provision-host-shop-application', () => ({ provisionHostShopApplication: mocks.provision }));
 vi.mock('@/lib/applications/submission-notifications', () => ({ notifyApplicationSubmission: mocks.notify }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({
  storage: { from: () => ({ upload: mocks.upload, remove: mocks.remove }) },
  from: (table: string) => {
-  const chain = { select: () => chain, eq: () => chain, ilike: () => chain, limit: () => chain,
-   maybeSingle: async () => ({ data: mocks.existing ? { id: 'existing-application' } : null, error: null }),
+  let excludedStatuses = '';
+  const chain = { select: () => chain, eq: () => table === 'partner_users' ? Promise.resolve({ count: mocks.partnerOwners, error: null }) : chain, ilike: () => chain, not: (_column: string, _operator: string, statuses: string) => {
+    excludedStatuses = statuses;
+    return chain;
+   }, limit: () => chain,
+   maybeSingle: async () => ({ data: table === 'host_shop_applications' && mocks.existing && !excludedStatuses.includes(`"${mocks.existingStatus}"`) ? { id: 'existing-application', status: mocks.existingStatus } : table === 'partners' && mocks.partner ? { id: 'existing-partner' } : null, error: null }),
    single: async () => ({ data: { id: 'saved-application' }, error: null }),
    insert: (row: unknown) => { mocks.insert(table, row); return chain; },
   }; return chain;
@@ -24,7 +28,7 @@ function form() {
  return f;
 }
 function request(f = form()) { return new NextRequest('https://www.elevateforhumanity.org/api/host-shop/apply-multipart',{method:'POST',body:f}); }
-beforeEach(() => { vi.clearAllMocks(); mocks.existing=false; mocks.upload.mockResolvedValue({error:null});mocks.remove.mockResolvedValue({error:null});mocks.provision.mockResolvedValue({partnerId:'shop',portalUrl:'https://app.elevateforhumanity.org/host-shop/login'});mocks.notify.mockResolvedValue({applicant:'sent'}); });
+beforeEach(() => { vi.clearAllMocks(); mocks.existing=false; mocks.existingStatus='submitted'; mocks.partner=false; mocks.partnerOwners=0; mocks.upload.mockResolvedValue({error:null});mocks.remove.mockResolvedValue({error:null});mocks.provision.mockResolvedValue({partnerId:'shop',portalUrl:'https://app.elevateforhumanity.org/host-shop/login'});mocks.notify.mockResolvedValue({applicant:'sent'}); });
 it('saves all five documents and a submitted application before creating scoped onboarding and sending acknowledgment', async () => {
  const response=await POST(request());expect(response.status).toBe(201);
  expect((await response.json()).portalProvisioned).toBe(true);
@@ -51,4 +55,18 @@ it('cleans up uncommitted uploads after a storage failure', async () => {
  mocks.upload.mockResolvedValueOnce({error:null}).mockResolvedValueOnce({error:{message:'fixture storage outage'}});
  expect((await POST(request())).status).toBe(500);
  expect(mocks.remove).toHaveBeenCalledWith([expect.any(String)]);expect(mocks.insert).not.toHaveBeenCalled();
+});
+
+it('allows resubmission after a withdrawn application without a usable partner account', async () => {
+ mocks.existing=true;mocks.existingStatus='withdrawn';mocks.partner=true;
+ const response=await POST(request());
+ expect(response.status).toBe(201);
+ expect(mocks.upload).toHaveBeenCalledTimes(5);
+});
+it('blocks a returning partner who already has an owner account', async () => {
+ mocks.partner=true;mocks.partnerOwners=1;
+ const response=await POST(request());
+ expect(response.status).toBe(409);
+ expect(mocks.upload).not.toHaveBeenCalled();
+ expect(mocks.insert).not.toHaveBeenCalled();
 });

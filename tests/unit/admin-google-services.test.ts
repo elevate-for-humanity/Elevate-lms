@@ -46,18 +46,25 @@ describe('Google Admin service operations', () => {
     expect(mocks.secret).not.toHaveBeenCalled();
   });
   it('does not accept a healthy response from the wrong service', async () => {
-    mocks.fetch.mockResolvedValue(
-      new Response(
-        JSON.stringify({
-          service: 'marketing',
-          healthy: true,
-          ready: true,
-          configuration: { ok: true },
-          dependencies: { supabase: { ok: true } },
-          commit: 'a'.repeat(40),
-        }),
-        { status: 200 },
-      ),
+    // The stub must answer each upstream in its real shape: PostgREST table
+    // selects return a JSON array, while the service health probes return
+    // the health object below. Returning the health object for the
+    // ai_deployments select as well is what used to crash the GET in
+    // reconcileDeployments when a real Supabase client was configured.
+    mocks.fetch.mockImplementation(async (url: unknown) =>
+      String(url).includes('/rest/v1/')
+        ? new Response(JSON.stringify([]), { status: 200 })
+        : new Response(
+            JSON.stringify({
+              service: 'marketing',
+              healthy: true,
+              ready: true,
+              configuration: { ok: true },
+              dependencies: { supabase: { ok: true } },
+              commit: 'a'.repeat(40),
+            }),
+            { status: 200 },
+          ),
     );
     const body = await (await GET(request())).json();
     expect(body.services.map((s: any) => s.healthy)).toEqual([true, false, false, false]);

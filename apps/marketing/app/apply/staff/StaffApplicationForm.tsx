@@ -2,6 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { STAFF_POSITION_OPTIONS } from '@/lib/applications/staff-positions.mjs';
 
 export default function StaffApplicationForm() {
   const router = useRouter();
@@ -34,7 +35,7 @@ export default function StaffApplicationForm() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(form),
       });
-      const data = await res.json();
+      const data = await res.json().catch(() => ({}));
       if (res.ok && data.ok) {
         setResult({ success: true, message: 'Application received! Our HR team will review and contact you within 3-5 business days.' });
         const ref = data.referenceNumber || data.applicationId || '';
@@ -98,14 +99,24 @@ export default function StaffApplicationForm() {
             <select id="position" name="position" value={form.position} onChange={handleChange}
               className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-teal-500 bg-white">
               <option value="">Select position</option>
-              <option value="instructor">Instructor</option>
-              <option value="admissions">Admissions Coordinator</option>
-              <option value="career_services">Career Services</option>
-              <option value="admin">Administrative</option>
-              <option value="compliance">Compliance</option>
-              <option value="technology">Technology</option>
-              <option value="other">Other</option>
+              {STAFF_POSITION_OPTIONS.map((option) => (
+                <option key={option.value} value={option.value}>{option.label}</option>
+              ))}
             </select>
+          </div>
+          <div className="grid sm:grid-cols-2 gap-4">
+            <div>
+              <label htmlFor="city" className="block text-sm font-medium text-slate-700 mb-1">City</label>
+              <input type="text" id="city" name="city" value={form.city} onChange={handleChange}
+                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-teal-500"
+                placeholder="Indianapolis" />
+            </div>
+            <div>
+              <label htmlFor="resume" className="block text-sm font-medium text-slate-700 mb-1">Resume or LinkedIn URL</label>
+              <input type="url" id="resume" name="resume" value={form.resume} onChange={handleChange}
+                className="w-full px-4 py-3 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-teal-500"
+                placeholder="https://…" />
+            </div>
           </div>
           <div>
             <label htmlFor="experience" className="block text-sm font-medium text-slate-700 mb-1">Experience / Notes</label>

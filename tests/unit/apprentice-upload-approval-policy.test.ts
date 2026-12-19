@@ -4,7 +4,7 @@ import { NextRequest } from 'next/server';
 
 const state = vi.hoisted(() => ({
   user: null as any, tables: {} as Record<string, any[]>, writes: [] as any[],
-  upload: vi.fn(), remove: vi.fn(), admin: vi.fn(), insertError: false,
+  upload: vi.fn(), remove: vi.fn(), admin: vi.fn(), insertError: false, scopeAbortOnce: false,
 }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({
   auth: { getUser: async () => ({ data: { user: state.user }, error: null }) },
@@ -31,9 +31,9 @@ function database() {
     } },
     from(table: string) {
       const filters: Array<(row: any) => boolean> = [];
-      let inserted: any, mode = 'read', one = false;
+      let inserted: any, mode = 'read', one = false, columns = '';
       const query: any = {
-        select: () => query,
+        select: (selected?: string) => { columns = selected || ''; return query; },
         eq: (key: string, value: unknown) => { filters.push(row => row[key] === value); return query; },
         or: (expression: string) => {
           const predicates = expression.split(',').map(part => {
@@ -58,6 +58,13 @@ function database() {
             state.tables[table].push(row);
             return Promise.resolve({ data: row, error: null }).then(resolve, reject);
           }
+          // The document-scope read is the program_enrollments read that
+          // selects funding columns; simulate its fail-fast fetch aborting
+          // once, as in the authenticated apprenticeship E2E upload 500.
+          if (table === 'program_enrollments' && columns.includes('funding_source') && state.scopeAbortOnce) {
+            state.scopeAbortOnce = false;
+            return Promise.resolve({ data: null, error: { message: 'AbortError: This operation was aborted', code: '' } }).then(resolve, reject);
+          }
           const rows = (state.tables[table] || []).filter(row => filters.every(predicate => predicate(row)));
           return Promise.resolve({ data: one ? rows[0] ?? null : rows, error: null }).then(resolve, reject);
         },
@@ -73,7 +80,7 @@ function uploadRequest(slug = program, typeId = requirementId) {
   return new NextRequest('http://localhost:3002/api/apprentice/documents', { method: 'POST', body: form });
 }
 beforeEach(() => {
-  vi.clearAllMocks(); state.insertError = false; state.writes = [];
+  vi.clearAllMocks(); state.insertError = false; state.scopeAbortOnce = false; state.writes = [];
   state.user = { id: owner, email: 'upload-policy@qa.invalid' };
   state.tables = {
     program_enrollments: [{ id: enrollmentId, user_id: owner, student_id: owner, program_slug: program, status: 'active' }],
@@ -99,6 +106,17 @@ describe('apprentice upload automatic approval policy', () => {
     expect(storedPath).toMatch(new RegExp(`^${owner}/apprentice-documents/${program}/${enrollmentId}/government_id/[0-9]+_government-id[.]pdf$`));
     expect(record.storage_path).toBe(storedPath);
     expect(record.metadata).toEqual({ program_slug: program, enrollment_id: enrollmentId, storage_bucket: 'documents', storage_path: storedPath, document_type_id: requirementId });
+    expect(state.remove).not.toHaveBeenCalled();
+  });
+  it('recovers when the document-scope read aborts once instead of returning 500', async () => {
+    state.scopeAbortOnce = true;
+    const response = await POST(uploadRequest());
+    expect(response.status).toBe(200);
+    const result = await response.json();
+    expect(result).toMatchObject({ success: true, document: { status: 'approved', verification_status: 'approved' } });
+    // The write itself is never replayed: one storage upload, one record.
+    expect(state.upload).toHaveBeenCalledTimes(1);
+    expect(state.tables.documents).toHaveLength(1);
     expect(state.remove).not.toHaveBeenCalled();
   });
   it('rejects unauthenticated uploads before requesting privileged database access', async () => {

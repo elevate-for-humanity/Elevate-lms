@@ -5,11 +5,15 @@
 // (phone_systems.admin_extension), delivered to this service as
 // PARIS_OPERATOR_EXTENSION by the settings flow. Callers still press digit 0
 // for the operator; only the destination behind that digit is configured.
-// Until the settings flow provides it, the target defaults to the legacy
-// operator extension '0', so an unconfigured deployment behaves exactly as
-// before.
-export function operatorExtension(raw=process.env.PARIS_OPERATOR_EXTENSION || '0') {
-  const value=String(raw ?? '').trim();
+// An unset PARIS_OPERATOR_EXTENSION is a misconfiguration, not a legacy
+// deployment: it fails loudly here instead of silently defaulting to '0',
+// which would only reach the operator by accident of the checked-in dialplan
+// copy. The settings flow must provide the value; see
+// scripts/gcp/repair-paris-settings.py, which cross-checks it against the
+// database admin extension and the live operator route before writing it.
+export function operatorExtension(raw=process.env.PARIS_OPERATOR_EXTENSION) {
+  if(raw===undefined || raw===null || String(raw).trim()==='')throw Error('PARIS_OPERATOR_EXTENSION_UNSET');
+  const value=String(raw).trim();
   if(!/^(0|[1-9][0-9]{2})$/.test(value))throw Error('PARIS_MENU_INVALID');
   return value;
 }

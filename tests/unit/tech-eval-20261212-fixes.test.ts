@@ -68,7 +68,7 @@ describe('2026-12-12 technical evaluation fixes', () => {
     expect(banking).not.toContain('FDIC insured');
     expect(banking).toContain('https://www.irs.gov/refunds');
     const tax = read('apps/marketing/app/tax-software/page.tsx');
-    expect(tax).toContain('Electronic IRS submission is not');
+    expect(tax).toContain('does not submit it to');
     expect(tax).toContain('https://www.irs.gov/refunds');
     expect(tax).toContain('print, sign and mail');
   });

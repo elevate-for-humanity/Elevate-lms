@@ -187,11 +187,19 @@ export default function IncentivesPage() {
             </div>
             <div className="ml-auto flex items-end">
               <button
+                type="button"
+                onClick={() => {
+                  const header = 'id,employer_name,student_name,program_type,amount,status,start_date,end_date,hours_completed,hours_required';
+                  const rows = filteredIncentives.map((i) => [i.id, i.employer_name, i.student_name, i.program_type, i.amount, i.status, i.start_date, i.end_date, i.hours_completed, i.hours_required].map((v) => `"${String(v ?? '').replaceAll('"', '""')}"`).join(','));
+                  const url = URL.createObjectURL(new Blob([[header, ...rows].join('\n')], { type: 'text/csv' }));
+                  const a = document.createElement('a');
+                  a.href = url; a.download = 'incentives.csv'; a.click();
+                  URL.revokeObjectURL(url);
+                }}
                 className="flex items-center gap-2 px-4 py-2 bg-slate-100 text-black rounded-md hover:bg-slate-200"
-                aria-label="Action button"
               >
                 <Download className="w-4 h-4" />
-                Export
+                Export CSV
               </button>
             </div>
           </div>

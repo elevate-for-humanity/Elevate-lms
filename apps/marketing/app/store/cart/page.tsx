@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { dedicatedPurchasePath } from '@/lib/store/assisted-purchase';
 import type { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
-import { catalogUnitPriceCents, hasCartStock, isOneTimeCartProduct, requiresCartShipping } from '@/lib/store/cart-product';
+import { catalogUnitPriceCents, hasCartStock, isPurchasableCartProduct, requiresCartShipping } from '@/lib/store/cart-product';
 import { resolveCartAddParam } from '@/lib/store/resolve-cart-add';
 import type { StoreProduct } from '@/lib/store/products';
 import StoreCartView from '@/components/store/StoreCartView';
@@ -40,12 +40,12 @@ export default async function CartPage({
   if (slug && /^[a-z0-9-]{1,160}$/.test(slug)) {
     const db = await createClient();
     const { data: row } = await db.from('products')
-      .select('id,slug,name,description,image_url,price,price_cents,currency,type,is_active,billing_type,requires_shipping,track_inventory,inventory_quantity,requires_approval')
+      .select('id,slug,name,description,image_url,price,price_cents,currency,type,is_active,billing_type,recurring_interval,requires_shipping,track_inventory,inventory_quantity,requires_approval')
       .eq('slug', slug).eq('is_active', true).maybeSingle();
     const destination = row && dedicatedPurchasePath(row);
     if (destination) redirect(destination);
     const cents = row && catalogUnitPriceCents(row);
-    if (row && cents != null && cents > 0 && isOneTimeCartProduct(row) && hasCartStock(row, 1)) {
+    if (row && cents != null && cents > 0 && isPurchasableCartProduct(row) && hasCartStock(row, 1)) {
       const shipping = requiresCartShipping(row);
       catalogProduct = {
         id: row.id, slug: row.slug, name: row.name, price: cents / 100,

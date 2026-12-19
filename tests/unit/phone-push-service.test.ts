@@ -8,7 +8,7 @@ import {PushNotificationService} from '@/lib/notifications/push-service';
 const endpoint='https://fcm.googleapis.com/test-only-endpoint';
 function database(){
  const filters:any[]=[];const patches:any[]=[];
- const query:any={select:()=>query,eq:(key:string,value:any)=>{filters.push([key,value]);return query;},then:(resolve:any)=>Promise.resolve({data:[{endpoint,p256dh:'device-public',auth:'device-auth'}],error:null}).then(resolve)};
+ const query:any={select:()=>query,eq:(key:string,value:any)=>{filters.push([key,value]);return query;},in:(key:string,value:any)=>{filters.push([key,value]);return query;},then:(resolve:any)=>Promise.resolve({data:[{endpoint,p256dh:'device-public',auth:'device-auth'}],error:null}).then(resolve)};
  const update:any={eq:(key:string,value:any)=>{filters.push([key,value]);return update;},then:(resolve:any)=>Promise.resolve({error:null}).then(resolve)};
  return {filters,patches,db:{from:()=>({...query,update:(value:any)=>{patches.push(value);return update;}})}};
 }
@@ -18,7 +18,7 @@ it('loads secrets at send time after import and supplies request-scoped signing 
  expect(mocks.secrets).not.toHaveBeenCalled();
  expect(await service.sendToUserWithDatabase(db,'owner',{title:'Phone test',body:'Open your secure inbox.'})).toBe(1);
  expect(mocks.send).toHaveBeenCalledWith(expect.anything(),expect.any(String),expect.objectContaining({timeout:10000,vapidDetails:{subject:'mailto:admin@elevateforhumanity.org',publicKey:'runtime-public',privateKey:'runtime-private'}}));
- expect(filters).toContainEqual(['active',true]);expect(filters).toContainEqual(['user_id','owner']);
+ expect(filters).toContainEqual(['active',true]);expect(filters).toContainEqual(['user_id','owner']);expect(filters).toContainEqual(['app',['admin','lms']]);
 });
 it('an expired device is disabled only through the supplied owner-scoped database',async()=>{
  mocks.send.mockRejectedValue({statusCode:410,body:'sensitive provider response'});

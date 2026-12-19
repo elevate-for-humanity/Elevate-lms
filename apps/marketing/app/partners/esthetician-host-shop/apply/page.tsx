@@ -5,5 +5,5 @@ export const metadata = {
 };
 
 export default function EstheticianHostShopApplyRedirect() {
-  redirect('/partners/host-shop/apply');
+  redirect('/partners/host-shop/apply?program=esthetician');
 }

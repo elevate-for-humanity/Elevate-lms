@@ -3,6 +3,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { withAuth } from '@/lib/with-auth';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { generateBlogSocialPackage } from '@/lib/social/blog-social-pipeline';
+import { aiChat } from '@/lib/ai/ai-service';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -29,13 +30,25 @@ const _POST = withAuth(
     }
 
     if (contentSource === 'ai') {
-      return NextResponse.json(
-        {
-          success: false,
-          error: 'AI social generation is not enabled on this route yet. Use Blog Posts or Manual until a verified AI provider is configured.',
-        },
-        { status: 501 },
-      );
+      try {
+        const result = await aiChat({
+          messages: [
+            { role: 'system', content: 'You write short, professional social media posts for a workforce training institute. Return one post per line, no numbering, no markdown.' },
+            { role: 'user', content: `Write ${Math.min(count, 30)} distinct social media posts${body.program && body.program !== 'all' ? ` about the ${body.program} program` : ' about career training and apprenticeship programs'} at Elevate for Humanity in Indianapolis. Each post under 280 characters, include a call to action, no invented statistics or dates.` },
+          ],
+          temperature: 0.7,
+          maxTokens: 2000,
+        });
+        const posts = result.content.split('\n').map((line) => line.trim()).filter(Boolean)
+          .slice(0, count).map((caption) => ({ caption }));
+        if (!posts.length) throw new Error('AI provider returned no posts');
+        return NextResponse.json({ success: true, posts, source: 'ai', count: posts.length, program: body.program ?? 'all' });
+      } catch {
+        return NextResponse.json(
+          { success: false, error: 'AI social generation is unavailable right now. Use Blog Posts or Manual, or retry shortly.' },
+          { status: 502 },
+        );
+      }
     }
 
     const db = await requireAdminClient();

@@ -3,7 +3,6 @@ import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { getEmployerRecord } from '@/lib/employer/employer-context';
-import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 export async function saveHiringNeeds(form: FormData) {
   const { user } = await requireRole(['employer', 'sponsor']);
@@ -44,16 +43,21 @@ export async function saveHiringNeeds(form: FormData) {
         .update({ hiring_needs, updated_at: new Date().toISOString() })
         .eq('id', current.id)
         .eq('employer_id', employer.id)
-        .select('id')
+        .select('id,hiring_needs')
         .maybeSingle()
     : await db
         .from('employer_onboarding')
         .insert({ employer_id: employer.id, status: 'onboarding_in_progress', hiring_needs })
-        .select('id')
+        .select('id,hiring_needs')
         .single();
   if (result.error || !result.data)
     throw new Error('Hiring needs could not be saved. Please retry.');
+  const persisted = result.data.hiring_needs;
+  const receipt = { roles, locations, timeline: hiring_needs.timeline, additionalInfo: hiring_needs.additionalInfo };
+  if (!persisted || typeof persisted !== 'object' || Array.isArray(persisted) ||
+      Object.entries(receipt).some(([key, value]) => (persisted as Record<string, unknown>)[key] !== value))
+    throw new Error('Hiring needs could not be verified. Please retry.');
   revalidatePath('/employer/hiring-needs');
   revalidatePath('/employer/setup');
-  redirect('/employer/hiring-needs?saved=1');
+  return receipt;
 }

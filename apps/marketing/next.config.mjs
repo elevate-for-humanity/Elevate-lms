@@ -207,6 +207,16 @@ const nextConfig = {
     // Keep Next-managed cache unless the bounded builder opts out to avoid
     // retaining/serializing a second graph in memory-constrained containers.
     if (process.env.DISABLE_WEBPACK_FILESYSTEM_CACHE === '1') config.cache = false;
+    // Browser suites compile dozens of cold marketing routes in one dev
+    // process (public-site shard). Marketing was the only app retaining
+    // webpack's filesystem cache in dev — Admin disables cache in dev and
+    // LMS bounds it to one memory generation — so its heap grew
+    // monotonically toward Next's 80%-of-ceiling restart threshold and
+    // cycled mid-shard. Mirror LMS in CI dev only; production cache and
+    // local dev are unchanged.
+    if (dev && process.env.CI && process.env.DISABLE_WEBPACK_FILESYSTEM_CACHE !== '1') {
+      config.cache = { type: 'memory', maxGenerations: 1 };
+    }
     if (!isServer) {
       config.resolve.fallback = {
         ...(config.resolve.fallback ?? {}),

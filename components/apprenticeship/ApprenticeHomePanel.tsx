@@ -154,7 +154,9 @@ export default async function ApprenticeHomePanel({
     (requirements || []) as any[],
     (documents || []) as any[],
     Boolean((agreement as any)?.accepted_at),
-    { programSlug, fundingDocumentsApply: documentScope.fundingDocumentsApply },
+    // Funding-family paperwork never counts against the learner
+    // (owner directive, Dec 14, 2026) — see apprentice/documents/page.tsx.
+    { programSlug, fundingDocumentsApply: false },
   );
   const missing = checklist.missingCount;
   if (!failed && missing)

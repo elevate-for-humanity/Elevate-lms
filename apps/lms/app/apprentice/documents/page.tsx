@@ -1,7 +1,6 @@
 import {
   apprenticeDocumentChecklist,
 } from '@/lib/apprenticeship/document-checklist';
-import { loadLearnerDocumentScope } from '@/lib/billing/learner-billing-requirement';
 import type { Metadata } from 'next';
 import { redirect } from 'next/navigation';
 import Link from 'next/link';
@@ -65,14 +64,15 @@ export default async function ApprenticeDocumentsPage() {
   // this visible fallback keeps onboarding actionable while Admin repairs configuration.
   const configuredRequirements = requirements ?? [];
   const agreementSigned = Boolean(agreement?.accepted_at);
-  // Scope the checklist by the enrollment's funding/payment state:
-  // funding-family paperwork (ITA/voucher, income verification) is only
-  // demanded while agency funding applies — never of self-pay or
-  // paid-in-full learners (dashboard scoping fix, 2026-12-02).
-  const documentScope = await loadLearnerDocumentScope(admin, subject.userId, { programSlug });
+  // Funding-family paperwork (ITA/voucher, income verification,
+  // eligibility) is never a student checklist requirement (owner
+  // directive, Dec 14, 2026): it is handled between Elevate and the
+  // funder. Student document surfaces always exclude it — the same
+  // fundingDocumentsApply: false convention the learner workspace and
+  // learner documents API already use. Staff keep tracking it in Admin.
   const checklist = apprenticeDocumentChecklist(configuredRequirements, docs, agreementSigned, {
     programSlug,
-    fundingDocumentsApply: documentScope.fundingDocumentsApply,
+    fundingDocumentsApply: false,
   });
   const rows = checklist.rows;
   const required = rows.filter((row) => row.required);

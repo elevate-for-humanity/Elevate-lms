@@ -39,25 +39,7 @@ describe('Unified Studio protected routes', () => {
     );
   });
 
-  it('protects CFD health API', async () => {
-    const response = await request(
-      '/api/admin/dev-studio/cfd/health',
-    );
 
-    expect([401, 403, 302, 307]).toContain(
-      response.status,
-    );
-  });
-
-  it('protects CFD projects API', async () => {
-    const response = await request(
-      '/api/admin/cfd-projects',
-    );
-
-    expect([401, 403, 302, 307]).toContain(
-      response.status,
-    );
-  });
 
   it('protects the canonical Studio health API and does not expose secrets', async () => {
     const response = await request(

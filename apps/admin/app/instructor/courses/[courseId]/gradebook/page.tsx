@@ -80,9 +80,9 @@ export default async function GradebookPage({ params }: { params: Promise<{ cour
               >
                 SpeedGrader
               </Link>
-              <button type="button" className="rounded-lg bg-brand-blue-600 px-4 py-2 text-white hover:bg-brand-blue-700">
-                Export Grades
-              </button>
+              <a href="/api/export?type=grades&format=csv" className="rounded-lg bg-brand-blue-600 px-4 py-2 text-white hover:bg-brand-blue-700">
+                Export Grades (CSV)
+              </a>
             </div>
           </div>
         </div>
@@ -112,7 +112,7 @@ export default async function GradebookPage({ params }: { params: Promise<{ cour
                   <td className="px-4 py-3">{e.quiz_average ?? '-'}{e.quiz_average != null ? '%' : ''}</td>
                   <td className="px-4 py-3">{e.assignment_score ?? '-'}{e.assignment_score != null ? '%' : ''}</td>
                   <td className="px-4 py-3 font-medium">{e.final_grade || '-'}</td>
-                  <td className="px-4 py-3"><button type="button" className="text-sm text-brand-blue-600 hover:text-brand-blue-800">Edit</button></td>
+                  <td className="px-4 py-3"><Link href={`/instructor/courses/${courseId}/assignments`} className="text-sm text-brand-blue-600 hover:text-brand-blue-800">Edit in SpeedGrader</Link></td>
                 </tr>
               )) : (
                 <tr><td colSpan={6} className="px-4 py-8 text-center text-slate-700">No students enrolled</td></tr>

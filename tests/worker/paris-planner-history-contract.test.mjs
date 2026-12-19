@@ -3,7 +3,9 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const source=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
 test('PARIS planner receives durable inspection history and explicit no-repeat guidance',()=>{
- assert.match(source,/inspectionAlreadyPerformed: \[\.\.\.new Set\(inspectionHistory\)\]/);
+ // Normal turns receive the durable history; write-only turns omit the
+ // inventory so the CPU decode allowance goes to the edit itself.
+ assert.match(source,/inspectionAlreadyPerformed: writeOnly \? \[\] : \[\.\.\.new Set\(inspectionHistory\)\]/);
  assert.match(source,/Do not repeat an inspectionAlreadyPerformed action/);
  assert.match(source,/checkInspectionBudget\(inspectionHistory, action\)/);
  assert.match(source,/PARIS_PLANNER_REPEATED_INSPECTION/);

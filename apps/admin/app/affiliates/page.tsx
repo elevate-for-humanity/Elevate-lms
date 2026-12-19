@@ -68,7 +68,8 @@ async function getAffiliateData() {
   };
 }
 
-export default async function AffiliatesPage() {
+export default async function AffiliatesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
+  const { q, status } = await searchParams;
   await requireRole(['admin', 'staff']);
   const { applications: dbApplications, stats: dbStats } = await getAffiliateData();
 
@@ -83,15 +84,14 @@ export default async function AffiliatesPage() {
     },
   ];
 
-  const affiliates =
-    dbApplications.length > 0
-      ? dbApplications.map((a: any) => ({
-          id: a.id,
-          name: a.company_name || 'Unknown',
-          status: a.status || 'pending',
-          appliedAt: a.created_at ? new Date(a.created_at).toLocaleDateString() : '—',
-        }))
-      : [{ id: 'empty', name: 'No applications yet', status: 'pending', appliedAt: '—' }];
+  const affiliates = dbApplications
+    .map((a: any) => ({
+      id: a.id,
+      name: a.company_name || 'Unknown',
+      status: a.status || 'pending',
+      appliedAt: a.created_at ? new Date(a.created_at).toLocaleDateString() : '—',
+    }))
+    .filter((a: any) => (!q || a.name.toLowerCase().includes(q.toLowerCase())) && (!status || a.status === status));
 
   return (
     <div className="p-6 max-w-7xl mx-auto">
@@ -128,20 +128,29 @@ export default async function AffiliatesPage() {
 
       {/* Filters */}
       <div className="bg-white rounded-xl shadow-sm border p-4 mb-6">
-        <div className="flex flex-col md:flex-row gap-4">
+        <form method="get" className="flex flex-col md:flex-row gap-4">
           <div className="flex-1 relative">
             <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-700" />
             <input
               type="text"
+              name="q"
+              defaultValue={q ?? ''}
               placeholder="Search affiliates..."
               className="w-full pl-10 pr-4 py-2 border rounded-lg focus:ring-2 focus:ring-brand-orange-500 focus:border-brand-orange-500"
             />
           </div>
-          <button className="flex items-center gap-2 px-4 py-2 border rounded-lg hover:bg-slate-50">
+          <select name="status" defaultValue={status ?? ''} className="px-3 py-2 border rounded-lg">
+            <option value="">All status</option>
+            <option value="pending">Pending</option>
+            <option value="approved">Approved</option>
+            <option value="rejected">Rejected</option>
+          </select>
+          <button type="submit" className="flex items-center gap-2 px-4 py-2 border rounded-lg hover:bg-slate-50">
             <Filter className="w-5 h-5" />
-            Filters
+            Apply Filters
           </button>
-        </div>
+          <a href="/api/export?type=affiliates&format=csv" className="flex items-center gap-2 px-4 py-2 border rounded-lg hover:bg-slate-50">Export CSV</a>
+        </form>
       </div>
 
       {/* Affiliates Table */}
@@ -156,7 +165,7 @@ export default async function AffiliatesPage() {
             </tr>
           </thead>
           <tbody className="divide-y">
-            {affiliates.map((affiliate) => (
+            {affiliates.length === 0 ? (<tr><td colSpan={4} className="px-6 py-8 text-center text-slate-500">No affiliate applications match.</td></tr>) : affiliates.map((affiliate) => (
               <tr key={affiliate.id} className="hover:bg-slate-50">
                 <td className="px-6 py-4">
                   <p className="font-medium text-slate-900">{affiliate.name}</p>
@@ -176,9 +185,7 @@ export default async function AffiliatesPage() {
                   </span>
                 </td>
                 <td className="px-6 py-4">
-                  <button className="p-2 hover:bg-slate-100 rounded-lg">
-                    <MoreVertical className="w-5 h-5 text-slate-700" />
-                  </button>
+                  <Link href={`/affiliates?q=${encodeURIComponent(affiliate.name)}`} className="text-sm text-brand-orange-600 hover:underline">View</Link>
                 </td>
               </tr>
             ))}

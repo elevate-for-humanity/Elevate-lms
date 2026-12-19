@@ -1,5 +1,6 @@
 import { test, expect, type Page, type Request, type Response } from '@playwright/test';
-import { loginAsStudent, hasTestCredentials } from '../helpers';
+import { gotoWithRetry, loginAsStudent, hasTestCredentials } from '../helpers';
+import { peerOrigin } from './helpers/app-origins';
 
 /**
  * E2E Tests for Student Portal
@@ -71,7 +72,8 @@ async function openLms(page: Page, check: () => Promise<void>): Promise<void> {
       return;
     } catch (error) {
       const message = error instanceof Error ? error.message : String(error);
-      const navigationDied = /page\.goto|net::ERR|ECONNRESET|ECONNREFUSED/.test(message);
+      const navigationDied =
+        /page\.goto|net::ERR|ECONNRESET|ECONNREFUSED|Execution context was destroyed/.test(message);
       // No in-attempt signal: probe once. If the server is not answering
       // right now, the failure happened inside an outage whether or not a
       // tracked request happened to trip the listeners.
@@ -91,7 +93,11 @@ async function openLms(page: Page, check: () => Promise<void>): Promise<void> {
 }
 
 test.describe('Student Portal', () => {
-  test.beforeEach(async () => {
+  test.beforeEach(async ({}, testInfo) => {
+    // loginAsStudent + openLms's restart wait (up to 120s) cannot fit
+    // the 60s default test timeout: the harness killed the test before
+    // its own restart retry could run.
+    testInfo.setTimeout(240_000);
     test.skip(
       !hasTestCredentials(),
       'Test credentials not configured (TEST_STUDENT_EMAIL, TEST_STUDENT_PASSWORD)',
@@ -103,30 +109,25 @@ test.describe('Student Portal', () => {
       const loggedIn = await loginAsStudent(page);
       expect(loggedIn).toBeTruthy();
 
-      await page.goto('/programs/healthcare');
+      // Program pages live on Marketing, not the LMS origin this spec runs
+      // against. The healthcare page's enrollment CTA is the link
+      // "Apply for Healthcare Training" (apps/marketing/app/programs/
+      // healthcare/page.tsx) — /apply now|enroll|register/ never matches
+      // it. Assert the real CTA, with its destination, and follow it.
+      await gotoWithRetry(page, `${peerOrigin('marketing')}/programs/healthcare`);
 
-      const enrollButton = page
-        .locator('button:has-text("Enroll"), a:has-text("Enroll"), button:has-text("Register")')
-        .first();
+      const applyButton = page.getByRole('link', {
+        name: 'Apply for Healthcare Training',
+        exact: true,
+      });
+      await expect(applyButton).toBeVisible({ timeout: 15_000 });
+      await expect(applyButton).toHaveAttribute('href', '/apply/student?sector=healthcare');
+      await applyButton.click();
 
-      if ((await enrollButton.count()) > 0) {
-        await enrollButton.click();
-
-        await Promise.race([
-          page.waitForSelector('text=/success|enrolled|confirmed|thank you/i', { timeout: 10000 }),
-          page.waitForURL(/checkout|payment|cart|success/, { timeout: 10000 }),
-        ]).catch(() => {});
-
-        const url = page.url();
-        const pageContent = await page.textContent('body');
-        const hasSuccessIndicator =
-          /success|enrolled|confirmed|thank you|checkout|payment/i.test(pageContent || '') ||
-          /checkout|payment|cart|success/.test(url);
-
-        expect(hasSuccessIndicator || url !== '/programs/healthcare').toBeTruthy();
-      } else {
-        test.skip();
-      }
+      await page.waitForURL(/apply|application|enroll|checkout|payment|login/, {
+        timeout: 15_000,
+      });
+      expect(page.url()).not.toContain('/programs/healthcare');
     });
   });
 

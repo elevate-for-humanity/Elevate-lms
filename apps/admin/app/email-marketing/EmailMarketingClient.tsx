@@ -191,14 +191,8 @@ export default function EmailMarketingPage({ stats }: EmailMarketingPageProps) {
         {activeTab === 'templates' && (
           <div className="space-y-4">
             <div className="flex justify-between items-center mb-6">
-              <h2 className="text-xl font-semibold text-black">Email Templates</h2>
-              <button
-                className="inline-flex items-center gap-2 rounded-xl bg-brand-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-orange-700 transition"
-                aria-label="Action button"
-              >
-                <Plus className="h-4 w-4" />
-                New Template
-              </button>
+              <h2 className="text-xl font-semibold text-black">Email Templates</h2><p className="text-sm text-slate-500">Starter categories below; saved templates are created, edited, and previewed in Communications.</p>
+              <Link href="/communications/templates/new" className="inline-flex items-center gap-2 rounded-xl bg-brand-orange-600 px-4 py-2 text-sm font-semibold text-white hover:bg-brand-orange-700 transition"><Plus className="h-4 w-4" />New Template</Link>
             </div>
             <div className="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
               {[
@@ -221,18 +215,8 @@ export default function EmailMarketingPage({ stats }: EmailMarketingPageProps) {
                     Professional email template for {template.toLowerCase()}
                   </p>
                   <div className="flex gap-2">
-                    <button
-                      className="flex-1 text-sm font-semibold text-brand-orange-600 hover:text-brand-orange-700"
-                      aria-label="Action button"
-                    >
-                      Edit
-                    </button>
-                    <button
-                      className="flex-1 text-sm font-semibold text-black hover:text-black"
-                      aria-label="Action button"
-                    >
-                      Preview
-                    </button>
+                    <Link href="/communications/templates" className="flex-1 text-center text-sm font-semibold text-brand-orange-600 hover:text-brand-orange-700">Edit</Link>
+                    <Link href="/communications/templates" className="flex-1 text-center text-sm font-semibold text-black hover:text-black">Preview</Link>
                   </div>
                 </div>
               ))}

@@ -109,10 +109,10 @@ export default async function StoreBillingPage() {
                 <p className="mt-2 text-sm">
                   {s.status === 'active'
                     ? `Next invoice: ${date(s.next_invoice_date)}`
-                    : 'Future invoices stopped. Paid access continues until its period ends.'}
+                    : s.status === 'paused' ? 'Paused. No renewal invoice will be issued until you resume; paid access continues until its period ends.' : 'Future invoices stopped. Paid access continues until its period ends.'}
                 </p>
-                {s.collection_mode === 'manual_invoice' && s.status === 'active' ? (
-                  <StoreScheduleAction scheduleId={s.id} />
+                {s.collection_mode === 'manual_invoice' && ['active', 'paused'].includes(s.status) ? (
+                  <StoreScheduleAction scheduleId={s.id} status={s.status} />
                 ) : null}
               </article>
             ))}

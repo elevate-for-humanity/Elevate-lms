@@ -49,6 +49,7 @@ import {
 } from '@/lib/lms/manufacturing-simulation';
 import { loadManufacturingSimulationSpec } from '@/lib/lms/manufacturing-simulation-store';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { loadBarberTheoryGateForCourse } from '@/lib/apprenticeship/barber-theory-gate';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -246,6 +247,13 @@ export default async function LessonPage({
     const adminDb = await requireAdminClient();
     const paymentGate = await loadBeautyPaymentGate(adminDb, user.id, user.email, beautySlug);
     if (paymentGate?.locked) redirect('/lms/enrollment-pending');
+    if (beautySlug === 'barber-apprenticeship') {
+      const theoryGate = await loadBarberTheoryGateForCourse(adminDb, {
+        userId: user.id,
+        courseSlug: course.slug,
+      });
+      if (theoryGate?.locked) redirect('/apprentice/theory');
+    }
   }
   const { data: program } = course.program_id
     ? await db.from('programs').select('slug').eq('id', course.program_id).maybeSingle()
@@ -394,9 +402,17 @@ export default async function LessonPage({
     experience?.film?.sceneData?.captionUrl,
     experience?.media?.caption_url,
   ].find((value): value is string => typeof value === 'string' && /^https:\/\//.test(value));
-  const slides = course.id === BOOKKEEPING_COURSE_ID
-    ? completeTeachingSlides(lesson.title, lessonHtml)
-    : teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
+  // Prefer the authored reading-guide deck whenever the lesson carries an
+  // experience; the raw-HTML deck is only the fallback for lessons with no
+  // compiled experience yet.
+  const hasReadingGuide =
+    Array.isArray(experience?.readingGuide?.sections) &&
+    experience.readingGuide.sections.length > 0;
+  const slides = hasReadingGuide
+    ? teachingSlidesFromExperience(lesson.title, lessonHtml, experience)
+    : course.id === BOOKKEEPING_COURSE_ID
+      ? completeTeachingSlides(lesson.title, lessonHtml)
+      : teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
   const videoConfig =
     lesson.video_config && typeof lesson.video_config === 'object'
       ? (lesson.video_config as Record<string, unknown>)
@@ -567,7 +583,10 @@ export default async function LessonPage({
                   <p className="mt-3 rounded-xl bg-amber-50 p-4 font-bold text-amber-950">
                     Use the timeclock only for supervised hands-on training. Online theory and
                     workbook study do not require clocking in. Your lesson progress saves
-                    separately.
+                    separately.{' '}
+                    <a href="/lms/attendance" className="underline">
+                      Open hands-on attendance
+                    </a>
                   </p>
                 ) : !preview.active && course.id !== BOOKKEEPING_COURSE_ID ? (
                   <div id="theory-timeclock-slot" className="mt-4" />
@@ -819,6 +838,7 @@ export default async function LessonPage({
                     instructorImage={instructorImage}
                     visualImage={lessonVisual?.asset_url ?? lessonVisual?.poster_url ?? undefined}
                     slides={slides}
+                    continueHref="#lesson-completion"
                   />
                 ) : null}
 
@@ -828,7 +848,7 @@ export default async function LessonPage({
                     <AITeachingPlayer courseTitle={course.title} lessonTitle={lesson.title}
                       instructorName={instructorName} instructorImage={instructorImage}
                       visualImage={lessonVisual?.asset_url ?? lessonVisual?.poster_url ?? undefined}
-                      slides={slides} />
+                      slides={slides} continueHref="#lesson-completion" />
                   </details>
                 ) : null}
                 {lesson.video_url ? (

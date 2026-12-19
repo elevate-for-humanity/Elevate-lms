@@ -4,6 +4,7 @@ import { mapFamilyDocuments2026 } from './family-documents';
 import { mapBusinessDocuments2026 } from './business-documents';
 import type { ScheduleCBusiness } from '../calculation/schedule-c-2026';
 import { isIP } from 'node:net';
+import fieldOrder from './ty2026-field-order.json';
 import {
   calculateFederal1040_2026,
   irsDollars,
@@ -69,6 +70,13 @@ const ssn = (s: string) => {
   if (!/^\d{9}$/.test(v)) throw new Error('Complete taxpayer identification before export');
   return v;
 };
+const validPin = (value: string | undefined) =>
+  typeof value === 'string' && /^\d{5}$/.test(value) && value !== '00000';
+const validDate = (value: string) => {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return false;
+  const timestamp = Date.parse(value);
+  return Number.isFinite(timestamp) && new Date(timestamp).toISOString().slice(0, 10) === value;
+};
 /** Build official IRS fields from calculated return data; serialize with the installed official XSD. */
 export function mapFederalReturn2026(input: {
   profile: MefProfile;
@@ -83,10 +91,14 @@ export function mapFederalReturn2026(input: {
   const { profile: p, configuration: c, financial: f } = input;
   if (!/^\d{8}$/.test(c.softwareId) || !/^\d{6}$/.test(c.efin))
     throw new Error('Valid IRS Software ID and EFIN are required for export');
-  if (!c.authorizationRecorded || !/^\d{5}$/.test(c.taxpayerPin) || c.taxpayerPin === '00000')
+  if (!c.authorizationRecorded || !validPin(c.taxpayerPin))
     throw new Error('Record the taxpayer signature authorization before export');
-  if (f.filingStatus === 'married_joint' && (!p.spouse || !c.spousePin))
+  if (!validDate(c.signatureDate))
+    throw new Error('A valid signature date is required before export');
+  if (f.filingStatus === 'married_joint' && (!p.spouse || !validPin(c.spousePin)))
     throw new Error('Joint returns require spouse details and signature');
+  if (f.filingStatus !== 'married_joint' && c.spousePin !== undefined)
+    throw new Error('Spouse signature is only supported for a joint return');
   if (f.wages.length !== input.w2.length)
     throw new Error('Every wage statement must be included in the export');
   for (let i = 0; i < input.w2.length; i++)
@@ -341,7 +353,7 @@ export function mapFederalReturn2026(input: {
   );
   return {
     irsFields: {
-      '@attributes': { returnVersion: '2026v4.0' },
+      '@attributes': { returnVersion: fieldOrder.schemaVersion },
       ReturnHeader: header,
       ReturnData: { '@attributes': { documentCnt: documentCount }, ...documents } as IrsNode,
     },

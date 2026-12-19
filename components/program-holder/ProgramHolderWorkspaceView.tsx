@@ -1379,7 +1379,7 @@ function Programs({ data }: { data: any }) {
             {syllabus.title} — syllabus
           </summary>
           <p className="mt-2 text-sm text-slate-600">
-            The same modules, lessons, and objectives your learners and apprentices see.
+            The same weekly syllabus — week by week, with the lessons and objectives your learners and apprentices see. Your uploaded syllabus is one weekly document, never module by module.
           </p>
           <Link
             href={syllabus.href}

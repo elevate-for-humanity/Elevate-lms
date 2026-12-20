@@ -5,6 +5,7 @@ import {runInNewContext} from 'node:vm';
 
 const root=readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml',import.meta.url),'utf8');
 const child=readFileSync(new URL('../../.github/workflows/repair-google-studio-browser.yml',import.meta.url),'utf8');
+const edgeChild=readFileSync(new URL('../../.github/workflows/repair-google-studio-public-route.yml',import.meta.url),'utf8');
 const sha='a'.repeat(40);
 
 function job(source,name){
@@ -35,20 +36,28 @@ function context(studioRequired='false'){
  states.release.outputs={studio_required:studioRequired,studio_approved_sha:sha,studio_public_route_required:'false'};
  states['studio-browser']={result:studioRequired==='true'?'success':'skipped'};
  states['studio-public-route']={result:studioRequired==='true'?'skipped':'success'};
- return {needs:states,github:{event_name:'workflow_dispatch',ref:'refs/heads/main',sha},
+ return {needs:states,github:{event_name:'workflow_dispatch',ref:'refs/heads/main',sha},inputs:{requested_sha:sha},
   vars:{GOOGLE_RELEASE_HOLD:'false'},always:()=>true,cancelled:()=>false};
 }
 const evaluate=(expression,values)=>runInNewContext('Boolean('+expression+')',values,{timeout:100});
-const edge=job(root,'studio-public-route'),runtime=job(root,'studio-browser');
+const edgeCall=job(root,'studio-public-route'),edge=job(edgeChild,'repair'),runtime=job(root,'studio-browser');
 const repair=job(child,'repair'),cutover=job(root,'independent-cutover'),cleanup=job(root,'release-lock-release');
 
-test('edge-only work remains one native job under the existing schema and exact-source controller',()=>{
- assert.deepEqual(needs(edge),['schema','release']);assert.deepEqual(needs(runtime),['schema','release']);
+test('edge-only work remains one native child under the existing schema and exact-source controller',()=>{
+ assert.deepEqual(needs(edgeCall),['schema','release']);assert.deepEqual(needs(runtime),['schema','release']);
  assert.match(edge,/environment: production/);
- assert.match(edge,/contents: read\n      actions: read\n      id-token: write/);
- assert.doesNotMatch(edge,/continue-on-error|actions: write|dispatches|gh api|uses: \.\/\.github\/workflows\//);
+ assert.match(edgeCall,/contents: read\n      actions: read\n      id-token: write/);
+ assert.match(edgeChild,/permissions:\n  contents: read\n  actions: read\n  id-token: write/);
+ assert.match(edgeCall,/uses: \.\/\.github\/workflows\/repair-google-studio-public-route\.yml/);
+ assert.match(edgeCall,/requested_sha: .*needs\.release\.outputs\.studio_approved_sha/);
+ assert.match(edgeCall,/secrets: inherit/);
+ assert.doesNotMatch(edgeCall,/runs-on:|environment:|concurrency:|\n    (?:env|steps):/);
+ assert.doesNotMatch(edgeChild,/continue-on-error|actions: write|dispatches|gh api|uses: \.\/\.github\/workflows\//);
+ assert.match(edgeChild,/\non:\n  workflow_call:\n    inputs:\n      requested_sha:\n        type: string\n        required: true\npermissions:/);
+ assert.doesNotMatch(edgeChild,/\n  (?:workflow_dispatch|workflow_run|push|pull_request|schedule):/);
  assert.doesNotMatch(edge,/repair-studio-browser-cloud-run\.mjs|gcloud run (?:deploy|services update-traffic)/);
  assert.equal([...root.matchAll(/uses: \.\/\.github\/workflows\/repair-google-studio-browser\.yml/g)].length,1);
+ assert.equal([...root.matchAll(/uses: \.\/\.github\/workflows\/repair-google-studio-public-route\.yml/g)].length,1);
  assert.equal([...edge.matchAll(/node scripts\/gcp\/repair-studio-public-route\.mjs/g)].length,1);
  assert.equal([...repair.matchAll(/node scripts\/gcp\/repair-studio-public-route\.mjs/g)].length,1);
  assert.match(runtime,/requested_sha: .*needs\.release\.outputs\.studio_approved_sha/);
@@ -56,7 +65,7 @@ test('edge-only work remains one native job under the existing schema and exact-
 });
 
 test('edge-only scheduling requires an admitted source-compatible main release and preserves the public hard gate',()=>{
- const expression=condition(edge),allowed=context();
+ const expression=condition(edgeCall),allowed=context();
  assert.equal(evaluate(expression,allowed),true);
  // Even a healthy planning probe must receive the independent live verification.
  assert.doesNotMatch(expression,/studio_public_route_required/);
@@ -74,18 +83,36 @@ test('edge-only scheduling requires an admitted source-compatible main release a
  assert.doesNotMatch(expression,/always\(\)/,'failed schema/release prerequisites retain GitHub success gating');
 });
 
+test('the native route child independently retains exact-main and explicit release-hold admission',()=>{
+ const expression=condition(edge);
+ assert.equal(evaluate(expression,context()),true);
+ for(const change of [
+  value=>{value.inputs.requested_sha='b'.repeat(40);},
+  value=>{delete value.inputs.requested_sha;},
+  value=>{value.github.event_name='workflow_run';},
+  value=>{value.github.event_name='pull_request';},
+  value=>{value.github.ref='refs/heads/repair';},
+  value=>{value.vars.GOOGLE_RELEASE_HOLD='true';},
+  value=>{delete value.vars.GOOGLE_RELEASE_HOLD;},
+ ]){
+  const value=context();change(value);assert.equal(evaluate(expression,value),false);
+ }
+ assert.doesNotMatch(expression,/always\(\)/);
+});
+
 test('edge repair shares the existing runtime queue without cancellation or a second release lock',()=>{
  for(const block of [edge,repair]){
   assert.match(block,/concurrency:\n      group: google-runtime-us-central1\n      queue: max\n      cancel-in-progress: false/);
  }
- assert.doesNotMatch(edge,/release-coordination\.mjs (?:claim-lock|release-lock)|claim-approved-release\.mjs/);
+ assert.doesNotMatch(edgeChild,/release-coordination\.mjs (?:claim-lock|release-lock)|claim-approved-release\.mjs/);
+ assert.doesNotMatch(root,/group: google-runtime-us-central1/,'the controller must remain outside its native children\'s runtime queue');
  assert.match(root,/group: google-approved-web-release-controller\n  cancel-in-progress: false\n  queue: max/);
  assert.match(job(root,'schema-admission'),/release-coordination\.mjs claim-lock/);
  assert.match(cleanup,/release-coordination\.mjs release-lock/);
 });
 
 test('both route paths retain exact approval, established Google identity and full source ancestry',()=>{
- assert.match(edge,/REQUESTED_SHA: .*needs\.release\.outputs\.studio_approved_sha/);
+ assert.match(edge,/REQUESTED_SHA: .*inputs\.requested_sha/);
  for(const block of [edge,repair]){
   assert.match(block,/fetch-depth: 0/);
   assert.match(block,/persist-credentials: false/);

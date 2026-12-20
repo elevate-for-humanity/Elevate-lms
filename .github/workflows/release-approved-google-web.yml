@@ -230,44 +230,14 @@ jobs:
     # Runtime changes verify their edge inside the mutually exclusive child.
     needs: [schema, release]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD == 'false' && needs.release.outputs.studio_required == 'false' && needs.release.outputs.studio_approved_sha == github.sha
-    runs-on: ubuntu-24.04
-    environment: production
-    timeout-minutes: 20
+    uses: ./.github/workflows/repair-google-studio-public-route.yml
     permissions:
       contents: read
       actions: read
       id-token: write
-    concurrency:
-      group: google-runtime-us-central1
-      queue: max
-      cancel-in-progress: false
-    env:
-      GH_TOKEN: ${{ github.token }}
-      GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
-      REQUESTED_SHA: ${{ needs.release.outputs.studio_approved_sha }}
-      STUDIO_CANDIDATE_ONLY: 'false'
-    steps:
-      - uses: actions/checkout@v4
-        with: { fetch-depth: 0, persist-credentials: false }
-      - uses: actions/setup-node@v6
-        with: { node-version: '22' }
-      - name: Verify Studio planning and public route preservation contracts
-        run: node --test scripts/gcp/plan-approved-studio-release.test.mjs scripts/gcp/repair-studio-public-route.test.mjs scripts/gcp/studio-public-route-workflow.test.mjs
-      - name: Require exact-main CI and release approval before public route work
-        run: node scripts/gcp/require-approved-studio-release.mjs --wait
-      - uses: google-github-actions/auth@v3
-        with:
-          project_id: elegant-racer-299721
-          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
-          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
-      - uses: google-github-actions/setup-gcloud@v3
-        with: { skip_install: true }
-      - name: Verify and repair only the public Studio route
-        run: node scripts/gcp/repair-studio-public-route.mjs
-      - name: Verify the retained Studio runtime and public connection
-        run: |
-          node --test scripts/gcp/verify-studio-connected-runtime.test.mjs
-          node scripts/gcp/verify-studio-connected-runtime.mjs
+    with:
+      requested_sha: ${{ needs.release.outputs.studio_approved_sha }}
+    secrets: inherit
 
 
   # Native children are scheduled by GitHub inside this exact parent. There

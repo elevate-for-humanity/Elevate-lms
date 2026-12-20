@@ -86,6 +86,7 @@ type VerifyProducedOutputFn = (input: {
   files?: unknown;
   secret: string;
   now?: number;
+  unifiedEvidence?: unknown;
 }) => ZoraVerificationRecord;
 
 const verifyProduced = verifyProducedOutput as VerifyProducedOutputFn;
@@ -173,7 +174,20 @@ export function parisRepairExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor
       appOrigin: process.env.NEXT_PUBLIC_APP_URL ?? adminOrigin,
       commandContext: { unifiedTaskId: taskId, role: 'repair' },
     });
-    if (!result.ok || !result.executed || result.status !== 'completed') {
+    // An accepted engineering dispatch is not a completed repair. Retain the
+    // durable receipt on the parent, without launching a second repair in LIZZY.
+    const repairId = (result.payload as {repairId?: unknown} | null)?.repairId;
+    if (result.ok && result.executed && typeof repairId === 'string' &&
+        /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(repairId) &&
+        (result.status === 'running' || result.status === 'completed')) {
+      return { status: 'pending', output: {
+        engine: 'paris-canonical-runtime', agent: AIAgent.PARIS, role: 'repair',
+        ok: true, executed: false, status: 'running', tool: result.tool ?? null,
+        repairId, payload: result.payload, error: 'UNIFIED_PARIS_AWAITING_CERTIFICATION',
+      }};
+    }
+    if (!result.ok || !result.executed || result.status !== 'completed' ||
+        result.tool === 'studio.engineering.execute') {
       throw new Error('UNIFIED_PARIS_INCOMPLETE: ' + result.status);
     }
     return {
@@ -236,8 +250,8 @@ export function ellieCheckExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor 
 export function lizzyProduceExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor {
   return async ({ taskId, title, scope, prior }) => {
     for (const prerequisite of [prior.repair,prior.check]) {
-      if (prerequisite && typeof prerequisite === 'object' && ('error' in prerequisite ||
-          ('status' in prerequisite && prerequisite.status === 'seam-pending'))) {
+      if (!prerequisite || typeof prerequisite !== 'object' || 'error' in prerequisite ||
+          ('status' in prerequisite && ['seam-pending','running','pending','blocked','advisory','failed'].includes(String(prerequisite.status)))) {
         throw new Error('UNIFIED_PREREQUISITE_INCOMPLETE');
       }
     }
@@ -343,6 +357,7 @@ export function zoraVerifyExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor 
       goal: title,
       output: artifact,
       files: producedFiles(produce),
+      unifiedEvidence: prior,
       secret,
     });
     await memory.write(scope, `verify:${taskId}`, record, AIAgent.ZORA);
@@ -527,7 +542,8 @@ export async function drainUnifiedTasks(
       if (isComplete(result) && receipt && artifact != null) {
         const secret = await (deps.zoraSecret ?? defaultZoraSecret)();
         complete = Boolean(secret && zoraTaskFinality({
-          ...row, status: 'completed', tool_output: artifact, result_json: { zoraVerification: receipt },
+          ...row, agent_type: UNIFIED_AGENT_TYPE, status: 'completed', tool_output: artifact,
+          result_json: { engine: 'unified-surface-v1', consolidated: result, zoraVerification: receipt },
         }, secret).final);
       }
     } catch (err) {
@@ -553,7 +569,11 @@ export async function drainUnifiedTasks(
       completed_at: complete ? new Date().toISOString() : null,
       error_message: complete ? null : 'UNIFIED_RESULT_INCOMPLETE: '+reason,
       tool_output: artifact ?? null,
-      result_json: { engine: 'unified-surface-v1', consolidated: result, zoraVerification: receipt ?? null },
+      result_json: { engine: 'unified-surface-v1', consolidated: result, zoraVerification: receipt ?? null,
+        ...(result.contributions.repair?.status === 'pending' ? {
+          phase: 'awaiting_paris_certification',
+          unifiedRepairId: (result.contributions.repair.output as {repairId:string}).repairId,
+        } : {}) },
       updated_at: new Date().toISOString(),
     })) continue;
     if (complete) {

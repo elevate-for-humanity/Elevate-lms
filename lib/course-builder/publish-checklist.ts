@@ -56,6 +56,18 @@ export function lessonHasRequiredWork(lesson: BuilderLesson): boolean {
   return false;
 }
 
+/**
+ * Course-level assignment presence: a course "has an assignment" when at
+ * least one of its lessons carries a required builder assignment — the kind
+ * persistBuilderAssignments writes to the assignments table at publish.
+ * Optional assignments travel with lesson content and do not count.
+ */
+export function courseHasAssignment(lessons: readonly BuilderLesson[]): boolean {
+  return lessons.some((lesson) =>
+    (lesson.assignments ?? []).some((assignment) => assignment.required === true),
+  );
+}
+
 export function lessonHasSimulation(lesson: BuilderLesson): boolean {
   return lessonActivities(lesson).some(
     (activity) => activity.type === 'simulation' && nonEmpty(activity.simulationId),
@@ -158,6 +170,21 @@ export function evaluatePublishChecklist(
       fix: { section: 'lessons', lessonSlug: lesson.slug },
     });
   }
+
+  const allLessons = templateLessons(template);
+  const hasAssignment = courseHasAssignment(allLessons);
+  items.push({
+    key: 'assignments.course',
+    label: 'Course assignment',
+    satisfied: hasAssignment,
+    detail: hasAssignment
+      ? 'Course has at least one required assignment (a required assignment on a lesson).'
+      : 'No lesson in this course has a required assignment yet. Every course needs at least one assignment — mark an assignment required on a lesson in the builder.',
+    fix:
+      allLessons.length > 0
+        ? { section: 'lessons', lessonSlug: allLessons[0].slug }
+        : alignment,
+  });
 
   const workbookOk = nonEmpty(template.workbook?.workbookId);
   items.push({

@@ -178,6 +178,14 @@ export default function CommercialLessonExperience({ experience, showResources =
                 <h3 className="font-semibold text-slate-900">
                   {String(exercise.title ?? `Exercise ${index + 1}`)}
                 </h3>
+                {typeof exercise.workedExample === 'string' && exercise.workedExample.trim() ? (
+                  <div className="mt-3 rounded-xl bg-slate-50 p-4">
+                    <h4 className="font-semibold text-slate-900">Worked example</h4>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                      <LinkedLearningText text={String(exercise.workedExample)} />
+                    </p>
+                  </div>
+                ) : null}
                 <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
                   {(Array.isArray(exercise.instructions) ? exercise.instructions : []).map(
                     (step: unknown, stepIndex: number) => (

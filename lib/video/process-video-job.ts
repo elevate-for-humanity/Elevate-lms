@@ -15,6 +15,11 @@ import { enforceMediaQuality } from './media-quality-gate';
 import { needsExistingMediaInspection } from './existing-media-inspection';
 import { resolveExistingMediaInspectionSource, protectedLessonSource } from './existing-media-source.mjs';
 import { enforceInstructionalQuality } from './instructional-quality-gate';
+import {
+  buildTeachingScript,
+  hasTeachingScriptParts,
+  teachingScriptPartsFromExperience,
+} from './teaching-script';
 import { repairInstructionalScript } from './instructional-script-repair';
 import {
   compactLegacySceneData,
@@ -166,6 +171,9 @@ function generatedSceneData(plan: LessonRenderPlanDraft): Record<string, unknown
     target_resolution: plan.targetResolution,
     scenes: plan.scenes.map((scene) => ({
       id: scene.id,
+      // Forwarded verbatim: `guided_practice` is in both the generator's and
+      // the media director's scene-type vocabularies, so a generated guided
+      // practice scene survives to the storyboard with its type intact.
       scene_type: scene.sceneType,
       duration_seconds: scene.maxClipSeconds ?? scene.minClipSeconds ?? 8,
       subject: plan.title,
@@ -614,6 +622,7 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
       Array.isArray(persistedSceneData.scenes) &&
       persistedSceneData.scenes.length > 0;
     let generatedPlan: LessonRenderPlanDraft | null = null;
+    let teachingFallbackScript: string | null = null;
     if (!suppliedScenes) {
       try {
         generatedPlan = await generateLessonScenes({
@@ -646,6 +655,25 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
               scenePlanError instanceof Error ? scenePlanError.message : String(scenePlanError),
           },
         );
+        // The deterministic fallback used to chop the raw verbatim script
+        // into sentence groups — a read-aloud. Prefer a teaching script
+        // assembled from the lesson's own authored parts (objectives,
+        // reading guide, worked example, practice steps, knowledge checks,
+        // takeaways) so the fallback explains, demonstrates, guides, and
+        // checks instead of merely reading. Only this fallback path changes:
+        // a successful scene generation keeps the governed script as-is.
+        const teachingParts = teachingScriptPartsFromExperience(lesson?.content_json, {
+          title: job.lesson_title,
+          learningObjectives: Array.isArray(lesson?.learning_objectives)
+            ? lesson.learning_objectives.filter(
+                (value): value is string => typeof value === 'string',
+              )
+            : bulletPoints,
+        });
+        if (hasTeachingScriptParts(teachingParts)) {
+          const assembled = buildTeachingScript(teachingParts);
+          if (assembled) teachingFallbackScript = assembled;
+        }
       }
     }
     let sceneData = generatedPlan
@@ -727,7 +755,7 @@ async function runClaimedVideoJob(job: VideoJob): Promise<void> {
     let storyboard = directMedia({
       title: job.lesson_title,
       objective: bulletPoints[0] ?? job.lesson_title,
-      script,
+      script: generatedPlan ? script : (teachingFallbackScript ?? script),
       sceneData,
       characters,
       defaultDurationSeconds: 5,

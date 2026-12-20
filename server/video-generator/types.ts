@@ -19,6 +19,7 @@ export type InstructionalSceneType =
   | 'equipment_closeup'
   | 'worked_example'
   | 'field_scenario'
+  | 'guided_practice'
   | 'common_mistake'
   | 'safety_warning'
   | 'memory_recap'

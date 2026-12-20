@@ -12,6 +12,7 @@ import { workbookVisualAssignments, type WorkbookVisual } from '@/lib/lms/workbo
 import { getWorkbookTeachingChapter } from '@/lib/lms/workbook-teaching';
 import { requestedWorkbookAnswer, workbookAnswerHref, workbookAnswerTargets, type AnswerTarget } from '@/lib/lms/workbook-answer-links';
 import { workbookSlides } from '@/lib/lms/workbook-slides';
+import { joinWorkSteps, splitWorkSteps, WORK_STEP_HEADER } from '@/lib/lms/workbook-workspace';
 import { workbookCover } from '@/lib/store/workbook-products';
 import TheoryTimeclock from './TheoryTimeclock';
 import HvacSystemLab from './HvacSystemLab';
@@ -82,7 +83,12 @@ export function SectionEditor({
     accountId,
   );
   const guideName = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG ? BOOKKEEPING_INSTRUCTOR.name : 'PARIS';
-  const slides = workbookSlides(section, visual?.caption, guideName);
+  const teachingChapter = getWorkbookTeachingChapter(workbookSlug, section.section_number);
+  const slides = workbookSlides(section, visual?.caption, guideName, teachingChapter);
+  // With a worked-example slide in the deck, Practice 1 is not always at
+  // index 1 — always locate it by its (frozen) answer field.
+  const practice1Step = slides.findIndex((item) => item.field === 'practice1');
+  const hasPractice1 = practice1Step !== -1;
   const hasMissingWriting = !workbookWritingComplete(
     draft.answers,
     Math.min(3, section.prompts.length),
@@ -109,9 +115,9 @@ export function SectionEditor({
   const slide = slides[step];
   const hvac = workbookSlug === HVAC_WORKBOOK_SLUG;
   const bookkeeping = workbookSlug === BOOKKEEPING_WORKBOOK_SLUG;
-  const showNotesGuidance = bookkeeping && slide.field === 'notes' && slides[1]?.field === 'practice1';
-  const answerTargets = workbookAnswerTargets(slides, bookkeeping && slides[1]?.field === 'practice1' &&
-    Boolean(getWorkbookTeachingChapter(workbookSlug, section.section_number)));
+  const showNotesGuidance = bookkeeping && slide.field === 'notes' && hasPractice1;
+  const answerTargets = workbookAnswerTargets(slides, bookkeeping && hasPractice1 &&
+    Boolean(teachingChapter));
   const [answerFocus, setAnswerFocus] = useState<AnswerTarget | null>(null);
   const pendingCheck = bookkeeping && !readOnly && Boolean(selfCheckInput?.trim()) &&
     selfCheckText.trim() !== savedSelfCheck.trim();
@@ -133,8 +139,39 @@ export function SectionEditor({
     window.addEventListener('beforeunload', warn);
     return () => window.removeEventListener('beforeunload', warn);
   }, [pendingCheck]);
-  const workedExample = bookkeeping ? bookkeepingWorkedExample(section.prompts[1] || '') : null;
-  const activityText = slide.field === 'practice2' && workedExample ? workedExample.activity : slide.text;
+  // The teaching chapter's worked example shows on practice screens for
+  // every workbook that has teaching content; the bookkeeping prompt-parse
+  // remains as the fallback when no teaching chapter example exists.
+  const parsedWorkedExample = bookkeeping ? bookkeepingWorkedExample(section.prompts[1] || '') : null;
+  const teachingExample = teachingChapter?.example?.trim() ? teachingChapter.example : null;
+  const workedExample = teachingExample
+    ? { example: teachingExample, activity: parsedWorkedExample?.activity }
+    : parsedWorkedExample;
+  const activityText = slide.field === 'practice2' && workedExample?.activity ? workedExample.activity : slide.text;
+  // Step workspace: only for practice fields whose slide carries step
+  // labels, and only when the saved answer is empty or already serialized
+  // as step blocks. Legacy saved text keeps the single textarea exactly as
+  // before and is never rewritten unless the student edits it.
+  const practiceField = slide.field && /^practice[123]$/.test(slide.field) ? slide.field : null;
+  const stepLabels = practiceField && slide.steps?.length ? slide.steps : null;
+  const savedPractice = practiceField ? draft.answers[practiceField] : '';
+  const splitPractice = stepLabels
+    ? savedPractice === ''
+      ? { mode: 'steps' as const, entries: ['', ...stepLabels.map(() => '')] }
+      : splitWorkSteps(savedPractice, stepLabels)
+    : null;
+  const useStepWorkspace = Boolean(stepLabels && splitPractice?.mode === 'steps');
+  const stepEntries = splitPractice?.mode === 'steps' ? splitPractice.entries : null;
+  function editSteps(nextEntries: string[]) {
+    if (!practiceField || !stepLabels) return;
+    setLinkMessage('');
+    edit({
+      ...draft,
+      answers: { ...draft.answers, [practiceField]: joinWorkSteps(nextEntries, stepLabels) },
+      reviewed: false,
+    });
+    onReviewSaved?.(section.id, false);
+  }
   const positionKey = `workbook-screen:${accountId}:${section.id}`;
   const selfCheckKey = `workbook-self-check-draft:${accountId}:${section.id}`;
   const selfCheckRecoveryKey = `${selfCheckKey}:recovery`;
@@ -381,7 +418,7 @@ export function SectionEditor({
                     <button
                       type="button"
                       disabled={!editorReady || moving}
-                      onClick={() => { void move(1, true); }}
+                      onClick={() => { void move(practice1Step, true); }}
                       className="min-h-12 rounded-lg bg-stone-900 px-5 py-3 font-semibold text-white disabled:opacity-40"
                     >
                       {moving ? 'Saving…' : 'Open Practice 1 answer box'}
@@ -407,12 +444,65 @@ export function SectionEditor({
               <fieldset disabled={!editorReady} aria-label="Workbook activities" className="m-0 min-w-0 border-0 p-5 sm:p-8">
                 {!hidden && !embedded && <WorkbookNarration text={slide.narration} guideName={guideName} />}
                 {workedExample && slide.field && slide.field !== 'nextGoal' ? (
-                  <aside aria-label="Worked bookkeeping example" className="my-5 rounded-xl border border-slate-300 bg-slate-50 p-4">
+                  <aside aria-label="Worked example" className="my-5 rounded-xl border border-slate-300 bg-slate-50 p-4">
                     <h4 className="font-bold">Worked example — read before writing</h4>
                     <PromptText text={workedExample.example} />
                   </aside>
                 ) : null}
-                {slide.field && (
+                {slide.field && useStepWorkspace && stepEntries ? (
+                  <div className="my-5">
+                    <label
+                      htmlFor={`${section.id}-${slide.field}`}
+                      className="mb-3 block text-lg font-semibold"
+                    >
+                      {`My answer for ${slide.title.toLowerCase()}`}
+                    </label>
+                    {stepEntries[0] ? (
+                      <div className="mb-4">
+                        <span className="mb-2 block font-semibold">Earlier writing — kept exactly as saved</span>
+                        <textarea
+                          id={`${section.id}-${slide.field}-leading`}
+                          aria-label="Earlier writing, kept exactly as saved"
+                          aria-describedby={`${section.id}-activity-instructions${hvac ? ` ${section.id}-next-step` : ''}`}
+                          value={stepEntries[0]}
+                          disabled={!editorReady || readOnly}
+                          onChange={(event) => {
+                            editSteps([event.target.value, ...stepEntries.slice(1)]);
+                          }}
+                          onBlur={() => {
+                            void save();
+                          }}
+                          maxLength={6000}
+                          rows={3}
+                          className="w-full rounded-xl border border-stone-400 bg-white p-4 text-lg leading-loose focus:outline-none focus:ring-2 focus:ring-amber-600 disabled:bg-stone-100"
+                        />
+                      </div>
+                    ) : null}
+                    {stepLabels!.map((label, index) => (
+                      <div key={`${index}-${label}`} className="mb-4">
+                        <span className="mb-2 block font-semibold">{WORK_STEP_HEADER(index + 1, label)}</span>
+                        <textarea
+                          id={index === 0 ? `${section.id}-${slide.field}` : `${section.id}-${slide.field}-step-${index + 1}`}
+                          aria-label={index === 0 ? undefined : WORK_STEP_HEADER(index + 1, label)}
+                          aria-describedby={`${section.id}-activity-instructions${hvac ? ` ${section.id}-next-step` : ''}`}
+                          value={stepEntries[index + 1] ?? ''}
+                          disabled={!editorReady || readOnly}
+                          onChange={(event) => {
+                            const nextEntries = [...stepEntries];
+                            nextEntries[index + 1] = event.target.value;
+                            editSteps(nextEntries);
+                          }}
+                          onBlur={() => {
+                            void save();
+                          }}
+                          maxLength={6000}
+                          rows={4}
+                          className="w-full rounded-xl border border-stone-400 bg-white p-4 text-lg leading-loose focus:outline-none focus:ring-2 focus:ring-amber-600 disabled:bg-stone-100"
+                        />
+                      </div>
+                    ))}
+                  </div>
+                ) : slide.field && (
                   <div className="my-5">
                     <label
                       htmlFor={`${section.id}-${slide.field}`}

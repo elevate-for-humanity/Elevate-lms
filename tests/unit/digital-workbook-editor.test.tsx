@@ -262,6 +262,9 @@ it.each([false, true])('allows navigation when storage is blocked, readOnly=%s',
         sections={[sections[0]]} responses={[]} readOnly={readOnly} />,
     );
     fireEvent.click(screen.getByRole('button', { name: 'Next' }));
+    // Bookkeeping chapters now show the worked-example screen before Practice 1.
+    await screen.findByRole('heading', { name: 'Worked example' });
+    fireEvent.click(screen.getByRole('button', { name: 'Next' }));
     const answer = await screen.findByRole('textbox', { name: 'My answer for practice 1' });
     expect(answer).toHaveProperty('disabled', readOnly);
     expect(screen.getByRole('button', { name: 'Save answers' })).toHaveProperty('disabled', readOnly);

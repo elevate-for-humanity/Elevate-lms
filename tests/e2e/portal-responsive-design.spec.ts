@@ -705,7 +705,7 @@ test.describe('Authenticated portal responsive design certification', () => {
   roleSuite(
     'Case Manager',
     'caseManager',
-    MARKETING_BASE,
+    BASE,
     [`${MARKETING_BASE}/case-manager/dashboard`],
     '/manifest-marketing.json',
   );

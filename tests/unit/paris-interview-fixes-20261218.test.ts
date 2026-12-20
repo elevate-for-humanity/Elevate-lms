@@ -300,17 +300,18 @@ describe('duplicate handling — closed records never block (defect 5)', () => {
         program_slug: 'cosmetology-apprenticeship',
         program_interest: 'cosmetology-apprenticeship',
         normalized_email: 'michelle@example.com',
+        normalized_phone: '3175550100',
       },
     ]);
     const blocking = await findBlockingApplication(
       db as any,
-      { email: 'michelle@example.com', programId: 'prog-cosmetology', programSlug: 'cosmetology-apprenticeship' },
+      { email: 'michelle@example.com', phone: '3175550100', programId: 'prog-cosmetology', programSlug: 'cosmetology-apprenticeship' },
       matches as any,
     );
     expect(blocking).toBeNull();
   });
 
-  it('an active record does block, and carries the reference + status token', async () => {
+  it('an active record with matching contact carries the reference but never the status token', async () => {
     const db = stubDb([
       {
         id: 'active-1',
@@ -321,15 +322,18 @@ describe('duplicate handling — closed records never block (defect 5)', () => {
         program_slug: 'cosmetology-apprenticeship',
         program_interest: 'cosmetology-apprenticeship',
         normalized_email: 'michelle@example.com',
+        normalized_phone: '3175550100',
       },
     ]);
     const blocking = await findBlockingApplication(
       db as any,
-      { email: 'michelle@example.com', programId: 'prog-cosmetology', programSlug: 'cosmetology-apprenticeship' },
+      { email: 'michelle@example.com', phone: '3175550100', programId: 'prog-cosmetology', programSlug: 'cosmetology-apprenticeship' },
       matches as any,
     );
     expect(blocking?.reference_number).toBe('EFH-ACT1');
-    expect(blocking?.public_status_token).toBe('token-active');
+    expect(blocking).not.toHaveProperty('public_status_token');
+    const unverified = await findBlockingApplication(db as any, { email: 'michelle@example.com', phone: '3175550101', programId: 'prog-cosmetology', programSlug: 'cosmetology-apprenticeship' }, matches as any);
+    expect(unverified).toBeNull();
   });
 
   it('the uniqueness migration excludes withdrawn/rejected/duplicate in the index itself', () => {

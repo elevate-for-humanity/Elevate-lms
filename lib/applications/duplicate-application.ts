@@ -55,7 +55,7 @@ export async function findBlockingApplication(
   db: {
     from: (table: string) => any;
   },
-  input: { email: string; programId: string; programSlug: string },
+  input: { email: string; phone: string; programId: string; programSlug: string },
   matchesProgram: (
     application: { program_id: string | null; program_slug: string | null; program_interest: string | null },
     programId: string,
@@ -64,12 +64,11 @@ export async function findBlockingApplication(
 ): Promise<{
   id: string;
   reference_number: string | null;
-  public_status_token: string | null;
   status: string;
 } | null> {
   const { data, error } = await db
     .from('applications')
-    .select('id, reference_number, public_status_token, status, program_id, program_slug, program_interest')
+    .select('id, reference_number, status, normalized_phone, phone, program_id, program_slug, program_interest')
     .eq('normalized_email', input.email.toLowerCase().trim())
     .or(`program_id.eq.${input.programId},program_id.is.null`)
     .not('status', 'in', closedApplicationStatusFilter())
@@ -78,5 +77,12 @@ export async function findBlockingApplication(
   const match = data.find((application: any) =>
     matchesProgram(application, input.programId, input.programSlug),
   );
-  return match ?? null;
+  // The normal existing-application branch checks phone as well as email.
+  // The unique-index race path must not disclose a reference to someone
+  // who only knows the applicant's email and program.
+  const normalizePhone = (value: unknown) => String(value ?? '').replace(/\D/g, '').replace(/^1(?=\d{10}$)/, '');
+  const supplied = normalizePhone(input.phone);
+  const stored = normalizePhone(match?.normalized_phone || match?.phone);
+  if (!match || supplied.length < 10 || stored !== supplied) return null;
+  return { id: match.id, reference_number: match.reference_number, status: match.status };
 }

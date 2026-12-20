@@ -870,7 +870,7 @@ async function _POST(req: Request) {
       const submitLocale = body.locale === 'es' ? 'es' : 'en';
       const blocking = await findBlockingApplication(
         supabase,
-        { email: body.email, programId, programSlug: program },
+        { email: body.email, phone: normalizedPhone, programId, programSlug: program },
         applicationMatchesProgram,
       ).catch(() => null);
       const referenceNumber = blocking?.reference_number ?? blocking?.id ?? null;
@@ -887,9 +887,7 @@ async function _POST(req: Request) {
               ? `Ya existe una solicitud activa para este programa. Llame a Admisiones al ${PLATFORM_DEFAULTS.mainPhone} y le ayudarán a consultar su estado. No es necesario enviar otra solicitud.`
               : `An application already exists for this program. Call Admissions at ${PLATFORM_DEFAULTS.mainPhone} and they can look up its status with you. You do not need to submit another application.`,
           referenceNumber,
-          publicStatusToken: blocking?.public_status_token ?? null,
-          applicationStatus: blocking?.status ?? null,
-          statusUrl: referenceNumber ? applicationStatusTrackUrl(referenceNumber) : null,
+          statusUrl: referenceNumber ? applicationStatusTrackUrl(referenceNumber) : '/apply/track',
           admissionsPhone: PLATFORM_DEFAULTS.mainPhone,
         },
         { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },

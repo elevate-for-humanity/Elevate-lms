@@ -101,13 +101,14 @@ async function gotoWithRestartTolerance(page: Page, url: string) {
 // 15s on a loaded dev server after the URL contract is already met. Wait
 // for commit (the URL contract) with the sibling 30s budget instead.
 async function loginAsStudent(page: Page) {
-  await gotoWithRestartTolerance(page, `${BASE}/login`);
   const submit = page.locator('button[type="submit"]').first();
+  async function prepareForm() {
+    await gotoWithRestartTolerance(page, `${BASE}/login`);
   // The hydration poll alone cannot distinguish "form rendered, JS never
   // hydrated" from "no form at all" (redirect/error page): evaluate on a
   // missing element just polls false for 60s. Assert the form exists
   // first so each failure names itself.
-  await expect(submit, `Login submit not rendered at ${page.url()}`).toBeVisible({ timeout: 30_000 });
+    await expect(submit, `Login submit not rendered at ${page.url()}`).toBeVisible({ timeout: 30_000 });
   // A dev-server restart during hydration kills the JS bundle load and
   // the server-rendered form never hydrates. Track same-origin failures
   // during the wait; only an observed outage (or an origin that no
@@ -119,25 +120,37 @@ async function loginAsStudent(page: Page) {
       if (new URL(request.url()).origin === new URL(BASE).origin) outage = true;
     } catch { /* non-URL request */ }
   };
-  page.on('requestfailed', onRequestFailed);
-  try {
-    await waitForHydratedForm(submit);
-  } catch (error) {
-    if (!outage && (await waitForAppReady(page.request, BASE))) throw error;
-    if (!(await waitForAppReady(page.request, BASE))) throw error;
-    await gotoWithRestartTolerance(page, `${BASE}/login`);
-    await expect(submit, `Login submit not rendered at ${page.url()}`).toBeVisible({ timeout: 30_000 });
-    await waitForHydratedForm(submit);
-  } finally {
-    page.off('requestfailed', onRequestFailed);
+    page.on('requestfailed', onRequestFailed);
+    try {
+      await waitForHydratedForm(submit);
+    } catch (error) {
+      if (!outage && (await waitForAppReady(page.request, BASE))) throw error;
+      if (!(await waitForAppReady(page.request, BASE))) throw error;
+      await gotoWithRestartTolerance(page, `${BASE}/login`);
+      await expect(submit, `Login submit not rendered at ${page.url()}`).toBeVisible({ timeout: 30_000 });
+      await waitForHydratedForm(submit);
+    } finally {
+      page.off('requestfailed', onRequestFailed);
+    }
+    await page.locator('input[type="email"], input[name="email"]').first().fill(STUDENT_EMAIL);
+    await page.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
   }
-  await page.locator('input[type="email"], input[name="email"]').first().fill(STUDENT_EMAIL);
-  await page.locator('input[type="password"]').first().fill(STUDENT_PASSWORD);
-  await submit.click();
-  await page.waitForURL(url => !url.pathname.includes('/login'), {
-    timeout: 30_000,
-    waitUntil: 'commit',
-  });
+  for (let attempt = 1; attempt <= 2; attempt += 1) {
+    await prepareForm();
+    await submit.click();
+    try {
+      await page.waitForURL(url => !url.pathname.includes('/login'), {
+        timeout: 30_000,
+        waitUntil: 'commit',
+      });
+      return;
+    } catch (error) {
+      // A memory-threshold dev-server restart can accept the click and
+      // disappear before committing the redirect. Retry the whole hydrated
+      // submission once, but only after the LMS health endpoint recovers.
+      if (attempt === 2 || !(await waitForAppReady(page.request, BASE))) throw error;
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -314,3 +327,4 @@ test.describe('Enrollment gate redirects', () => {
     expect(redirectCount, 'Too many redirects — possible redirect loop').toBeLessThan(5);
   });
 });
+

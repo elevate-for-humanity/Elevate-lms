@@ -234,8 +234,13 @@ it('opens each embedded answer box in place, preserves a self-check draft and sa
     if (id === 'practice2') fireEvent.change(document.activeElement!, { target: { value: 'My second entry' } });
   }
   expect(send).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(send.mock.calls[0][1].body).answers).toMatchObject({ practice2: 'My second entry' });
-  expect(JSON.parse(send.mock.calls[0][1].body).answers).not.toHaveProperty('selfCheck');
+  const saved = JSON.parse(send.mock.calls[0][1].body).answers;
+  // Guided bookkeeping practice is serialized as labeled steps so the
+  // learner's entry retains its place in the worked workflow.
+  expect(saved.practice2).toContain('Step 1: Start: accounting basics');
+  expect(saved.practice2).toContain('My second entry');
+  expect(saved.practice2).toContain('Step 5: Month-end practice file');
+  expect(saved).not.toHaveProperty('selfCheck');
   expect(screen.getByLabelText('Your self-check answer')).toHaveValue('Draft only');
   expect(location.pathname).toBe('/');
 });
@@ -256,3 +261,4 @@ it('does not create links to missing activities or accept a field from another c
   expect(screen.queryByRole('link', { name: 'Practice 3' })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Study and notice' })).toBeVisible();
 });
+

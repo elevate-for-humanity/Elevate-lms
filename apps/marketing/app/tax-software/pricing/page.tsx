@@ -114,18 +114,15 @@ export default function Pricing() {
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
               <li>
                 Professional preparation: quoted in writing after reviewing
-                your situation, before work begins. (Owner to publish a
-                starting price or range here.)
+                your situation, before work begins.
               </li>
               <li>
                 Refund Transfer / bank products: availability and the exact
                 fee are confirmed in the bank agreement before you enroll.
-                (Owner to publish the fee here.)
               </li>
               <li>
                 Preparer e-file handoff (Form 8879): any preparation or
                 transmission fee is quoted before you authorize filing.
-                (Owner to publish here.)
               </li>
             </ul>
             <p className="mt-3 text-sm leading-6 text-slate-600">

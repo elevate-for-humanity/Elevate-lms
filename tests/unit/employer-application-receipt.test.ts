@@ -17,16 +17,26 @@ beforeEach(() => {
   };
   state.notify.mockResolvedValue({ applicant: 'sent', staff: 'sent' });
   state.admin.mockResolvedValue({
-    from: () => ({
-      insert: () => ({
-        select: () => ({
-          maybeSingle: async () => ({ data: { id: 'saved-intake' }, error: null }),
-        }),
-      }),
-      select: () => ({
-        eq: () => ({ single: async () => ({ data: state.receipt, error: null }) }),
-      }),
-    }),
+    from: () => {
+      let inserted = false;
+      const chain: any = {
+        insert: () => {
+          inserted = true;
+          return chain;
+        },
+        select: () => chain,
+        eq: () => chain,
+        in: () => chain,
+        order: () => chain,
+        limit: () => chain,
+        maybeSingle: async () =>
+          inserted
+            ? { data: { id: 'saved-intake' }, error: null }
+            : { data: null, error: null },
+        single: async () => ({ data: state.receipt, error: null }),
+      };
+      return chain;
+    },
   });
 });
 function request() {

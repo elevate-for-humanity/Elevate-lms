@@ -74,11 +74,7 @@ it('allows restarting theory tracking after a completion attempt is rejected', a
     expect(screen.getByRole('button', { name: 'Stop theory timeclock' })).not.toBeDisabled(),
   );
   fireEvent.click(screen.getByRole('button', { name: 'Mark lesson complete' }));
-  // The seat-time refusal is surfaced as a live remaining-time message built
-  // from the server's required/actual seconds, not the raw error string.
-  await waitFor(() =>
-    expect(screen.getByText(/of study time remaining — keep this lesson open/)).toBeTruthy(),
-  );
+  await screen.findByText(/1 minute more active study time.*Start theory timeclock/);
   expect(screen.getByRole('button', { name: 'Start theory timeclock' })).not.toBeDisabled();
   fireEvent.click(screen.getByRole('button', { name: 'Start theory timeclock' }));
   await waitFor(() =>
@@ -86,6 +82,14 @@ it('allows restarting theory tracking after a completion attempt is rejected', a
       fetchMock.mock.calls.filter((call) => JSON.parse(call[1].body).action === 'start'),
     ).toHaveLength(2),
   );
+  await screen.findByText(/Keep studying with the timeclock running/);
+  fetchMock.mockResolvedValueOnce({ ok: true }).mockResolvedValueOnce({
+    ok: true,
+    json: async () => ({ completed: true, lessonId: 'lesson' }),
+  });
+  fireEvent.click(screen.getByRole('button', { name: 'Mark lesson complete' }));
+  await screen.findByText('Lesson completed and progress saved.');
+  expect(screen.queryByText(/more active study time/)).toBeNull();
 });
 
 it('retries a disconnected stop using the same session before allowing another start', async () => {

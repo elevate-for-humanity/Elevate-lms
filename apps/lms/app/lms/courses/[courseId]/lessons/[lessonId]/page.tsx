@@ -20,7 +20,8 @@ import LessonProgressClient from './LessonProgressClient';
 import LessonFocusShell from '@/components/lms/LessonFocusShell';
 import LearningWorkspace from '@/components/lms/LearningWorkspace';
 import LessonPicker from '@/components/lms/LessonPicker';
-import InteractiveVideoPlayer, { type Checkpoint } from '@/components/lms/InteractiveVideoPlayer';
+import type { Checkpoint } from '@/components/lms/InteractiveVideoPlayer';
+import LessonVideoCompletion from '@/components/lms/LessonVideoCompletion';
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
 import { assertLessonAccess } from '@/lib/lms/access-control';
@@ -857,7 +858,8 @@ export default async function LessonPage({
                     className="overflow-hidden rounded-3xl border border-neutral-700 bg-neutral-900 shadow-lg"
                   >
                     <div className={course.id === HVAC_COURSE_ID ? 'min-w-0' : 'p-3'}>
-                      <InteractiveVideoPlayer
+                      <LessonVideoCompletion
+                        initiallyCompleted={savedCompletion.data?.completed === true}
                         simpleControls={course.id === HVAC_COURSE_ID}
                         videoUrl={managedLessonPlaybackUrl(lesson.video_url, course.id, lesson.id)}
                         title={lesson.title}

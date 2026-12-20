@@ -21,6 +21,42 @@ const reply = (body: unknown, status = 200) =>
     headers: { 'Cache-Control': 'private, no-store' },
   });
 
+/**
+ * The caller's OWN saved response for one section. The save hook uses this
+ * to recover from a version conflict: it re-reads the stored row, rebases
+ * the learner's unsaved edits onto it field-by-field, and retries — instead
+ * of leaving the editor latched on a conflict with the work unsaved.
+ * Only the caller's own row is ever returned (responses are keyed by
+ * user_id and RLS restricts reads to the owner).
+ */
+export async function GET(
+  request: NextRequest,
+  { params }: { params: Promise<{ sectionId: string }> },
+) {
+  const { sectionId } = await params;
+  if (!UUID.test(sectionId)) return reply({ error: 'Invalid section.' }, 400);
+  try {
+    const db = await createClient();
+    const session = await getVerifiedUser(db);
+    if (session.status !== 'authenticated' || !session.user) {
+      return reply({ error: 'Please sign in to load your answers.' }, 401);
+    }
+    if (request.headers.get('x-workbook-owner') !== session.user.id)
+      return reply({ error: 'Your sign-in changed.' }, 409);
+    const { data, error } = await db
+      .from('digital_workbook_responses')
+      .select('section_id,answers,reviewed,version,updated_at')
+      .eq('user_id', session.user.id)
+      .eq('section_id', sectionId)
+      .maybeSingle();
+    if (error) return reply({ error: 'Saved answers could not be loaded.' }, 503);
+    if (!data) return reply({ section_id: sectionId, answers: null, reviewed: false, version: 0, updated_at: null });
+    return reply(data);
+  } catch {
+    return reply({ error: 'Saved answers could not be loaded.' }, 503);
+  }
+}
+
 export async function POST(
   request: NextRequest,
   { params }: { params: Promise<{ sectionId: string }> },
@@ -182,14 +218,28 @@ export async function POST(
         Object.entries(body.answers).every(([key, value]) => row.answers?.[key] === value)
       ) {
         saved = row;
-      } else
+      } else {
+        // A version conflict must never be invisible server-side again:
+        // on Dec 19, 2026 a learner's practice saves conflicted all
+        // afternoon and left no trace in any log. Log the conflict shape
+        // (ids and versions only — never answer content) so the next one
+        // is diagnosable. The client hook rebases disjoint edits onto the
+        // stored row and retries; only a same-field conflict reaches the
+        // learner as an error.
+        logger.warn('Workbook save version conflict', {
+          sectionId,
+          expectedVersion: body.expectedVersion,
+          storedVersion: row?.version ?? null,
+        });
         return reply(
           {
             error:
               'Newer answers were saved in another tab or device. Copy your changes before reloading.',
+            code: 'WORKBOOK_VERSION_CONFLICT',
           },
           409,
         );
+      }
     }
     if (error?.code === '42501')
       return reply({ error: 'This workbook section is not available for your account.' }, 403);

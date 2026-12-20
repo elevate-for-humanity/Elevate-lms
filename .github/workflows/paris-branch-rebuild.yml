@@ -1,4 +1,6 @@
-on: push
+on:
+  push:
+    branches: [push/paris-20261220]
 permissions:
   contents: write
 jobs:
@@ -7,7 +9,8 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: |
-          git checkout -B fix/paris-durable-repair-phase-20261220 cc0688dd55a721598934cc83b0e36c7534045dfb
+          git fetch --depth=1 origin cc0688dd55a721598934cc83b0e36c7534045dfb
+          git checkout -B fix/paris-durable-repair-phase-20261220 FETCH_HEAD
           curl -sL 'https://storage.googleapis.com/vincen-ai/sessions/PlRtIKUXuoIxWWcWjupB/outputs/OzY6pMmYK48q2oWeCSlV/paris-push-payload.md?v=1797801411747' -o /tmp/p
           python3 -c "
           import base64,os

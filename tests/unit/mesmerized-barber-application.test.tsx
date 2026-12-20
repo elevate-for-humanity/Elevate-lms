@@ -5,7 +5,8 @@ vi.mock('@/apps/marketing/app/api/applications/route', () => ({ POST: canonical 
 import { POST } from '@/apps/marketing/app/api/schools/mesmerized-by-beauty/apply/route';
 import Form from '@/apps/marketing/app/schools/mesmerized-by-beauty/MesmerizedApplyForm';
 
-beforeEach(() => canonical.mockReset());
+// A hook must not return the callable mock: Vitest treats it as teardown.
+beforeEach(() => { canonical.mockReset(); });
 const applicant = {
   firstName: 'Test', lastName: 'Applicant', email: 'test@example.org', phone: '3175550100',
   city: 'Indianapolis', zip: '46201', programInterest: 'barber-apprenticeship', fundingSource: 'self-pay',

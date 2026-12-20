@@ -49,3 +49,26 @@
   .store .productImage img, .store .detailImage img { position: absolute; inset: 8px; display: block; width: calc(100% - 16px) !important; height: calc(100% - 16px) !important; min-height: 0; object-fit: contain; object-position: center; }
   .store [id="brand-film"] { scroll-margin-top: 12px; }
 }
+
+
+/* Meri-Gold-Round packaging identity: black and gold anchors with ivory reading surfaces. */
+.store{--ink:#211c16;--gold:#a8752e;--cream:#fbf7ef}
+.store .announcement,.store .header,.store .footer,.store .storyPanel,.store .toast{background:#171512;color:#f4dfac}
+.store .header{border-bottom-color:#b99450}
+.store .header .bagButton,.store .header nav a,.store .header button{color:#f4dfac}
+.store .header .bagButton span{border-color:#b99450}
+.store .primary{background:#211c16;border-color:#211c16;color:#fff8e8!important}
+.store .primary:hover{background:#3f3020}
+.store .storyWords .primary{background:#f4dfac;border-color:#f4dfac;color:#211c16!important}
+.store .productImage,.store .productDetail .detailImage{background:linear-gradient(135deg,#e8d5ad,#fbf7ef);border:1px solid #b99450}
+.store .productCopy>button{border-color:#94733b}
+.store .productCopy>button:hover{background:#f4e8cf}
+.store .promise,.store .closing,.store .ritualSteps,.store .slideCopy{background:#f4ead6;color:#211c16}
+.store .footer{border-top-color:#b99450}
+.store .brandSeal{color:#765725;border-color:#b99450}
+.store .kicker{color:#765725}
+.store .storyWords .kicker{color:#f4dfac}
+.store .closingMark{color:#a8752e18}
+.store .dialog::backdrop{background:#17151288}
+.store .filmGrid video{background:#171512}
+.store .slideControls button[aria-pressed=true]{background:#211c16;color:#fff8e8}

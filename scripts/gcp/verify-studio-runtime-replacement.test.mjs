@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {verifyStudioRuntimeReplacement} from './verify-studio-runtime-replacement.mjs';
-function fixture({trafficPercent=0,active=0,unchangedProcess=false,userProcesses=0}={}){
+function fixture({trafficPercent=0,active=0,unchangedProcess=false,userProcesses=0,cleanupFailures=0,failCleanupSessionDelete=false}={}){
  const sha='a'.repeat(40),candidateTag='sc-'+sha.slice(0,8)+'-1234abcd',url='https://'+candidateTag+'---elevate-studio-browser-fixture.a.run.app',revision='elevate-studio-browser-00042-fixture',secret='fixture-shared-secret';
  const calls=[];let restarted=false,opens=0;
  const options={url,revision,sha,secret,candidateTag,attempts:2,sleep:async()=>{},readTraffic:async()=>[{revisionName:revision,percent:trafficPercent,tag:candidateTag,url},{revisionName:'old',percent:100-trafficPercent}],request:async(target,init)=>{
@@ -13,11 +13,12 @@ function fixture({trafficPercent=0,active=0,unchangedProcess=false,userProcesses
    else if(p.includes('candidate_restart_requested')){restarted=true;stdout='candidate_restart_requested';}
    else if(p.includes('fixture_saved'))stdout='fixture_saved';
    else if(p.includes('fixture_restored'))stdout='fixture_restored';
-   else if(p.includes('fixture_removed'))stdout='fixture_removed';
+   else if(p.includes('fixture_removed')){if(cleanupFailures>0){cleanupFailures--;throw Error('cleanup failed');}stdout='fixture_removed';}
    else if(p.includes('directNonBrowserProcesses'))stdout=JSON.stringify({processInventoryReadable:true,directNonBrowserProcesses:userProcesses,directChildShells:0});
    else throw Error('Unexpected executable probe');
    result={exitCode:0,stdout};
   }else if(route==='/sessions'){opens++;result={id:'session-'+opens,token:'fixture-session-token',restored:opens>1};}
+  else if(route.startsWith('/sessions/')&&init.method==='DELETE'){if(failCleanupSessionDelete&&opens>1)throw Error('session cleanup failed');result={ok:true};}
   else if(route.endsWith('/events'))result={tabs:[{id:'one',url:'https://www.elevateforhumanity.org/'},{id:'two',url:'about:blank'}],activeTabId:'two',viewport:{width:390,height:780}};
   else if(route==='/workspace/checkpoint')result={persistent:true};
   else result={ok:true};
@@ -49,9 +50,23 @@ test('never restarts the shared Admin browser alias even when its canonical traf
  assert.equal(f.calls.length,0);assert.equal(f.restarted,false);
 });
 test('rejects a candidate URL belonging to another verification attempt',async()=>{
- const f=fixture();await assert.rejects(verifyStudioRuntimeReplacement({...f.options,candidateTag:'sc-aaaaaaaa-deadbeef'}),/CANDIDATE_INVALID/);assert.equal(f.calls.length,0);
+ const f=fixture();await assert.rejects(verifyStudioRuntimeReplacement({...f.options,candidateTag:'sc-aaaaaaaa-deadbeef'}),/CANDIDATE_INVALID/);assert.equal(f.calls.length,0);assert.equal(f.restarted,false);
 });
 test('binds candidate tags to the immutable release commit',async()=>{
  const f=fixture(),candidateTag='sc-bbbbbbbb-1234abcd';
  await assert.rejects(verifyStudioRuntimeReplacement({...f.options,candidateTag,url:f.options.url.replace(f.options.candidateTag,candidateTag)}),/CANDIDATE_INVALID/);assert.equal(f.calls.length,0);
+});
+test('preserves the original studio error when fixture cleanup also fails',async()=>{
+ const f=fixture({unchangedProcess:true,cleanupFailures:99});
+ await assert.rejects(verifyStudioRuntimeReplacement(f.options),error=>{assert.match(error.message,/PROCESS_REPLACEMENT_UNVERIFIED/);assert.equal(error.cleanup,'unverified');return true;});
+ assert.equal(f.calls.filter(c=>c.body?.args?.[1]?.includes('fixture_removed')).length,5);
+});
+test('reports cleanup failure only when the body succeeded and cleanup failed',async()=>{
+ const f=fixture({failCleanupSessionDelete:true});
+ await assert.rejects(verifyStudioRuntimeReplacement(f.options),/STUDIO_RECOVERY_FIXTURE_CLEANUP_UNVERIFIED/);
+ assert.ok(f.calls.some(c=>c.body?.args?.[1]?.includes('fixture_removed')));
+});
+test('preserves the original studio error when cleanup succeeds',async()=>{
+ const f=fixture({unchangedProcess:true});
+ await assert.rejects(verifyStudioRuntimeReplacement(f.options),error=>{assert.match(error.message,/PROCESS_REPLACEMENT_UNVERIFIED/);assert.equal(error.cleanup,'verified');return true;});
 });

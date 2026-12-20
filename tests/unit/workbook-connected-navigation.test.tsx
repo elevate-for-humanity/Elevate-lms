@@ -234,7 +234,18 @@ it('opens each embedded answer box in place, preserves a self-check draft and sa
     if (id === 'practice2') fireEvent.change(document.activeElement!, { target: { value: 'My second entry' } });
   }
   expect(send).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(send.mock.calls[0][1].body).answers).toMatchObject({ practice2: 'My second entry' });
+  // Guided practice stores the authored step workspace in the existing
+  // practice2 string. Assert the entire payload, not a substring, so moving
+  // between answer links cannot lose or misattribute any step.
+  expect(JSON.parse(send.mock.calls[0][1].body).answers).toMatchObject({
+    practice2: [
+      'Step 1: Start: accounting basics\nMy second entry',
+      'Step 2: Assets + sales',
+      'Step 3: Liabilities + purchases',
+      'Step 4: Reconcile + statements',
+      'Step 5: Month-end practice file',
+    ].join('\n\n'),
+  });
   expect(JSON.parse(send.mock.calls[0][1].body).answers).not.toHaveProperty('selfCheck');
   expect(screen.getByLabelText('Your self-check answer')).toHaveValue('Draft only');
   expect(location.pathname).toBe('/');

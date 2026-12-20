@@ -1,0 +1,25 @@
+name: paris-interview-fix-runner-20261220
+
+on:
+  push:
+    branches:
+      - scratch/interview-fix-runner-20261220
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  patch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Apply interview confirm-gate fix
+        run: |
+          python3 -c "$(cat >> py.txt)"; echo
+          echo skip
+      - name: placeholder
+        run: echo placeholder

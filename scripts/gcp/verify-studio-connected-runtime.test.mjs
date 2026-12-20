@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import {verifyStudioConnectedRuntime,verifyProtectedStudioOrigin} from './verify-studio-connected-runtime.mjs';
+import {verifyStudioConnectedRuntime,verifyProtectedStudioOrigin,studioConnectedFailureCode} from './verify-studio-connected-runtime.mjs';
 const sha='a'.repeat(40),url='https://elevate-studio-browser-example-uc.a.run.app';
 function fixture(overrides={}){
  const key='test-key-no-production-access';
@@ -17,7 +17,7 @@ function fixture(overrides={}){
  };
  const request=async(address,options={})=>{
   calls.push({address,options});
-  if(address.includes('browser.elevateforhumanity.org'))return overrides.publicStatus?new Response('{}',{status:overrides.publicStatus}):Response.json({ready:true});
+  if(address.includes('browser.elevateforhumanity.org'))return overrides.publicStatus?new Response('{}',{status:overrides.publicStatus}):Response.json({service:'studio-browser',ready:true,commit:sha,providerAuthStorage:{persistent:true},...overrides.publicHealth});
   if(address.includes('admin.elevate'))return Response.json({healthy:true,ready:true,revision:'elevate-admin-migration-00001-aaa',dependencies:{supabase:{ok:true}}});
   if(address.endsWith('/health'))return Response.json({ready:true,commit:overrides.commit??sha,providerAuthStorage:{persistent:true},workspaceRecovery:{ready:true,storage:{persistent:overrides.persistent??true}},browserWorkspaceRecovery:{persistent:true},terminalRecovery:{persistent:true}});
   if(address.endsWith('/workspace/files'))return new Response('{}',{status:options.headers?200:overrides.anonymous??401});
@@ -71,3 +71,14 @@ for(const status of [403,503]){
    new RegExp('STUDIO_PUBLIC_BROWSER_UNHEALTHY_'+status));
  });
 }
+
+test('CLI preserves safe numeric failure codes without exposing raw provider errors',()=>{
+ for(const status of [403,503])assert.equal(studioConnectedFailureCode(Error('STUDIO_PUBLIC_BROWSER_UNHEALTHY_'+status)),
+  'STUDIO_PUBLIC_BROWSER_UNHEALTHY_'+status);
+ assert.equal(studioConnectedFailureCode(Error('private provider response with token')),'STUDIO_CONNECTED_RUNTIME_VERIFICATION_FAILED');
+});
+for(const publicHealth of [{service:'marketing'},{ready:false},{commit:'unverified'},
+ {providerAuthStorage:{persistent:false}}])test('public readiness requires browser identity and persistence '+JSON.stringify(publicHealth),async()=>{
+  await assert.rejects(verifyStudioConnectedRuntime(fixture({publicHealth})),/STUDIO_PUBLIC_BROWSER_UNHEALTHY_200/);
+});
+

@@ -136,11 +136,14 @@ jobs:
     outputs:
       studio_required: ${{ steps.studio_plan.outputs.required }}
       studio_approved_sha: ${{ steps.studio_plan.outputs.approved_sha }}
+      studio_public_route_required: ${{ steps.studio_plan.outputs.public_route_required }}
       course_required: ${{ steps.course_plan.outputs.required }}
       course_approved_sha: ${{ steps.course_plan.outputs.approved_sha }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
       - run: node --test scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-marketing-reader.test.mjs
       - name: Wait for required CI on this exact commit
         id: ci
@@ -165,7 +168,7 @@ jobs:
         with: { skip_install: true }
       - name: Verify runner-supplied Google SDK compatibility
         run: node scripts/gcp/verify-sdk.mjs
-      - name: Decide whether Studio Browser sources differ from the serving revision
+      - name: Plan Studio runtime changes and public route verification
         id: studio_plan
         if: steps.ci.outputs.ready == 'true'
         env:
@@ -221,6 +224,50 @@ jobs:
       requested_sha: ${{ needs.release.outputs.studio_approved_sha }}
       candidate_only: false
     secrets: inherit
+
+  studio-public-route:
+    # A public edge fault must not replace a healthy browser with live work.
+    # Runtime changes verify their edge inside the mutually exclusive child.
+    needs: [schema, release]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD == 'false' && needs.release.outputs.studio_required == 'false' && needs.release.outputs.studio_approved_sha == github.sha
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    concurrency:
+      group: google-runtime-us-central1
+      queue: max
+      cancel-in-progress: false
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+      REQUESTED_SHA: ${{ needs.release.outputs.studio_approved_sha }}
+      STUDIO_CANDIDATE_ONLY: 'false'
+    steps:
+      - uses: actions/checkout@v4
+        with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
+      - name: Verify Studio planning and public route preservation contracts
+        run: node --test scripts/gcp/plan-approved-studio-release.test.mjs scripts/gcp/repair-studio-public-route.test.mjs scripts/gcp/studio-public-route-workflow.test.mjs
+      - name: Require exact-main CI and release approval before public route work
+        run: node scripts/gcp/require-approved-studio-release.mjs --wait
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with: { skip_install: true }
+      - name: Verify and repair only the public Studio route
+        run: node scripts/gcp/repair-studio-public-route.mjs
+      - name: Verify the retained Studio runtime and public connection
+        run: |
+          node --test scripts/gcp/verify-studio-connected-runtime.test.mjs
+          node scripts/gcp/verify-studio-connected-runtime.mjs
 
 
   # Native children are scheduled by GitHub inside this exact parent. There
@@ -392,14 +439,14 @@ jobs:
     secrets: inherit
 
   independent-cutover:
-    needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser, holder-receipt-protections]
+    needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser, studio-public-route, holder-receipt-protections]
     if: >-
       ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' &&
           github.ref == 'refs/heads/main' && needs.admin.result == 'success' &&
           needs.marketing.result == 'success' && needs.marketing-acceptance.result == 'success' && needs.lms.result == 'success' &&
           needs.store.result == 'success' && needs.release.result == 'success' && needs.holder-receipt-protections.result == 'success' &&
-          ((needs.release.outputs.studio_required == 'true' && needs.studio-browser.result == 'success') ||
-           (needs.release.outputs.studio_required == 'false' && needs.studio-browser.result == 'skipped')) }}
+          ((needs.release.outputs.studio_required == 'true' && needs.studio-browser.result == 'success' && needs.studio-public-route.result == 'skipped') ||
+           (needs.release.outputs.studio_required == 'false' && needs.studio-browser.result == 'skipped' && needs.studio-public-route.result == 'success')) }}
     uses: ./.github/workflows/verify-google-cutover.yml
     permissions:
       contents: read
@@ -416,7 +463,7 @@ jobs:
     # A dispatch that landed on a different revision cannot have claimed
     # the lock. Keep cleanup on matching revisions even after a failed claim
     # response, since the lock may already exist. The script checks ownership.
-    needs: [schema-admission, schema, release, course, course-source-compatible, studio-browser, admin, marketing, lms, store, marketing-acceptance, marketing-reader, holder-writer-rollback, holder-receipt-protections, independent-cutover]
+    needs: [schema-admission, schema, release, course, course-source-compatible, studio-browser, studio-public-route, admin, marketing, lms, store, marketing-acceptance, marketing-reader, holder-writer-rollback, holder-receipt-protections, independent-cutover]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.requested_sha == github.sha }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

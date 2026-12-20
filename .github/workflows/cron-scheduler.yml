@@ -21,7 +21,6 @@ on:
           - workflow-event-processor
           - workflow-schedule-processor
           - funding-followup
-          - inactivity-reminders
           - at-risk-detection
           - dropout-score
           - lesson-pace-check
@@ -351,7 +350,6 @@ jobs:
       || (github.event_name == 'workflow_dispatch' && (
             github.event.inputs.job == 'all-daily'
          || github.event.inputs.job == 'funding-followup'
-         || github.event.inputs.job == 'inactivity-reminders'
          || github.event.inputs.job == 'at-risk-detection'
          || github.event.inputs.job == 'enrollment-automation'
          || github.event.inputs.job == 'stale-applications'
@@ -396,12 +394,6 @@ jobs:
           curl -sf -X GET "$ADMIN_URL/api/cron/funding-followup" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::funding-followup failed"
-
-      - name: Inactivity reminders
-        run: |
-          curl -sf -X GET "$ADMIN_URL/api/cron/inactivity-reminders" \
-            -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
-            || echo "::warning::inactivity-reminders failed"
 
       - name: Proactive at-risk detection
         run: |

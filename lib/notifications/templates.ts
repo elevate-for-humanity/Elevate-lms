@@ -108,9 +108,9 @@ export function getTemplate(key: TemplateKey, data: Record<string, any>): EmailT
       return {
         subject: 'Your assigned theory is due by the end of this week',
         html: baseTemplate(
-          `<h2>Finish this week's assigned theory</h2><p>Your assigned theory is due tonight by 11:59 PM (${data.timezone}).</p><p>Weekly target: ${data.weekly_target_hours} hours. Active time recorded: ${data.recorded_hours} hours. Use your saved study windows, keep theory separate from OJL, and save the required lesson and workbook activities. Recorded activity remains subject to RTI review.</p>${button('Review my theory plan', dashboardUrl)}`,
+          `<h2>Finish this week's assigned theory</h2><p>Your assigned theory is due tonight by 11:59 PM (${data.timezone}).</p><p>Weekly target: ${data.weekly_target_hours} hours. Active time recorded: ${data.recorded_hours} hours. Keep theory separate from OJL and save the required lesson and workbook activities. Recorded activity remains subject to RTI review.</p>${button('Review my theory plan', dashboardUrl)}`,
         ),
-        text: `Your assigned theory is due tonight by 11:59 PM (${data.timezone}). Weekly target: ${data.weekly_target_hours} hours. Active time recorded: ${data.recorded_hours} hours. Work only in your saved study windows and keep theory separate from OJL. Save required lesson and workbook activities. Review your plan: ${dashboardUrl}`,
+        text: `Your assigned theory is due tonight by 11:59 PM (${data.timezone}). Weekly target: ${data.weekly_target_hours} hours. Active time recorded: ${data.recorded_hours} hours. Keep theory separate from OJL. Save required lesson and workbook activities. Review your plan: ${dashboardUrl}`,
       };
     }
     case 'theory_schedule_stop': {
@@ -118,13 +118,13 @@ export function getTemplate(key: TemplateKey, data: Record<string, any>): EmailT
       return {
         subject: 'Your scheduled theory block is complete',
         html: baseTemplate(`
-          <h2 style="color: ${BRAND_COLOR};">Stop and save your theory work</h2>
+          <h2 style="color: ${BRAND_COLOR};">Save your theory work</h2>
           <p>Hi ${data.name || 'there'},</p>
-          <p>Your scheduled theory block is complete. Save your work and return at your next scheduled session.</p>
+          <p>Your scheduled theory block is complete. Save your progress and stop the theory clock when you finish studying.</p>
           <p>Keep working toward the <strong>${data.weekly_target_hours}-hour weekly target</strong> without exceeding the <strong>${data.weekly_max_hours}-hour weekly maximum</strong>.</p>
           ${button('Review Apprentice Dashboard →', dashboardUrl)}
         `),
-        text: `Your scheduled theory block is complete. Save your work and return at the next scheduled session.\n\nWeekly target: ${data.weekly_target_hours} hours\nWeekly maximum: ${data.weekly_max_hours} hours\n\nReview your dashboard: ${dashboardUrl}`,
+        text: `Your scheduled theory block is complete. Save your progress and stop the theory clock when you finish studying.\n\nWeekly target: ${data.weekly_target_hours} hours\nWeekly maximum: ${data.weekly_max_hours} hours\n\nReview your dashboard: ${dashboardUrl}`,
       };
     }
 

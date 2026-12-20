@@ -81,6 +81,11 @@ beforeAll(async () => {
   expect(repairFiles).toHaveLength(1);
   await db.exec(readMigration(repairFiles[0]));
   await db.exec(readMigration(repairFiles[0]));
+  const flexible = readdirSync(migrations).filter((name) =>
+    name.endsWith('_flexible_beauty_theory_hours.sql'),
+  );
+  expect(flexible).toHaveLength(1);
+  await db.exec(readMigration(flexible[0]));
 });
 
 beforeEach(async () => { await db.exec('BEGIN'); });
@@ -91,22 +96,41 @@ describe('assigned apprentice theory windows', () => {
   it.each([
     'barber-apprenticeship', 'cosmetology-apprenticeship',
     'esthetician-apprenticeship', 'nail-technician-apprenticeship',
-  ])('opens %s during the assigned block without a submission', async (slug) => {
+  ])('opens %s all week and caps credited time at ten hours', async (slug) => {
     await db.query('UPDATE public.apprenticeship_theory_schedules SET program_slug = $1', [slug]);
     expect(await access()).toMatchObject({ allowed: true, scheduled: true, reason: null });
+    await db.query("INSERT INTO public.theory_activity_sessions VALUES ($1,'2026-12-05',35999)", [learner]);
+    for (let hour = 0; hour < 168; hour++) {
+      const when = new Date(Date.parse('2026-11-29T05:00:00Z') + hour * 3600000);
+      expect(await access(when.toISOString())).toMatchObject({
+        allowed: true, flexibleStudy: true, weeklyActiveSeconds: 35999,
+      });
+    }
+    await db.query("INSERT INTO public.theory_activity_sessions VALUES ($1,'2026-12-05',1)", [learner]);
+    expect(await access('2026-12-06T04:59:59Z')).toMatchObject({
+      allowed: false, reason: 'WEEKLY_THEORY_LIMIT_REACHED',
+    });
+    expect(await access('2026-12-06T05:00:00Z')).toMatchObject({
+      allowed: true, weeklyActiveSeconds: 0,
+    });
     const saved = await db.query('SELECT learner_confirmed_at FROM public.apprenticeship_theory_schedules');
     expect(saved.rows[0]).toEqual({ learner_confirmed_at: null });
   });
 
-  it('keeps the configured start date, actual study hours, and weekly limit', async () => {
+  it('preserves assigned windows for other apprenticeships', async () => {
+    await db.exec("UPDATE public.apprenticeship_theory_schedules SET program_slug='other-apprenticeship'");
     expect(await access('2026-12-03T22:59:59Z')).toMatchObject({
       allowed: false, scheduled: true, reason: 'OUTSIDE_THEORY_WINDOW',
       nextOpensAt: '2026-12-03T23:00:00+00:00',
     });
+  });
+
+  it('keeps the start date and tighter individual caps', async () => {
+    await db.exec('UPDATE public.apprenticeship_theory_schedules SET weekly_max_minutes=300');
     expect(await access('2026-11-12T23:15:00Z')).toMatchObject({
       allowed: false, reason: 'THEORY_NOT_STARTED',
     });
-    await db.query("INSERT INTO public.theory_activity_sessions VALUES ($1,'2026-12-06',36000)", [learner]);
+    await db.query("INSERT INTO public.theory_activity_sessions VALUES ($1,'2026-12-05',18000)", [learner]);
     expect(await access()).toMatchObject({ allowed: false, reason: 'WEEKLY_THEORY_LIMIT_REACHED' });
   });
 

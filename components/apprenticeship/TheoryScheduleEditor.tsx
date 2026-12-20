@@ -27,6 +27,7 @@ export default function TheoryScheduleEditor() {
       active = false;
     };
   }, []);
+  const flexible = data?.access?.flexibleStudy === true;
   const minutes = (value: string) => {
     const [hour, minute] = value.split(':').map(Number);
     return Number.isFinite(hour) && Number.isFinite(minute) ? hour * 60 + minute : 0;
@@ -52,7 +53,13 @@ export default function TheoryScheduleEditor() {
     <section className="overflow-hidden rounded-3xl border border-slate-200 bg-white p-5 shadow-sm sm:p-8">
       <p className="text-xs font-semibold uppercase tracking-widest text-teal-800">Build your study week</p>
       <h1 className="mt-2 text-3xl font-semibold tracking-tight text-slate-950">My study times</h1>
-      <p className="mt-3 text-slate-600">Theory opens during your assigned study times. To reschedule, choose days and times outside your shop hours and save your changes.</p>
+      {data && (
+        <p className="mt-3 text-slate-600">
+          {flexible
+            ? 'Study released lessons any day, at any time, up to your weekly limit. Clock out of the shop before starting theory. Your saved times are reminders.'
+            : 'Theory opens during your assigned study times. To reschedule, choose days and times outside your shop hours and save your changes.'}
+        </p>
+      )}
       {error ? (
         <p role="alert" className="mt-4 rounded-lg bg-red-50 p-3 text-red-900">
           {error}
@@ -67,7 +74,7 @@ export default function TheoryScheduleEditor() {
           </div>
           <details className="mt-4 rounded-xl border border-slate-200 p-4">
             <summary className="cursor-pointer text-sm font-semibold text-slate-800">Weekly limits &amp; reminders</summary>
-            <p className="mt-3 text-sm leading-6 text-slate-600">Maximum: {Math.min(data.schedule.weekly_max_minutes, 600) / 60} theory hours weekly. These are Elevate scheduling limits. Approved program totals apply. Lessons follow your release plan; future lessons and access outside study windows stay locked. Inactive time earns no hours.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Maximum: {Math.min(data.schedule.weekly_max_minutes, 600) / 60} theory hours weekly. These are Elevate scheduling limits. Approved program totals apply. Lessons follow your release plan; future lessons stay locked. Inactive time earns no hours.</p>
             <p className="mt-2 text-sm leading-6 text-slate-600">After saving your schedule, start/stop reminders follow your study blocks. If your weekly target remains unfinished, you receive an end-of-week reminder. Finish by Sunday at 11:59 PM ({data.schedule.timezone}).</p>
           </details>
           {data.readOnly ? (
@@ -96,7 +103,7 @@ export default function TheoryScheduleEditor() {
                 ))}
               </div>
             </fieldset>
-            <p className="font-semibold text-slate-950">2. Set your study window</p>
+            <p className="font-semibold text-slate-950">2. {flexible ? 'Choose reminder times' : 'Set your study window'}</p>
             <div className="grid gap-4 sm:grid-cols-2">
               <label className="font-bold">
                 Start time
@@ -131,7 +138,9 @@ export default function TheoryScheduleEditor() {
             </button>
             {saved ? (
               <p role="status" className="font-bold text-emerald-800">
-                Your study times are saved. Your course uses these windows and the weekly limit.
+                {flexible
+                  ? 'Reminders saved. You can still study outside these times.'
+                  : 'Your study times are saved. Your course uses these windows and the weekly limit.'}
               </p>
             ) : null}
           </form>

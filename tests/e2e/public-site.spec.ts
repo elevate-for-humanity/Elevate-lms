@@ -684,6 +684,19 @@ test.describe('application entry audit', () => {
           page.getByRole('button', { name: 'Submit Host Site Application', exact: true }),
         ).toBeEnabled();
       }
+      // The guided intake now requires a language choice before the composer
+      // exists. Exercise that real entry point instead of assuming a form
+      // is already mounted. Keep both language choices and the fallback visible.
+      if (route === '/apply/student') {
+        await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#].*)?$/);
+        const english = page.getByRole('button', { name: 'Continue in English', exact: true });
+        await expect(english).toBeEnabled();
+        await expect(page.getByRole('button', { name: 'Continuar en español', exact: true })).toBeEnabled();
+        await expect(page.getByRole('link', { name: 'Use standard form instead', exact: true })).toBeVisible();
+        await english.click();
+        await expect(page.getByPlaceholder(/Type your answer/i)).toBeEditable({ timeout: 90_000 });
+        return;
+      }
       const control = page.locator('form, input, select, textarea, button[type="submit"]').first();
       await expect(control, `${route} has no actionable application control`).toBeVisible();
     });

@@ -235,11 +235,16 @@ it('opens each embedded answer box in place, preserves a self-check draft and sa
   }
   expect(send).toHaveBeenCalledTimes(1);
   const saved = JSON.parse(send.mock.calls[0][1].body).answers;
-  // Guided bookkeeping practice is serialized as labeled steps so the
-  // learner's entry retains its place in the worked workflow.
-  expect(saved.practice2).toContain('Step 1: Start: accounting basics');
-  expect(saved.practice2).toContain('My second entry');
-  expect(saved.practice2).toContain('Step 5: Month-end practice file');
+  // Guided practice stores the authored step workspace in the existing
+  // practice2 string. Assert the entire payload so moving between answer
+  // links cannot lose or misattribute any step.
+  expect(saved.practice2).toBe([
+    'Step 1: Start: accounting basics\nMy second entry',
+    'Step 2: Assets + sales',
+    'Step 3: Liabilities + purchases',
+    'Step 4: Reconcile + statements',
+    'Step 5: Month-end practice file',
+  ].join('\n\n'));
   expect(saved).not.toHaveProperty('selfCheck');
   expect(screen.getByLabelText('Your self-check answer')).toHaveValue('Draft only');
   expect(location.pathname).toBe('/');

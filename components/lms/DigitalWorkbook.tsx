@@ -155,10 +155,30 @@ export function SectionEditor({
   const practiceField = slide.field && /^practice[123]$/.test(slide.field) ? slide.field : null;
   const stepLabels = practiceField && slide.steps?.length ? slide.steps : null;
   const savedPractice = practiceField ? draft.answers[practiceField] : '';
+  // The workspace mode is latched for the whole editing session from the
+  // answer as it was LOADED (the `initial` prop never changes for a mounted
+  // editor) — never re-derived from the live draft. Re-deriving it per
+  // render let the field flip between the step workspace and the single
+  // textarea mid-edit whenever the in-progress serialization momentarily
+  // stopped parsing as steps, remounting the textareas under the learner.
+  const loadedPractice = practiceField ? initial?.answers[practiceField] ?? '' : '';
+  const latchedStepsMode = stepLabels
+    ? loadedPractice === '' || splitWorkSteps(loadedPractice, stepLabels).mode === 'steps'
+    : false;
   const splitPractice = stepLabels
     ? savedPractice === ''
       ? { mode: 'steps' as const, entries: ['', ...stepLabels.map(() => '')] }
-      : splitWorkSteps(savedPractice, stepLabels)
+      : latchedStepsMode
+        ? (() => {
+            const parsed = splitWorkSteps(savedPractice, stepLabels);
+            // Stay in the workspace even if the live text momentarily does
+            // not parse as steps: the full text rides in the leading entry,
+            // so nothing the learner typed is hidden or lost.
+            return parsed.mode === 'steps'
+              ? parsed
+              : { mode: 'steps' as const, entries: [savedPractice, ...stepLabels.map(() => '')] };
+          })()
+        : splitWorkSteps(savedPractice, stepLabels)
     : null;
   const useStepWorkspace = Boolean(stepLabels && splitPractice?.mode === 'steps');
   const stepEntries = splitPractice?.mode === 'steps' ? splitPractice.entries : null;

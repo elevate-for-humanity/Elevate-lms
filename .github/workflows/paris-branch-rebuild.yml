@@ -1,0 +1,19 @@
+on: push
+permissions:
+  contents: write
+jobs:
+  b:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          git checkout -B fix/paris-durable-repair-phase-20261220 cc0688dd55a721598934cc83b0e36c7534045dfb
+          curl -sL 'https://storage.googleapis.com/vincen-ai/sessions/PlRtIKUXuoIxWWcWjupB/outputs/OzY6pMmYK48q2oWeCSlV/paris-push-payload.md?v=1797801411747' -o /tmp/p
+          python3 -c "
+          import base64,os
+          for s in open('/tmp/p').read().split('## FILE: ')[1:]:
+              p,b=s.split('\n')[0],s.split('B64START\n')[1].split('\n')[0];os.makedirs(os.path.dirname(p),exist_ok=True);open(p,'wb').write(base64.b64decode(b))
+          "
+          git add .
+          git -c user.name=EDS -c user.email=e@e.io commit -m "PARIS durable repair phase recovery"
+          git push origin HEAD:refs/heads/fix/paris-durable-repair-phase-20261220

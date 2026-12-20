@@ -31,6 +31,7 @@ export const InstructionalSceneTypeSchema = z.enum([
   'system_diagram',
   'equipment_closeup',
   'worked_example',
+  'guided_practice',
   'field_scenario',
   'common_mistake',
   'safety_warning',

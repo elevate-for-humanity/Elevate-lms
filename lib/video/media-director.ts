@@ -40,6 +40,7 @@ export type InstructionalSceneType =
   | 'equipment_closeup'
   | 'worked_example'
   | 'field_scenario'
+  | 'guided_practice'
   | 'common_mistake'
   | 'safety_warning'
   | 'memory_recap'
@@ -261,7 +262,9 @@ function transitionValue(value: unknown): Transition {
  * to the learner ("Your turn… use the lesson evidence before choosing") and
  * is backed by the timeline's required question event. Translate the
  * authored vocabulary so compiled lessons keep the meaning their author
- * gave them instead of falling through to positional guesses.
+ * gave them instead of falling through to positional guesses. An authored
+ * `guided_practice` purpose keeps its own scene type (a narrated walkthrough
+ * of the practice steps) and is not collapsed into the knowledge check.
  */
 const PURPOSE_SCENE_TYPES: Record<string, InstructionalSceneType> = {
   introduction: 'problem_hook',
@@ -269,6 +272,7 @@ const PURPOSE_SCENE_TYPES: Record<string, InstructionalSceneType> = {
   diagram: 'system_diagram',
   demonstration: 'worked_example',
   practice: 'knowledge_check',
+  guided_practice: 'guided_practice',
   summary: 'memory_recap',
 };
 
@@ -285,6 +289,7 @@ function sceneTypeValue(
     'equipment_closeup',
     'worked_example',
     'field_scenario',
+    'guided_practice',
     'common_mistake',
     'safety_warning',
     'memory_recap',

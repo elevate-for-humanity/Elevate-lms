@@ -74,22 +74,25 @@ async function waitForDomSettled(page: Page, scope: 'page' | 'images' = 'page') 
   }, scope);
   let lastReading = { quietForMs: 0, mutationCount: 0 };
   try {
-    await expect
-      .poll(
-        async () => {
-          lastReading = await page.evaluate(() => {
-            const state = window as unknown as DomSettleState;
-            return {
-              quietForMs: Date.now() - state.__efhLastDomMutationAt,
-              mutationCount: state.__efhDomMutationCount,
-            };
-          });
-          return lastReading.quietForMs;
-        },
-        { message: 'Page DOM did not settle before the accessibility scan', timeout: 10_000 },
-      )
-      .toBeGreaterThanOrEqual(300);
+    // Keep the quiet-window clock in the page. A sequence of remote
+    // evaluate polls can spend its entire timeout waiting for WebKit's
+    // renderer under CI load even when no relevant mutation occurred.
+    await page.waitForFunction(
+      () => {
+        const state = window as unknown as DomSettleState;
+        return Date.now() - state.__efhLastDomMutationAt >= 300;
+      },
+      undefined,
+      { polling: 50, timeout: 10_000 },
+    );
   } catch {
+    lastReading = await page.evaluate(() => {
+      const state = window as unknown as DomSettleState;
+      return {
+        quietForMs: Date.now() - state.__efhLastDomMutationAt,
+        mutationCount: state.__efhDomMutationCount,
+      };
+    }).catch(() => lastReading);
     throw new Error(
       'Page DOM did not settle before the accessibility scan: ' +
       `based on the last completed reading, the last counted mutation was ` +
@@ -362,3 +365,4 @@ test.describe('Accessibility - WCAG 2.2 AA public journeys', () => {
     expect(violations).toEqual([]);
   });
 });
+

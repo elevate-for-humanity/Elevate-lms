@@ -32,6 +32,9 @@ describe('one public testing destination', () => {
     ).rejects.toThrow('redirect:/testing?provider=esco&exam=Universal+%28All+Sections%29#booking');
   });
   it('consolidates known and obsolete provider URLs without another 404', async () => {
+    await expect(ProviderPage({ params: Promise.resolve({ provider: 'ase' }) })).rejects.toThrow(
+      'redirect:/testing#ase-entry-level',
+    );
     await expect(ProviderPage({ params: Promise.resolve({ provider: 'esco' }) })).rejects.toThrow(
       'redirect:/testing#esco',
     );

@@ -226,11 +226,18 @@ export async function POST(
         // is diagnosable. The client hook rebases disjoint edits onto the
         // stored row and retries; only a same-field conflict reaches the
         // learner as an error.
-        logger.warn('Workbook save version conflict', {
-          sectionId,
-          expectedVersion: body.expectedVersion,
-          storedVersion: row?.version ?? null,
-        });
+        try {
+          logger.warn('Workbook save version conflict', {
+            sectionId,
+            expectedVersion: body.expectedVersion,
+            storedVersion: row?.version ?? null,
+          });
+        } catch {
+          // Logging must never change the save outcome: the learner is
+          // owed the 409 below whether or not the log sink is available.
+          // (An unguarded warn here once threw under a partial logger
+          // and the outer catch masked the conflict as a 503.)
+        }
         return reply(
           {
             error:

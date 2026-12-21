@@ -1,5 +1,28 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 import {applyParisFixtureOr} from './paris-fixture-query';
+import {markerWitnessFixture} from '../../scripts/gcp/release-marker-origin-fixture.mjs';
+// Native release ownership (execution-lease contract): certification now
+// requires the exact release controller's native web deployment evidence,
+// so the fixture claims the release through the real marker witness and
+// serves the controller's complete original job inventory.
+const marker=markerWitnessFixture({sha:'a'.repeat(40),tagObjectSha:'f'.repeat(40),runId:103,runReadLimit:50});
+const portalJob='Full portal authenticated persistence and responsive design';
+const nativeJobNames=[
+ 'admin / ownership','admin / Build and upload Admin image','admin / Deploy and verify Admin on Google',
+ `admin / acceptance / ${portalJob}`,`admin / employer-acceptance / ${portalJob}`,'admin / voicemail-acceptance / verify',
+ 'lms / ownership','lms / build / image','lms / deploy / deploy (lms)',
+ `lms / acceptance / ${portalJob}`,'lms / isolation-acceptance / Authenticated cross-shop isolation (production)',
+ 'marketing / ownership','marketing / Build and upload Marketing image','marketing / Deploy and verify Marketing on Google',
+ `marketing-acceptance / ${portalJob}`,
+ ...['desktop-chrome','laptop-chrome','tablet-chrome','iphone-webkit','android-chrome'].map(p=>`marketing-acceptance / Public HVAC playback (${p})`),
+ 'independent-cutover / Verify exact production admin','independent-cutover / Verify exact production lms',
+ 'independent-cutover / Verify exact production marketing','independent-cutover / Verify exact production store',
+ 'independent-cutover / migrated-domains',
+ 'schema / supabase-migrations','release','course / admission','course / build','course / deploy',
+];
+const nativeInventory=(overrides:Record<string,any>={})=>({total_count:nativeJobNames.length,jobs:nativeJobNames.map((name,index)=>({id:1000+index,run_id:103,run_attempt:1,name,status:'completed',conclusion:'success',
+ ...(name==='course / deploy'?{steps:[{name:'Verify all five deployed worker image digests and runtime identities',status:'completed',conclusion:'success'}]}:{}),
+ ...(overrides[name]??{})}))});
 const h=vi.hoisted(()=>({repairId:'22222222-2222-4222-8222-222222222222',courseStatus:'running',workerStatus:'running',verifiedRuntime:false,workflowToken:true,healthSha:'a'.repeat(40),mainSha:'a'.repeat(40),successorObservedAt:null as string|null,updates:[] as any[],saved:null as any}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=>h.workflowToken?'verified-workflow-fixture':undefined}));
@@ -21,7 +44,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner'},error:null};
   if(table==='profiles')return {data:{role:'admin'},error:null};
   if(table==='paris_code_repairs'&&filters.some(([key])=>key==='ledger_revision'))return {data:h.saved,error:null};
-  if(table==='paris_code_repairs')return {data:filters.some(([key,v])=>key==='status'&&Array.isArray(v)&&v.includes('verifying'))?[{id:h.repairId,status:'verifying',updated_at:new Date().toISOString(),ledger_revision:0,release_sha:'a'.repeat(40),source_job_id:'source',verification:{resumedJobId:'resumed',exactRuntimeSha:h.verifiedRuntime,...(h.successorObservedAt?{releaseReconciliation:{currentMainSha:h.mainSha,observationStartedAt:h.successorObservedAt}}:{})}}]:[],error:null};
+  if(table==='paris_code_repairs')return {data:filters.some(([key,v])=>key==='status'&&Array.isArray(v)&&v.includes('verifying'))?[{id:h.repairId,status:'verifying',updated_at:new Date().toISOString(),ledger_revision:0,release_sha:'a'.repeat(40),source_job_id:'source',candidate:{branch:{sha:'d'.repeat(40)},base_sha:'e'.repeat(40)},verification:{resumedJobId:'resumed',exactRuntimeSha:h.verifiedRuntime,pullRequest:{number:3210,headSha:'d'.repeat(40)},protectedMergeResult:{merged:true,mergeCommitSha:'a'.repeat(40),headSha:'d'.repeat(40),prNumber:3210},...(h.successorObservedAt?{releaseReconciliation:{currentMainSha:h.mainSha,observationStartedAt:h.successorObservedAt}}:{})}}]:[],error:null};
   if(table==='ultimate_course_builds')return {data:{id:'build',status:h.courseStatus,profile:{}},error:null};
   if(table==='ultimate_build_jobs')return {data:filters.some(([key])=>key==='id')?(filters.some(([key,v])=>key==='id'&&v==='source')?{id:'source',build_id:'build',status:'failed',monitor:{enabled:true},payload:{}}:{id:'resumed',build_id:'build',status:h.workerStatus,payload:{codeRepairId:h.repairId,codeRepairSha:'a'.repeat(40)}}):[],error:null};
   return {data:[],error:null};
@@ -40,6 +63,7 @@ beforeEach(()=>{
   const parsed=new URL(url);
   const path=parsed.pathname;
   if(parsed.hostname==='api.github.com'){
+   const witnessed=marker.request(url);if(witnessed)return witnessed;
    // The deployment receipts below model a historical revision before the root claim writer existed.
    if(/^\/repos\/elevate-for-humanity\/Elevate-lms\/git\/ref\/tags\/efh-approved-release-claim-[a-f0-9]{40}$/.test(path)||
       (path.endsWith('/contents/scripts/gcp/claim-approved-release.mjs')&&/^[a-f0-9]{40}$/.test(parsed.searchParams.get('ref')??''))){
@@ -47,12 +71,20 @@ beforeEach(()=>{
    }
    if(path.endsWith('/git/ref/heads/main'))return Response.json({object:{sha:h.mainSha}});
    if(path.includes('/compare/'))return Response.json({status:'ahead'});
-   if(path.endsWith('/actions/runs/103/jobs'))return Response.json({total_count:4,jobs:
-    ['admission','build','deploy','dispatch'].map(name=>({name,status:'completed',conclusion:'success',
-     steps:name==='deploy'?[{name:'Verify all five deployed worker image digests and runtime identities',status:'completed',conclusion:'success'}]:undefined}))});
+   // Exact browser + accessibility receipts required by certification
+   // (paris-release-acceptance): one successful exact-SHA run per suite,
+   // each with its full named job inventory completed successfully.
+   const acceptanceRun=(id:number,workflow:string)=>({id,run_attempt:1,name:workflow,head_sha:'a'.repeat(40),head_branch:'main',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},path:'.github/workflows/'+workflow,event:'workflow_dispatch',status:'completed',conclusion:'success'});
+   const acceptanceJobs=(runId:number,names:string[])=>Response.json({total_count:names.length,jobs:names.map((name,index)=>({id:runId*10+index,run_id:runId,name,head_sha:'a'.repeat(40),status:'completed',conclusion:'success'}))});
+   if(path.endsWith('/actions/workflows/e2e-desktop-chrome.yml/runs'))return Response.json({workflow_runs:[acceptanceRun(201,'e2e-desktop-chrome.yml')]});
+   if(path.endsWith('/actions/workflows/accessibility-monitor.yml/runs'))return Response.json({workflow_runs:[acceptanceRun(202,'accessibility-monitor.yml')]});
+   if(path.endsWith('/actions/runs/201/attempts/1/jobs'))return acceptanceJobs(201,['E2E desktop-chrome','E2E desktop-chrome shard 1/4','E2E desktop-chrome shard 2/4','E2E desktop-chrome shard 3/4','E2E desktop-chrome shard 4/4','E2E apprenticeship authenticated','Public Host Shop navigation and application (five devices)','Email device browsers']);
+   if(path.endsWith('/actions/runs/202/attempts/1/jobs'))return acceptanceJobs(202,['Production WCAG 2.2 Regression']);
+   if(path.endsWith('/actions/runs/103/jobs'))return Response.json(nativeInventory());
    if(path.endsWith('/actions/runs/42/jobs'))return Response.json({jobs:[{name:'CI Required Gate',status:'completed',conclusion:'success'}]});
    if(path.endsWith('/actions/runs'))return Response.json({workflow_runs:[
     {id:42,name:'CI',path:'.github/workflows/ci.yml',head_branch:'main',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},head_sha:'a'.repeat(40),event:'workflow_dispatch',status:'completed',conclusion:'success'},
+    {id:103,name:'Release approved Google web repairs',path:'.github/workflows/release-approved-google-web.yml',head_branch:'main',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},head_sha:'a'.repeat(40),event:'workflow_dispatch',status:'completed',conclusion:'success',run_attempt:1},
     ...['Deploy Admin','Deploy LMS automatically on Google','Deploy Google Marketing on trigger','Deploy Google Course Builder on source changes']
      .map((name,index)=>({id:100+index,name,head_sha:'a'.repeat(40),event:'workflow_dispatch',status:'completed',conclusion:'success'})),
    ]});
@@ -161,8 +193,10 @@ it('unavailable GitHub compare cannot be mistaken for proven non-ancestry',async
 
 it('a finished worker workflow lacking actual deployment readback cannot certify PARIS',async()=>{
  const prior=globalThis.fetch;
- vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.includes('/actions/runs/103/jobs?per_page=100')
-  ?new Response(JSON.stringify({total_count:1,jobs:[{name:'build',status:'completed',conclusion:'success'}]})):prior(url)));
+ // The controller inventory is complete except the course deployment job
+ // itself failed: no exact deployment readback exists for the worker.
+ vi.stubGlobal('fetch',vi.fn(async(url:string)=>url.includes('/actions/runs/103/jobs')
+  ?Response.json(nativeInventory({'course / deploy':{conclusion:'failure'}})):prior(url)));
  await tickParisCodeRepairs({workflowOwnedDispatch:true});
  expect(h.updates).toContainEqual(expect.objectContaining({status:'blocked',error_code:'REPAIR_COURSE_WORKER_EXACT_DEPLOYMENT_EVIDENCE_REQUIRED'}));
  expect(h.updates.some(v=>v.status==='verified')).toBe(false);

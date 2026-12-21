@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import {
+  fallbackApplicationProgramOptions,
   isApplicationProgramRow,
   toApplicationProgramOptions,
 } from '@/lib/programs/application-program-options';
@@ -26,6 +27,19 @@ describe('canonical application program options (Dec 7, 2026 sweep fix)', () => 
     expect(isApplicationProgramRow({ kind: null })).toBe(true);
     const options = toApplicationProgramOptions([{ slug: 'welding', title: 'Welding' }]);
     expect(options).toHaveLength(1);
+  });
+
+  it('displays cosmetology-apprenticeship as "Cosmetology" even when the DB title is the old name', () => {
+    // Owner finding, Dec 17, 2026: applicants do not recognize the program
+    // under "Hair Stylist Apprenticeship". The override applies until the
+    // DB `programs.title` itself is corrected.
+    const options = toApplicationProgramOptions([
+      { slug: 'cosmetology-apprenticeship', title: 'Hair Stylist Apprenticeship', kind: 'program' },
+    ]);
+    expect(options).toEqual([{ slug: 'cosmetology-apprenticeship', title: 'Cosmetology' }]);
+    expect(
+      fallbackApplicationProgramOptions().find((o) => o.slug === 'cosmetology-apprenticeship')?.title,
+    ).toBe('Cosmetology');
   });
 
   it('dedupes by slug and skips blank rows', () => {
@@ -56,9 +70,9 @@ describe('program registry dedupe (Dec 7, 2026 sweep fix)', () => {
     }
   });
 
-  it('uses the catalog canonical name for cosmetology-apprenticeship', () => {
+  it('uses the display name for cosmetology-apprenticeship', () => {
     expect(PROGRAMS.find((p) => p.slug === 'cosmetology-apprenticeship')?.name).toBe(
-      'Hair Stylist Apprenticeship',
+      'Cosmetology',
     );
   });
 });

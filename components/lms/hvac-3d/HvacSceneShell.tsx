@@ -18,6 +18,21 @@ export type HvacScenePin = { id: string; label: string; position: Vec };
 export type HvacSceneProps = {
   selected: string | null;
   onSelect: (key: string) => void;
+  /**
+   * Tier-2 framework wiring (Hvac3dTaskPlayer via the scene adapter): when
+   * provided, a pin click ALSO reports a part interaction, so the click can
+   * answer an identify-part task instead of only selecting the part. Plain
+   * scene browsing (workbook viewers) omits it and clicks only select.
+   */
+  onPartInteract?: (key: string) => void;
+  /** Parts the learner has already identified — their pins render emerald. */
+  identifiedPartIds?: string[];
+  /** Parts with a tool attached — their pins render violet with a badge dot. */
+  attachedPartIds?: string[];
+  /** Current exercise part states, for scenes that reflect them in geometry. */
+  partStates?: Record<string, string | number>;
+  /** Disables pin interaction while a save is in flight. */
+  disabled?: boolean;
 };
 
 type ShellProps = HvacSceneProps & {
@@ -30,7 +45,7 @@ type ShellProps = HvacSceneProps & {
   children: ReactNode;
 };
 
-function SceneAssembly({ pins, selected, onSelect, viewWidth = 7.55, viewHeight = 5.85, children }: Omit<ShellProps, 'sceneId' | 'label'>) {
+function SceneAssembly({ pins, selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled, viewWidth = 7.55, viewHeight = 5.85, children }: Omit<ShellProps, 'sceneId' | 'label'>) {
   const { camera, size, invalidate, gl } = useThree();
   const orbit = useRef<ComponentRef<typeof OrbitControls>>(null);
   const zoom = Math.min(size.width / viewWidth, size.height / viewHeight);
@@ -73,19 +88,41 @@ function SceneAssembly({ pins, selected, onSelect, viewWidth = 7.55, viewHeight 
         <circleGeometry args={[1, 64]} /><meshBasicMaterial color="#091c2b" />
       </mesh>
       {children}
-      {pins.map(({ id, label, position }, i) => (
-        <Html key={id} position={position} center zIndexRange={[8, 1]}>
-          <button type="button" title={label} aria-label={`Inspect ${label.toLowerCase()}`}
-            aria-pressed={selected === id} onClick={() => onSelect(id)}
-            style={{
-              width: 36, height: 36, padding: 0, borderRadius: '50%', border: '2px solid white',
-              font: 'bold 16px system-ui', cursor: 'pointer', touchAction: 'manipulation',
-              color: selected === id ? '#152535' : 'white',
-              background: selected === id ? gold : '#036080',
-              boxShadow: selected === id ? '0 0 0 5px #ffbb3566' : '0 1px 6px 2px #00182999',
-            }}>{i + 1}</button>
-        </Html>
-      ))}
+      {pins.map(({ id, label, position }, i) => {
+        const isSelected = selected === id;
+        const identified = identifiedPartIds?.includes(id) ?? false;
+        const attached = attachedPartIds?.includes(id) ?? false;
+        const background = isSelected ? gold : identified ? '#12805c' : attached ? '#6d4bd8' : '#036080';
+        const boxShadow = isSelected
+          ? '0 0 0 5px #ffbb3566'
+          : attached
+            ? '0 0 0 4px #6d4bd866, 0 1px 6px 2px #00182999'
+            : identified
+              ? '0 0 0 4px #12805c55, 0 1px 6px 2px #00182999'
+              : '0 1px 6px 2px #00182999';
+        const title = `${label}${identified ? ' (identified)' : ''}${attached ? ' (tool attached)' : ''}`;
+        return (
+          <Html key={id} position={position} center zIndexRange={[8, 1]}>
+            <button type="button" title={title} aria-label={`Inspect ${label.toLowerCase()}`}
+              data-part-id={id}
+              data-identified={identified || undefined} data-attached={attached || undefined}
+              aria-pressed={isSelected} disabled={disabled}
+              onClick={() => { onSelect(id); onPartInteract?.(id); }}
+              style={{
+                position: 'relative',
+                width: 36, height: 36, padding: 0, borderRadius: '50%', border: '2px solid white',
+                font: 'bold 16px system-ui', cursor: 'pointer', touchAction: 'manipulation',
+                color: isSelected ? '#152535' : 'white',
+                background, boxShadow,
+              }}>{i + 1}{attached && (
+                <span aria-hidden="true" style={{
+                  position: 'absolute', top: -5, right: -5, width: 13, height: 13,
+                  borderRadius: '50%', background: '#6d4bd8', border: '2px solid white',
+                }} />
+              )}</button>
+          </Html>
+        );
+      })}
     </group>
     <OrbitControls ref={orbit} makeDefault enablePan={false} enableDamping={false}
       minAzimuthAngle={-1.04} maxAzimuthAngle={1.04} minPolarAngle={0.61} maxPolarAngle={1.62}

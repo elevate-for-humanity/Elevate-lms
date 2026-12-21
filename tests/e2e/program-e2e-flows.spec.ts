@@ -65,7 +65,7 @@ test.describe('Barber Apprenticeship — student flow', () => {
     );
     await expect(page.getByRole('link', { name: 'Start Enrollment' })).toHaveAttribute(
       'href',
-      '/apply/student/interview?program=barber-apprenticeship&intent=enrollment',
+      '/enroll/barber-apprenticeship',
     );
     await expect(page.getByRole('link', { name: 'Start Host Site Application' })).toHaveAttribute(
       'href',

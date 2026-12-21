@@ -40,6 +40,10 @@ export async function GET() {
       .select('acknowledged_at,full_name')
       .eq('user_id', ctx.user.id)
       .eq('document_type', media.version)
+      // Duplicate-tolerant (order + limit(1)): duplicate acknowledgement
+      // rows made a bare .maybeSingle() error and this route 503'd.
+      .order('acknowledged_at', { ascending: false })
+      .limit(1)
       .maybeSingle(),
   ]);
   if (progress.error || ack.error)
@@ -90,6 +94,10 @@ export async function POST(request: NextRequest) {
       .select('id')
       .eq('user_id', ctx.user.id)
       .eq('document_type', media.version)
+      // Duplicate-tolerant (order + limit(1)): with duplicate rows a bare
+      // .maybeSingle() errors and the holder could not re-acknowledge.
+      .order('acknowledged_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (existing.error)
       return NextResponse.json(
@@ -110,7 +118,10 @@ export async function POST(request: NextRequest) {
           ip_address: request.headers.get('x-forwarded-for')?.split(',')[0]?.trim() || '0.0.0.0',
           user_agent: request.headers.get('user-agent')?.slice(0, 500) || 'unknown',
         });
-      if (result.error)
+      // 23505 = the (user_id, document_type) row already exists (unique
+      // index or a concurrent acknowledge won the race): the
+      // acknowledgement is recorded, which is the outcome this call wants.
+      if (result.error && result.error.code !== '23505')
         return NextResponse.json(
           { error: 'Your acknowledgement could not be saved.' },
           { status: 503 },

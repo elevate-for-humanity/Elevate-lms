@@ -21,12 +21,13 @@ const PINS: Record<string, Vec> = {
   'ppe-station': [-1.5, 1.35, 1.0],
 };
 
-export default function JobSiteSafetyScene({ selected, onSelect }: HvacSceneProps) {
+export default function JobSiteSafetyScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D job site safety props" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={7.2} viewHeight={5.2}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={7.2} viewHeight={5.2}>
       {/* Wall at the back + floor */}
       <Box at={[0, 2.2, -0.85]} size={[6.6, 4.4, 0.12]} color="#475a68" />
       <Box at={[0, 0.04, 0.4]} size={[6.6, 0.08, 2.6]} color={dark} />

@@ -41,12 +41,13 @@ function Barrel({ y, z, id, color, active }: { y: number; z: number; id: string;
   );
 }
 
-export default function LowPressureChillerScene({ selected, onSelect }: HvacSceneProps) {
+export default function LowPressureChillerScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D low-pressure chiller" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={7.6} viewHeight={5.2}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={7.6} viewHeight={5.2}>
       <Box at={[0, 0.05, 0]} size={[6.8, 0.1, 2.6]} color={dark} />
       {/* Barrels: evaporator low/front, condenser high/back */}
       <Barrel y={1.05} z={0.45} id="evaporator-barrel" color={teal} active={selected} />

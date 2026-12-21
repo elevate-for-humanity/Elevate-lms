@@ -61,14 +61,41 @@ test('every scene declares at least one part and part ids are unique within a sc
 });
 
 test('the three existing systems are pinned to their current part ids', () => {
+  // Deliberately re-pinned 2026-12-14 (clickable-parts fix): split and
+  // heatPump gained compressor, fan-motor, evaporator-coil and drain-pan;
+  // the furnace gained its gas train — burners, heat-exchanger, gas-valve
+  // and gas-rail. The original five ids per system are unchanged and first.
   const ids = (sceneId) => HVAC_3D_SCENES[sceneId].parts.map((p) => p.id);
-  assert.deepEqual(ids('split'), ['filter', 'blower', 'contactor', 'ports', 'coil']);
-  assert.deepEqual(ids('heatPump'), ['filter', 'blower', 'valve', 'ports', 'coil']);
-  assert.deepEqual(ids('furnace'), ['filter', 'blower', 'board', 'inducer', 'sensor']);
+  assert.deepEqual(ids('split'), [
+    'filter', 'blower', 'contactor', 'ports', 'coil',
+    'compressor', 'fan-motor', 'evaporator-coil', 'drain-pan',
+  ]);
+  assert.deepEqual(ids('heatPump'), [
+    'filter', 'blower', 'valve', 'ports', 'coil',
+    'compressor', 'fan-motor', 'evaporator-coil', 'drain-pan',
+  ]);
+  assert.deepEqual(ids('furnace'), [
+    'filter', 'blower', 'board', 'inducer', 'sensor',
+    'burners', 'heat-exchanger', 'gas-valve', 'gas-rail',
+  ]);
   for (const sceneId of ['split', 'heatPump', 'furnace']) {
     assert.equal(HVAC_3D_SCENES[sceneId].source, 'existing');
     assert.equal(HVAC_3D_SCENES[sceneId].component, 'HvacEquipmentScene');
   }
+});
+
+test('the GLB condenser lab is registered as the existing condenser-glb scene', () => {
+  // Registered 2026-12-14 so the Tier-2 framework example binds to a
+  // manifest scene in chapter 2's set; its parts are the lab's hotspots,
+  // including the service disconnect.
+  const scene = HVAC_3D_SCENES['condenser-glb'];
+  assert.equal(scene.source, 'existing');
+  assert.equal(scene.component, 'HVACSimulation');
+  assert.deepEqual(scene.parts.map((p) => p.id), [
+    'compressor', 'fan-motor', 'capacitor', 'contactor',
+    'condenser-coil', 'refrigerant-lines', 'service-valves', 'disconnect',
+  ]);
+  assert.ok(getChapterScene(2).scenes.includes('condenser-glb'));
 });
 
 test('the library adds exactly 14 code-built scenes, each backed by a component file on the manifest contract', () => {

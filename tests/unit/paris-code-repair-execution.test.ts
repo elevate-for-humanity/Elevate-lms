@@ -8,26 +8,30 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   const profile:any={select:()=>profile,eq:()=>profile,maybeSingle:async()=>({data:h.ownerRole?{role:h.ownerRole}:null,error:h.ownerError})};return profile;
  }
  let values:any;let projection='*';const eqs:any[]=[];
- const q:any={select:(fields='*')=>{projection=fields;return q;},eq:(k:any,v:any)=>{eqs.push([k,v]);return q;},in:()=>q,update:(v:any)=>{values=v;return q;},single:async()=>({data:h.row,error:null}),
+ const q:any={select:(fields='*')=>{projection=fields;return q;},eq:(k:any,v:any)=>{eqs.push([k,v]);return q;},is:(k:any,v:any)=>{eqs.push([k,v]);return q;},in:()=>q,update:(v:any)=>{values=v;return q;},single:async()=>({data:h.row,error:null}),
   maybeSingle:async()=>{
    // A read has no pending update; only a compare-and-swap transition records a
    // write, and it must match the owning run and expected state (eq filters).
    if(!values)return {data:h.row,error:null};
    if(h.onOwnedWrite){const hook=h.onOwnedWrite;h.onOwnedWrite=null;hook();}
    if(!eqs.every(([k,v])=>h.row?.[k]===v))return {data:null,error:null};
-   h.updates.push(values);h.row={...h.row,...values};values=undefined;eqs.length=0;
-   return {data:projection==='*'?h.row:{id:h.row.id},error:null};
+   h.updates.push(values);h.row={...h.row,...values};
+   // The production guard bumps ledger_revision on every accepted guarded
+   // write; model that so revision readbacks see the next revision.
+   if(values.transition_guard)h.row.ledger_revision=(h.row.ledger_revision??0)+1;
+   values=undefined;eqs.length=0;
+   return {data:projection==='*'?h.row:{id:h.row.id,ledger_revision:h.row.ledger_revision},error:null};
   },
   then:(resolve:any)=>{if(values)h.updates.push(values);return Promise.resolve(resolve({data:h.row,error:null}));}};return q;
 }})}));
 import {publishParisRepair,prepareParisRepair} from '@/lib/ai/runtime/code-repair';
 beforeEach(()=>{
- h.row={id:'repair',status:'validating',workflow_run_id:7,candidate:{base_sha:'a'.repeat(40),branch:{name:'studio/task',sha:'b'.repeat(40)}}};h.updates=[];h.validation='success';h.branchSha='b'.repeat(40);h.infrastructure=false;h.onOwnedWrite=null;
+ h.row={id:'repair',status:'validating',workflow_run_id:7,ledger_revision:3,worker_lease_until:new Date(Date.now()+3600_000).toISOString(),candidate:{base_sha:'a'.repeat(40),branch:{name:'studio/task',sha:'b'.repeat(40)}}};h.updates=[];h.validation='success';h.branchSha='b'.repeat(40);h.infrastructure=false;h.onOwnedWrite=null;
  h.ownerRole='admin';h.ownerError=null;vi.unstubAllEnvs();
  vi.stubGlobal('fetch',vi.fn(async(url:string,init:any={})=>{
   if(url.includes('/artifacts?'))return new Response(JSON.stringify({artifacts:[{name:'paris-validated-repair-'+'b'.repeat(40),expired:false}]}));
   if(url.includes('/jobs?'))return new Response(JSON.stringify({jobs:[{name:'validate',status:'completed',conclusion:h.validation}]}));
-  if(url.includes('/compare/'))return Response.json({files:[{filename:h.infrastructure?'.github/workflows/deploy-google-store-runtime.yml':'components/Example.tsx'}]});
+  if(url.includes('/compare/'))return Response.json({status:'ahead',ahead_by:1,merge_base_commit:{sha:'a'.repeat(40)},files:[{filename:h.infrastructure?'.github/workflows/deploy-google-store-runtime.yml':'components/Example.tsx'}]});
   if(url.includes('/pulls?'))return Response.json([]);
   if(url.endsWith('/pulls'))return Response.json({number:12,node_id:'PR_12',state:'open',html_url:'https://github.com/example/pull/12'});
   if(url.endsWith('/graphql'))return Response.json({data:{enablePullRequestAutoMerge:{pullRequest:{number:12}}}});
@@ -46,9 +50,13 @@ it.each([false,true])('recovers archived zero-write edits under the authenticate
  const key='replace:'+JSON.stringify(['lib/example.ts','const value = 1;']);
  const checkpoint={branch:'studio/task',baseSha:oldBase,headSha:oldBase,nextTurn:14,writes:0,commits:[],changedFiles:[],editHistory:[key,key]};
  h.row={id:'repair',actor_id:'owner',goal:'Repair current source',status:archived?'patching':'dispatched',
-  workflow_run_id:7,attempt_count:2,candidate:archived?null:{kind:'planner-checkpoint',checkpoint},
+  // A fresh dispatch carries no run id yet (the prepare claim assigns it)
+  // and holds a live execution lease; a continuation is already claimed.
+  workflow_run_id:archived?7:null,attempt_count:2,ledger_revision:3,
+  dispatched_at:new Date(Date.now()-60_000).toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString(),
+  candidate:archived?null:{kind:'planner-checkpoint',checkpoint},
   attempt_history:archived?[{event:'unmodified-planner-generation-rebased',attempt:2,checkpoint}]:[]};
- vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress'}));
+ vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date().toISOString()}));
  stage.mockImplementationOnce(async(_goal,_id,_owner,continuation)=>{
   expect(continuation?.checkpoint).toBeUndefined();
   expect(continuation?.getRebasedBarredEdits?.(oldBase)?.entries[0]).toMatchObject({key});
@@ -67,10 +75,11 @@ it.each([
  ['unreadable owner','admin',{message:'database unavailable'},false],
  ['forced internal with demoted owner','student',null,true],
 ])('blocks %s before engine selection or repository writes',async(_name,role,error,forced)=>{
- h.row={id:'repair',actor_id:'owner',status:'patching',workflow_run_id:7,candidate:null};
+ h.row={id:'repair',actor_id:'owner',status:'patching',workflow_run_id:7,candidate:null,ledger_revision:3,
+  dispatched_at:new Date(Date.now()-60_000).toISOString(),worker_lease_until:new Date(Date.now()+3600_000).toISOString()};
  h.ownerRole=role as string|null;h.ownerError=error;
  if(forced)vi.stubEnv('PARIS_REPAIR_ENGINE','internal');
- vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress'}));
+ vi.mocked(fetch).mockResolvedValueOnce(Response.json({path:'.github/workflows/paris-code-repair.yml',event:'workflow_dispatch',head_branch:'main',status:'in_progress',run_attempt:1,display_title:'PARIS repair repair',created_at:new Date().toISOString()}));
  await expect(prepareParisRepair('repair',7)).rejects.toThrow('PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED');
  expect(h.row.status).toBe('blocked');
  expect(vi.mocked(fetch)).toHaveBeenCalledTimes(1);

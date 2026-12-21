@@ -13,7 +13,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
  const read=()=>{
   if(values&&table==='paris_autopilot_policy')return {data:null,error:null};
   if(values){h.updates.push({table,values,filters});return {data:h.claimWon?{id:'pending'}:null,error:null};}
-  if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner'},error:null};
+  if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner',pilot_repair_id:'pending'},error:null};
   if(table==='profiles')return {data:{role:'admin'},error:null};
   if(table==='paris_code_repairs'&&filters.some(([k,v])=>k==='status'&&v==='queued'))
    return {data:[{id:'pending',ledger_revision:0,attempt_count:0,source_job_id:null,attempt_history:[],candidate:h.candidate}],error:null};

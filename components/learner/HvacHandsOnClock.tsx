@@ -117,8 +117,8 @@ export default function HvacHandsOnClock() {
           </select>
         </label>
       )}
-      {!previewing && !open && enrollments.length > 0 && <label className="mt-4 flex items-start gap-2 text-sm font-semibold">
-        <input type="checkbox" checked={attested} onChange={event => setAttested(event.target.checked)} disabled={busy} />
+      {!previewing&& !open && enrollments.length > 0 && <label className="mt-4 flex min-h-11 cursor-pointer items-start gap-2 text-sm font-semibold">
+        <input type="checkbox" checked={attested} onChange={(event) => setAttested(event.currentTarget.checked)} disabled={busy} className="h-11 w-11 shrink-0" />
         I am attending supervised, hands-on HVAC training with my instructor.
       </label>}
       {open && <p className="my-3">Clocked in: {new Date(open.clock_in_at).toLocaleString()}</p>}

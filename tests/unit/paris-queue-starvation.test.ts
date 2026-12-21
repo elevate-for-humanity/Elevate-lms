@@ -1,7 +1,7 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { applyParisFixtureOr } from './paris-fixture-query';
 import { markerWitnessFixture } from '../../scripts/gcp/release-marker-origin-fixture.mjs';
-const h = vi.hoisted(() => ({ queue: [] as any[], active: [] as any[], concurrentOwner:false, writes: [] as any[], token: true, claimLost: false, dispositionLost: false, sourceError: false, stageLookups: [] as any[], releases: [] as any[], olderReleases: [] as any[], enqueues: [] as any[], persisted: new Map<string, any>(), transitions:new Map<string, any>(), markerSource:false, marker:null as ReturnType<typeof markerWitnessFixture>|null }));
+const h = vi.hoisted(() => ({ queue: [] as any[], active: [] as any[], concurrentOwner:false, writes: [] as any[], token: true, claimLost: false, dispositionLost: false, sourceError: false, stageLookups: [] as any[], releases: [] as any[], olderReleases: [] as any[], enqueues: [] as any[], persisted: new Map<string, any>(), transitions:new Map<string, any>(), markerSource:false, marker:null as ReturnType<typeof markerWitnessFixture>|null, pilot:null as string|null }));
 vi.mock('server-only', () => ({}));
 vi.mock('@/lib/devstudio/paris-openhands-readiness', () => ({ probeOpenHandsReadiness: async () => ({ verified: true, status: 'read_authorization_verified' }) }));
 vi.mock('@/lib/ai/providers/owned-model-health.mjs', () => ({ probeOwnedModel: async () => ({ verified: true, status: 'reachable' }) }));
@@ -27,7 +27,7 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
     single: () => q, maybeSingle: () => q,
     then(resolve: any) {
       let data: any = [];
-      if (table === 'paris_autopilot_policy') data = { enabled: true, actor_id: 'owner' };
+      if (table === 'paris_autopilot_policy') data = { enabled: true, actor_id: 'owner', pilot_repair_id: h.pilot };
       if (table === 'profiles') data = { role: 'admin' };
       if (table === 'paris_code_repairs') {
         const rows=()=>[...h.queue.map(row=>({status:'queued',ledger_revision:0,...row})),...h.active,...h.persisted.values()]
@@ -76,7 +76,7 @@ vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from
 } }) }));
 import { tickParisCodeRepairs } from '@/lib/ai/runtime/code-repair';
 beforeEach(() => {
-  h.queue = []; h.active = []; h.concurrentOwner=false; h.writes = []; h.stageLookups = []; h.releases = []; h.olderReleases = []; h.enqueues = []; h.persisted.clear(); h.transitions.clear(); h.markerSource=false;h.marker=null;h.token = true; h.claimLost = false; h.dispositionLost = false; h.sourceError = false;
+  h.queue = []; h.active = []; h.concurrentOwner=false; h.writes = []; h.stageLookups = []; h.releases = []; h.olderReleases = []; h.enqueues = []; h.persisted.clear(); h.transitions.clear(); h.markerSource=false;h.marker=null;h.token = true; h.claimLost = false; h.dispositionLost = false; h.sourceError = false; h.pilot = null;
   vi.stubGlobal('fetch', vi.fn(async (url: string) => {
     const evidence=h.marker?.request(url);if(evidence)return evidence;
     if (url.includes('/actions/runs?')) return Response.json({workflow_runs:h.releases});
@@ -112,6 +112,7 @@ it('rebinds an untouched same-commit incident in place, then dispatches the same
  const fingerprint=`deployment:${path}:${sha}`;
  h.queue=[{id:'original-row',status:'queued',attempt_count:0,attempt_history:[],source_job_id:null,workflow_run_id:null,
   candidate:null,release_sha:null,dispatched_at:null,error_code:null,verification:null,goal:oldGoal,fingerprint}];
+ h.pilot='original-row';
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'original-row'});
  expect(h.enqueues.map(e=>e.value.fingerprint)).toEqual([fingerprint]);
  expect(h.writes[0]).toMatchObject({filters:{id:'original-row',ledger_revision:0,attempt_count:0,status:'queued'},
@@ -122,17 +123,26 @@ it('rebinds an untouched same-commit incident in place, then dispatches the same
 });
 it('advances past a paused source to the next eligible repair without dispatching the paused build', async () => {
   h.queue = [{ id: 'paused-repair', attempt_count: 0, source_job_id: 'paused' }, { id: 'eligible', attempt_count: 1, source_job_id: null }];
-  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
+  // Pilot admission (execution-lease contract): the monitor scans only the
+  // operator-selected pilot per tick. Tick 1 pilots the paused row and
+  // dispositions it; tick 2 pilots the eligible row and dispatches it. The
+  // paused build is never dispatched in either tick.
+  h.pilot = 'paused-repair';
+  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatched: 0, reason: 'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE' });
   expect(h.writes[0]).toMatchObject({ values: { status: 'blocked', error_code: 'SOURCE_REPAIR_INELIGIBLE_CURRENT_STATE' }, filters: { id: 'paused-repair', status: 'queued', attempt_count: 0 } });
+  h.pilot = 'eligible';
+  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
   expect(h.writes[1]).toMatchObject({ values: { status: 'dispatched', attempt_count: 2 }, filters: { id: 'eligible', status: 'queued', attempt_count: 1 } });
 });
 it('returns without dispatch when every scanned source is paused', async () => {
   h.queue = [{ id: 'paused-repair', attempt_count: 0, source_job_id: 'paused' }];
+  h.pilot = 'paused-repair';
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatched: 0, reason: 'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE' });
   expect(h.writes.every(w => w.values.status === 'blocked')).toBe(true);
 });
 it('rejects a lost compare-and-swap on paused-source disposition without dispatch', async () => {
   h.queue = [{ id: 'paused-repair', attempt_count: 0, source_job_id: 'paused' }];
+  h.pilot = 'paused-repair';
   h.dispositionLost = true;
   await expect(tickParisCodeRepairs({ workflowOwnedDispatch: true })).rejects.toThrow('PARIS_REPAIR_DISPOSITION_LOST_CAS');
   expect(h.writes).toHaveLength(1);
@@ -144,6 +154,7 @@ it('rejects a lost compare-and-swap on paused-source disposition without dispatc
 
 it('does not spend an attempt when a new owner appears between inventory and claim', async () => {
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
+  h.pilot = 'eligible';
   h.concurrentOwner = true;
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({
     dispatched: 0, active: true, reason: 'ACTIVE_REPAIR_RECHECK',
@@ -151,7 +162,7 @@ it('does not spend an attempt when a new owner appears between inventory and cla
   expect(h.writes).toEqual([]);
 });
 it('cannot dispatch after losing the compare-and-set claim', async () => {
-  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }]; h.claimLost = true;
+  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }]; h.claimLost = true; h.pilot = 'eligible';
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).not.toHaveProperty('dispatchRequired');
 });
 it('preserves an active repair and refuses a background call without workflow authority', async () => {
@@ -163,13 +174,14 @@ it('preserves an active repair and refuses a background call without workflow au
   expect(h.writes).toEqual([]);
 });
 it('propagates source failures instead of treating missing evidence as eligibility', async () => {
-  h.queue = [{ id: 'unknown', attempt_count: 0, source_job_id: 'failed' }]; h.sourceError = true;
+  h.queue = [{ id: 'unknown', attempt_count: 0, source_job_id: 'failed' }]; h.sourceError = true; h.pilot = 'unknown';
   await expect(tickParisCodeRepairs({ workflowOwnedDispatch: true })).rejects.toThrow('source lookup failed');
   expect(h.writes).toEqual([]);
 });
 
 it('matches a source repair to its exact lesson stage, not an unrelated sibling in the build', async () => {
  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }];
+ h.pilot = 'eligible';
  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
  expect(h.stageLookups).toContainEqual(expect.objectContaining({build_id:'failed',job_type:'lesson_autopilot:test:media'}));
 });
@@ -197,6 +209,7 @@ it('admits only the failed controller bound by exact provider witness, not an in
     path:'.github/workflows/release-approved-google-web.yml',event:'workflow_dispatch',
     status:'completed',conclusion:'failure'};
   h.releases=[{...owned,id:44,path:'.github/workflows/deploy-google-lms-trigger.yml'},owned];
+  h.pilot='release-repair-1';
   expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'release-repair-1'});
   expect(h.enqueues).toHaveLength(1);
   expect(h.enqueues[0].value).toMatchObject({fingerprint:`deployment:${owned.path}:${sha}`,status:'queued'});

@@ -38,6 +38,9 @@ Baseline main: `98f41b129d46bb2d90ae9ec5e1487bdb46128a6c`.
    interactions, exercises, simulation specifications, source-wired 3D scenario
    counts, practical rubrics, meaningful assignments and named lesson gaps.
    Drafts, empty shells and `threeD` markers are not acceptance evidence.
+   A separate paginated program inventory includes active programs with zero
+   course links, distinguishes external delivery, and flags conflicting delivery
+   metadata without assuming that a partner's class is missing.
 6. Apply simulation and interactive 3D checklist items to every future builder
    publication, including non-trade programs. Only registered simulations count;
    3D checks require known source wiring. Existing owner acknowledgement behavior
@@ -72,6 +75,12 @@ partner's delivery is absent merely from a zero count. The admin report exposes
 these distinctions for verification. Previously unpublished content remains
 unpublished. No practical hours, grades, credentials, student responses,
 payments or enrollment statuses are changed by this upgrade.
+
+The read-only program inventory also found 79 active, non-archived program
+records: 61 marked internal LMS, 16 external/partner delivery and two with no
+delivery model. Of those marked internal, 45 had no active course link in the
+queried canonical table. This is a linkage/delivery finding, not proof that no
+legacy, partner or separately hosted curriculum exists.
 
 Existing HVAC renderer/access work is in PR #3443. Do not duplicate that repair
 or treat its source tests as live student acceptance.

@@ -1,0 +1,87 @@
+import { describe, expect, it } from 'vitest';
+import {
+  classifyProgramDelivery,
+  type DeliveryProgram,
+  type DeliveryCourse,
+} from '@/lib/lms/program-delivery-inventory';
+const program = (extra: Partial<DeliveryProgram> = {}): DeliveryProgram => ({
+  id: 'program-1',
+  title: 'Startup',
+  slug: 'business-startup',
+  status: 'published',
+  is_active: true,
+  archived_at: null,
+  has_lms_course: true,
+  delivery_model: 'internal_lms',
+  ...extra,
+});
+const course = (extra: Partial<DeliveryCourse> = {}): DeliveryCourse => ({
+  id: 'course-1',
+  program_id: 'program-1',
+  is_active: true,
+  status: 'published',
+  ...extra,
+});
+describe('active program delivery inventory', () => {
+  it('includes an internal program without a course and calls for link/curriculum review', () => {
+    const [result] = classifyProgramDelivery([program()], []);
+    expect(result).toMatchObject({ linkedActiveCourses: 0, disposition: 'internal-course-review' });
+    expect(result.finding).toContain('no active linked course');
+  });
+  it.each(['partner_managed', 'scorm_external', 'external_admin'])(
+    'requires external verification rather than declaring %s missing a class',
+    (delivery_model) => {
+      const [result] = classifyProgramDelivery(
+        [program({ delivery_model, has_lms_course: false })],
+        [],
+      );
+      expect(result.disposition).toBe('external-verification');
+      expect(result.finding).toContain('No internal class is assumed missing');
+    },
+  );
+  it('surfaces an external delivery and LMS-flag contradiction without changing records', () => {
+    const records = [program({ delivery_model: 'partner_managed', has_lms_course: true })];
+    const before = structuredClone(records);
+    const [result] = classifyProgramDelivery(records, []);
+    expect(result.disposition).toBe('delivery-identity-review');
+    expect(records).toEqual(before);
+  });
+  it('surfaces unspecified or contradictory internal delivery', () => {
+    expect(
+      classifyProgramDelivery([program({ delivery_model: null })], [course()])[0].disposition,
+    ).toBe('delivery-identity-review');
+    expect(
+      classifyProgramDelivery([program({ has_lms_course: false })], [course()])[0].disposition,
+    ).toBe('delivery-identity-review');
+  });
+  it('excludes archived programs even when their active flag remains true', () => {
+    expect(
+      classifyProgramDelivery(
+        [
+          program({ status: 'archived' }),
+          program({ archived_at: '2026-12-01' }),
+          program({ is_active: false }),
+        ],
+        [],
+      ),
+    ).toEqual([]);
+  });
+  it('counts active linked courses separately from published links, excluding inactive and archived courses', () => {
+    const [result] = classifyProgramDelivery(
+      [program()],
+      [
+        course(),
+        course({ id: 'draft', status: 'draft' }),
+        course({ id: 'inactive', is_active: false }),
+        course({ id: 'archived', status: 'archived' }),
+        course({ id: 'other-program', program_id: 'other' }),
+      ],
+    );
+    expect(result).toMatchObject({
+      linkedActiveCourses: 2,
+      linkedPublishedCourses: 1,
+      disposition: 'linked-course-review',
+    });
+    expect(result.finding).toContain('does not establish readiness');
+  });
+});

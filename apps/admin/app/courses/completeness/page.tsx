@@ -4,6 +4,7 @@ import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import {
   loadCourseCompletenessReport,
+  loadProgramDeliveryInventory,
   findCourseIdentityIssues,
 } from '@/lib/admin/course-completeness-report';
 
@@ -25,7 +26,10 @@ export const metadata: Metadata = {
 export default async function CourseCompletenessPage() {
   await requireRole(['admin', 'super_admin', 'staff']);
   const db = await requireAdminClient();
-  const rows = await loadCourseCompletenessReport(db);
+  const [rows, programInventory] = await Promise.all([
+    loadCourseCompletenessReport(db),
+    loadProgramDeliveryInventory(db),
+  ]);
   const incomplete = rows.filter((r) => !r.completeness.complete);
   const identity = findCourseIdentityIssues(rows);
 
@@ -52,6 +56,69 @@ export default async function CourseCompletenessPage() {
             course-identity issue; verify delivery before rebuilding.
           </p>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+        <details className="rounded-2xl border border-slate-200 bg-white p-5">
+          <summary className="cursor-pointer text-lg font-bold text-slate-900">
+            Active program delivery inventory ({programInventory.length})
+          </summary>
+          <p className="mt-3 max-w-3xl text-sm text-slate-700">
+            This includes programs without course links. Internal delivery needs linked curriculum;
+            external delivery needs provider and learner-access verification. Flags and links are
+            evidence to review, not permission to rebuild, merge, or publish a program.
+          </p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <caption className="sr-only">
+                Active programs, delivery models, course links and verification needs
+              </caption>
+              <thead>
+                <tr className="border-b border-slate-200">
+                  <th scope="col" className="p-3">
+                    Program
+                  </th>
+                  <th scope="col" className="p-3">
+                    Delivery model / LMS flag
+                  </th>
+                  <th scope="col" className="p-3">
+                    Linked active / published courses
+                  </th>
+                  <th scope="col" className="p-3">
+                    Review needed
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {programInventory.map((program) => (
+                  <tr key={program.programId} className="border-b border-slate-100 align-top">
+                    <td className="p-3 font-semibold">
+                      {program.title}
+                      <span className="block text-xs font-normal text-slate-500">
+                        {program.slug}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      {program.deliveryModel ?? 'Unspecified'} /{' '}
+                      {program.hasLmsCourse === null
+                        ? 'unspecified'
+                        : program.hasLmsCourse
+                          ? 'yes'
+                          : 'no'}
+                    </td>
+                    <td className="p-3">
+                      {program.linkedActiveCourses} / {program.linkedPublishedCourses}
+                    </td>
+                    <td className="max-w-xl p-3">{program.finding}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {programInventory.length === 0 ? (
+              <p className="py-4 text-sm">No active, unarchived catalog programs found.</p>
+            ) : null}
+          </div>
+        </details>
       </section>
 
       {identity.duplicatePrograms.length > 0 || identity.orphanCourses.length > 0 ? (

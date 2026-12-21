@@ -146,6 +146,7 @@ jobs:
           tests/unit/business-workbook-simulator.test.tsx
           tests/unit/program-experience-coverage.test.ts
           tests/unit/program-experience-report-loader.test.ts
+          tests/unit/program-delivery-inventory.test.ts
           tests/unit/program-workbook-practice-recording.test.tsx
           tests/unit/scenario-domain-workspaces.test.tsx
           tests/unit/shared-error-boundary-fallback.test.tsx

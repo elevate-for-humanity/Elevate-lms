@@ -2,6 +2,12 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  classifyProgramDelivery,
+  type DeliveryProgram,
+  type DeliveryCourse,
+  type ProgramDeliveryInventoryRow,
+} from '@/lib/lms/program-delivery-inventory';
+import {
   evaluateProgramExperience,
   type ExperienceLesson,
   type ExperienceAssignment,
@@ -176,4 +182,31 @@ export async function loadCourseCompletenessReport(
       assignments: assignments.filter((a) => a.course_id === course.id),
     }),
   }));
+}
+
+/** Include active catalog programs even when there is no linked course row. */
+export async function loadProgramDeliveryInventory(
+  db: SupabaseClient,
+): Promise<ProgramDeliveryInventoryRow[]> {
+  const [programs, courses] = await Promise.all([
+    allRows<DeliveryProgram>((from, to) =>
+      db
+        .from('programs')
+        .select('id,title,slug,status,is_active,archived_at,has_lms_course,delivery_model')
+        .eq('is_active', true)
+        .is('archived_at', null)
+        .order('title')
+        .order('id')
+        .range(from, to),
+    ),
+    allRows<DeliveryCourse>((from, to) =>
+      db
+        .from('courses')
+        .select('id,program_id,is_active,status')
+        .eq('is_active', true)
+        .order('id')
+        .range(from, to),
+    ),
+  ]);
+  return classifyProgramDelivery(programs, courses);
 }

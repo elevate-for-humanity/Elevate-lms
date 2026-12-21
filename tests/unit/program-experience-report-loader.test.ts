@@ -1,6 +1,9 @@
 import { describe, expect, it } from 'vitest';
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { loadCourseCompletenessReport } from '@/lib/admin/course-completeness-report';
+import {
+  loadCourseCompletenessReport,
+  loadProgramDeliveryInventory,
+} from '@/lib/admin/course-completeness-report';
 
 type Row = Record<string, unknown>;
 function database(data: Record<string, Row[]>, failedTable?: string) {
@@ -12,6 +15,10 @@ function database(data: Record<string, Row[]>, failedTable?: string) {
         select: () => query,
         order: () => query,
         eq(key: string, value: unknown) {
+          values = values.filter((row) => row[key] === value);
+          return query;
+        },
+        is(key: string, value: unknown) {
           values = values.filter((row) => row[key] === value);
           return query;
         },
@@ -96,4 +103,38 @@ describe('course learning-evidence report loading', () => {
     const { db } = database(base());
     expect(await loadCourseCompletenessReport(db, 'missing')).toEqual([]);
   });
+});
+
+describe('catalog delivery inventory loading', () => {
+  it('loads catalog programs beyond page one even when no courses exist', async () => {
+    const programs = Array.from({ length: 501 }, (_, i) => ({
+      id: `program-${i}`,
+      title: `Program ${i}`,
+      slug: `program-${i}`,
+      status: 'published',
+      is_active: true,
+      archived_at: null,
+      delivery_model: 'internal_lms',
+      has_lms_course: true,
+    }));
+    programs.push({ ...programs[0], id: 'archived', status: 'archived' });
+    const { db, calls } = database({ programs, courses: [] });
+    const result = await loadProgramDeliveryInventory(db);
+    expect(result).toHaveLength(501);
+    expect(result[500]).toMatchObject({
+      programId: 'program-500',
+      linkedActiveCourses: 0,
+      disposition: 'internal-course-review',
+    });
+    expect(calls).toContainEqual({ table: 'programs', from: 500, to: 999 });
+  });
+  it.each(['programs', 'courses'])(
+    'does not report a passing inventory when %s fails',
+    async (failedTable) => {
+      const { db } = database({ programs: [], courses: [] }, failedTable);
+      await expect(loadProgramDeliveryInventory(db)).rejects.toThrow(
+        `Unable to read ${failedTable}`,
+      );
+    },
+  );
 });

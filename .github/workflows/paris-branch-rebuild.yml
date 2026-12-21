@@ -15,7 +15,10 @@ jobs:
           python3 -c "
           import base64,os
           for s in open('/tmp/p').read().split('## FILE: ')[1:]:
-              p,b=s.split('\n')[0],s.split('B64START\n')[1].split('\n')[0];os.makedirs(os.path.dirname(p),exist_ok=True);open(p,'wb').write(base64.b64decode(b))
+              p,b=s.split('\n')[0],s.split('B64START\n')[1].split('\n')[0]
+              if p.startswith('.github/workflows/'):
+                  continue
+              os.makedirs(os.path.dirname(p),exist_ok=True);open(p,'wb').write(base64.b64decode(b))
           "
           git add .
           git -c user.name=EDS -c user.email=e@e.io commit -m "PARIS durable repair phase recovery"

@@ -27,13 +27,13 @@ function salaryRange(minimum: unknown, maximum: unknown): string | null {
   const max = Number(maximum);
   if (!Number.isFinite(min) && !Number.isFinite(max)) return null;
   if (Number.isFinite(min) && Number.isFinite(max)) {
-    return `$${Math.round(min).toLocaleString()} - $${Math.round(max).toLocaleString()}`;
+    return `$${min.toLocaleString('en-US', { maximumFractionDigits: 2 })} - $${max.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
   }
-  if (Number.isFinite(min)) return `From $${Math.round(min).toLocaleString()}`;
-  return `Up to $${Math.round(max).toLocaleString()}`;
+  if (Number.isFinite(min)) return `From $${min.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
+  return `Up to $${max.toLocaleString('en-US', { maximumFractionDigits: 2 })}`;
 }
 
-export async function fetchUsaJobs(keyword: string, location: string, limit: number, radiusMiles?: number): Promise<JobRow[]> {
+export async function fetchUsaJobs(keyword: string, location: string, limit: number, radiusMiles?: number, options: { strictLocation?: boolean } = {}): Promise<JobRow[]> {
   await hydrateProcessEnv();
   const secrets = await getSecrets(['USAJOBS_API_KEY', 'USAJOBS_USER_AGENT_EMAIL']);
   const apiKey = (secrets.USAJOBS_API_KEY || process.env.USAJOBS_API_KEY)?.trim();
@@ -74,7 +74,7 @@ export async function fetchUsaJobs(keyword: string, location: string, limit: num
   // USAJOBS treats a bare state name as a narrow filter that returns nothing
   // for most keywords, even when nationwide results exist. Fall back to a
   // nationwide search rather than reporting an empty government feed.
-  if (location && !(payload.SearchResult?.SearchResultItems ?? []).length) {
+  if (location && !options.strictLocation && !(payload.SearchResult?.SearchResultItems ?? []).length) {
     const nationwide = new URL(url);
     nationwide.searchParams.delete('LocationName');
     nationwide.searchParams.delete('Radius');
@@ -100,7 +100,7 @@ export async function fetchUsaJobs(keyword: string, location: string, limit: num
       title,
       organization: text(d.OrganizationName) || null,
       location: locations.join('; ') || null,
-      salary_range: salaryRange(remuneration.MinimumRange, remuneration.MaximumRange),
+      salary_range: salaryRange(remuneration.MinimumRange, remuneration.MaximumRange) ? `${salaryRange(remuneration.MinimumRange, remuneration.MaximumRange)}${text(remuneration.Description) ? ` ${text(remuneration.Description)}` : ''}` : null,
       job_type: text(schedule.Name) || null,
       remote_type: d.RemoteIndicator === true ? 'remote' : null,
       description: text(details.JobSummary ?? details.MajorDuties?.[0]) || null,

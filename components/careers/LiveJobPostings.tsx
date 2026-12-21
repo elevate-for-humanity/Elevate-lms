@@ -1,6 +1,6 @@
 import Link from 'next/link';
 import { getActiveJobs, formatSalary, jobTypeLabel } from '@/lib/data/jobs';
-import { classifyJobExperience, jobExperienceOptions, takeMatchingJobPages, type JobExperienceFilter } from '@/lib/careers/job-feed-filters';
+import { classifyJobExperience, jobExperienceOptions, takeMatchingJobPages, matchesCareerSearch, matchesCareerLocation, type CareerSearchFilters } from '@/lib/careers/job-feed-filters';
 import { logger } from '@/lib/logger';
 
 interface LiveJobPostingsProps {
@@ -12,7 +12,7 @@ interface LiveJobPostingsProps {
   detailBasePath?: string;
   boardHref?: string;
   employersBasePath?: string;
-  filters?: { location?: string; experience?: JobExperienceFilter };
+  filters?: CareerSearchFilters;
 }
 
 /** Live employer postings from `job_postings` — not the legacy empty `jobs` table. */
@@ -31,15 +31,12 @@ export default async function LiveJobPostings({
   let unavailable = false;
 
   try {
-    const location = filters?.location;
-    const experience = filters?.experience;
-    jobs = experience
+    jobs = filters && !filters.location ? [] : filters
       ? await takeMatchingJobPages(
-          (offset, pageSize) => getActiveJobs({ location, offset, limit: pageSize, throwOnError: true }),
-          (posting) => classifyJobExperience(posting) === experience,
-          limit,
+          (offset, pageSize) => getActiveJobs({ offset, limit: pageSize, throwOnError: true }),
+          posting => matchesCareerLocation(posting.location, filters.location) && matchesCareerSearch(posting, filters), limit,
         )
-      : await getActiveJobs({ location, limit, throwOnError: true });
+      : await getActiveJobs({ limit, throwOnError: true });
   } catch (error) {
     unavailable = true;
     // Circuit breaker or connection error - return empty array gracefully
@@ -65,8 +62,9 @@ export default async function LiveJobPostings({
             <p className="text-slate-700">
               {unavailable
                 ? 'Job listings are temporarily unavailable. Please check back.'
+                : filters && !filters.location ? 'Enter your work location to find local opportunities.'
                 : filters?.location || filters?.experience
-                  ? 'No employer postings match these filters. Try changing the city or experience level.'
+                  ? 'No employer postings match these filters. Try changing the location, keywords, experience or pay range.'
                   : 'No active employer postings right now. Check back for new openings.'}
             </p>
             <p className="mt-2 text-sm leading-6 text-slate-600">

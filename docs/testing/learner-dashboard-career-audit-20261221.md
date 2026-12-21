@@ -1,0 +1,41 @@
+# Learner dashboard and career audit — December 21, 2026
+
+## Verified findings
+
+A completed program enrollment with a prior active access grant is rejected by the active paid-admission gate. Upload is an allowed admission route, but its career/resume next steps were gated: the same learner could upload successfully and then be redirected to access-pending. Free authenticated career support is now classified separately, without reopening paid coursework or inventing payment history. The home, progress, certificates and calendar routes additionally accept a completed enrollment only with a prior access grant, matching ownership and explicit absence of revocation/cancellation/suspension/refund. All other course-admission rules are unchanged.
+
+
+The live administrator support preview reaches the learner dashboard and primary navigation. Career, credential-upload and resume-builder pages used the authenticated actor instead of consistently resolving the selected learner. This produced conflicting completion/submission displays during support reviews. The patch uses the existing verified preview authority and explicitly disables upload/save controls in preview. It does not issue a student token, bypass role checks or change mutation API ownership.
+
+The government career feed could replace an empty location search with a nationwide search and merge nationwide cached rows into local results. The learner path now requests strict locality and excludes cached rows without an explicit matching location. No location means a prompt to supply one, rather than a nationwide feed. Other existing non-learner callers retain their explicitly requested legacy fallback behavior.
+
+The credential and resume forms also exposed enabled submit controls before hydration, allowing a native browser navigation before their upload handlers were attached. Server-rendered upload controls are now disabled until ready, use POST multipart fallbacks, and reject duplicate busy submissions.
+
+The credential form treated any successful HTTP response as success, including a followed redirect returning HTML. It now requires JSON and a durable upload ID before resetting the form or showing next steps. Interrupted sign-in leaves an actionable error and keeps the selected file. This is a confirmed shared weakness; without the reported destination or a learner-session trace, it is not proof of the historical redirect's cause. A credential document's Preview link intentionally redirects to a short-lived protected storage URL; that separate behavior is not treated as an upload failure.
+
+## Changes
+
+Both learner job surfaces expose location, occupational keywords, explicit experience level, minimum/maximum pay and pay period. Filters apply before the result cap. Pay requires a stated period and an overlapping advertised range; unknown pay periods do not match, and hourly pay is never guessed from an annual amount. USAJOBS remuneration descriptions are retained and cents are preserved. Employer-posted positions retain their existing detail/application workflow. Government positions open their official application destination. No applications are submitted automatically.
+
+Upload completion points to the canonical personalized career page. Existing credentials, resumes, progress and applications are not changed. Pending uploads and self-declared resume credentials remain interests, never verified qualification claims.
+
+## Dashboard coverage and limits
+
+| Destinations | Live administrator observation |
+| --- | --- |
+| Dashboard; courses; assignments; calendar | Loaded. Assignment and calendar views explicitly marked read-only |
+| Credential upload; resume builder; career feed | Loaded, but inconsistent preview identity confirmed; fixed in this patch |
+| Support; Job Ready; progress; certificates; onboarding; documents; agreements; handbook; profile; messages; community | Reached the deliberate administrator support boundary. This is not proof of learner failure or successful learner interaction |
+| Instructor and class times | Loaded; schedule absence is displayed, not fabricated |
+| Interoffice email | Destination reached; detailed learner mailbox interactions remain unverified |
+
+A full authenticated disposable-learner navigation regression now covers all 21 dashboard/career destinations in the existing career E2E spec, checks redirects/HTTP errors, and verifies filter state. It is not represented as executed locally: browser binaries and provisioned learner credentials are unavailable here. Actual learner-session upload/resume/application acceptance and the exact reported redirect remain release gates. Do not weaken support-preview restrictions to simulate a learner session.
+
+## Validation
+
+- 61 focused tests across 12 files passed: locality fallback, cached-job isolation, keywords/pay/experience, upload redirects and confirmed receipt, resume save/import preservation, enrollment ownership, preview authority and career-plan data.
+- 44 Node admission/transport/access checks passed, including completed, pending, revoked, foreign and incomplete ownership evidence.
+- Scoped LMS compiler graph: 2,289 imported files, zero diagnostics; scoped ESLint and diff checks passed. Full LMS typecheck passed before the final narrow route/read-only additions; the exact final head remains subject to protected CI.
+- Existing PR #3443 is extended; no duplicate feature PR or production deployment is created.
+
+USAJOBS source contract: https://developer.usajobs.gov/api-reference/get-api-search (LocationName/Radius and remuneration amount/interval description). Employer text locations are matched as tokens; this is not geocoded radius matching. ZIP-radius searching applies only to the live government provider; unknown cached ZIP positions are excluded.

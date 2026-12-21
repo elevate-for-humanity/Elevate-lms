@@ -149,6 +149,11 @@ jobs:
           tests/unit/student-enrollment-identity.test.ts
           tests/unit/epa-testing-readiness-route.test.ts
           --environment node
+      - name: Learner credential, resume and local career boundaries
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          node --test tests/worker/free-career-access.test.mjs tests/worker/approved-paid-admission.test.mjs tests/worker/learner-admission-read.test.mjs
+          pnpm exec vitest run tests/unit/career-read-context.test.ts tests/unit/learner-career-matches.test.ts tests/unit/usajobs-location-fallback.test.ts tests/unit/career-search-filters.test.ts tests/unit/credential-career-handoff.test.tsx tests/unit/learner-career-feed-render.test.tsx tests/unit/resume-save-receipt.test.tsx tests/unit/resume-import-merge.test.ts tests/unit/credential-upload-route-eligibility.test.ts tests/unit/credential-upload-eligibility.test.ts tests/unit/portal-preview-subject.test.ts tests/unit/career-plan-data.test.ts
       - name: Learner and apprentice learning links and guarded navigation
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: pnpm exec vitest run tests/unit/lesson-scene-links.test.tsx tests/unit/interactive-video-pause-resume.test.tsx tests/unit/interactive-video-runtime.test.ts tests/unit/paris-guide-links.test.tsx tests/unit/learner-hero-course.test.ts tests/unit/learning-resource-links.test.tsx tests/unit/learning-workspace.test.tsx tests/unit/resolve-course-entry-links.test.ts tests/unit/workbook-connected-navigation.test.tsx tests/unit/immersive-business-labs.test.tsx tests/unit/bookkeeping-payroll-practice.test.tsx

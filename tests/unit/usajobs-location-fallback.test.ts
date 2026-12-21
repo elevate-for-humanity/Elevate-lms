@@ -83,3 +83,11 @@ describe('fetchUsaJobs location handling', () => {
     expect(jobs).toEqual([]);
   });
 });
+
+it('strict learner searches never remove the requested location after an empty result',async()=>{
+ const fetcher=vi.fn().mockResolvedValue({ok:true,json:async()=>({SearchResult:{SearchResultItems:[]}})});
+ vi.stubGlobal('fetch',fetcher);
+ expect(await fetchUsaJobs('HVAC','46204',40,25,{strictLocation:true})).toEqual([]);
+ expect(fetcher).toHaveBeenCalledOnce();
+ expect(String(fetcher.mock.calls[0][0])).toContain('LocationName=46204');
+});

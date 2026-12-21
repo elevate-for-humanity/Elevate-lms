@@ -92,3 +92,51 @@ export async function takeMatchingJobPages<T>(
   }
   return result;
 }
+
+export type CareerSearchFilters = ReturnType<typeof readCareerSearchFilters>;
+export function readCareerSearchFilters(params: Record<string, string | string[] | undefined>) {
+  const basic = readJobFeedFilters(params);
+  const money = (value: QueryValue) => typeof value === 'string' && /^\d+(?:\.\d{1,2})?$/.test(value) && Number(value) > 0 && Number(value) <= 10000000 ? Number(value) : undefined;
+  return { ...basic,
+    location: /^\d{5}$/.test(one(params.location)) ? one(params.location) : basic.location,
+    query: one(params.query).slice(0, 100).trim(),
+    minPay: money(params.minPay), maxPay: money(params.maxPay),
+    payPeriod: one(params.payPeriod) === 'hour' ? 'hour' as const : 'year' as const,
+  };
+}
+
+const stateNames = Object.fromEntries(('AL=Alabama|AK=Alaska|AZ=Arizona|AR=Arkansas|CA=California|CO=Colorado|CT=Connecticut|DE=Delaware|DC=District of Columbia|FL=Florida|GA=Georgia|HI=Hawaii|ID=Idaho|IL=Illinois|IN=Indiana|IA=Iowa|KS=Kansas|KY=Kentucky|LA=Louisiana|ME=Maine|MD=Maryland|MA=Massachusetts|MI=Michigan|MN=Minnesota|MS=Mississippi|MO=Missouri|MT=Montana|NE=Nebraska|NV=Nevada|NH=New Hampshire|NJ=New Jersey|NM=New Mexico|NY=New York|NC=North Carolina|ND=North Dakota|OH=Ohio|OK=Oklahoma|OR=Oregon|PA=Pennsylvania|RI=Rhode Island|SC=South Carolina|SD=South Dakota|TN=Tennessee|TX=Texas|UT=Utah|VT=Vermont|VA=Virginia|WA=Washington|WV=West Virginia|WI=Wisconsin|WY=Wyoming').split('|').map(pair => {const [code,name] = pair.split('='); return [name.toLowerCase(),code.toLowerCase()];}));
+/** Match a single posted location, normalizing state names without broad substring matches. */
+export function matchesCareerLocation(posted: string | null | undefined, requested: string): boolean {
+  if (!requested) return true;
+  const tokens = (value: string): string[] => {
+    const parts = value.normalize('NFKC').toLowerCase().split(',').map(part=>part.trim());
+    const last = parts.length - 1;
+    parts[last] = stateNames[parts[last]] ?? parts[last];
+    return parts.join(' ').match(/[\p{L}\p{N}]+/gu) ?? [];
+  };
+  return (posted ?? '').split(';').some(location => {
+    const words = tokens(location);
+    return tokens(requested).every(word => words.includes(word));
+  });
+}
+
+export function matchesCareerSearch(posting: ExperienceFields & { salary_range?: string | null; location?: string | null }, filters: CareerSearchFilters): boolean {
+  if (filters.experience && classifyJobExperience(posting) !== filters.experience) return false;
+  if (filters.query) {
+    const words = normalize(filters.query).split(/\s+/);
+    const text = normalize([posting.title, posting.description, posting.requirements].join(' '));
+    if (!words.every(word => text.includes(word))) return false;
+  }
+  if (filters.minPay !== undefined || filters.maxPay !== undefined) {
+    if (filters.minPay !== undefined && filters.maxPay !== undefined && filters.minPay > filters.maxPay) return false;
+    const text = posting.salary_range ?? '';
+    const period = /(?:per\s*|\/)hour|hourly|\/hr\b/i.test(text) ? 'hour' : /(?:per\s*|\/)year|annual|yearly|\/yr\b/i.test(text) ? 'year' : null;
+    const amounts = Array.from(text.matchAll(/\$\s*([\d,]+(?:\.\d+)?)/g), match => Number(match[1].replaceAll(',', '')));
+    if (period !== filters.payPeriod || !amounts.length || amounts.some(value => !Number.isFinite(value))) return false;
+    const lower = Math.min(...amounts), upper = Math.max(...amounts);
+    if (filters.minPay !== undefined && upper < filters.minPay) return false;
+    if (filters.maxPay !== undefined && lower > filters.maxPay) return false;
+  }
+  return true;
+}

@@ -1,34 +1,27 @@
+import { careerReadContext } from '@/lib/career/read-context';
+import { CareerSearchForm } from '@/components/career/CareerSearchForm';
+import { readCareerSearchFilters } from '@/lib/careers/job-feed-filters';
 import { CareerPlan } from '@/components/career/CareerPlan';
 import { loadCareerPlan } from '@/lib/career/plan';
 import { resumeHasContent } from '@/lib/career/resume-import';
-import { createClient } from '@/lib/supabase/server';
 import { CareerOnboarding } from '@/components/career/CareerOnboarding';
 import Link from 'next/link';
-import { requireRole } from '@/lib/auth/require-role';
 import { getLearnerCareerMatches } from '@/lib/learner/career-matches';
 import JobCard from '@/components/jobs/JobCard';
 import CareerOneStopAttribution from '@/components/careers/CareerOneStopAttribution';
 import { ParisCareerGuide, type CareerStep } from '@/components/career/ParisCareerGuide';
 
 export const dynamic = 'force-dynamic';
-export default async function CareerPage({ searchParams }: { searchParams?: Promise<{ zip?: string }> } = {}) {
-  const requestedZip = (await searchParams)?.zip ?? '';
-  const zip = /^\d{5}$/.test(requestedZip) ? requestedZip : '';
-  const { user } = await requireRole([
-    'student',
-    'learner',
-    'apprentice',
-    'barber_apprentice',
-    'cosmetology_apprentice',
-    'admin',
-    'staff',
-  ]);
-  const db = await createClient();
+export default async function CareerPage({ searchParams }: { searchParams?: Promise<Record<string, string | undefined>> } = {}) {
+  const params = await searchParams ?? {};
+  const filters = readCareerSearchFilters({ ...params, location: params.location || params.zip });
+  const zip = filters.location;
+  const { userId, db, previewing } = await careerReadContext();
   const [matches, plan, credential, resume] = await Promise.all([
-    getLearnerCareerMatches(user.id, 8, zip),
-    loadCareerPlan(db, user.id),
-    db.from('student_credential_uploads').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
-    db.from('resumes').select('id,resume_data').eq('user_id', user.id).limit(1).maybeSingle(),
+    getLearnerCareerMatches(userId, 24, zip, filters),
+    loadCareerPlan(db, userId),
+    db.from('student_credential_uploads').select('id', { count: 'exact', head: true }).eq('user_id', userId),
+    db.from('resumes').select('id,resume_data').eq('user_id', userId).limit(1).maybeSingle(),
   ]);
   const done: CareerStep[] = [];
   if (!credential.error && credential.count) done.push('credential');
@@ -62,16 +55,10 @@ export default async function CareerPage({ searchParams }: { searchParams?: Prom
           Some career progress could not be checked. You can still browse openings below.
         </p>
       )}
-      <form method="get" className="flex flex-wrap items-end gap-3 rounded-2xl border border-slate-200 bg-white p-5">
-        <div>
-          <label htmlFor="zip" className="block text-sm font-black text-slate-900">Your zip code</label>
-          <input id="zip" name="zip" inputMode="numeric" pattern="[0-9]{5}" maxLength={5} defaultValue={zip} placeholder="46204" className="mt-1 min-h-12 w-36 rounded-xl border border-slate-300 px-3 text-slate-950" />
-        </div>
-        <button type="submit" className="min-h-12 rounded-xl bg-blue-700 px-5 font-black text-white">Find local jobs</button>
-        <p className="text-sm text-slate-600">{zip ? `Showing jobs near ${zip} first.` : 'Type your zip code so PARIS pulls jobs near you first.'}</p>
-      </form>
-      <CareerPlan plan={plan} />
-      <CareerOnboarding />
+      <CareerSearchForm filters={filters} />
+      {previewing ? <p role="status">Read-only learner support preview. Uploading, saving and applications remain disabled here.</p> : null}
+      <CareerPlan plan={plan} readOnly={previewing} />
+      {!previewing && <CareerOnboarding />}
       <Link
         href="/lms/certification/upload"
         className="inline-flex min-h-12 w-full items-center justify-center rounded-xl bg-blue-700 px-5 py-3 text-center font-black text-white sm:w-auto"
@@ -99,7 +86,7 @@ export default async function CareerPage({ searchParams }: { searchParams?: Prom
         <div className="rounded-2xl border border-dashed p-8 text-center">
           <h2 className="font-black">No current matches</h2>
           <p className="mt-2 text-slate-600">
-            New opportunities are added regularly. Career support remains available.
+            {filters.location ? "No current jobs match this location and these filters. Change your search to broaden it." : "Enter your work location to find local opportunities."}
           </p>
         </div>
       ) : null}

@@ -1,4 +1,5 @@
 import 'server-only';
+import { readCareerSearchFilters, matchesCareerSearch, matchesCareerLocation, type CareerSearchFilters } from '@/lib/careers/job-feed-filters';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import type { JobPosting } from '@/lib/data/jobs';
 import { isStaffVerifiedExamEvidence } from '@/lib/credentials/upload-verification';
@@ -29,8 +30,8 @@ export type CareerMatch = {
   source?: string;
 };
 
-export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode = ''): Promise<CareerMatch[]> {
-  const zip = /^\d{5}$/.test(zipCode.trim()) ? zipCode.trim() : '';
+export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode = '', filters: CareerSearchFilters = readCareerSearchFilters({})): Promise<CareerMatch[]> {
+  const zip = readCareerSearchFilters({ location: zipCode }).location;
   const db = await requireAdminClient();
   const [uploads, enrollments, resumes] = await Promise.all([
     db
@@ -114,25 +115,25 @@ export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode
   if (role) interests.push(norm(role));
   if (/epa.*608/.test(program) || program.includes('hvac')) interests.push('hvac', 'refrigeration');
   const searchTerm =
-    role ||
+    filters.query || role ||
     credentialInterests[0] ||
     declaredCredentials[0] ||
     study.find(Boolean)?.replace(/-/g, ' ') ||
     skills[0] ||
     '';
   const location =
-    zip ||
+    filters.location || zip ||
     (typeof resume?.personal_info?.location === 'string' ? resume.personal_info.location : '');
   const providerLimit = Math.min(40, limit * 4);
-  const providerSearch = zip
-    ? fetchUsaJobs(searchTerm, location, providerLimit, 25)
-    : fetchUsaJobs(searchTerm, location, providerLimit);
+  const providerSearch = location
+    ? fetchUsaJobs(searchTerm, location, providerLimit, 25, { strictLocation: true })
+    : Promise.resolve([]);
   const [live, cached] = await Promise.all([
     providerSearch.catch(() => []),
     db
       .from('government_job_feed')
       .select(
-        'id,source,external_id,title,description,location,salary_range,job_type,application_url,posted_at,closes_at',
+        'id,source,external_id,title,description,location,salary_range,job_type,application_url,posted_at,closes_at,raw_payload',
       )
       .order('imported_at', { ascending: false })
       .limit(150),
@@ -149,7 +150,8 @@ export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode
     application_url: string | null;
     posted_at: string | null;
     closes_at: string | null;
-  }> = [...live, ...(cached.data ?? [])];
+    raw_payload?: any;
+  }> = [...live, ...(cached.data ?? []).filter(row => Boolean(location) && matchesCareerLocation(row.location, location))];
   const candidates: Array<{ job: JobPosting; applyUrl?: string; source?: string }> = sourceRows
     .filter(
       (row) => typeof row.application_url === 'string' && /^https:\/\//i.test(row.application_url),
@@ -160,8 +162,8 @@ export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode
         id: 'government-' + (row.external_id ?? row.id),
         title: row.title,
         description: row.description,
-        requirements: null,
-        salary_range: row.salary_range,
+        requirements: row.raw_payload?.MatchedObjectDescriptor?.QualificationSummary ?? null,
+        salary_range: row.raw_payload?.MatchedObjectDescriptor?.PositionRemuneration?.[0]?.Description && row.salary_range && !/per (?:hour|year)/i.test(row.salary_range) ? `${row.salary_range} ${row.raw_payload.MatchedObjectDescriptor.PositionRemuneration[0].Description}` : row.salary_range,
         salary_min: null,
         salary_max: null,
         location: row.location,
@@ -179,10 +181,13 @@ export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode
       applyUrl: row.application_url ?? undefined,
       source: row.source || 'USAJOBS',
     }));
+  // A local search never widens silently to a national list.
+  if (!location) return [];
+  const searchable = candidates.filter(({job}) => matchesCareerSearch(job, filters));
   // Rank eligible copies before deduplicating each provider's job identity.
   // Distinct jobs may share a general application link.
   const seen = new Set<string>();
-  return candidates
+  return searchable
     .map(({ job, applyUrl, source }) => {
       const required = terms(job.required_certifications).map(norm).filter(Boolean);
       const missingCredentials = required.filter(
@@ -220,7 +225,7 @@ export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode
             : ('explore' as const),
       };
     })
-    .filter((match) => !interests.length || match.score > 0 || match.reasons.length > 0)
+    .filter((match) => Boolean(filters.query) || !interests.length || match.score > 0 || match.reasons.length > 0)
     .sort((a, b) => b.score - a.score || a.job.id.localeCompare(b.job.id))
     .filter(({ job, source }) => {
       const key = JSON.stringify([norm(source), job.id]);

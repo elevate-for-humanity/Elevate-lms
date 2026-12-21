@@ -1,9 +1,10 @@
+import { CareerSearchForm } from '@/components/career/CareerSearchForm';
 import { Metadata } from 'next';
 import Link from 'next/link';
 import { BriefcaseBusiness, ArrowRight } from 'lucide-react';
 import LiveJobPostings from '@/components/careers/LiveJobPostings';
 import CareerOneStopAttribution from '@/components/careers/CareerOneStopAttribution';
-import { jobExperienceOptions, readJobFeedFilters } from '@/lib/careers/job-feed-filters';
+import { readCareerSearchFilters } from '@/lib/careers/job-feed-filters';
 import { createClient } from '@/lib/supabase/server';
 
 export const dynamic = 'force-dynamic';
@@ -14,9 +15,9 @@ export const metadata: Metadata = {
 };
 
 export default async function LearnerJobsPage({ searchParams }: {
-  searchParams: Promise<{ location?: string | string[]; experience?: string | string[] }>;
+  searchParams: Promise<Record<string,string | string[] | undefined>>;
 }) {
-  const filters = readJobFeedFilters(await searchParams);
+  const filters = readCareerSearchFilters(await searchParams);
   const supabase = await createClient();
   const { data: cdlProgram } = await supabase
     .from('programs')
@@ -52,22 +53,7 @@ export default async function LearnerJobsPage({ searchParams }: {
           </div>
         </div>
       </section>
-      <form method="get" action="/lms/jobs" aria-label="Filter job opportunities" className="mx-auto mt-6 flex max-w-5xl flex-wrap items-end gap-4 px-4">
-        <div className="min-w-0 flex-1 basis-64">
-          <label htmlFor="job-location" className="block text-sm font-bold text-slate-900">Work location</label>
-          <input id="job-location" name="location" type="search" maxLength={80} defaultValue={filters.location} aria-describedby="job-location-help" placeholder="e.g. Indianapolis, IN" className="mt-1 min-h-11 w-full rounded-lg border border-slate-400 bg-white px-3 text-slate-950" />
-          <p id="job-location-help" className="mt-1 text-xs text-slate-600">Enter a city or city and state. Matches the location written in the posting.</p>
-        </div>
-        <div>
-          <label htmlFor="job-experience" className="block text-sm font-bold text-slate-900">Experience</label>
-          <select id="job-experience" name="experience" defaultValue={filters.experience ?? ''} className="mt-1 min-h-11 rounded-lg border border-slate-400 bg-white px-3 text-slate-950">
-            <option value="">All experience levels</option>
-            {Object.entries(jobExperienceOptions).map(([value, label]) => <option key={value} value={value}>{label}</option>)}
-          </select>
-        </div>
-        <button type="submit" className="inline-flex min-h-11 items-center rounded-lg bg-blue-700 px-4 font-bold text-white">Filter jobs</button>
-        {(filters.location || filters.experience) && <Link href="/lms/jobs" className="inline-flex min-h-11 items-center px-2 text-sm font-bold text-blue-800 underline">Clear filters</Link>}
-      </form>
+      <div className="mx-auto mt-6 max-w-5xl px-4"><CareerSearchForm filters={filters} action="/lms/jobs" /><Link href="/lms/career" className="mt-4 inline-flex font-bold text-blue-800 underline">Search local government jobs matching my skills</Link></div>
       <LiveJobPostings filters={filters} showBoardLink={false} limit={18} heading="Current Employer Opportunities" className="pt-8" detailBasePath="/lms/jobs" boardHref="/lms/jobs" employersBasePath="https://www.elevateforhumanity.org" />
       <section className="px-4 pb-12 md:px-8">
         <div className="mx-auto max-w-5xl rounded-3xl border border-slate-200 bg-white p-5 sm:p-7">

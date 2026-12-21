@@ -142,6 +142,33 @@ const recoveryDispositionMigration = {
 };
 // Validate the live event ledger itself. Neither a history row nor an RPC
 // with the correct name proves that retries are isolated from worker claims.
+// Current ai_tasks has attempts, so the RPC refuses legacy ai_tasks.error writes.
+export const recoveryColumnTypes = `values
+      ('agentic_build_tasks', 'id:uuid status:text error:text lease_owner:text lease_expires_at:timestamptz heartbeat_at:timestamptz next_attempt_at:timestamptz attempt_count:int4 max_attempts:int4'),
+      ('ai_tasks', 'id:uuid status:text updated_at:timestamptz attempts:int4 user_id:uuid studio_run_id:uuid studio_run_step_id:uuid tool_name:text result_json:jsonb tool_output:jsonb error_message:text started_at:timestamptz execution_token:uuid dispatch_recovery:jsonb completed_at:timestamptz'),
+      ('autonomous_recovery_events', 'id:uuid queue_name:text record_id:uuid action:text reason:text attempts_before:int4 max_attempts:int4 signature:text sweeper_id:text'),
+      ('courses', 'id:uuid status:course_status'),
+      ('devstudio_jobs', 'id:uuid user_id:uuid tool_name:text tool_args:jsonb status:text result:jsonb created_at:timestamptz'),
+      ('paris_autopilot_policy', 'id:bool actor_id:uuid enabled:bool last_tick_at:timestamptz'),
+      ('paris_code_repairs', 'id:uuid actor_id:uuid fingerprint:text goal:text status:text candidate:jsonb source_job_id:uuid workflow_run_id:int8 release_sha:text verification:jsonb error_code:text dispatched_at:timestamptz created_at:timestamptz updated_at:timestamptz attempt_count:int4 attempt_history:jsonb ledger_revision:int8'),
+      ('platform_incidents', 'id:uuid tenant_id:uuid incident_type:varchar status:varchar affected_services:jsonb description:text created_by:uuid remediation:text created_at:timestamptz'),
+      ('profiles', 'id:uuid role:text'),
+      ('ultimate_autopilot_pools', 'build_id:uuid state:text id:uuid'),
+      ('ultimate_build_jobs', 'id:uuid build_id:uuid status:text last_error:text lease_owner:text lease_expires_at:timestamptz heartbeat_at:timestamptz available_at:timestamptz updated_at:timestamptz external_execution_id:uuid attempts:int4 max_attempts:int4 payload:jsonb priority:int4 created_at:timestamptz execution_generation:int8 monitor:jsonb job_type:text'),
+      ('ultimate_course_builds', 'id:uuid status:text recovery_attempts:int4 current_step:text findings:jsonb updated_at:timestamptz profile:jsonb course_id:uuid'),
+      ('ultimate_job_attempt_history', 'job_id:uuid execution_generation:int8 worker_id:text event_type:text'),
+      ('ultimate_lesson_builds', 'id:uuid build_id:uuid lesson_key:text competency_id:text updated_at:timestamptz'),
+      ('ultimate_lesson_steps', 'lesson_build_id:uuid step:text state:text findings:jsonb completed_at:timestamptz')
+    `;
+export const missingRecoveryColumns = `select required.tbl, expected.field from (${recoveryColumnTypes}) as required(tbl,cols)
+    cross join lateral unnest(string_to_array(required.cols,' ')) as expected(field)
+    where not exists (
+      select 1 from information_schema.columns c
+      where c.table_schema='public' and c.table_name=required.tbl
+        and c.column_name=split_part(expected.field,':',1)
+        and c.udt_name=split_part(expected.field,':',2)
+        and c.udt_schema=case when expected.field='status:course_status' then 'public' else 'pg_catalog' end
+    )`;
 export const recoveryPrerequisitesQuery = `select exists (
   select 1 from pg_class c
   where c.oid=to_regclass('public.autonomous_recovery_events') and c.relrowsecurity
@@ -153,14 +180,18 @@ export const recoveryPrerequisitesQuery = `select exists (
       where i.indrelid=c.oid and i.indisunique and i.indisvalid and i.indimmediate
         and i.indnkeyatts=1 and i.indpred is null and a.attname='signature')
   ) and not exists (
-    select 1 from (values
-      ('ultimate_build_jobs','external_execution_id'),('ultimate_build_jobs','attempts'),
-      ('agentic_build_tasks','attempt_count'),('ultimate_course_builds','recovery_attempts'),
-      ('ai_tasks','attempts')
-    ) as required(tbl,col)
-    where not exists (select 1 from information_schema.columns c
-      where c.table_schema='public' and c.table_name=required.tbl and c.column_name=required.col)
-  ) as recovery_prerequisites_ready`;
+    ${missingRecoveryColumns}
+  ) and exists (
+    select 1 from pg_index i
+    where i.indexrelid=to_regclass('public.paris_code_repairs_one_active')
+      and i.indrelid=to_regclass('public.paris_code_repairs')
+      and i.indisunique and i.indisvalid and i.indimmediate and i.indnkeyatts=1
+      and pg_get_expr(i.indexprs,i.indrelid)='true'
+      and pg_get_expr(i.indpred,i.indrelid)=$predicate$(status = ANY (ARRAY['dispatched'::text, 'patching'::text, 'validating'::text, 'deploying'::text, 'verifying'::text]))$predicate$
+  ) and to_regprocedure('auth.role()') is not null
+    and to_regprocedure('public.ultimate_autopilot_job_ready(uuid)') is not null
+    and exists (select 1 from pg_enum where enumtypid=to_regtype('public.course_status')
+      and enumlabel='archived') as recovery_prerequisites_ready`;
 export const recoveryDispositionQuery = `select exists (
   select 1 from pg_proc p
   where p.oid=to_regprocedure('public.apply_autonomous_recovery_disposition_v1(text,uuid,text,timestamptz,text,jsonb,jsonb)')
@@ -170,6 +201,10 @@ export const recoveryDispositionQuery = `select exists (
     and not has_function_privilege('authenticated',p.oid,'EXECUTE')
     and has_function_privilege('service_role',p.oid,'EXECUTE')
   ) as recovery_disposition_ready`;
+const executionMigration = {
+  version: '20261213112000', name: 'paris_execution_lease',
+  sha256: '0b3b66e5c489e94f5300225dcfec0250633bb69dea42a24f71efe41917c0168e',
+};
 const terminalClaimMigration = {
   version: '20261211123426', name: 'fence_terminal_ultimate_build_claims',
   sha256: '6244a7d4097b002e731709795607d44aec23faca6801a2ef49a4b6caf486f369',
@@ -431,6 +466,7 @@ export const reviewedMigrations = Object.freeze([
   ...storeGuestRefundMigrations,
   qaSubmissionGuardMigration,
   ...storeCheckout20261213Migrations,
+  executionMigration,
   programOutboxMigration,
   externalTrainingMigration,
   microcourseQuickBooksActivationMigration,
@@ -985,7 +1021,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const icbpEmptyMediaPending = pending.filter(item=>item.version===icbpEmptyMediaMigration.version);
   const recoveryPending = pending.filter(item=>item.version===recoveryDispositionMigration.version);
   const terminalClaimPending = pending.filter(item=>item.version===terminalClaimMigration.version);
+  const subscriptionsCleaningPending = pending.filter(item=>item.version===subscriptionsCleaningMigration.version);
   const holderCourseReadPending = pending.filter(item=>item.version===holderProgramCourseReadMigration.version);
+  const executionPending = pending.filter(item=>item.version===executionMigration.version);
   const cnaCdlWiringPending = pending.filter(item=>item.version===cnaCdlWiringMigration.version);
   const qaGuardPending = pending.filter(item => item.version === qaSubmissionGuardMigration.version);
   const documentPolicyPending = pending.filter(item=>item.version===documentPolicyMigration.version);
@@ -1005,7 +1043,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const verifyAiLanesDrain = () => verifyFoldMigration(aiLanesDrainQuery,'ai_lanes_drain_ready','REVIEWED_MIGRATION_AI_LANES_DRAIN_READBACK_FAILED');
   const verifySubscriptionsCleaning = () => verifyFoldMigration(subscriptionsCleaningQuery,'subscriptions_cleaning_ready','REVIEWED_MIGRATION_SUBSCRIPTIONS_CLEANING_READBACK_FAILED');
   const verifyTaxWorkspace = () => verifyFoldMigration(taxWorkspaceQuery,'tax_workspace_ready','REVIEWED_MIGRATION_TAX_WORKSPACE_READBACK_FAILED');
-  const afterMergeFence = pending.filter(item=>!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version>mergeFenceVersion);
+  const afterMergeFence = pending.filter(item=>!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version!==executionMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -1095,6 +1133,26 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const [row] = await query(recoveryDispositionQuery);
     if (row?.recovery_disposition_ready !== true) throw Error('REVIEWED_MIGRATION_RECOVERY_DISPOSITION_READBACK_FAILED');
   };
+  const verifyExecutionGuard = async () => {
+    const [state] = await query(`select (
+      exists(select from pg_trigger where tgrelid='public.paris_code_repairs'::regclass
+        and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
+        and tgfoid=to_regprocedure('public.guard_paris_execution()'))
+      and (select count(*)=3 from (values
+        ('public.guard_paris_execution()', '585c2e727db4be629701b3bb8c490d59d10b5a1eec7d1d8af402583794c1a165'),
+        ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3'),
+        ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
+      ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)
+        where encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=digest
+          and not has_function_privilege('anon',p.oid,'execute')
+          and not has_function_privilege('authenticated',p.oid,'execute'))
+      and exists(select from pg_class where oid=to_regclass('public.paris_execution_runs') and relrowsecurity)
+      and (select count(*)=3 from information_schema.columns where table_schema='public'
+       and (table_name,column_name,udt_name) in (('paris_autopilot_policy','pilot_repair_id','uuid'),
+        ('paris_code_repairs','worker_lease_until','timestamptz'),('paris_code_repairs','transition_guard','jsonb')))
+    ) as execution_guard_ready`);
+    if (state?.execution_guard_ready!==true) throw Error('PARIS_EXECUTION_GUARD_READBACK_FAILED');
+  };
   const verifyCnaCdlWiring = async () => {
     const [row] = await query(cnaCdlWiringQuery);
     if (row?.cna_cdl_wiring_ready !== true) throw Error('REVIEWED_MIGRATION_CNA_CDL_WIRING_READBACK_FAILED');
@@ -1110,6 +1168,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   };
   markReviewedStage('release_preflight');
   await verifyTerminalClaim(terminalClaimPending.length > 0);
+  if (!subscriptionsCleaningPending.length) await verifySubscriptionsCleaning();
   await verifyRecoveryPrerequisites();
   if (!recoveryPending.length) await verifyRecoveryDisposition();
   if (orientationReconcilePending.length) await verifyOrientationPrerequisites();
@@ -1229,6 +1288,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [holderCourseReadPending,{before:parisMergeFenceSchemaQuery}],
       [cnaCdlWiringPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
       [qaGuardPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyQaSubmissionGuard}],
+      [executionPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyExecutionGuard}],
       [foldPending.filter(item=>item.version===marketingShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyMarketingShell}],
       [foldPending.filter(item=>item.version===shellLmsRealDataMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyShellLmsRealData}],
       [foldPending.filter(item=>item.version===adminStoreShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyAdminStoreShell}],
@@ -1259,10 +1319,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (capstoneRecovery?.icbp_capstone_recovery_ready !== true) throw Error('REVIEWED_MIGRATION_ICBP_CAPSTONE_RECOVERY_READBACK_FAILED');
       const [emptyMedia] = await query(icbpEmptyMediaSchemaQuery);
       if (emptyMedia?.icbp_empty_media_ready !== true) throw Error('REVIEWED_MIGRATION_ICBP_EMPTY_MEDIA_READBACK_FAILED');
+      await verifyRecoveryPrerequisites();
       await verifyRecoveryDisposition();
       await verifyTerminalClaim();
       await verifyCnaCdlWiring();
       await verifyQaSubmissionGuard();
+      await verifyExecutionGuard();
       await verifyMarketingShell();
       await verifyShellLmsRealData();
       await verifyAdminStoreShell();

@@ -17,9 +17,29 @@ export type ApplicationProgramOption = { slug: string; title: string };
  * applicant picks in an application program question.
  *
  * Titles come from the same DB rows the catalog renders, so a program shows
- * one name everywhere (e.g. cosmetology-apprenticeship is the catalog's
- * "Hair Stylist Apprenticeship" on every application surface).
+ * one name everywhere, subject to the display-title overrides below
+ * (cosmetology-apprenticeship displays as "Cosmetology" on every
+ * application surface).
  */
+
+/**
+ * Display-title overrides, keyed by slug. The DB `programs.title` is the
+ * primary display name, but until that row is corrected an override here
+ * keeps application surfaces on the owner-approved display name.
+ *
+ * cosmetology-apprenticeship: owner finding, Dec 17, 2026 — applicants do
+ * not recognize the program under its registered-occupation title
+ * ("Hair Stylist Apprenticeship"); it must display as "Cosmetology".
+ * RAPIDS/legal references to the registered occupation are unaffected.
+ * Remove this entry once the DB title itself reads "Cosmetology".
+ */
+export const APPLICATION_DISPLAY_TITLE_OVERRIDES: Readonly<Record<string, string>> = {
+  'cosmetology-apprenticeship': 'Cosmetology',
+};
+
+function displayTitle(slug: string, title: string): string {
+  return APPLICATION_DISPLAY_TITLE_OVERRIDES[slug] ?? title;
+}
 
 /** Slugs backfilled as kind='short_course' by the program-kind migration. */
 export const SHORT_COURSE_PROGRAM_SLUGS: ReadonlySet<string> = new Set([
@@ -53,7 +73,7 @@ export function toApplicationProgramOptions(
     const title = String(row.title ?? '').trim();
     if (!slug || !title || seen.has(slug) || !isApplicationProgramRow(row)) continue;
     seen.add(slug);
-    options.push({ slug, title });
+    options.push({ slug, title: displayTitle(slug, title) });
   }
   return options;
 }
@@ -91,6 +111,6 @@ export async function loadApplicationProgramOptions(
  */
 export function fallbackApplicationProgramOptions(): ApplicationProgramOption[] {
   return ALL_PROGRAMS.filter((program) => !SHORT_COURSE_PROGRAM_SLUGS.has(program.slug)).map(
-    (program) => ({ slug: program.slug, title: program.title }),
+    (program) => ({ slug: program.slug, title: displayTitle(program.slug, program.title) }),
   );
 }

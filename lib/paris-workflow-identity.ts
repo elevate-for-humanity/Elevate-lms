@@ -43,3 +43,13 @@ export async function readParisProtectedMergeWorkflow(header:string|null){
  const runId=exactPositive(claims.run_id),runAttempt=exactPositive(claims.run_attempt);
  return runId&&runAttempt?{runId,runAttempt}:null;
 }
+
+export async function readParisRepairWorker(header: string | null) {
+ const path = '.github/workflows/paris-code-repair.yml';
+ const claims = await readParisWorkflowIdentity(header, new Set([path]));
+ const ref = `elevate-for-humanity/Elevate-lms/${path}@refs/heads/main`;
+ if (!claims || claims.workflow_ref !== ref ||
+     (claims.job_workflow_ref !== undefined && claims.job_workflow_ref !== ref) ||
+     !/^[1-9]\d{0,14}$/.test(String(claims.run_id)) || String(claims.run_attempt) !== '1') return null;
+ return { runId: Number(claims.run_id), event: claims.event_name };
+}

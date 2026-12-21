@@ -3,11 +3,31 @@
 import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   Hvac3dAction,
+  Hvac3dScenePart,
   Hvac3dSceneRenderProps,
+  Hvac3dTaskPrompt,
   Hvac3dTaskRequest,
   Hvac3dTaskResponse,
   Hvac3dTaskView,
+  HvacSimulationFeedback,
 } from '@/lib/lms/hvac-3d-task-types';
+
+/**
+ * Observational snapshot of the player's current view, for guide layers
+ * (see GuidedSimulationShell). Carries only what the client view already
+ * exposes — never answer keys — and reporting it changes nothing about
+ * task state, scoring, or saving.
+ */
+export type Hvac3dPlayerState = {
+  title: string;
+  task: Hvac3dTaskPrompt | null;
+  taskNumber: number;
+  taskCount: number;
+  finished: boolean;
+  passed: boolean;
+  feedback: HvacSimulationFeedback | null;
+  sceneParts: Hvac3dScenePart[];
+};
 
 type Props = {
   courseId: string;
@@ -20,6 +40,8 @@ type Props = {
   simulationId?: string;
   /** Renders the named-part scene (GLB viewer, procedural scene, …). */
   renderScene: (scene: Hvac3dSceneRenderProps) => ReactNode;
+  /** Optional observer for guide layers; purely presentational. */
+  onStateChange?: (state: Hvac3dPlayerState) => void;
 };
 
 type SaveError = { message: string; conflict: boolean; retryable: boolean };
@@ -108,7 +130,7 @@ function requestId(): string {
  * scene, or the built-in part-list fallback — can be dropped in without
  * touching scoring or persistence.
  */
-export function Hvac3dTaskPlayer({ courseId, lessonId, simulationId, renderScene }: Props) {
+export function Hvac3dTaskPlayer({ courseId, lessonId, simulationId, renderScene, onStateChange }: Props) {
   const [data, setData] = useState<Hvac3dTaskResponse | null>(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
@@ -180,6 +202,23 @@ export function Hvac3dTaskPlayer({ courseId, lessonId, simulationId, renderScene
       pending.current = null;
     };
   }, [load]);
+
+  // Observational only: lets a surrounding guide layer sync its
+  // demonstration/narration to the current task. Never writes state.
+  useEffect(() => {
+    if (!data || !onStateChange) return;
+    const { simulation } = data;
+    onStateChange({
+      title: simulation.title,
+      task: simulation.task,
+      taskNumber: simulation.taskNumber,
+      taskCount: simulation.taskCount,
+      finished: simulation.finished,
+      passed: simulation.passed,
+      feedback: simulation.feedback,
+      sceneParts: simulation.scene.parts,
+    });
+  }, [data, onStateChange]);
 
   useEffect(() => {
     const next = data?.simulation.task?.id ?? null;

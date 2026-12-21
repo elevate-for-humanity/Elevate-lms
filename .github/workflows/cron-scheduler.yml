@@ -48,6 +48,7 @@ on:
           - school-application-followup
           - weekly-reminders
           - weekly-verdicts
+          - holder-weekly-digest
           - payment-monitoring
           - payout-deadline-alert
           - reconcile-apprentice-payments
@@ -185,27 +186,10 @@ jobs:
          || github.event.inputs.job == 'process-billing-fulfillment'
          ))
     steps:
-      # Agent queue drain: claims queued LIZZY + UNIFIED (four-agent
-      # surface) tasks and recovers stale Studio tasks. This is the
-      # engines' working cadence — before it existed, the drains ran
-      # only inside the daily autopilot tick, so queued agent work
-      # could wait a day or more for a claim (Dec 13, 2026 proof).
-      - name: Agent queue drain (Lizzy + unified engines)
-        id: agent_queue_drain
-        continue-on-error: true
-        run: |
-          set -euo pipefail
-          test -n "$CRON_SECRET"
-          receipt=$(mktemp)
-          trap 'rm -f "$receipt"' EXIT
-          status=$(curl -sS -X GET "$ADMIN_URL/api/cron/agent-queue-drain" \
-            -H "Authorization: Bearer $CRON_SECRET" \
-            --connect-timeout 10 --max-time 55 -o "$receipt" -w '%{http_code}')
-          test "$status" = 200
-          jq -e '.success == true and (.errors | length == 0) and
-            .unified.failed == 0 and .unified.incomplete == 0 and
-            .unified.claimed == .unified.completed and .lizzy.failed == 0 and .lizzy.blocked == 0' "$receipt" >/dev/null
-          jq -c '{claimed:.unified.claimed,verified:.unified.completed,staleRecovered}' "$receipt"
+      # Agent queue drain is NOT a step here anymore: the queue is
+      # event-driven — an ai_tasks insert fires the drain immediately
+      # (in-process trigger + database trigger, migration 20261213180000).
+      # The by-hand path is the selected-agent-drain workflow_dispatch job.
 
       # Notification Queue Worker is the single canonical POST processor.
       # GET /process-notifications only reads statistics and must never be
@@ -331,10 +315,9 @@ jobs:
           SCHEDULE_RESULT: ${{ steps.workflow_schedules.outcome }}
           AI_RESULT: ${{ steps.ai_operator.outcome }}
           APPLICATION_RESULT: ${{ steps.application_submissions.outcome }}
-          AGENT_QUEUE_RESULT: ${{ steps.agent_queue_drain.outcome }}
         run: |
           set -euo pipefail
-          for outcome in "$EVENT_RESULT" "$SCHEDULE_RESULT" "$AI_RESULT" "$APPLICATION_RESULT" "$AGENT_QUEUE_RESULT"; do
+          for outcome in "$EVENT_RESULT" "$SCHEDULE_RESULT" "$AI_RESULT" "$APPLICATION_RESULT"; do
             if [ "$outcome" != success ]; then
               echo "::error::Critical queue processor failed; see individual step results"
               exit 1
@@ -689,6 +672,7 @@ jobs:
             github.event.inputs.job == 'all-weekly'
          || github.event.inputs.job == 'weekly-reminders'
          || github.event.inputs.job == 'weekly-verdicts'
+         || github.event.inputs.job == 'holder-weekly-digest'
          || github.event.inputs.job == 'ops-scan'
          || github.event.inputs.job == 'career-course-emails'
          || github.event.inputs.job == 'barber-reinstate'
@@ -725,6 +709,16 @@ jobs:
           curl -sf -X GET "$ADMIN_URL/api/cron/weekly-verdicts" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::weekly-verdicts failed"
+
+      # Holder end-of-week incomplete digest lives in the LMS app (the
+      # holder portal + Phase 2/3 pace data), so it is invoked on APP_URL,
+      # not ADMIN_URL. It only enqueues notifications; delivery drains via
+      # the existing process-notifications queue processors.
+      - name: Holder weekly incomplete digest (LMS)
+        run: |
+          curl -sf -X GET "$APP_URL/api/cron/holder-weekly-digest" \
+            -H "Authorization: Bearer $CRON_SECRET" --max-time 300 \
+            || echo "::warning::holder-weekly-digest failed"
 
 
       - name: Re-embed platform knowledge (RAG refresh)

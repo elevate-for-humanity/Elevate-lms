@@ -6,7 +6,31 @@ import { ArrowRight, ChevronLeft, ChevronRight, Pause, Play, RotateCcw, Volume2 
 import { useNaturalVoice } from '@/components/voice/useNaturalVoice';
 import { narrationChunks } from '@/lib/lms/workbook-slides';
 
-export type TeachingSlide = { title: string; narration: string };
+export type TeachingSlideKind =
+  | 'introduction'
+  | 'explanation'
+  | 'worked-example'
+  | 'guided-walkthrough'
+  | 'knowledge-check'
+  | 'recap'
+  | 'body';
+
+export type TeachingSlide = {
+  title: string;
+  /** Teaching dialogue for this slide (assembler-produced for teaching decks). */
+  narration: string;
+  /** Teaching-sequence role of the slide; absent/'body' = legacy body-split slide. */
+  kind?: TeachingSlideKind;
+};
+
+const SLIDE_KIND_LABELS: Partial<Record<TeachingSlideKind, string>> = {
+  introduction: 'Introduction',
+  explanation: 'Explanation',
+  'worked-example': 'Worked example',
+  'guided-walkthrough': 'Guided walkthrough',
+  'knowledge-check': 'Knowledge check',
+  recap: 'Recap',
+};
 
 interface Props {
   courseTitle: string;
@@ -119,6 +143,14 @@ export default function AITeachingPlayer({
             <p className="mt-3 inline-flex rounded-full bg-cyan-100 px-3 py-1 text-sm font-bold text-cyan-800">
               Slide {index + 1} of {slides.length}
             </p>
+            {current.kind && SLIDE_KIND_LABELS[current.kind] ? (
+              <p
+                data-slide-kind={current.kind}
+                className="ml-2 mt-3 inline-flex rounded-full bg-amber-100 px-3 py-1 text-sm font-bold text-amber-900"
+              >
+                {SLIDE_KIND_LABELS[current.kind]}
+              </p>
+            ) : null}
             <h3 className="mt-3 text-3xl font-black leading-tight sm:text-4xl">{current.title}</h3>
             <p className="mt-6 rounded-2xl border border-amber-200 bg-amber-50 p-5 text-lg font-medium leading-8 text-slate-800">
               {current.narration}

@@ -17,9 +17,73 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Apply interview confirm-gate fix
+      - name: Check out fix branch from origin/main
         run: |
-          python3 -c "$(cat >> py.txt)"; echo
-          echo skip
-      - name: placeholder
-        run: echo placeholder
+          git fetch origin main
+          git checkout -B fix/paris-interview-confirm-gate-20261220 origin/main
+
+      - name: Run the interview fix script
+        run: |
+          curl -fsSL "https://storage.googleapis.com/vincen-ai/sessions/9AOVq5jWMhOstIjfYQdz/outputs/4VJrQIcPy2Ml9vZdzbO5/one-shot-interview-fix.py?v=1797625506282" -o /tmp/interview-fix.py
+          wc -c /tmp/interview-fix.py
+          python3 /tmp/interview-fix.py
+
+      - name: Replace confirm-gate test with first-answer-saves regression
+        run: |
+          git rm -f tests/unit/paris-interview-confirm-gate.test.tsx
+          cat > tests/unit/paris-interview-first-answer-saves.test.ts <<'TESTEOF'
+          import { describe, expect, it } from 'vitest';
+          import {
+            applyInterviewAnswer,
+            confirmPendingInterviewAnswer,
+            createApplicationInterviewState,
+            getNextApplicationInterviewQuestion,
+          } from '@/lib/paris/admissions/interview-engine';
+
+          describe('PARIS interview: answers save on first submit', () => {
+            it('saves firstName immediately and advances to lastName', () => {
+              let state = createApplicationInterviewState('en');
+              expect(getNextApplicationInterviewQuestion(state)?.field).toBe('firstName');
+
+              state = applyInterviewAnswer(state, 'firstName', 'Michelle', false);
+              expect(state.pendingConfirmation).toBeNull();
+              expect(state.answers.firstName).toBe('Michelle');
+              expect(getNextApplicationInterviewQuestion(state)?.field).toBe('lastName');
+            });
+
+            it('saves consecutive answers without a confirm click', () => {
+              let state = createApplicationInterviewState('en');
+              state = applyInterviewAnswer(state, 'firstName', 'Michelle', false);
+              state = applyInterviewAnswer(state, 'lastName', 'Pavon', false);
+              expect(state.answers.firstName).toBe('Michelle');
+              expect(state.answers.lastName).toBe('Pavon');
+              expect(state.pendingConfirmation).toBeNull();
+              expect(getNextApplicationInterviewQuestion(state)?.field).toBe('dateOfBirth');
+            });
+
+            it('applicationCertification still requires an explicit confirm', () => {
+              let state = createApplicationInterviewState('en');
+              state = applyInterviewAnswer(state, 'applicationCertification', 'yes', false);
+              expect(state.pendingConfirmation).toEqual({ field: 'applicationCertification', value: 'yes' });
+              expect(state.answers.applicationCertification).toBeFalsy();
+
+              state = confirmPendingInterviewAnswer(state);
+              expect(state.answers.applicationCertification).toBe('yes');
+              expect(state.pendingConfirmation).toBeNull();
+            });
+          });
+          TESTEOF
+
+      - name: Contract check
+        run: |
+          node scripts/check-agentic-admissions-contract.mjs
+          git status --short
+          git --no-pager diff --stat
+
+      - name: Commit and push fix branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -A
+          git commit -m "fix(paris): interview answers save on first submit"
+          git push origin HEAD:fix/paris-interview-confirm-gate-20261220

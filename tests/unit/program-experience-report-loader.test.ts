@@ -128,7 +128,7 @@ describe('catalog delivery inventory loading', () => {
     });
     expect(calls).toContainEqual({ table: 'programs', from: 500, to: 999 });
   });
-  it.each(['programs', 'courses'])(
+  it.each(['programs', 'courses', 'program_courses'])(
     'does not report a passing inventory when %s fails',
     async (failedTable) => {
       const { db } = database({ programs: [], courses: [] }, failedTable);
@@ -137,4 +137,36 @@ describe('catalog delivery inventory loading', () => {
       );
     },
   );
+  it('paginates bridge links and counts the canonical shared course reached on page two', async () => {
+    const programs = [
+      {
+        id: 'program-shared',
+        title: 'Shared program',
+        slug: 'shared-program',
+        status: 'published',
+        is_active: true,
+        archived_at: null,
+        delivery_model: 'internal_lms',
+        has_lms_course: true,
+      },
+    ];
+    const program_courses = Array.from({ length: 500 }, (_, i) => ({
+      id: `legacy-${i}`,
+      program_id: 'program-shared',
+      course_id: `legacy-course-${i}`,
+    }));
+    program_courses.push({ id: 'valid-link', program_id: 'program-shared', course_id: 'course-1' });
+    const { db, calls } = database({
+      programs,
+      courses: [{ ...course, program_id: 'different-owner' }],
+      program_courses,
+    });
+    const [result] = await loadProgramDeliveryInventory(db);
+    expect(result).toMatchObject({
+      linkedActiveCourses: 1,
+      linkedPublishedCourses: 1,
+      disposition: 'linked-course-review',
+    });
+    expect(calls).toContainEqual({ table: 'program_courses', from: 500, to: 999 });
+  });
 });

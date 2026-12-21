@@ -82,6 +82,14 @@ delivery model. Of those marked internal, 45 had no active course link in the
 queried canonical table. This is a linkage/delivery finding, not proof that no
 legacy, partner or separately hosted curriculum exists.
 
+Follow-up relationship verification found that Business Start-Up legitimately
+shares an active canonical course through `program_courses`. The inventory now
+counts the union of direct ownership and bridge links, deduplicated per program,
+so the initial 45 direct-owner gaps become 44 gaps across both relationships.
+Inactive/archived courses and unknown legacy IDs do not inflate these counts.
+The remaining direct-owner group includes 20 programs with active older training
+records; those records must be inspected rather than replaced with duplicates.
+
 Existing HVAC renderer/access work is in PR #3443. Do not duplicate that repair
 or treat its source tests as live student acceptance.
 

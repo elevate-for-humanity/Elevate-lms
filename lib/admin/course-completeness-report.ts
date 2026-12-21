@@ -5,6 +5,7 @@ import {
   classifyProgramDelivery,
   type DeliveryProgram,
   type DeliveryCourse,
+  type DeliveryCourseLink,
   type ProgramDeliveryInventoryRow,
 } from '@/lib/lms/program-delivery-inventory';
 import {
@@ -188,7 +189,7 @@ export async function loadCourseCompletenessReport(
 export async function loadProgramDeliveryInventory(
   db: SupabaseClient,
 ): Promise<ProgramDeliveryInventoryRow[]> {
-  const [programs, courses] = await Promise.all([
+  const [programs, courses, links] = await Promise.all([
     allRows<DeliveryProgram>((from, to) =>
       db
         .from('programs')
@@ -207,6 +208,9 @@ export async function loadProgramDeliveryInventory(
         .order('id')
         .range(from, to),
     ),
+    allRows<DeliveryCourseLink>((from, to) =>
+      db.from('program_courses').select('id,program_id,course_id').order('id').range(from, to),
+    ),
   ]);
-  return classifyProgramDelivery(programs, courses);
+  return classifyProgramDelivery(programs, courses, links);
 }

@@ -84,4 +84,53 @@ describe('active program delivery inventory', () => {
     });
     expect(result.finding).toContain('does not establish readiness');
   });
+  it('counts a canonical course reached only through the shared program_courses bridge', () => {
+    const [result] = classifyProgramDelivery(
+      [program()],
+      [course({ program_id: 'another-program' })],
+      [{ program_id: 'program-1', course_id: 'course-1' }],
+    );
+    expect(result).toMatchObject({
+      linkedActiveCourses: 1,
+      linkedPublishedCourses: 1,
+      disposition: 'linked-course-review',
+    });
+  });
+  it('deduplicates a direct owner and repeated bridge links to the same course', () => {
+    const [result] = classifyProgramDelivery(
+      [program()],
+      [course()],
+      [
+        { program_id: 'program-1', course_id: 'course-1' },
+        { program_id: 'program-1', course_id: 'course-1' },
+      ],
+    );
+    expect(result.linkedActiveCourses).toBe(1);
+    expect(result.linkedPublishedCourses).toBe(1);
+  });
+  it('allows one active canonical course to serve multiple programs without reassigning ownership', () => {
+    const programs = [program(), program({ id: 'program-2', slug: 'shared-business' })];
+    const results = classifyProgramDelivery(
+      programs,
+      [course()],
+      [{ program_id: 'program-2', course_id: 'course-1' }],
+    );
+    expect(results.map((row) => row.linkedActiveCourses)).toEqual([1, 1]);
+  });
+  it('ignores unknown legacy IDs and bridges to inactive or archived canonical courses', () => {
+    const [result] = classifyProgramDelivery(
+      [program()],
+      [course({ is_active: false }), course({ id: 'archived', status: 'archived' })],
+      [
+        { program_id: 'program-1', course_id: 'course-1' },
+        { program_id: 'program-1', course_id: 'archived' },
+        { program_id: 'program-1', course_id: 'legacy-only-training-course' },
+      ],
+    );
+    expect(result).toMatchObject({
+      linkedActiveCourses: 0,
+      linkedPublishedCourses: 0,
+      disposition: 'internal-course-review',
+    });
+  });
 });

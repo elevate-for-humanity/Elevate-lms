@@ -15,6 +15,10 @@ export type DeliveryCourse = {
   is_active: boolean | null;
   status: string | null;
 };
+export type DeliveryCourseLink = {
+  program_id: string;
+  course_id: string;
+};
 export type ProgramDeliveryInventoryRow = {
   programId: string;
   title: string;
@@ -37,22 +41,39 @@ const EXTERNAL_MODELS = new Set(['partner_managed', 'scorm_external', 'external_
 export function classifyProgramDelivery(
   programs: DeliveryProgram[],
   courses: DeliveryCourse[],
+  links: DeliveryCourseLink[] = [],
 ): ProgramDeliveryInventoryRow[] {
-  const activeCounts = new Map<string, { active: number; published: number }>();
-  for (const course of courses) {
-    if (course.is_active !== true || course.status === 'archived' || !course.program_id) continue;
-    const count = activeCounts.get(course.program_id) ?? { active: 0, published: 0 };
-    count.active++;
-    if (course.status === 'published') count.published++;
-    activeCounts.set(course.program_id, count);
+  // program_courses is the shared-course bridge used by the admin and learner
+  // course-link resolver. Union it with direct ownership; never count a legacy
+  // training_courses ID unless an active canonical courses row actually exists.
+  const activeCourses = new Map(
+    courses
+      .filter((course) => course.is_active === true && course.status !== 'archived')
+      .map((course) => [course.id, course]),
+  );
+  const coursesByProgram = new Map<string, Set<string>>();
+  const link = (programId: string, courseId: string) => {
+    if (!activeCourses.has(courseId)) return;
+    const ids = coursesByProgram.get(programId) ?? new Set<string>();
+    ids.add(courseId);
+    coursesByProgram.set(programId, ids);
+  };
+  for (const course of activeCourses.values()) {
+    if (course.program_id) link(course.program_id, course.id);
   }
+  for (const row of links) link(row.program_id, row.course_id);
   return programs
     .filter(
       (program) =>
         program.is_active === true && program.archived_at === null && program.status !== 'archived',
     )
     .map((program) => {
-      const count = activeCounts.get(program.id) ?? { active: 0, published: 0 };
+      const courseIds = coursesByProgram.get(program.id) ?? new Set<string>();
+      const count = {
+        active: courseIds.size,
+        published: [...courseIds].filter((id) => activeCourses.get(id)?.status === 'published')
+          .length,
+      };
       let disposition: ProgramDeliveryInventoryRow['disposition'];
       let finding: string;
       const external = EXTERNAL_MODELS.has(program.delivery_model ?? '');

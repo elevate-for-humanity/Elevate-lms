@@ -985,6 +985,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const icbpEmptyMediaPending = pending.filter(item=>item.version===icbpEmptyMediaMigration.version);
   const recoveryPending = pending.filter(item=>item.version===recoveryDispositionMigration.version);
   const terminalClaimPending = pending.filter(item=>item.version===terminalClaimMigration.version);
+  const subscriptionsCleaningPending = pending.filter(item=>item.version===subscriptionsCleaningMigration.version);
   const holderCourseReadPending = pending.filter(item=>item.version===holderProgramCourseReadMigration.version);
   const cnaCdlWiringPending = pending.filter(item=>item.version===cnaCdlWiringMigration.version);
   const qaGuardPending = pending.filter(item => item.version === qaSubmissionGuardMigration.version);
@@ -1110,6 +1111,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   };
   markReviewedStage('release_preflight');
   await verifyTerminalClaim(terminalClaimPending.length > 0);
+  if (!subscriptionsCleaningPending.length) await verifySubscriptionsCleaning();
   await verifyRecoveryPrerequisites();
   if (!recoveryPending.length) await verifyRecoveryDisposition();
   if (orientationReconcilePending.length) await verifyOrientationPrerequisites();

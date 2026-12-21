@@ -14,11 +14,13 @@ import { isSupabaseAuthConfigured } from '@/lib/supabase/public-config';
 
 export const dynamic = 'force-dynamic';
 
-function SignupFormContent() {
+type SignupFormProps = { initialDestination?: string };
+
+function SignupFormContent({ initialDestination = '' }: SignupFormProps) {
   const searchParams = useSafeSearchParams();
   let explicitNext = '';
   try {
-    explicitNext = validateRedirect(searchParams.get('next') || searchParams.get('redirect'), '');
+    explicitNext = validateRedirect(searchParams.get('next') || searchParams.get('redirect') || initialDestination, '');
   } catch {
     // Malformed percent-encoding must not prevent account creation.
   }
@@ -456,8 +458,8 @@ function SignupFormContent() {
   );
 }
 
-export default function SignupForm() {
+export default function SignupForm(props: SignupFormProps) {
   return (
-          <SignupFormContent />
+          <SignupFormContent {...props} />
   );
 }

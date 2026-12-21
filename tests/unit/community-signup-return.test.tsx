@@ -269,3 +269,26 @@ it('keeps a first-time Website Builder customer out of student onboarding and pr
   await screen.findByText('Email resent ✓');
   expectCallback(state.resend.mock.calls[0][0].options.emailRedirectTo, destination);
 });
+
+it.each(['next', 'redirect'])('keeps the server-validated provider return when search context is absent (%s)', async parameter => {
+  const destination = 'https://www.elevateforhumanity.org/sites/2exclusive-platinum-cleaning/provider';
+  state.params = new URLSearchParams();
+  render(await SignupPage({ searchParams: Promise.resolve({ [parameter]: destination }) }));
+  expectEveryLoginLink(destination);
+  fireEvent.click(screen.getByRole('button', { name: 'Sign up with Google' }));
+  await waitFor(() => expect(state.oauth).toHaveBeenCalled());
+  expectCallback(state.oauth.mock.calls[0][0].options.redirectTo, destination);
+  fillAndSubmit('community');
+  await screen.findByText('Account Created!');
+  expectCallback(state.signUp.mock.calls[0][0].options.emailRedirectTo, destination);
+  expectEveryLoginLink(destination);
+  fireEvent.click(screen.getByRole('button', { name: 'Resend verification email' }));
+  await screen.findByText('Email resent ✓');
+  expectCallback(state.resend.mock.calls[0][0].options.emailRedirectTo, destination);
+});
+
+it('rejects an unsafe server return when the search context is absent', async () => {
+  state.params = new URLSearchParams();
+  render(await SignupPage({ searchParams: Promise.resolve({ next: 'https://untrusted.invalid/provider' }) }));
+  expectEveryLoginLink('/lms/dashboard');
+});

@@ -310,12 +310,31 @@ export async function getProgramHolderContext(db: any, userId: string) {
     .eq('id', userId)
     .maybeSingle();
 
-  if (!profile?.program_holder_id) return null;
+  // Same two-key resolution as resolveProgramHolderContext above:
+  // profiles.program_holder_id first, program_holders.user_id as the
+  // fallback. This helper previously honored only the profile link, so
+  // a holder whose profile link was null/stale resolved here as no
+  // holder at all while the portal resolver found them. The fallback
+  // read is duplicate-tolerant (order + limit(1)) so duplicate holder
+  // rows for one user_id cannot make it error out. No email-based
+  // matching: identity stays auth-uid keyed.
+  let holderId = profile?.program_holder_id as string | null | undefined;
+  if (!holderId) {
+    const { data: ownedHolder } = await db
+      .from('program_holders')
+      .select('id')
+      .eq('user_id', userId)
+      .order('id', { ascending: true })
+      .limit(1)
+      .maybeSingle();
+    holderId = ownedHolder?.id ?? null;
+  }
+  if (!holderId) return null;
 
-  const programIds = await resolveProgramIdsForHolder(db, profile.program_holder_id);
+  const programIds = await resolveProgramIdsForHolder(db, holderId);
 
   return {
-    holderId: profile.program_holder_id as string,
+    holderId,
     programIds,
   };
 }

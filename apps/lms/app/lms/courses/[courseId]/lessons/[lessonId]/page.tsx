@@ -1,3 +1,4 @@
+import HvacChapterEquipmentScenes from '@/components/lms/HvacChapterEquipmentScenes';
 import { throwIfAuthVerificationUnavailable } from '@/lib/supabase/auth-errors';
 import { getHvacAccessMode } from '@/lib/lms/hvac-access-mode';
 import { stripStoredOptionPrefix } from '@/lib/lms/quiz-option-text';
@@ -674,6 +675,7 @@ export default async function LessonPage({
                     lesson complete.
                   </section>
                 )}
+                <HvacChapterEquipmentScenes key={`equipment-${lesson.id}`} courseId={course.id} lessonId={lesson.id} />
                 {hasHvacSimulation && !preview.active ? (
                   <HvacCourseSimulation key={lesson.id} courseId={course.id} lessonId={lesson.id} />
                 ) : null}

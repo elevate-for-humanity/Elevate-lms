@@ -1,12 +1,5 @@
 import type { ReactNode } from 'react';
-import {
-  cleanup,
-  configure,
-  fireEvent,
-  render,
-  screen,
-  waitFor,
-} from '@testing-library/react';
+import { cleanup, configure, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // The adapter playthrough renders a REAL library scene (ManifoldGaugeSetScene
@@ -31,16 +24,15 @@ vi.mock('@react-three/drei', () => ({
 }));
 
 import Hvac3dTaskPlayer from '@/components/lms/Hvac3dTaskPlayer';
+import Hvac3dSceneRenderer from '@/components/lms/Hvac3dSceneRenderer';
+import HvacChapterEquipmentScenes from '@/components/lms/HvacChapterEquipmentScenes';
 import {
   buildHvac3dTaskView,
   replayHvac3dActions,
   type Hvac3dTaskDefinition,
 } from '@/lib/lms/hvac-3d-task-engine';
 import { getSceneParts } from '@/lib/lms/hvac-3d-scene-manifest';
-import {
-  renderHvac3dScene,
-  toHvacSceneProps,
-} from '@/components/lms/hvac-3d/Hvac3dSceneAdapter';
+import { toHvacSceneProps } from '@/components/lms/hvac-3d/Hvac3dSceneAdapter';
 import type {
   Hvac3dAction,
   Hvac3dSceneRenderProps,
@@ -220,13 +212,13 @@ describe('Hvac3dTaskPlayer with a real library scene through the adapter', () =>
         courseId={courseId}
         lessonId={definition.lessonId}
         simulationId={definition.id}
-        renderScene={(props) => renderHvac3dScene('manifold-gauge-set', props)}
+        renderScene={(props) => <Hvac3dSceneRenderer {...props} sceneId="manifold-gauge-set" />}
       />,
     );
 
     // The real scene rendered its pins (one per manifest part).
     expect(await screen.findByText('Find the low-side gauge')).toBeTruthy();
-    expect(container.querySelector('[data-testid="r3f-canvas"]')).toBeTruthy();
+    await waitFor(() => expect(container.querySelector('[data-testid="r3f-canvas"]')).toBeTruthy());
     expect(pin(container, 'low-gauge')).toBeTruthy();
     expect(pin(container, 'leak-detector')).toBeTruthy();
 
@@ -260,5 +252,36 @@ describe('Hvac3dTaskPlayer with a real library scene through the adapter', () =>
       { type: 'interact-part', taskId: 'find-high-gauge', partId: 'high-gauge' },
     ]);
     expect(postedRequests().map((r) => r.expectedRevision)).toEqual([0, 1, 2]);
+  });
+});
+
+describe('actual chapter equipment exploration', () => {
+  it('mounts registered chapter scenes and inspects parts without changing scored progress', async () => {
+    const view = render(
+      <HvacChapterEquipmentScenes
+        courseId={courseId}
+        lessonId="9fc1e9bc-707e-4b3f-95a1-d3f727d1fce1"
+      />,
+    );
+    expect(screen.getByRole('heading', { name: 'Explore chapter equipment' })).toBeVisible();
+    await waitFor(() =>
+      expect(view.container.querySelector('[data-hvac-scene="manifold-gauge-set"]')).toBeTruthy(),
+    );
+    fireEvent.change(screen.getByLabelText('Equipment scene'), { target: { value: 'txv-cutaway' } });
+    await waitFor(() =>
+      expect(view.container.querySelector('[data-hvac-scene="txv-cutaway"]')).toBeTruthy(),
+    );
+    const first = view.container.querySelector('[data-part-id]');
+    expect(first).toBeTruthy();
+    fireEvent.click(first!);
+    expect(screen.getByText(/Selected part:/)).toBeVisible();
+    expect(fetchMock).not.toHaveBeenCalled();
+  });
+  it('does not add equipment or completion requirements to unrelated lessons', () => {
+    const view = render(
+      <HvacChapterEquipmentScenes courseId="unrelated-course" lessonId={definition.lessonId} />,
+    );
+    expect(view.container).toBeEmptyDOMElement();
+    expect(fetchMock).not.toHaveBeenCalled();
   });
 });

@@ -99,11 +99,21 @@ export const HVAC_3D_SCENE_RENDERERS: Record<string, Hvac3dSceneRenderer> = {
   'duct-run': adaptHvacScene(DuctRunScene),
   'line-set-bench': adaptHvacScene(LineSetBenchScene),
   'job-site-safety': adaptHvacScene(JobSiteSafetyScene),
-  'aed': adaptHvacScene(AedScene),
+  aed: adaptHvacScene(AedScene),
 };
 
 /** renderScene for Hvac3dTaskPlayer, resolved by manifest scene id. */
 export function renderHvac3dScene(sceneId: string, props: Hvac3dSceneRenderProps): ReactNode {
-  const renderer = HVAC_3D_SCENE_RENDERERS[sceneId];
+  const renderer = Object.prototype.hasOwnProperty.call(HVAC_3D_SCENE_RENDERERS, sceneId)
+    ? HVAC_3D_SCENE_RENDERERS[sceneId]
+    : undefined;
   return renderer ? renderer(props) : null;
+}
+
+/** Client entry point used by the actual guided lesson renderer. */
+export function HvacLibraryScene({
+  sceneId,
+  ...props
+}: Hvac3dSceneRenderProps & { sceneId: string }) {
+  return renderHvac3dScene(sceneId, props);
 }

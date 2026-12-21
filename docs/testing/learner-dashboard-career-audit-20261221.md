@@ -19,6 +19,14 @@ Both learner job surfaces expose location, occupational keywords, explicit exper
 
 Upload completion points to the canonical personalized career page. Existing credentials, resumes, progress and applications are not changed. Pending uploads and self-declared resume credentials remain interests, never verified qualification claims.
 
+## 3D runtime wiring repair
+
+The lesson page mounted a generic guided renderer, while the tested library adapter was not called by that renderer. Most registered code-built scenes therefore had no path into chapter lessons. Only the separately defined scored Tier-2 example and pilot existed; no new scored task definitions or completion requirements are fabricated here.
+
+The runtime renderer now lazily uses the existing scene adapter for registered equipment, preserves the GLB viewer, and supplies accessible equipment controls if GPU rendering fails. A chapter equipment explorer exposes the existing manifest's scene choices in the actual lesson and read-only course preview. Scene selection and inspection are local exploration only: they do not write lesson, workbook, scoring or completion records. Existing scored tasks retain server replay, revision checks, saving and scoring. Task-specific selection/input resets now occur in the same render as a confirmed task transition, preventing a delayed passive effect from erasing the next part selection.
+
+The previously isolated adapter playthrough now enters through the same renderer the lesson uses. It verifies scene pins, one saved action per task interaction and sequential expected revisions. Additional cases verify chapter scene switching without API writes, unrelated-course exclusion, and continued equipment interaction after a rendering failure. The existing exact-release HVAC browser acceptance now requires a real split-system canvas and a working part pin; discovery alone cannot certify GPU rendering.
+
 ## Dashboard coverage and limits
 
 | Destinations | Live administrator observation |
@@ -33,10 +41,10 @@ A full authenticated disposable-learner navigation regression now covers all 21 
 
 ## Validation
 
-- 61 focused tests across 12 files passed: locality fallback, cached-job isolation, keywords/pay/experience, upload redirects and confirmed receipt, resume save/import preservation, enrollment ownership, preview authority and career-plan data.
+- 61 focused tests across 12 files passed; 35 actual workspace-layout tests additionally passed: locality fallback, cached-job isolation, keywords/pay/experience, upload redirects and confirmed receipt, resume save/import preservation, enrollment ownership, preview authority and career-plan data.
 - 44 Node admission/transport/access checks passed, including completed, pending, revoked, foreign and incomplete ownership evidence.
-- Scoped LMS compiler graph: 2,289 imported files, zero diagnostics; scoped ESLint and diff checks passed. Full LMS typecheck passed before the final narrow route/read-only additions; the exact final head remains subject to protected CI.
-- 652 workbook, simulation, 3D, lesson-progress and course-access tests passed across 69 suites. Fourteen scene-library/hotspot assertions and four barber workbook alignment assertions passed; the latter require the tsx alias-aware Node loader.
+- Scoped final LMS compiler graph: 3,426 imported files, zero diagnostics; scoped ESLint and diff checks passed. Full LMS typecheck and final exact-head protected CI are tracked in the PR.
+- 655 workbook, simulation, 3D, lesson-progress and course-access tests passed across 69 suites on the final chapter integration. Fourteen scene-library/hotspot assertions and four barber workbook alignment assertions passed; the latter require the tsx alias-aware Node loader.
 - Browser CI initially failed during discovery because a shared HVAC JSON import lacked Node's required import attribute. Existing repair PR #3445 is incorporated as a dependency, preserving its commit. Exact-head discovery is verified before another browser run; runtime acceptance is still pending.
 - Existing PR #3443 is extended; no duplicate feature PR or production deployment is created.
 

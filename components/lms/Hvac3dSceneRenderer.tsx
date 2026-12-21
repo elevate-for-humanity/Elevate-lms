@@ -1,6 +1,8 @@
 'use client';
 
 import dynamic from 'next/dynamic';
+import { Component, type ReactNode } from 'react';
+import { HVAC_3D_SCENES } from '@/lib/lms/hvac-3d-scene-manifest';
 import { hvacLessonSimulations } from '@/lib/lms/hvac-simulations';
 import type { Hvac3dSceneRenderProps } from '@/lib/lms/hvac-3d-task-types';
 
@@ -12,6 +14,27 @@ const HVACSimulation = dynamic(() => import('@/components/lms/HVACSimulation'), 
     </div>
   ),
 });
+
+const LibraryScene = dynamic(
+  () => import('./hvac-3d/Hvac3dSceneAdapter').then((module) => module.HvacLibraryScene),
+  {
+    ssr: false,
+    loading: () => <p role="status">Loading the 3D equipment scene…</p>,
+  },
+);
+
+class SceneBoundary extends Component<
+  { children: ReactNode; fallback: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  render() {
+    return this.state.failed ? this.props.fallback : this.props.children;
+  }
+}
 
 export type Hvac3dSceneRendererProps = Hvac3dSceneRenderProps & {
   /** Scene key from the Tier-2 definition (e.g. 'condenser-glb'). */
@@ -31,22 +54,20 @@ export type Hvac3dSceneRendererProps = Hvac3dSceneRenderProps & {
  * Parts without a GLB hotspot (e.g. the wall disconnect) stay reachable
  * through the part list the player renders beside the scene.
  *
- * Any other scene id degrades to an accessible part-list scene: every
+ * Registered code-built scenes use the same scene adapter as the task engine.
+ * Unknown scenes and rendering failures degrade to an accessible part-list scene: every
  * named part is a button wired to the same callbacks, so a lesson never
  * mounts a broken or empty 3D canvas.
  */
 export default function Hvac3dSceneRenderer({
   sceneId,
   highlightPartId,
-  parts,
-  identifiedPartIds,
-  selectedPartId,
-  disabled,
-  onPartInteract,
-  onSelectPart,
+  ...sceneProps
 }: Hvac3dSceneRendererProps) {
+  const { parts, identifiedPartIds, selectedPartId, disabled, onPartInteract, onSelectPart } =
+    sceneProps;
   const highlightPart = highlightPartId
-    ? parts.find((part) => part.id === highlightPartId) ?? null
+    ? (parts.find((part) => part.id === highlightPartId) ?? null)
     : null;
 
   const banner = highlightPart ? (
@@ -63,41 +84,11 @@ export default function Hvac3dSceneRenderer({
     </p>
   ) : null;
 
-  if (sceneId === 'condenser-glb') {
-    const condenser = hvacLessonSimulations['hvac-module-1'];
-    const partIds = new Set(parts.map((part) => part.id));
-    const hotspots = condenser.hotspots.filter((hotspot) => partIds.has(hotspot.id));
-    return (
-      <div>
-        {banner}
-        <div
-          className={
-            highlightPartId ? 'rounded-2xl ring-4 ring-orange-400 ring-offset-2' : undefined
-          }
-        >
-          <HVACSimulation
-            modelPath={condenser.modelPath}
-            title=""
-            hotspots={[...hotspots]}
-            onInspect={(hotspotId) => {
-              if (disabled) return false;
-              onPartInteract(hotspotId);
-              return true;
-            }}
-          />
-        </div>
-        <p className="mt-2 text-sm text-slate-600">
-          Parts without a marker on the model — such as the wall disconnect — are selected from
-          the part list beside the scene.
-        </p>
-      </div>
-    );
-  }
-
-  // Fallback part-list scene for scene ids without a dedicated renderer.
-  return (
+  const fallback = (
     <div>
-      {banner}
+      <p role="status" className="mb-3 text-sm text-slate-700">
+        Use the equipment parts below to continue this exercise.
+      </p>
       <div
         role="group"
         aria-label="Equipment scene parts"
@@ -112,7 +103,12 @@ export default function Hvac3dSceneRenderer({
               type="button"
               disabled={disabled}
               aria-pressed={selectedPartId === part.id}
-              onClick={() => (disabled ? undefined : onPartInteract(part.id))}
+              onClick={() => {
+                if (!disabled) {
+                  onSelectPart(part.id);
+                  onPartInteract(part.id);
+                }
+              }}
               onFocus={() => onSelectPart(part.id)}
               className={`min-h-11 rounded-md px-3 py-2 text-left text-sm ${
                 identified
@@ -130,6 +126,60 @@ export default function Hvac3dSceneRenderer({
           );
         })}
       </div>
+    </div>
+  );
+
+  if (sceneId === 'condenser-glb') {
+    const condenser = hvacLessonSimulations['hvac-module-1'];
+    const partIds = new Set(parts.map((part) => part.id));
+    const hotspots = condenser.hotspots.filter((hotspot) => partIds.has(hotspot.id));
+    return (
+      <div>
+        {banner}
+        <div
+          className={
+            highlightPartId ? 'rounded-2xl ring-4 ring-orange-400 ring-offset-2' : undefined
+          }
+        >
+          <SceneBoundary key={sceneId} fallback={fallback}>
+            <HVACSimulation
+              modelPath={condenser.modelPath}
+              title=""
+              hotspots={[...hotspots]}
+              onInspect={(hotspotId) => {
+                if (disabled) return false;
+                onPartInteract(hotspotId);
+                return true;
+              }}
+            />
+          </SceneBoundary>
+        </div>
+        <p className="mt-2 text-sm text-slate-600">
+          Parts without a marker on the model — such as the wall disconnect — are selected from the
+          part list beside the scene.
+        </p>
+      </div>
+    );
+  }
+
+  if (Object.prototype.hasOwnProperty.call(HVAC_3D_SCENES, sceneId)) {
+    return (
+      <div>
+        {banner}
+        <SceneBoundary key={sceneId} fallback={fallback}>
+          <LibraryScene
+            {...sceneProps}
+            selectedPartId={highlightPartId ?? sceneProps.selectedPartId}
+            sceneId={sceneId}
+          />
+        </SceneBoundary>
+      </div>
+    );
+  }
+  return (
+    <div>
+      {banner}
+      {fallback}
     </div>
   );
 }

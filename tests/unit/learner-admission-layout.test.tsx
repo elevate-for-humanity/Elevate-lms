@@ -1,20 +1,20 @@
 import { beforeEach, expect, it, vi } from 'vitest';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-const state = vi.hoisted(() => ({ pathname: '/lms/dashboard', admitted: false, previewing: false }));
+const state = vi.hoisted(() => ({ pathname: '/lms/dashboard', admitted: false, previewing: false, completedRead: false }));
 const admission = vi.hoisted(() => vi.fn(async () => state.admitted));
 vi.mock('next/headers', () => ({ headers: async () => new Map([['x-pathname', state.pathname]]) }));
 vi.mock('next/navigation', () => ({ redirect: (path: string) => { throw new Error(`redirect:${path}`); } }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: async () => ({ auth: { getUser: async () => ({ data: { user: { id: 'learner', email: 'qa@example.invalid' } } }) } }) }));
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: async () => ({ from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: { role: 'student' } }) }) }) }) }) }));
 vi.mock('@/lib/admin/portal-preview', () => ({ resolvePortalPreviewSubject: async () => ({ userId: 'learner', previewing: state.previewing }) }));
-vi.mock('@/lib/learner/approved-paid-admission.mjs', () => ({ hasApprovedPaidLearnerEnrollment: admission }));
+vi.mock('@/lib/learner/approved-paid-admission.mjs', () => ({ hasApprovedPaidLearnerEnrollment: admission, hasCompletedLearnerRecordAccess: async () => state.completedRead }));
 vi.mock('@/lib/apprenticeship/beauty-payment-gate.mjs', () => ({ loadBeautyPaymentGate: async () => null }));
 vi.mock('@/components/apprenticeship/BeautyPaymentLock', () => ({ BeautyPaymentLock: () => <p>Locked</p> }));
 vi.mock('@/components/lms/LearnerWorkspaceLayout', () => ({ default: ({ children }: { children: React.ReactNode }) => <section>{children}</section> }));
 import Layout from '@/apps/lms/app/lms/(app)/layout';
 const render = async () => renderToStaticMarkup(await Layout({ children: <p>Route content</p> }));
-beforeEach(() => { state.pathname = '/lms/dashboard'; state.admitted = false; state.previewing = false; admission.mockClear(); });
+beforeEach(() => { state.pathname = '/lms/dashboard'; state.admitted = false; state.previewing = false; state.completedRead = false; admission.mockClear(); });
 
 it.each([
   '/lms/payments',
@@ -64,4 +64,14 @@ it('retains validated read-only administrator preview', async () => {
   state.pathname = '/lms/calendar';
   expect(await render()).toContain('learner records are read-only');
   expect(admission).not.toHaveBeenCalled();
+});
+
+it.each(['/lms/career','/lms/resume-builder','/lms/jobs','/lms/placement'])('does not redirect authenticated free career support through paid admission: %s',async pathname=>{
+ state.pathname=pathname;expect(await render()).toContain('Route content');expect(admission).not.toHaveBeenCalled();
+});
+it('preserves completed learner historical records without reopening paid coursework',async()=>{
+ state.completedRead=true;
+ state.pathname='/lms/dashboard';expect(await render()).toContain('Route content');
+ state.pathname='/lms/progress';expect(await render()).toContain('Route content');
+ state.pathname='/lms/quizzes';await expect(render()).rejects.toThrow('redirect:/lms/access-pending');
 });

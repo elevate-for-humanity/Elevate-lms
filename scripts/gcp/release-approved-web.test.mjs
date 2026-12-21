@@ -231,9 +231,11 @@ test('service submission is native even when resuming the original job after int
 
 test('independent cutover runs once after all web tests and cannot race Studio rebinding',()=>{
  const stage=root.slice(root.indexOf('  independent-cutover:'));
- assert.match(stage,/needs: \[admin, marketing, marketing-acceptance, lms, store, release, studio-browser, holder-receipt-protections\]/);
+ assert.match(stage,/needs: \[admin, marketing, marketing-acceptance, lms, store, release, studio-browser, studio-public-route, holder-receipt-protections\]/);
  assert.match(stage,/studio_required == 'true' && needs\.studio-browser\.result == 'success'/);
  assert.match(stage,/studio_required == 'false' && needs\.studio-browser\.result == 'skipped'/);
+ assert.match(stage,/studio_required == 'true' && needs\.studio-browser\.result == 'success' && needs\.studio-public-route\.result == 'skipped'/);
+ assert.match(stage,/studio_required == 'false' && needs\.studio-browser\.result == 'skipped' && needs\.studio-public-route\.result == 'success'/);
  assert.match(stage,/needs\.holder-receipt-protections\.result == 'success'/);
  assert.match(root,/holder-writer-rollback:\n    needs: \[lms, marketing, marketing-acceptance\]/);
  assert.match(root,/holder-receipt-protections:\n    needs: \[holder-writer-rollback\]/);

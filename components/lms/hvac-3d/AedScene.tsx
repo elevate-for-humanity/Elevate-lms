@@ -21,12 +21,13 @@ const PINS: Record<string, Vec> = {
   'emergency-card': [-1.95, 1.5, 0.9],
 };
 
-export default function AedScene({ selected, onSelect }: HvacSceneProps) {
+export default function AedScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D AED and first aid props" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={6.0} viewHeight={4.6}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={6.0} viewHeight={4.6}>
       {/* Wall + table */}
       <Box at={[0, 2.1, -0.7]} size={[5.6, 4.2, 0.12]} color="#475a68" />
       <Box at={[0, 0.62, 0.35]} size={[5.4, 0.14, 1.7]} color={dark} />

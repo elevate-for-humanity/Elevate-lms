@@ -9,6 +9,8 @@ vi.mock('@/lib/auth/require-program-holder', () => ({ requireProgramHolder: asyn
     select: (columns: string) => {
       const query = {
         eq: () => query,
+        order: () => query,
+        limit: () => query,
         maybeSingle: async () => ({
           data: columns === 'id, acknowledged_at' ? mocks.receipt : null,
           error: mocks.error,

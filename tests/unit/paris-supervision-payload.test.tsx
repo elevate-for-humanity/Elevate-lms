@@ -64,7 +64,20 @@ it('does not certify a recorded verified status that has no acceptance receipt',
 });
 
 const acceptedEvidence={tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-12-02T05:00:00Z',
-  acceptedReleaseSha:'a'.repeat(40),runtimeOrigins:['admin','app','www'].map(subdomain=>({origin:'https://'+subdomain+'.elevateforhumanity.org',commit:'a'.repeat(40),verified:true}))};
+  acceptedReleaseSha:'a'.repeat(40),runtimeOrigins:['admin','app','www'].map(subdomain=>({origin:'https://'+subdomain+'.elevateforhumanity.org',commit:'a'.repeat(40),verified:true})),
+  // The shared reader now requires the complete certification receipt:
+  // PR/merge binding, exact-commit CI, native web deployment evidence,
+  // the browser/accessibility acceptance receipts, and completed
+  // completion evidence whose source matches the PR head.
+  pullRequest:{number:3210,headSha:'b'.repeat(40)},
+  protectedMergeResult:{merged:true,mergeCommitSha:'a'.repeat(40),headSha:'b'.repeat(40),prNumber:3210},
+  ciEvidence:{runId:48061261511,sha:'a'.repeat(40),workflow:'ci.yml',conclusion:'success'},
+  webDeploymentEvidence:{sha:'a'.repeat(40),parentRunId:23,productionJobIds:[1,2,3,4,5],
+    components:['admin','lms','marketing'].map((component,index)=>({component,jobIds:[1,2,3,4].map(n=>10*index+n)}))},
+  releaseAcceptance:[
+    {workflow:'e2e-desktop-chrome.yml',sha:'a'.repeat(40),runId:24,attempt:1,jobIds:[1,2,3,4,5,6,7,8]},
+    {workflow:'accessibility-monitor.yml',sha:'a'.repeat(40),runId:25,attempt:1,jobIds:[9]}],
+  completionEvidence:{complete:true,sourceCommitSha:'b'.repeat(40)}};
 
 it('recognizes a certified receipt only with the shared test, deployment and runtime evidence',async()=>{
   showRepair({serverCertified:true,release_sha:'a'.repeat(40),verification:acceptedEvidence});

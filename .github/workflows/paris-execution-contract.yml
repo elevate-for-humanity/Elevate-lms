@@ -1,0 +1,47 @@
+name: PARIS execution contract
+on:
+  pull_request:
+    paths:
+      - 'lib/ai/runtime/**'
+      - 'lib/devstudio/own-engine/**'
+      - 'supabase/migrations/*paris_execution_lease.sql'
+      - 'tests/worker/paris-execution-lease.sql'
+      - 'tests/worker/paris-identity-routes.test.mjs'
+      - 'apps/admin/app/api/cron/paris-code-repair/route.ts'
+      - 'apps/admin/app/api/admin/dev-studio/own-engine/route.ts'
+      - 'lib/paris-workflow-identity.ts'
+      - '.github/workflows/paris-execution-contract.yml'
+permissions:
+  contents: read
+jobs:
+  isolated-lease:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_PASSWORD: disposable
+        ports:
+          - 5432/tcp
+        options: >-
+          --health-cmd pg_isready --health-interval 5s --health-timeout 5s --health-retries 10
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - name: Verify route identities and release evidence
+        run: >-
+          node --test tests/worker/paris-identity-routes.test.mjs
+          tests/worker/paris-dispatched-claim-only.test.mjs
+          tests/worker/paris-engine-receipt-boundary.test.mjs
+          lib/ai/runtime/completion-evidence.test.mjs
+          lib/ai/runtime/paris-release-acceptance.test.mjs
+      - name: Exercise the migration in a fresh local database
+        env:
+          PGPASSWORD: disposable
+          PGPORT: ${{ job.services.postgres.ports[5432] }}
+        run: psql -X -h 127.0.0.1 -U postgres -d postgres -f tests/worker/paris-execution-lease.sql

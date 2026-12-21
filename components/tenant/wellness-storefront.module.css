@@ -49,3 +49,5 @@
   .store .productImage img, .store .detailImage img { position: absolute; inset: 8px; display: block; width: calc(100% - 16px) !important; height: calc(100% - 16px) !important; min-height: 0; object-fit: contain; object-position: center; }
   .store [id="brand-film"] { scroll-margin-top: 12px; }
 }
+.upcLine{font-size:11px;letter-spacing:.08em;color:#636b5f;margin:0 0 6px}
+.stockLine{font-size:12px;font-weight:700;color:var(--ink);margin:0 0 10px}

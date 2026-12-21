@@ -8,6 +8,12 @@ const site = {
   config: { products: [{ name: 'Botanical oil', href: '/products/oil', price: '45.00', image: '/oil.webp' }], contact: { email: 'shop@example.com' }, footer: {} },
 } as PublishedTenantSite;
 const show = () => render(<WellnessStorefront site={site} pathname="/shop" basePath="/sites/meri-gold-round"><p>Contact content</p></WellnessStorefront>);
+const addButtonFor = (name: string) => {
+  const card = screen.getByRole('heading', { name }).closest('article');
+  const button = card?.querySelector('button');
+  if (!button) throw new Error(`No bag button found for ${name}`);
+  return button as HTMLButtonElement;
+};
 beforeEach(() => {
   localStorage.clear();
   HTMLDialogElement.prototype.showModal = function () { this.setAttribute('open', ''); };
@@ -31,7 +37,7 @@ describe('Curvature shopping flow', () => {
   });
   it('adds products, restores the bag across navigation and updates quantities and subtotal', async () => {
     const { unmount } = show();
-    fireEvent.click(screen.getByRole('button', { name: /add to bag/i }));
+    fireEvent.click(addButtonFor('Botanical oil'));
     expect(screen.getByRole('button', { name: 'Shopping bag, 1 items' })).toBeTruthy();
     unmount(); show();
     fireEvent.click(screen.getByRole('button', { name: 'Shopping bag, 1 items' }));
@@ -39,6 +45,25 @@ describe('Curvature shopping flow', () => {
     expect(screen.getByText('$90.00')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }));
     expect(screen.getByText('Your next ritual is waiting.')).toBeTruthy();
+  });
+  it('shows the canonical tea box & bag sets at the owner price with their UPCs', () => {
+    show();
+    for (const tea of ['Sip & Shrink', 'Mint Glow', 'Citrus Detox', 'Vitality Cleanse']) {
+      expect(screen.getByRole('heading', { name: `${tea} Tea — Box & Bag Set` })).toBeTruthy();
+    }
+    expect(screen.getAllByText('$24.99')).toHaveLength(4);
+    expect(screen.getByText('UPC 884400019486')).toBeTruthy();
+    expect(screen.getByText('UPC 884400378729')).toBeTruthy();
+    expect(screen.getByText('UPC 884400384010')).toBeTruthy();
+    expect(screen.getByText('UPC 884400797179')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'Glucomannan Companion' })).toBeTruthy();
+  });
+  it('renders a product with a zero stock count as sold out and blocks adding it', () => {
+    const soldOut = structuredClone(site);
+    soldOut.config.products = [{ name: 'Sold out oil', href: '/products/sold-out-oil', price: '10.00', image: '/oil.webp', stockCount: 0 }];
+    render(<WellnessStorefront site={soldOut} pathname="/shop" basePath="/sites/meri-gold-round">{null}</WellnessStorefront>);
+    expect(screen.getAllByText('Sold out').length).toBeGreaterThan(0);
+    expect(addButtonFor('Sold out oil').disabled).toBe(true);
   });
   it('does not accept malformed saved quantities or unknown products', () => {
     localStorage.setItem('wellness-cart:wellness-test', JSON.stringify({ '/products/oil': -1, '/products/unknown': 4 }));
@@ -49,7 +74,7 @@ describe('Curvature shopping flow', () => {
     const request = vi.fn().mockResolvedValueOnce({ ok: false, json: async () => ({ error: 'Try again' }) }).mockResolvedValueOnce({ ok: true, json: async () => ({ success: true }) });
     vi.stubGlobal('fetch', request);
     show();
-    fireEvent.click(screen.getByRole('button', { name: /add to bag/i }));
+    fireEvent.click(addButtonFor('Botanical oil'));
     fireEvent.click(screen.getByRole('button', { name: 'Shopping bag, 1 items' }));
     fireEvent.change(screen.getByLabelText('Your name'), { target: { value: 'Shopper' } });
     fireEvent.change(screen.getByLabelText('Email for your invoice'), { target: { value: 'shopper@example.com' } });

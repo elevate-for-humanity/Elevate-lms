@@ -25,12 +25,20 @@ export default async function EmailAccountsPage() {
     : { data: [] as any[] };
   const profileById = new Map((profiles ?? []).map((profile: any) => [profile.id, profile]));
   const membersByMailbox = new Map<string, string[]>();
+  const memberDetailsByMailbox = new Map<
+    string,
+    Array<{ userId: string; label: string; accessLevel: string }>
+  >();
   for (const membership of memberships ?? []) {
     const profile = profileById.get(membership.user_id) as any;
     const label = profile?.full_name || profile?.email || 'Account without profile';
     membersByMailbox.set(membership.mailbox_id, [
       ...(membersByMailbox.get(membership.mailbox_id) ?? []),
       label,
+    ]);
+    memberDetailsByMailbox.set(membership.mailbox_id, [
+      ...(memberDetailsByMailbox.get(membership.mailbox_id) ?? []),
+      { userId: membership.user_id, label, accessLevel: membership.access_level },
     ]);
   }
   const rows: EmailDirectoryRow[] = (mailboxes ?? []).map((mailbox: any) => ({
@@ -40,6 +48,7 @@ export default async function EmailAccountsPage() {
     mailboxKind: mailbox.mailbox_kind,
     active: mailbox.active,
     members: membersByMailbox.get(mailbox.id) ?? [],
+    memberDetails: memberDetailsByMailbox.get(mailbox.id) ?? [],
   }));
   return (
     <main className="space-y-5 bg-slate-50 p-4 sm:p-6">
@@ -55,13 +64,13 @@ export default async function EmailAccountsPage() {
           </p>
         </div>
         <Link
-          href="/phone/email"
+          href="/mail"
           className="rounded-xl bg-blue-700 px-4 py-2.5 text-sm font-black text-white"
         >
           Open inbox
         </Link>
       </div>
-      <EmailDirectory rows={rows} />
+      <EmailDirectory rows={rows} openHrefBase="/mail" manageable />
     </main>
   );
 }

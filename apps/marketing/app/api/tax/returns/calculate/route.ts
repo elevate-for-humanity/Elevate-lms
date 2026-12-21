@@ -10,6 +10,7 @@ import {
 } from '@/lib/tax-software/calculation/ty2026-base-1040';
 import { calculateFederal1040_2026 } from '@/lib/tax-software/calculation/federal-1040-2026';
 import { prepareStoredFederalReturn2026 } from '@/lib/tax-software/calculation/financial-inputs';
+import { withTrackerState } from '@/lib/tax-software/workspace';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -131,10 +132,18 @@ export async function POST(req: NextRequest) {
   const { data: savedReturn, error: saveError } = await supabase
     .from('tax_returns')
     .update({
-      return_json: {
-        ...r.return_json,
-        calculation: { ...result, ...estimateMetadata },
-      },
+      // A fresh calculation supersedes any earlier signature/packet state:
+      // the tracker returns to "calculated" until the taxpayer reviews and
+      // signs this version.
+      return_json: withTrackerState(
+        {
+          ...r.return_json,
+          calculation: { ...result, ...estimateMetadata },
+          privateProfileComplete: false,
+        },
+        'calculated',
+        'system',
+      ),
       updated_at: new Date().toISOString(),
     })
     .eq('id', returnId)

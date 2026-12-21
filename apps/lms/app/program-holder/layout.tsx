@@ -112,10 +112,10 @@ export default async function ProgramHolderPortalLayout({
             role="alert"
             className="mx-auto mb-4 max-w-6xl rounded-xl border border-amber-400 bg-amber-50 p-4"
           >
-            <h2 className="font-bold">Action required: sign your curriculum agreement</h2>
+            <h2 className="font-bold">Sign your curriculum agreement to unlock your course and workbook</h2>
             <p className="mt-2">
-              Your assigned program workbook requires a current signed curriculum agreement and active teaching
-              license. Review and sign the document from your own account.
+              To access the course and the workbook, you need to sign this agreement. Once you sign, your course and
+              workbook access opens automatically.
             </p>
             <Link
               href="/program-holder/curriculum-license"

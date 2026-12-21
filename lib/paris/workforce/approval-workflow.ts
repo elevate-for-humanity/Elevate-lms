@@ -253,7 +253,7 @@ export async function requestApproval(
 
   await saveWorkflow(workflow);
 
-  // Send notification (would integrate with notification system)
+  // Make pending approvals visible to the staff inbox.
   await sendApprovalNotification(workflow);
 
   // Log the request
@@ -586,13 +586,13 @@ async function saveWorkflow(workflow: ApprovalWorkflow): Promise<void> {
 async function sendApprovalNotification(workflow: ApprovalWorkflow): Promise<void> {
   const config = APPROVAL_CONFIGS[workflow.type];
   
-  // This log is not a notification delivery receipt.
-  console.info(`[Approval recorded; notification delivery unavailable] New approval request:
-    Type: ${config?.label || workflow.type}
-    Description: ${workflow.description}
-    From: ${workflow.agentId}
-    ID: ${workflow.id}
-  `);
+  const receipt = await supabase.from('staff_notifications').insert({
+    type: 'approval_request', severity: 'info',
+    title: 'PARIS approval requested',
+    message: (config?.label || workflow.type) + ' awaits review.',
+    metadata: { approval_workflow_id: workflow.id }
+  }).select('id').single();
+  requireSavedRow(receipt, 'approval_notification');
 }
 
 /**

@@ -154,3 +154,56 @@ export function timedFetch(input: RequestInfo | URL, init?: RequestInit): Promis
     ? breakers.supabase.call(execute)
     : execute();
 }
+
+/**
+ * A required safe read can still abort when its single fail-fast attempt
+ * (2.5s above) stalls on a cold connection or a contended server — e.g.
+ * the learner document-scope read inside apprentice document upload,
+ * which surfaced as HTTP 500 ("Could not load learner document scope:
+ * AbortError: This operation was aborted") instead of completing.
+ *
+ * Only transport-level failures are transient: an aborted/timed-out
+ * fetch, a dropped connection, or a transient gateway status. Database
+ * errors (SQLSTATE/PGRST codes, missing column, permission denied) and
+ * an open read circuit are never retried here — retrying them cannot
+ * succeed and would only delay the real failure.
+ */
+export function isTransientSupabaseReadError(error: unknown): boolean {
+  if (!error || typeof error !== 'object') return false;
+  const name = 'name' in error ? String((error as { name?: unknown }).name || '') : '';
+  const code = 'code' in error ? String((error as { code?: unknown }).code || '') : '';
+  const message =
+    'message' in error ? String((error as { message?: unknown }).message || '') : '';
+  if (name === 'CircuitOpenError' || /circuit "[^"]+" is open/i.test(message)) return false;
+  if (/^[0-9A-Z]{5}$/.test(code) || code.startsWith('PGRST')) return false;
+  if (name === 'AbortError' || name === 'TimeoutError') return true;
+  return /abort|timed?\s*out|timeout|fetch failed|network|econnreset|econnrefused|etimedout|socket hang up|supabase transient http (?:502|503|504)/i.test(
+    message,
+  );
+}
+
+/**
+ * Bounded retry for one required safe read whose result is a Supabase
+ * `{ data, error }` pair (or which throws the transport error). The
+ * caller rebuilds the query on every attempt, so filters/scope are
+ * identical each time; writes must never be passed here. After the
+ * final attempt the original result/error is returned/thrown unchanged,
+ * so callers keep failing closed instead of inventing a default.
+ */
+export async function retryTransientSupabaseRead<T extends { error: unknown }>(
+  read: () => PromiseLike<T>,
+  attempts = 3,
+): Promise<T> {
+  const maxAttempts = Math.max(1, Math.min(attempts, 3));
+  for (let attempt = 1; ; attempt += 1) {
+    try {
+      const result = await read();
+      if (!result.error || attempt >= maxAttempts || !isTransientSupabaseReadError(result.error)) {
+        return result;
+      }
+    } catch (error) {
+      if (attempt >= maxAttempts || !isTransientSupabaseReadError(error)) throw error;
+    }
+    await sleep(retryDelayMs(attempt));
+  }
+}

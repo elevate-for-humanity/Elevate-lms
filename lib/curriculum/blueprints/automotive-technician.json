@@ -1,0 +1,622 @@
+[
+  {
+    "title": "Introduction to Automotive Technology",
+    "slug": "shop-intake",
+    "module": 1,
+    "html": "<h2>Start with the driver's words</h2><p>A delivery driver reports a rattle at the front only on the first trip of the day. The service writer has entered replace suspension. Separate the reported sound from that unverified conclusion before estimating any work. Ask about speed, road surface, load and when the sound stops.</p><h2>Match the vehicle and permission</h2><p>Two nearly identical vans sit on the appointment list. Compare the identifying characters on the simulated vehicle tag with the repair order and service history. The customer approved a diagnostic inspection only. Keep suggested repairs outside the authorization until the customer approves a revised scope.</p><h2>Prepare a useful handoff</h2><p>At a supervised intake station, review photographs of the assigned bay. A blocked exit and an unidentified spill need attention from the instructor before entry. Document the concerns, mark the inspection pending, and tell the next technician what still needs verification.</p>",
+    "objectives": [
+      "Record a concern without assuming its cause",
+      "Match an intake record to a vehicle",
+      "Distinguish inspection approval from repair approval"
+    ],
+    "terms": [
+      {
+        "term": "Repair order",
+        "definition": "The job record containing the request, authorizations, findings and work performed."
+      },
+      {
+        "term": "VIN",
+        "definition": "The vehicle identification number used to match records to the correct vehicle."
+      },
+      {
+        "term": "Authorization",
+        "definition": "The work and spending the customer has agreed to."
+      },
+      {
+        "term": "Intermittent concern",
+        "definition": "A symptom that occurs under some conditions and disappears under others."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which intake note accurately describes this concern?",
+        "options": [
+          "Replace both front struts",
+          "Front rattle on first daily trip, cause unknown",
+          "Engine failure confirmed"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The second note preserves the trigger and leaves the diagnosis open."
+      },
+      {
+        "question": "The VIN differs from the appointment record. What comes first?",
+        "options": [
+          "Use the van color",
+          "Order parts for the first record",
+          "Resolve the mismatch with the service writer"
+        ],
+        "correctAnswer": 2,
+        "explanation": "An incorrect identity can lead to the wrong service instructions or invoice."
+      },
+      {
+        "question": "What may the shop perform under inspection-only approval?",
+        "options": [
+          "The authorized inspection after the bay is cleared",
+          "Any repair under an hour",
+          "A parts replacement without review"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The permission covers only the agreed scope."
+      }
+    ],
+    "lab": "In an instructor-supervised intake simulation, compare two mock vehicle tags and a bay photograph. Submit the matched repair order, two follow-up questions, the safety report and the exact authorization boundary."
+  },
+  {
+    "title": "Automotive Engines and Theory",
+    "slug": "engine-service",
+    "module": 1,
+    "html": "<h2>Follow the energy through the cycle</h2><p>A customer asks why an engine can crank yet fail to run. On a four-stroke gasoline engine, intake admits air, compression raises its pressure, combustion supplies the power stroke, and exhaust carries spent gases away. Cranking establishes rotation alone. It does not establish that combustion occurred.</p><h2>Compare evidence before recommending work</h2><p>A supplied worksheet lists relative compression readings of 100, 98, 72 and 99 percent. Cylinder three differs from its neighbors. Relative readings compare cylinders within this sample. They do not identify a failed valve or specify absolute pressure. Ask the instructor for confirming test records.</p><h2>Keep routine maintenance separate</h2><p>The same car has 64,000 miles. Its last documented oil service was at 56,500. A classroom maintenance schedule specifies a 7,500-mile interval under the listed conditions. Service is due under this example. Explain that routine service and the starting complaint require separate decisions.</p>",
+    "objectives": [
+      "Explain four-stroke engine operation",
+      "Interpret relative compression data",
+      "Calculate a service interval using documented mileage"
+    ],
+    "terms": [
+      {
+        "term": "Intake stroke",
+        "definition": "The phase when air enters a cylinder."
+      },
+      {
+        "term": "Compression stroke",
+        "definition": "The phase that reduces the volume of the trapped charge."
+      },
+      {
+        "term": "Power stroke",
+        "definition": "Expansion following combustion moves the piston and produces useful work."
+      },
+      {
+        "term": "Service interval",
+        "definition": "A time or distance between maintenance events under defined conditions."
+      }
+    ],
+    "questions": [
+      {
+        "question": "How many miles have elapsed since the recorded service?",
+        "options": [
+          "6,500",
+          "8,500",
+          "7,500"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Subtract 56,500 from 64,000 to obtain 7,500 miles."
+      },
+      {
+        "question": "What does the 72 percent reading support?",
+        "options": [
+          "Cylinder three merits further evaluation",
+          "A valve definitely failed",
+          "All cylinders have equal compression"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The comparison identifies an outlier without establishing the cause."
+      },
+      {
+        "question": "Which stroke provides useful work after combustion?",
+        "options": [
+          "Intake",
+          "Power",
+          "Exhaust"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Expanding gases transfer energy to the piston during the power stroke."
+      }
+    ],
+    "lab": "With an instructor and a stationary cutaway model, label the four strokes on a diagram. Submit a marked compression comparison, a mileage calculation and two separate recommendations for the service writer."
+  },
+  {
+    "title": "Brake Systems and ABS",
+    "slug": "brakes-abs",
+    "module": 2,
+    "html": "<h2>Separate two different complaints</h2><p>A customer reports a pedal pulse during a sudden stop on gravel and vibration during ordinary stops on a smooth street. Anti-lock braking can produce pedal feedback during intervention. That possibility does not explain a repeated vibration in a different driving situation. Record the two events separately.</p><h2>Read the inspection sheet</h2><p>On a simulated inspection, left front friction material measures 3 mm inboard and 7 mm outboard. The right front measures 7 mm on both sides. The left difference is 4 mm. Compare each recorded value with the correct service limit on the supplied vehicle sheet. An average would conceal the thinnest lining.</p><h2>Explain the limits of a scan</h2><p>An archived wheel-speed trace shows a brief drop on one channel while three channels agree. A scan records what the controller received. It cannot by itself identify a defective sensor. Flag the discrepancy for instructor review and leave vehicle release decisions to the authorized technician.</p>",
+    "objectives": [
+      "Distinguish pedal feedback from a repeated vibration",
+      "Calculate unequal friction material wear",
+      "Interpret a wheel-speed discrepancy without naming an unconfirmed failed part"
+    ],
+    "terms": [
+      {
+        "term": "ABS",
+        "definition": "Anti-lock braking system, which regulates braking to limit wheel lock."
+      },
+      {
+        "term": "Inboard pad",
+        "definition": "The brake pad on the vehicle-center side of a disc."
+      },
+      {
+        "term": "Service limit",
+        "definition": "A model-specific threshold used to assess a component."
+      },
+      {
+        "term": "Wheel-speed signal",
+        "definition": "A measurement of wheel rotation supplied to a controller."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which measurement would an axle average most likely conceal?",
+        "options": [
+          "The 7 mm right outboard pad",
+          "The 3 mm left inboard pad",
+          "The wheel diameter"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The left inboard value is the lowest and differs substantially from neighboring measurements."
+      },
+      {
+        "question": "What is the difference between the two left pad readings?",
+        "options": [
+          "4 mm",
+          "10 mm",
+          "2 mm"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The left outer measurement exceeds the inner measurement by 7 minus 3 mm."
+      },
+      {
+        "question": "What conclusion follows from a brief single-channel dropout?",
+        "options": [
+          "The ABS controller must be replaced",
+          "The entire brake system is normal",
+          "The signal needs further diagnosis"
+        ],
+        "correctAnswer": 2,
+        "explanation": "A signal anomaly can have several causes and requires corroboration."
+      }
+    ],
+    "lab": "Review instructor-supplied brake photographs, pad readings and a saved wheel-speed trace under supervision. Turn in a marked diagram, the wear computation and a two-concern report with the unresolved signal flagged."
+  },
+  {
+    "title": "Steering and Suspension",
+    "slug": "steering-suspension",
+    "module": 2,
+    "html": "<h2>Clarify when the vehicle drifts</h2><p>A fleet sedan began pulling right after a curb strike. Its service file also reports an off-center steering wheel. Pull describes a direction of travel. A wheel that appears crooked while the car travels straight is a separate observation. Ask when each started and whether tires were recently changed.</p><h2>Interpret geometry in context</h2><p>The practice alignment report gives an allowed camber range of minus 0.8 to plus 0.2 degrees. Left front measures minus 0.4 and right front minus 1.3. The right reading is 0.5 degree below the lower bound. These limits belong to the training case and cannot be used as universal specifications.</p><h2>Build an inspection sequence</h2><p>The instructor provides a second record showing tire pressure differences and a photograph of impact damage. Tire condition, steering linkage and suspension integrity all affect interpretation. Submit the evidence for a qualified inspection before promising that an alignment alone will solve the problem.</p>",
+    "objectives": [
+      "Describe steering pull separately from wheel position",
+      "Compare camber with a specified range",
+      "Prioritize condition checks before making a correction estimate"
+    ],
+    "terms": [
+      {
+        "term": "Camber",
+        "definition": "The inward or outward inclination of a wheel viewed from the front."
+      },
+      {
+        "term": "Toe",
+        "definition": "The direction of the wheels relative to the vehicle centerline when viewed from above."
+      },
+      {
+        "term": "Caster",
+        "definition": "The fore-and-aft inclination of the steering axis viewed from the side."
+      },
+      {
+        "term": "Steering linkage",
+        "definition": "Components transferring steering input to the road wheels."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which training reading falls outside the supplied camber range?",
+        "options": [
+          "Left front at minus 0.4",
+          "Both readings",
+          "Right front at minus 1.3"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Only minus 1.3 falls below the lower bound of minus 0.8."
+      },
+      {
+        "question": "How far below the lower bound is the right reading?",
+        "options": [
+          "0.5 degree",
+          "1.5 degrees",
+          "0.1 degree"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The absolute difference between minus 1.3 and minus 0.8 is 0.5 degree."
+      },
+      {
+        "question": "What should the estimate acknowledge after a curb strike?",
+        "options": [
+          "Alignment is guaranteed to solve the concern",
+          "Tire and suspension condition still need verification",
+          "Tire pressure cannot affect handling"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Impact and tire evidence must be evaluated before promising a repair outcome."
+      }
+    ],
+    "lab": "At an instructor-led desk station, identify camber, caster and toe on three drawings and annotate the supplied alignment report. Submit the out-of-range calculation and a prioritized inspection request for the fleet manager."
+  },
+  {
+    "title": "Electrical Systems and Diagnostics",
+    "slug": "electrical-diagnostics",
+    "module": 3,
+    "html": "<h2>Read a circuit from source to return</h2><p>Both parking lamps are dim. The training diagram shows a common supply followed by two lamp branches and a shared return. A concern affecting both lamps makes the shared portions worth evaluating before recommending two replacement bulbs.</p><h2>Account for the measured voltage</h2><p>The instructor supplies loaded readings from an isolated simulator. Source voltage is 12.4 V, the lamp receives 10.4 V, the supply path drops 0.3 V and the return path drops 1.7 V. Adding the three drops gives 12.4 V. The return accounts for most of the loss outside the lamp.</p><h2>Compare before and after records</h2><p>The second capture shows a return drop of 0.1 V and lamp voltage of 12.0 V at the same source and load. The 1.6 V improvement matches the reduction in return loss. Record what changed, then request verification of both branches against the simulator specification.</p>",
+    "objectives": [
+      "Identify shared paths on a wiring diagram",
+      "Reconcile voltage drops under load",
+      "Explain a before-and-after result"
+    ],
+    "terms": [
+      {
+        "term": "Voltage drop",
+        "definition": "Difference in electric potential measured across part of a circuit."
+      },
+      {
+        "term": "Load",
+        "definition": "A device that converts electrical energy to useful work or heat."
+      },
+      {
+        "term": "Branch",
+        "definition": "A separate path within a circuit."
+      },
+      {
+        "term": "Return path",
+        "definition": "The route current follows back toward the source."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which recorded loss is largest outside the lamp?",
+        "options": [
+          "Return at 1.7 V",
+          "Supply at 0.3 V",
+          "Both are equal"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The return accounts for 1.7 of the 2.0 V lost outside the lamp."
+      },
+      {
+        "question": "How much did lamp voltage increase?",
+        "options": [
+          "0.3 V",
+          "1.6 V",
+          "2.0 V"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The difference between 12.0 and 10.4 is 1.6 V."
+      },
+      {
+        "question": "Why examine shared paths first?",
+        "options": [
+          "They eliminate the need for measurements",
+          "They prove both bulbs failed",
+          "Both lamps show the same symptom"
+        ],
+        "correctAnswer": 2,
+        "explanation": "A common connection could affect the two branches together."
+      }
+    ],
+    "lab": "Use an instructor-operated circuit simulator. Mark the supply, branches and return on a printout. Submit the voltage accounting for both captures and a short explanation of the remaining verification."
+  },
+  {
+    "title": "Engine Performance and Fuel Systems",
+    "slug": "fuel-performance",
+    "module": 3,
+    "html": "<h2>Capture the operating conditions</h2><p>A compact car hesitates during the first minute after starting. A stored mixture code was recorded later with the engine warm. Separate the customer event from the code timing. Document temperature, engine speed and load for each before assuming they share a cause.</p><h2>Compare fuel correction at two speeds</h2><p>The archived short-term fuel trim is plus 18 percent at warm idle and plus 3 percent at a steady higher speed. Positive trim means the controller requests additional fuel compared with its calculated baseline. The change between recordings is 15 percentage points.</p><h2>Choose evidence that distinguishes causes</h2><p>Unmeasured intake air is one possible explanation for a larger correction at idle. Sensor bias and fuel delivery also merit consideration. Ask for an instructor-provided comparison of air measurement, fuel delivery and mixture feedback under matching conditions before recommending any component.</p>",
+    "objectives": [
+      "Separate customer timing from stored diagnostic data",
+      "Calculate a change in fuel trim",
+      "Request evidence that distinguishes competing explanations"
+    ],
+    "terms": [
+      {
+        "term": "Fuel trim",
+        "definition": "A controller adjustment to calculated fuel delivery."
+      },
+      {
+        "term": "Idle",
+        "definition": "Engine operation with no driver demand for propulsion."
+      },
+      {
+        "term": "Freeze frame",
+        "definition": "A stored snapshot of operating conditions associated with a fault."
+      },
+      {
+        "term": "Sensor bias",
+        "definition": "A measurement error that consistently shifts a signal from its true value."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What does a positive fuel trim indicate?",
+        "options": [
+          "A confirmed injector failure",
+          "A request for more fuel than the baseline",
+          "A request for less fuel"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Positive correction adds to the controller's baseline fuel request."
+      },
+      {
+        "question": "How much does trim fall from plus 18 to plus 3 percent?",
+        "options": [
+          "21 percentage points",
+          "6 percentage points",
+          "15 percentage points"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Subtracting 3 from 18 gives a change of 15 percentage points."
+      },
+      {
+        "question": "Why keep the warm code and cold complaint separate?",
+        "options": [
+          "Their operating conditions differ",
+          "A warm code is never relevant",
+          "Cold concerns cannot be diagnosed"
+        ],
+        "correctAnswer": 0,
+        "explanation": "The events could be related, but a shared cause has yet to be established."
+      }
+    ],
+    "lab": "With the instructor, compare two saved scan reports and a customer timeline. Submit an annotated chart, the calculated correction change and two competing explanations with one supporting check for each."
+  },
+  {
+    "title": "Hybrid and Electric Vehicle Basics",
+    "slug": "electric-vehicle-intake",
+    "module": 3,
+    "html": "<h2>Identify the propulsion system</h2><p>A fleet sends two visually similar crossovers to the shop. One is a conventional hybrid and the other a battery-electric vehicle. Verify the vehicle identification and manufacturer information for each. A model badge alone is insufficient to select the appropriate service information or technician.</p><h2>Respect the boundary of the assignment</h2><p>The hybrid shows a propulsion-ready indicator while the engine is quiet. A silent engine does not establish that the vehicle is switched off or safe to approach. In this classroom case the vehicle remains an image on a screen. Refer any physical high-voltage work to authorized personnel.</p><h2>Explain energy recovery to a driver</h2><p>A driver reports reduced regenerative braking just after a full charge. The battery's ability to accept recovered energy can vary with charge level and temperature. Record the displayed charge, warnings and conditions. Forward any change in braking performance for qualified inspection.</p>",
+    "objectives": [
+      "Differentiate hybrid and battery-electric propulsion",
+      "Recognize limits on student involvement",
+      "Explain factors affecting energy recovery"
+    ],
+    "terms": [
+      {
+        "term": "Hybrid",
+        "definition": "A vehicle combining an engine with electric propulsion."
+      },
+      {
+        "term": "Traction battery",
+        "definition": "The battery storing energy for electric propulsion."
+      },
+      {
+        "term": "Regeneration",
+        "definition": "Conversion of vehicle motion into electrical energy during deceleration."
+      },
+      {
+        "term": "State of charge",
+        "definition": "An estimate of available battery charge relative to capacity."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What confirms which service information applies?",
+        "options": [
+          "Exterior color",
+          "Vehicle identity and manufacturer data",
+          "Whether the engine is audible"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The vehicle identity distinguishes variants that may appear identical."
+      },
+      {
+        "question": "A hybrid is silent with the ready indicator visible. What is justified?",
+        "options": [
+          "It cannot move",
+          "Electrical work is permitted",
+          "The vehicle may still be capable of propulsion"
+        ],
+        "correctAnswer": 2,
+        "explanation": "A hybrid can be ready to drive without running its engine."
+      },
+      {
+        "question": "What can limit energy recovery after charging?",
+        "options": [
+          "Limited remaining battery capacity to accept energy",
+          "The appointment number",
+          "The number of seats"
+        ],
+        "correctAnswer": 0,
+        "explanation": "A nearly full battery may accept less recovered energy."
+      }
+    ],
+    "lab": "During a supervised screen-only intake exercise, classify two simulated vehicles, annotate a dashboard image and submit a referral note explaining the concern, work boundary and information for the qualified technician."
+  },
+  {
+    "title": "Transmission and Drivetrain",
+    "slug": "drivetrain-analysis",
+    "module": 3,
+    "html": "<h2>Track the delivery of torque</h2><p>A driver describes a vibration at road speed. On the supplied front-wheel-drive diagram, power passes through the transmission and final drive to the half shafts and wheels. Separating parts that rotate with engine speed from those tied to road speed helps organize the evidence.</p><h2>Compare two saved trips</h2><p>An instructor provides two recordings at 45 mph. One shows 1,800 engine rpm and the other 2,400 rpm. The vibration remains at the same frequency. That pattern supports investigating road-speed-related sources first. It does not identify a specific wheel, tire or shaft as faulty.</p><h2>Apply a reduction ratio</h2><p>On a simplified teaching model, an input shaft turns at 2,400 rpm and the selected reduction is three to one. The output turns at 800 rpm before any additional reduction. Label the point of measurement on the work sheet so the result is not mistaken for wheel speed.</p>",
+    "objectives": [
+      "Trace a front-wheel-drive power path",
+      "Separate road-speed effects from engine-speed effects",
+      "Calculate output speed for a reduction ratio"
+    ],
+    "terms": [
+      {
+        "term": "Torque",
+        "definition": "A turning effect applied around an axis."
+      },
+      {
+        "term": "Reduction ratio",
+        "definition": "The number of input turns per output turn in a reducing gearset."
+      },
+      {
+        "term": "Final drive",
+        "definition": "The drive reduction between the transmission output and driven wheels."
+      },
+      {
+        "term": "Half shaft",
+        "definition": "A shaft carrying torque from a differential to a driven wheel."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What is output speed for 2,400 rpm through a three-to-one reduction?",
+        "options": [
+          "800 rpm",
+          "2,400 rpm",
+          "7,200 rpm"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Divide input speed by three for this reduction."
+      },
+      {
+        "question": "Which variable stayed constant across the supplied trips?",
+        "options": [
+          "Engine speed",
+          "Transmission ratio",
+          "Road speed"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Both captures show 45 mph despite the different engine speeds."
+      },
+      {
+        "question": "Which finding is justified by the vibration records?",
+        "options": [
+          "Replace both shafts",
+          "Prioritize road-speed-related sources",
+          "Engine failure is confirmed"
+        ],
+        "correctAnswer": 1,
+        "explanation": "The vibration frequency stayed constant when engine speed changed."
+      }
+    ],
+    "lab": "At an instructor-led model station, trace torque flow on a drivetrain diagram and compare two archived speed plots. Submit the labeled power path, ratio calculation and a ranked list of further checks with reasons."
+  },
+  {
+    "title": "Heating, Ventilation and Air Conditioning",
+    "slug": "climate-controls",
+    "module": 4,
+    "html": "<h2>Separate air volume from temperature</h2><p>A customer reports that the cabin will not cool. Ask whether the vents deliver little air or a normal volume of warm air. Restricted airflow, temperature control and heat transfer are different diagnostic questions. Record fan setting, vent selection and ambient conditions before comparing results.</p><h2>Interpret comparable measurements</h2><p>The instructor provides two simultaneous readings with both temperature zones set alike. Left outlet air is 12 degrees Celsius and right outlet air is 21 degrees Celsius. The 9-degree difference merits checking the zone-control data. The difference alone does not establish a refrigerant shortage.</p><h2>Define the next approved step</h2><p>The recorded right temperature-door position differs from the requested position. A mismatch can reflect the command path, feedback or physical movement. Request qualified evaluation of the control system. Keep refrigerant handling outside the classroom exercise and document any required specialist referral.</p>",
+    "objectives": [
+      "Distinguish airflow from cooling concerns",
+      "Compute a temperature difference under matched settings",
+      "Explain a control-position discrepancy"
+    ],
+    "terms": [
+      {
+        "term": "Airflow",
+        "definition": "The volume of air moving through a passage over time."
+      },
+      {
+        "term": "Evaporator",
+        "definition": "A heat exchanger that absorbs heat from the air being cooled."
+      },
+      {
+        "term": "Blend door",
+        "definition": "A panel directing air through different paths to control outlet temperature."
+      },
+      {
+        "term": "Feedback signal",
+        "definition": "Information reporting the measured response to a command."
+      }
+    ],
+    "questions": [
+      {
+        "question": "Which question separates air quantity from temperature?",
+        "options": [
+          "What color is the car?",
+          "How old is the service invoice?",
+          "Is the airflow weak or is strong airflow warm?"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Volume and temperature identify different aspects of the complaint."
+      },
+      {
+        "question": "What is the outlet temperature difference?",
+        "options": [
+          "9 degrees Celsius",
+          "12 degrees Celsius",
+          "33 degrees Celsius"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Subtract the left reading of 12 from the right reading of 21."
+      },
+      {
+        "question": "What does a position mismatch justify?",
+        "options": [
+          "Automatic refrigerant replacement",
+          "Further evaluation of the control and feedback path",
+          "A guarantee that the compressor failed"
+        ],
+        "correctAnswer": 1,
+        "explanation": "A mismatch identifies an unresolved control concern rather than a confirmed component failure."
+      }
+    ],
+    "lab": "Under instructor supervision, review an HVAC airflow diagram and two saved temperature-zone reports. Submit the outlet comparison, a marked control path and a service note separating measured findings from any referral."
+  },
+  {
+    "title": "ASE Exam Preparation and Career Launch",
+    "slug": "service-estimate-capstone",
+    "module": 4,
+    "html": "<h2>Build the evidence file</h2><p>A service advisor needs a clear summary for a customer who reported uneven brake wear. Organize the original concern, the instructor's verified findings, the recommended scope and one unresolved question. Use the evidence to explain a recommendation without suggesting that the work has already been authorized.</p><h2>Calculate and defend an estimate</h2><p>The training quote lists 1.5 labor hours at 96 dollars per hour, 128 dollars in parts and 12 dollars in supplies. Labor is 144 dollars and the pretax total is 284 dollars. A customer approval limit of 250 dollars leaves a 34-dollar difference. Document a request for revised authorization.</p><h2>Plan the next career step</h2><p>Review a missed exam-style question by identifying the observation, the decision requested and the reason each distractor fails. Bring an anonymized work sample to a mock interview. Explain which tasks were supervised. Verify current examination and experience requirements directly with ASE before describing a credential to an employer.</p>",
+    "objectives": [
+      "Write an evidence-based service recommendation",
+      "Calculate a pretax estimate and approval gap",
+      "Distinguish course preparation from an earned credential"
+    ],
+    "terms": [
+      {
+        "term": "Labor rate",
+        "definition": "The amount billed for one labor hour."
+      },
+      {
+        "term": "Estimate",
+        "definition": "An itemized projection of charges for a proposed scope of work."
+      },
+      {
+        "term": "Approval limit",
+        "definition": "The maximum amount the customer has authorized for the agreed work."
+      },
+      {
+        "term": "Distractor",
+        "definition": "An incorrect response option designed to test a specific misconception."
+      }
+    ],
+    "questions": [
+      {
+        "question": "What pretax total belongs on the sample estimate?",
+        "options": [
+          "$272",
+          "$284",
+          "$296"
+        ],
+        "correctAnswer": 1,
+        "explanation": "Labor of $144 plus parts of $128 and supplies of $12 totals $284."
+      },
+      {
+        "question": "How much does the estimate exceed approval?",
+        "options": [
+          "$34",
+          "$46",
+          "$78"
+        ],
+        "correctAnswer": 0,
+        "explanation": "Subtract the approved $250 from the $284 estimate."
+      },
+      {
+        "question": "Which statement accurately describes completing this course alone?",
+        "options": [
+          "I hold all ASE credentials",
+          "I can skip every external examination",
+          "I completed supervised coursework and exam preparation"
+        ],
+        "correctAnswer": 2,
+        "explanation": "Course preparation is distinct from meeting an external certifying organization's requirements."
+      }
+    ],
+    "lab": "Present the service case to an instructor acting as the customer. Submit an itemized estimate, approval request, evidence summary and a corrected practice-question explanation. Include a truthful description of supervised experience for an interview."
+  }
+]

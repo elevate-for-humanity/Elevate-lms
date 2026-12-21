@@ -44,8 +44,9 @@ export type GovernanceNormalizationResult = {
  */
 export async function normalizeGeneratedCourseForGovernance(
   courseId: string,
+  client?: Awaited<ReturnType<typeof requireAdminClient>>,
 ): Promise<GovernanceNormalizationResult> {
-  const db = await requireAdminClient();
+  const db = client ?? await requireAdminClient();
   const warnings: string[] = [];
 
   const { data: modules, error: moduleError } = await db
@@ -72,9 +73,10 @@ export async function normalizeGeneratedCourseForGovernance(
     .eq('source', 'course_factory');
   if (deleteError) warnings.push(`flashcard cleanup: ${deleteError.message}`);
 
-  for (const module of modules ?? []) {
-    const moduleDomain = String((module as any).domain_key || (module as any).slug || '').trim();
-    const moduleLessons = asArray((module as any).course_lessons).sort(
+  const orderedModules = modules ?? [];
+  for (const [index, courseModule] of orderedModules.entries()) {
+    const moduleDomain = String((courseModule as any).domain_key || (courseModule as any).slug || '').trim();
+    const moduleLessons = asArray((courseModule as any).course_lessons).sort(
       (a, b) => Number(a.order_index ?? 0) - Number(b.order_index ?? 0),
     );
     let moduleDurationMinutes = 0;
@@ -257,19 +259,15 @@ export async function normalizeGeneratedCourseForGovernance(
       const { error: hoursError } = await db
         .from('course_modules')
         .update({ target_hours: targetHours })
-        .eq('id', (module as any).id);
-      if (hoursError) warnings.push(`${(module as any).slug} target hours: ${hoursError.message}`);
+        .eq('id', (courseModule as any).id);
+      if (hoursError) warnings.push(`${(courseModule as any).slug} target hours: ${hoursError.message}`);
     }
 
     const { error: ruleError } = await db.from('module_completion_rules').upsert(
       {
         course_id: courseId,
-        module_id: (module as any).id,
-        required_previous_module_id:
-          (modules ?? []).find(
-            (candidate: any) =>
-              Number(candidate.order_index) === Number((module as any).order_index) - 1,
-          )?.id ?? null,
+        module_id: (courseModule as any).id,
+        required_previous_module_id: orderedModules[index - 1]?.id ?? null,
         required_checkpoint_lesson_id: checkpointLessonId,
         minimum_score: checkpointLessonId
           ? Math.max(1, Math.min(100, Math.round(checkpointPassingScore)))
@@ -277,7 +275,7 @@ export async function normalizeGeneratedCourseForGovernance(
       },
       { onConflict: 'course_id,module_id' },
     );
-    if (ruleError) warnings.push(`${(module as any).slug} progression rule: ${ruleError.message}`);
+    if (ruleError) warnings.push(`${(courseModule as any).slug} progression rule: ${ruleError.message}`);
     else progressionRulesSynced += 1;
   }
 

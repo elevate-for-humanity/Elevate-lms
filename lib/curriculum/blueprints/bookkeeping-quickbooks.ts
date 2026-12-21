@@ -34,12 +34,6 @@ export const bookkeepingQuickbooksBlueprint: CredentialBlueprint = {
       required: true,
     },
     {
-      title: 'Google Data Analytics Certificate',
-      provider: 'Google',
-      url: 'https://grow.google/certificates/data-analytics/',
-      required: false,
-    },
-    {
       title: 'ACT WorkKeys: Applied Math',
       provider: 'ACT / WorkKeys',
       url: 'https://www.act.org/content/act/en/products-and-services/workkeys-for-job-seekers.html',

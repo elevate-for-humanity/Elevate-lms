@@ -90,13 +90,21 @@ test('real fallback keeps a refined diagnostic query ahead of broad task words a
  const tree=[...producers,noise,aligned,'lib/ai/.env.picture-alignment'].map(path=>({type:'blob',path}));
  const query='PICTURE_CUE_NOT_ALIGNED_TO_SPEECH';
  const action={type:'search',query};
- const run=new Function('rankSourcePaths','rememberSourcePaths','action','task','githubJson','searchCode','previous',
+ // The sliced search block (grounding fix) also re-reads a mentioned exact
+ // file: bind every name it references, with let for the reassigned ledgers.
+ // A lone const verifiedReadPaths=[] passed only because this query names
+ // no discovered path; the mentioned-path branch would have thrown on
+ // assignment to a constant and on the unbound readFile/evidence helpers.
+ const run=new Function('rankSourcePaths','rememberSourcePaths','action','task','githubJson','searchCode','previous','readFile','rememberVerifiedRepairSource','recordVerifiedReadPath',
   'return (async()=>{'+pathGuard+selector+
-  ';const sourceEvidence={};const headSha="verified-head";const observations=[];let discoveredFiles=previous;for(let once=0;once<1;once++){'+
-  source.slice(start,end)+'}return {discoveredFiles,observations};})()');
+  ';const sourceEvidence={};const headSha="verified-head";const branch="studio/task";const observations=[];let verifiedReadPaths=[];let verifiedSourceExcerpts=[];let verifiedSourceRead=false;let discoveredFiles=previous;for(let once=0;once<1;once++){'+
+  source.slice(start,end)+'}return {discoveredFiles,observations,verifiedReadPaths,verifiedSourceRead};})()');
+ const readStub=async path=>({path,sha:'verified-sha',excerpt:'actual current text',content:'actual current text'});
+ const rememberStub=(excerpts,file)=>[...excerpts,{path:file.path,sha:file.sha,excerpt:file.excerpt}];
+ const recordStub=(paths,path)=>[...new Set([...paths,path])];
  const result=await run(rankSourcePaths,rememberSourcePaths,action,
   'Repair Course Builder lesson quality and approved content. REPAIR_PRODUCER_UNCHANGED:synchronization. Add tests.',
-  async()=>({tree}),async()=>({matches:[],searchFallback:'none'}),[noise]);
+  async()=>({tree}),async()=>({matches:[],searchFallback:'none'}),[noise],readStub,rememberStub,recordStub);
  const history=[...producers.map(path=>'read:'+path),'search:'+query.toLowerCase()];
  assert.deepEqual(recoverRepeatedInspection(history,action,[],result.discoveredFiles),{type:'read',path:aligned});
  assert.ok(!result.discoveredFiles.includes('lib/ai/.env.picture-alignment'));
@@ -119,4 +127,29 @@ test('fresh authenticated tree ranks unread source before applying the shortlist
   assert.deepEqual(result,[unread]);
   assert.deepEqual(recoverRepeatedInspection(history,{type:'read',path:exhausted[0]},[],result,task),
     {type:'read',path:unread});
+});
+
+test('search naming a discovered exact file re-reads it instead of candidate-walking',async()=>{
+ const selector=source.slice(source.indexOf('function suggestedSourcePaths('),source.indexOf('function parseAction('));
+ const start=source.indexOf("      if (action.type === 'search') {",source.indexOf('export async function stageParisCodeRepair'));
+ const end=source.indexOf("      if (action.type === 'read' || action.type === 'list')",start);
+ assert.ok(start>0&&end>start);
+ const target='lib/ultimate-course-builder/instructional/picture-timeline.mjs';
+ const action={type:'search',query:'anchor inside '+target};
+ const reads=[];
+ const run=new Function('rankSourcePaths','rememberSourcePaths','action','task','githubJson','searchCode','previous','readFile','rememberVerifiedRepairSource','recordVerifiedReadPath',
+  'return (async()=>{'+pathGuard+selector+
+  ';const sourceEvidence={};const headSha="verified-head";const branch="studio/task";const observations=[];let verifiedReadPaths=[];let verifiedSourceExcerpts=[];let verifiedSourceRead=false;let discoveredFiles=previous;for(let once=0;once<1;once++){'+
+  source.slice(start,end)+'}return {discoveredFiles,observations,verifiedReadPaths,verifiedSourceRead};})()');
+ const result=await run(rankSourcePaths,rememberSourcePaths,action,'Repair picture timeline.',
+  async()=>{throw Error('tree must not be fetched for a mentioned exact file');},
+  async()=>{throw Error('code search must not run for a mentioned exact file');},
+  [target],
+  async path=>{reads.push(path);return {path,sha:'verified-sha',excerpt:'actual current text',content:'actual current text'};},
+  (excerpts,file)=>[...excerpts,{path:file.path,sha:file.sha,excerpt:file.excerpt}],
+  (paths,path)=>[...new Set([...paths,path])]);
+ assert.deepEqual(reads,[target]);
+ assert.deepEqual(result.verifiedReadPaths,[target]);
+ assert.equal(result.verifiedSourceRead,true);
+ assert.match(result.observations.join('\n'),/ANCHOR_NOT_GROUNDED/);
 });

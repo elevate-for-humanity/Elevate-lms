@@ -7,7 +7,7 @@ const slug = (key: string) => key.toLowerCase().replace(/[^a-z0-9]+/g, '-')
   .replace(/^-|-$/g, '').slice(0, 120) || 'lesson';
 
 /** Media recommendation needs canonical lesson rows before publication.
- * Parallel plans reserve unpublished, source-bound structural drafts; their
+ * Parallel plans reserve private, source-bound editor rows. Their
  * instruction jobs still own generated instruction and acceptance. No empty
  * credential row or model-generated acceptance is manufactured by reservation. */
 export async function materializeUltimateDraft(db: SupabaseClient, courseId: string,
@@ -51,7 +51,7 @@ export async function materializeUltimateDraft(db: SupabaseClient, courseId: str
     const { data: lesson, error: lessonError } = await db.from('course_lessons')
       .upsert({ id: canonicalLessonIds[competency.id], course_id: courseId, module_id: moduleId, slug: lessonSlug,
         title: competency.title, order_index: index + 1, lesson_type: 'lesson',
-        status: 'draft', is_published: false, approved: false, is_required: true,
+        status: 'in_production', is_published: false, approved: false, is_required: true,
         generation_status: 'generating', practical_required: competency.requiresPracticalEvidence,
         learning_objectives: blueprint?.objectives.map(o => o.text) ?? [],
         content: blueprint?.segments.map(s => s.text).join('\n\n') ?? '',

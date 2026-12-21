@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import crypto from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
+import { isStateFunded } from '../lib/learner/approved-paid-admission.mjs';
 
 // Exercise the approval pipeline with database/auth boundaries replaced, not a
 // duplicate implementation of its admission or eligibility decisions.
@@ -35,56 +36,81 @@ const assembleApplicationIdentity = new Function('logger', 'isValidSSN', 'prepar
   { info() {}, warn() {}, error() {} }, isValidSSN, prepareSSNForStorage,
 );
 
+// Execute the real tenant resolver after it was extracted from approve.ts.
+// Keep the server environment boundary deterministic, not the ownership logic.
+const tenantSource = readFileSync(new URL('../lib/enrollment/primary-tenant.ts', import.meta.url), 'utf8');
+const tenantExecutable = stripTypeScriptTypes(tenantSource.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
+const primaryProfileTenant = new Function('resolveServerSupabaseRawEnv',
+  `${tenantExecutable}\nreturn primaryProfileTenant;`)(
+  () => ({ url: 'https://cuxzzpsyufcewtmicszk.supabase.co' }),
+);
+
 const source = readFileSync(new URL('../lib/enrollment/approve.ts', import.meta.url), 'utf8');
 const executable = stripTypeScriptTypes(source.replace(/^import .*;\n/gm, '')).replace(/^export /gm, '');
 const approve = new Function('logger', 'attachPartnerRouting', 'cachePortalTypeForEnrollment',
-  'ensureDigitalBinder', 'randomBytes', 'PLATFORM_DEFAULTS', 'resolveServerSupabaseRawEnv',
-  'generateEnrollmentPasswordSetupLink', 'assembleApplicationIdentity',
+  'ensureDigitalBinder', 'randomBytes', 'primaryProfileTenant',
+  'generateEnrollmentPasswordSetupLink', 'assembleApplicationIdentity', 'isStateFunded',
+  'createApplicationPaymentLink', 'findPaidApplicationInvoice', 'isFundedFundingType',
   `${executable}\nreturn approveApplication;`)(
   { info() {}, warn() {}, error() {} }, async () => {}, async () => {},
   async () => ({ binderId: 'binder' }),
   () => Buffer.from('0123456789abcdef'),
-  { siteUrl: 'https://example.test' },
-  () => ({ url: 'https://cuxzzpsyufcewtmicszk.supabase.co' }),
+  primaryProfileTenant,
   async () => 'https://app.elevateforhumanity.org/reset-password',
-  assembleApplicationIdentity,
+  assembleApplicationIdentity, isStateFunded,
+  // Application payment gate helpers (lib/enrollment/application-payment.ts).
+  // Every call in this harness bypasses the payment gate, so the link/lookup
+  // stand-ins are never exercised here; isFundedFundingType runs on every
+  // approval, so it mirrors the production funded-path list.
+  async () => null,
+  async () => null,
+  (fundingType) => {
+    const value = String(fundingType ?? '').toLowerCase();
+    return ['wioa', 'wrg', 'workone', 'workforce', 'employer', 'agency', 'grant',
+      'scholarship', 'dol', 'jri', 'apprenticeship', 'unsure'].some((funded) => value.includes(funded));
+  },
 );
 
 for (const eligibility of ['incomplete', 'conditional_review', 'eligible', 'ineligible', null]) {
-  test(`admission preserves independently reviewed eligibility: ${eligibility}`, async () => {
-    const application = {
-      id: 'application', status: 'under_review', email: 'learner@example.test',
-      program_id: 'program', program_slug: 'bookkeeping', eligibility_status: eligibility,
-      funding_verified: false, has_workone_approval: false,
-    };
-    const writes = [];
-    const db = { from(table) {
-      let operation;
-      const query = {
-        select() { return query; }, eq() { return query; }, in() { return query; },
-        is() { return query; }, order() { return query; }, limit() { return query; },
-        update(payload) { operation = payload; writes.push({ table, payload }); return query; },
-        upsert(payload) { operation = payload; writes.push({ table, payload }); return query; },
-        maybeSingle() { return Promise.resolve({ data: table === 'applications' ? application :
-          table === 'profiles' ? { id: 'learner', tenant_id: 'tenant' } :
-          table === 'programs' ? { slug: 'bookkeeping', tenant_id: 'tenant' } :
-          { id: 'enrollment' }, error: null }); },
-        then(resolve, reject) {
-          if (table === 'applications' && operation) Object.assign(application, operation);
-          return Promise.resolve({ data: [], error: null }).then(resolve, reject);
-        },
+  for (const fundingType of ['self_pay', 'wioa']) {
+    test(`${fundingType} admission preserves independently reviewed eligibility: ${eligibility}`, async () => {
+      const application = {
+        id: 'application', status: 'under_review', email: 'learner@example.test',
+        program_id: 'program', program_slug: 'bookkeeping', eligibility_status: eligibility,
+        funding_verified: false, has_workone_approval: false,
       };
-      return query;
-    } };
-    const result = await approve(db, { applicationId: application.id, programId: 'program', bypassPaymentGate: true });
-    assert.equal(result.success, true);
-    assert.equal(result.enrollmentId, 'enrollment');
-    assert.equal(application.status, 'approved');
-    assert.equal(application.eligibility_status, eligibility);
-    assert.equal(application.funding_verified, false);
-    assert.equal(application.has_workone_approval, false);
-    assert.ok(writes.some(write => write.table === 'profiles' && write.payload.enrollment_status === 'active'));
-  });
+      const writes = [];
+      const db = { from(table) {
+        let operation;
+        const query = {
+          select() { return query; }, eq() { return query; }, in() { return query; },
+          is() { return query; }, order() { return query; }, limit() { return query; },
+          update(payload) { operation = payload; writes.push({ table, payload }); return query; },
+          upsert(payload) { operation = payload; writes.push({ table, payload }); return query; },
+          maybeSingle() { return Promise.resolve({ data: table === 'applications' ? application :
+            table === 'profiles' ? { id: 'learner', tenant_id: 'tenant' } :
+            table === 'programs' ? { slug: 'bookkeeping', tenant_id: 'tenant' } :
+            { id: 'enrollment' }, error: null }); },
+          then(resolve, reject) {
+            if (table === 'applications' && operation) Object.assign(application, operation);
+            return Promise.resolve({ data: [], error: null }).then(resolve, reject);
+          },
+        };
+        return query;
+      } };
+      const result = await approve(db, { applicationId: application.id, programId: 'program', fundingType, bypassPaymentGate: true });
+      assert.equal(result.success, true);
+      assert.equal(result.enrollmentId, 'enrollment');
+      assert.equal(application.status, 'approved');
+      assert.equal(application.eligibility_status, eligibility);
+      assert.equal(application.funding_verified, false);
+      assert.equal(application.has_workone_approval, false);
+      const enrollment = writes.find(write => write.table === 'program_enrollments').payload;
+      assert.equal(enrollment.enrollment_state, fundingType === 'wioa' ? 'pending_funding_verification' : 'active');
+      assert.equal(enrollment.funding_verified, false);
+      assert.ok(writes.some(write => write.table === 'profiles' && write.payload.enrollment_status === 'active'));
+    });
+  }
 }
 
 
@@ -241,7 +267,10 @@ test('nonstudent approval without a program uses the authorized primary tenant',
       let operation;
       const query = {
         select() { return query; },
-        eq() { return query; },
+        eq(column, value) {
+          if (table === 'tenants') assert.deepEqual([column, value], ['slug', 'elevate-for-humanity']);
+          return query;
+        },
         in() { return query; },
         is() { return query; },
         order() { return query; },

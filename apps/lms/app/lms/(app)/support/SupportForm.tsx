@@ -5,15 +5,16 @@ import { Send, CheckCircle, Loader2 } from 'lucide-react';
 
 interface SupportFormProps {
   defaultSubject?: string;
+  defaultCategory?: string;
 }
 
-export function SupportForm({ defaultSubject = '' }: SupportFormProps) {
+export function SupportForm({ defaultSubject = '', defaultCategory = 'general' }: SupportFormProps) {
   const [loading, setLoading] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [form, setForm] = useState({
     subject: defaultSubject,
-    category: 'general',
+    category: defaultCategory,
     message: '',
   });
 

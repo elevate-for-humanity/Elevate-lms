@@ -101,7 +101,13 @@ const LIVE_ONLY_SPECS = ['public-runtime-acceptance.spec.ts'];
 const targetsDeployedEnvironment = /^https:\/\//.test(process.env.PLAYWRIGHT_BASE_URL?.trim() ?? '');
 if (targetsDeployedEnvironment) SPECS.marketing.push(...LIVE_ONLY_SPECS);
 
-const launchOptions = { args: ['--no-sandbox', '--disable-setuid-sandbox'] };
+// --disable-dev-shm-usage: the workflow container caps /dev/shm at 1g
+// (--shm-size=1g); when three dev servers squeeze RAM, Chrome renderers
+// that exhaust shm crash as chrome-error / "Target closed" instead of
+// failing an assertion. Back shared memory with /tmp in CI instead.
+const launchOptions = {
+  args: ['--no-sandbox', '--disable-setuid-sandbox', '--disable-dev-shm-usage'],
+};
 
 const DEVICES: Project[] = [
   {
@@ -145,6 +151,7 @@ const PEER_APPS: Record<string, E2EApp[]> = {
   'program-holder.spec.ts': ['marketing'],
   'registered-apprenticeship-authenticated.spec.ts': ['admin'],
   'student-login-flow.spec.ts': ['marketing'],
+  'student-portal.spec.ts': ['marketing'],
   'jordan-magic-link.spec.ts': ['marketing'],
   'application-snags-synthetic.spec.ts': ['admin', 'lms'],
 };
@@ -189,19 +196,35 @@ const requested = appsRequestedByCli();
 // request (ECONNRESET). Run 45254389225: that restart landed on the link test
 // late in shard 3/4, failing 19 links on Retry #2 (23 on the attempt before),
 // mostly different routes each time, no 404/500 anywhere.
-//   - Lowering the limit would make restarts EARLIER (80% of a smaller
-//     limit), so the limits below are never set below the job value.
+//   - Lowering a limit makes its restart EARLIER (80% of a smaller
+//     limit). Admin at 4096 restarted twice in shard 4/4 on 2026-12-17
+//     (once fatally, socket hang up on the Studio status GET), so Admin
+//     is back at main's 6144; the restart-survival retries in the specs
+//     are the second line, not a reason to restart sooner.
 //   - Marketing compiles the most routes in the public-site shard and is the
-//     server observed restarting, so its limit is raised to 7168 MiB, moving
-//     its restart threshold to ~5.7 GiB. Deliberately NOT higher: three dev
-//     servers share one 7 GiB CI runner, and a larger ceiling risks the
-//     kernel OOM-killing the server instead of a clean restart.
+//     server observed restarting, so it gets the largest limit. But the
+//     ceiling must stay low enough that Next's clean exit-77 restart fires
+//     BEFORE the kernel OOM-killer does: an OOM-killed dev server does not
+//     relaunch, Playwright's webServer is dead for the rest of the shard,
+//     and every later test fails on a refused connection until the
+//     12-failure cap stops the shard. This repo is public, so
+//     ubuntu-24.04 is 4 vCPU / 16 GiB; three dev servers, Chrome and the
+//     Playwright runner share it. PR #3376's 12288/8192/8192 ceilings put
+//     the restart thresholds at ~9.8/6.6/6.6 GiB (sum ~22.9 GiB > RAM):
+//     marketing alone could grow past what the runner can hold alongside
+//     the other two servers' retained heaps and Chrome, so the clean
+//     restart might never get to fire. The values below keep thresholds
+//     at ~6.6/4.9/4.9 GiB (workers=1 means only one server compiles at a
+//     time, and retained heap is not RSS), leaving room for Chrome +
+//     runner + OS while not restarting Admin mid-shard by design.
 //   - The limit is a ceiling, not an allocation: the test-side fix (the link
 //     check in tests/e2e/public-site.spec.ts waits out a restart and retries
 //     only the failed links) is what makes a restart survivable; this limit
-//     only makes one less likely.
+//     only makes one less likely. Bounding retained compilations
+//     (apps/marketing/next.config.mjs dev cache, onDemandEntries) is what
+//     slows the growth itself.
 const DEV_SERVER_HEAP_MB: Record<E2EApp, number> = {
-  marketing: 7168,
+  marketing: 8192,
   admin: 6144,
   lms: 6144,
 };
@@ -219,6 +242,23 @@ const webServer: PlaywrightTestConfig['webServer'] = apps
       ...crossAppEnv,
       PORT: String(E2E_APPS[app].port),
       NODE_OPTIONS: `--max-old-space-size=${DEV_SERVER_HEAP_MB[app]}`,
+      // timedFetch (lib/supabase/timed-fetch.ts) defaults are production
+      // request-time budgets: a 2.5s hard abort per Data API read and a
+      // single attempt, so one slow read fails fast instead of holding a
+      // production page open. In E2E the dev servers share a 4-vCPU runner
+      // with two other dev servers and Chrome and read from a remote QA
+      // Supabase project, so reads under compile load routinely exceed
+      // 2.5s; every abort also feeds the shared supabase read circuit
+      // breaker (5 failures opens it for 15s), and the cascade surfaces
+      // as fatal page errors — requireRole's ROLE_LOOKUP_UNAVAILABLE and
+      // the program-holder workspace's "could not load: AbortError"
+      // throws, both of which land the browser on an error boundary
+      // (run 50302612861, shards 3/4 and 4/4). Use the module's own
+      // documented env overrides for the servers under test only, inside
+      // its caps (60s / 5 attempts); production keeps the fail-fast
+      // defaults because these variables are set nowhere else.
+      SUPABASE_FETCH_TIMEOUT_MS: '15000',
+      SUPABASE_READ_MAX_ATTEMPTS: '3',
     },
     reuseExistingServer: !process.env.CI,
     timeout: 300_000,

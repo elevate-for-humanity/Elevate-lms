@@ -5,6 +5,8 @@
  */
 
 import fs from 'fs';
+import { execFileSync } from 'node:child_process';
+import { concatSceneVideos } from './video-generator/concatSceneVideos';
 import path from 'path';
 import { promisify } from 'util';
 
@@ -232,27 +234,28 @@ export class VideoGenerator {
 
   private async concatenateScenes(sceneVideos: string[], videoId: string): Promise<string> {
     const outputPath = path.join(this.outputDir, `${videoId}.mp4`);
-    const fileListPath = path.join(this.tempDir, 'filelist.txt');
-
-    // Create file list for FFmpeg concat
-    const fileList = sceneVideos.map((v) => `file '${v}'').join('\n');
-    await writeFile(fileListPath, fileList);
-
-    return new Promise((resolve, reject) => {
-      _ffmpeg!()
-        .input(fileListPath)
-        .inputOptions(['-f concat', '-safe 0'])
-        .outputOptions(['-c copy'])
-        .output(outputPath)
-        .on('end', () => resolve(outputPath))
-        .on('error', (err) => reject(err))
-        .run();
-    });
+    await concatSceneVideos(sceneVideos,outputPath,this.tempDir);
+    return outputPath;
   }
 
   private async addBackgroundMusic(videoPath: string): Promise<void> {
-    // Add background music at low volume
-    // This would integrate with a music library
+    const track=process.env.VIDEO_BACKGROUND_MUSIC_PATH;
+    if(!track || !path.isAbsolute(track) || !(await fs.promises.stat(track)).isFile()) {
+      throw new Error('A local background music file is required');
+    }
+    const audio=execFileSync('ffprobe',['-v','error','-select_streams','a:0','-show_entries','stream=index',
+      '-of','csv=p=0',videoPath],{encoding:'utf8',timeout:30000}).trim();
+    const filter=audio
+      ? '[1:a]volume=0.12[music];[0:a][music]amix=inputs=2:duration=first:normalize=0[out]'
+      : '[1:a]volume=0.12[out]';
+    const mixed=videoPath+'.mixed.mp4';
+    try {
+      execFileSync('ffmpeg',['-nostdin','-loglevel','error','-y','-i',videoPath,'-stream_loop','-1','-i',track,
+        '-filter_complex',filter,'-map','0:v:0','-map','[out]','-c:v','copy','-c:a','aac','-shortest','-movflags','+faststart',mixed],{timeout:600000});
+      await fs.promises.rename(mixed,videoPath);
+    } finally {
+      await fs.promises.rm(mixed,{force:true});
+    }
   }
 
   async cleanup(videoId: string) {

@@ -353,6 +353,7 @@ export default function UnifiedCourseBuilder({
           {TABS.map(({ id, label, icon: Icon }) => (
             <button
               key={id}
+              type="button"
               onClick={() => selectTab(id)}
               className={`flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-sm font-semibold ${tab === id ? 'bg-cyan-500 text-slate-950' : 'text-slate-300 hover:bg-slate-800'}`}
             >
@@ -430,7 +431,7 @@ export default function UnifiedCourseBuilder({
             <p className="text-sm text-slate-300">{lessonSelection?.title || selectedCourse?.title || 'Choose a course and lesson on the left.'}</p>
           </header>
           <div ref={setPreviewTarget} className="min-h-0 flex-1 overflow-auto">
-            {!currentBuildId && selectedCourse && <iframe title={selectedCourse.title+' — learner preview'}
+            {!currentBuildId && selectedCourse && <iframe loading="lazy" title={selectedCourse.title+' — learner preview'}
               src={'/api/admin/course-builder/preview?'+new URLSearchParams({courseId:selectedCourse.id,revision:String(previewRevision),...(requestedLessonId?{lessonId:requestedLessonId}:{})})}
               className="h-full min-h-0 w-full border-0 bg-white" allow="autoplay; fullscreen" />}
           </div>
@@ -1315,7 +1316,11 @@ export function UltimateBuildPanel({
       }
       setCompileMessage(
         `Compiled ${payload.compiledLessons} of ${payload.lessonCount} lessons and queued ${payload.videosQueued} lesson videos. ` +
-          'Videos render automatically in the media queue; each lesson can publish once its video passes review.',
+          'Each lesson stays in the editor until its content, media and learner checks pass.' +
+          (payload.failures?.length
+            ? ' Needs correction: ' + payload.failures.map((item: { title: string; error: string }) =>
+                item.title + ' — ' + item.error).join(' · ')
+            : ''),
       );
     } catch (reason) {
       setCompileMessage(
@@ -1715,8 +1720,8 @@ export function UltimateBuildPanel({
           Runs the canonical authored-course compile on the lessons saved for this course:
           each lesson is compiled, its narration is locked, and a video job is queued.
           This works for every course in the catalog — no course list gates it. Videos
-          render automatically in the media queue, and each lesson can publish once its
-          video passes review. Use it to finish courses whose lessons were written here
+          render automatically in the media queue. Course Builder publishes each finished
+          lesson after the content, media, and learner checks pass. Use it to finish courses whose lessons were written here
           but never compiled, including lessons flagged “No video yet.”
         </p>
         <button

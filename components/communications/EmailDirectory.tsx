@@ -11,17 +11,107 @@ export type EmailDirectoryRow = {
   mailboxKind: string;
   active: boolean;
   members: string[];
+  memberDetails?: Array<{ userId: string; label: string; accessLevel: string }>;
 };
 
 export function EmailDirectory({
   rows,
-  openHrefBase = '/phone/email',
+  openHrefBase = '/mail',
+  manageable = false,
 }: {
   rows: EmailDirectoryRow[];
   openHrefBase?: string;
+  manageable?: boolean;
 }) {
   const [query, setQuery] = useState('');
   const [showInactive, setShowInactive] = useState(false);
+  const [notice, setNotice] = useState('');
+  const [busy, setBusy] = useState(false);
+  const [newAddress, setNewAddress] = useState('');
+  const [newName, setNewName] = useState('');
+
+  async function manage(payload: Record<string, unknown>, success: string) {
+    setBusy(true);
+    setNotice('');
+    try {
+      const response = await fetch('/api/admin/mailboxes', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(payload),
+      });
+      const data = await response.json().catch(() => null);
+      if (!response.ok) throw new Error(data?.error || 'Mailbox change failed.');
+      setNotice(success);
+      window.location.reload();
+    } catch (error) {
+      setNotice(error instanceof Error ? error.message : 'Mailbox change failed.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function rowControls(row: EmailDirectoryRow) {
+    if (!manageable) return null;
+    return (
+      <span className="mt-2 flex flex-wrap gap-2">
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            const displayName = window.prompt('Mailbox display name', row.displayName);
+            if (displayName) void manage({ action: 'rename', mailboxId: row.id, displayName }, 'Mailbox renamed.');
+          }}
+          className="min-h-9 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-black text-slate-700 disabled:opacity-50"
+        >
+          Rename
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() =>
+            void manage(
+              { action: 'set_active', mailboxId: row.id, active: !row.active },
+              row.active ? 'Mailbox deactivated.' : 'Mailbox activated.',
+            )
+          }
+          className="min-h-9 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-black text-slate-700 disabled:opacity-50"
+        >
+          {row.active ? 'Deactivate' : 'Activate'}
+        </button>
+        <button
+          type="button"
+          disabled={busy}
+          onClick={() => {
+            const email = window.prompt('Add member by account email');
+            if (email)
+              void manage(
+                { action: 'add_member', mailboxId: row.id, email, accessLevel: 'member' },
+                'Member added.',
+              );
+          }}
+          className="min-h-9 rounded-lg border border-slate-300 px-3 py-1.5 text-xs font-black text-slate-700 disabled:opacity-50"
+        >
+          Add member
+        </button>
+        {(row.memberDetails ?? []).map((member) => (
+          <button
+            key={member.userId}
+            type="button"
+            disabled={busy}
+            onClick={() =>
+              void manage(
+                { action: 'remove_member', mailboxId: row.id, userId: member.userId },
+                'Member removed.',
+              )
+            }
+            className="min-h-9 rounded-lg border border-rose-200 px-3 py-1.5 text-xs font-black text-rose-700 disabled:opacity-50"
+          >
+            Remove {member.label}
+          </button>
+        ))}
+      </span>
+    );
+  }
   const filtered = useMemo(() => {
     const needle = query.trim().toLowerCase();
     return rows.filter((row) => {
@@ -63,6 +153,49 @@ export function EmailDirectory({
           </button>
         </div>
       </div>
+      {manageable ? (
+        <form
+          className="flex flex-col gap-2 border-b border-slate-200 p-5 sm:flex-row sm:flex-wrap sm:items-end"
+          onSubmit={(event) => {
+            event.preventDefault();
+            void manage(
+              { action: 'create', address: newAddress, displayName: newName },
+              'Shared mailbox created.',
+            );
+          }}
+        >
+          <label className="text-sm font-bold text-slate-700">
+            New shared mailbox address
+            <input
+              value={newAddress}
+              onChange={(event) => setNewAddress(event.target.value)}
+              placeholder="admissions@elevateforhumanity.org"
+              className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm sm:w-80"
+            />
+          </label>
+          <label className="text-sm font-bold text-slate-700">
+            Display name
+            <input
+              value={newName}
+              onChange={(event) => setNewName(event.target.value)}
+              placeholder="Admissions"
+              className="mt-1 block min-h-11 w-full rounded-xl border border-slate-300 px-3 text-sm sm:w-56"
+            />
+          </label>
+          <button
+            type="submit"
+            disabled={busy}
+            className="min-h-11 rounded-xl bg-blue-700 px-4 text-sm font-black text-white disabled:opacity-50"
+          >
+            Create mailbox
+          </button>
+          {notice ? (
+            <p role="status" className="w-full text-sm font-semibold text-slate-700">{notice}</p>
+          ) : null}
+        </form>
+      ) : notice ? (
+        <p role="status" className="border-b border-slate-200 p-5 text-sm font-semibold text-slate-700">{notice}</p>
+      ) : null}
       <ul className="divide-y divide-slate-100 md:hidden" aria-label="Mailboxes">
         {filtered.map((row) => (
           <li key={row.id} className="min-w-0 space-y-3 p-4">
@@ -103,6 +236,7 @@ export function EmailDirectory({
                 </dd>
               </div>
             </dl>
+            {rowControls(row)}
           </li>
         ))}
       </ul>
@@ -149,6 +283,7 @@ export function EmailDirectory({
                   >
                     {row.active ? 'Active' : 'Inactive'}
                   </span>
+                  {rowControls(row)}
                 </td>
               </tr>
             ))}

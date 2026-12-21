@@ -61,7 +61,10 @@ export async function GrantFundedChecklist({
     <>
     <section aria-labelledby="grant-funded-checklist" className="space-y-4 rounded-3xl border border-blue-200 bg-blue-50 p-5 sm:p-7">
       <div>
-        <p className="text-sm font-bold text-blue-900">Required for grant-funded training</p>
+        {/* No funding framing on student surfaces (owner directive,
+            Dec 14, 2026): these are training and career steps; how the
+            training is funded is a staff-side record and is never
+            displayed to the learner. */}
         <h2 id="grant-funded-checklist" className="mt-1 text-2xl font-black text-slate-950">
           Orientation and career checklist
         </h2>
@@ -102,7 +105,7 @@ export async function GrantFundedChecklist({
     </section>
     <div className="rounded-2xl border border-slate-200 bg-white p-4">
       <h3 className="font-bold text-slate-950">Optional career tool: Save your résumé</h3>
-      <p className="mt-1 text-sm text-slate-700">Resume Builder is optional. It is not required for your training or your funding. If you want help presenting your experience when you apply for jobs, build and save your résumé during training, then update it before applying.</p>
+      <p className="mt-1 text-sm text-slate-700">Resume Builder is optional. It is not required for your training. If you want help presenting your experience when you apply for jobs, build and save your résumé during training, then update it before applying.</p>
       <p className="mt-2 text-sm font-semibold text-slate-950">
         {resume.error || resume.count == null ? 'Saved résumé status unavailable'
           : resume.count > 0 ? 'Saved in Resume Builder' : 'Not saved in Resume Builder yet'}

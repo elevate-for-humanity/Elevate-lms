@@ -5,9 +5,10 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { Check, Plus, ArrowRight } from 'lucide-react';
 import { CAPABILITY_CATALOG } from '@/lib/platform/capability-catalog';
-import { ADD_ON_MARKETPLACE } from '@/lib/store/platform-pricing';
+import { ADD_ON_MARKETPLACE, addonPriceCents, type BillingInterval } from '@/lib/store/platform-pricing';
 
 interface Props {
+  interval?: BillingInterval;
   selectedSlugs: string[];
   onToggle: (slug: string) => void;
 }
@@ -16,14 +17,15 @@ const PUBLIC_SUBSCRIPTION_ADDONS = ADD_ON_MARKETPLACE.filter(
   (addon) => !addon.hiddenFromMarketplace,
 );
 
-export function AddOnMarketplaceSection({ selectedSlugs, onToggle }: Props) {
+export function AddOnMarketplaceSection({ selectedSlugs, onToggle, interval = 'monthly' }: Props) {
   return (
     <section className="py-16 px-4 bg-slate-50" id="subscription-addons">
       <div className="max-w-6xl mx-auto">
         <h2 className="text-3xl font-bold text-center text-slate-900 mb-2">Subscription Add-Ons</h2>
         <p className="text-slate-600 text-center mb-10 max-w-2xl mx-auto">
-          Monthly modules you can add to your base plan. Start with the capabilities your
-          organization needs, then expand without creating another disconnected system.
+          {interval === 'annual'
+            ? 'Annual add-ons are billed for twelve months. The annual discount applies to your base plan.'
+            : 'Choose the monthly add-ons you need. Each plan shows your total before checkout.'}
         </p>
         <div className="grid sm:grid-cols-2 lg:grid-cols-3 gap-6">
           {PUBLIC_SUBSCRIPTION_ADDONS.map((addon) => {
@@ -41,7 +43,7 @@ export function AddOnMarketplaceSection({ selectedSlugs, onToggle }: Props) {
                 <div className="flex justify-between items-start gap-2 mb-2">
                   <h3 className="font-bold text-slate-900">{addon.name}</h3>
                   <span className="text-lg font-bold text-brand-blue-600 whitespace-nowrap">
-                    ${addon.priceMonthly}/mo
+                    ${addonPriceCents(addon, interval) / 100}{interval === 'annual' ? '/yr' : '/mo'}
                   </span>
                 </div>
                 <p className="text-sm text-slate-600 mb-4">{addon.description}</p>

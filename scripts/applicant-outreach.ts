@@ -7,7 +7,7 @@ import {APPLICANT_OUTREACH_CAMPAIGN,APPLICANT_OUTREACH_SUBJECT,classifyApplicant
 type SourceRecord={table:string;id:string};
 type Contact={id:string;campaign_key:string;email:string;first_name:string;programs:OutreachProgram[];source_records:SourceRecord[];sent_at:string};
 type Row={id:string;email?:string;first_name?:string;full_name?:string;applicant_name?:string;applicant_email?:string;program_id?:string;program_slug?:string;program_interest?:string;status?:string;outreach_interest?:string;slug?:string;title?:string;slug_aliases?:string[];is_active?:boolean;archived_at?:string;status_type?:string;status_value?:string;public_claim_allowed?:boolean;expiration_date?:string;payload?:{email?:string}};
-type Inbound={id:string;sender_email:string;subject:string;text_body:string;received_at:string;to_addresses:string[]};
+type Inbound={id:string;inbound_event_id:string|null;sender_email:string;subject:string;text_body:string;received_at:string;to_addresses:string[]};
 type Reply={message_id:string;contact_id:string};
 const FROM='admissions@elevateforhumanity.org';
 function fail(error:unknown){if(error) throw new Error('Outreach database operation failed');}
@@ -61,7 +61,10 @@ export async function runApplicantOutreach(mode:string){
  const earliest=contacts.map(c=>c.sent_at).filter(Boolean).sort()[0];if(!earliest){console.info(JSON.stringify({mode,received:0}));return;}
  const incoming=await all<Inbound>('communication_email_messages','id,inbound_event_id,sender_email,subject,text_body,received_at,to_addresses',q=>q.eq('direction','inbound').gte('received_at',earliest).ilike('subject',`%${APPLICANT_OUTREACH_SUBJECT}%`));
  const byEmail=new Map(contacts.map(c=>[c.email,c]));let classified=0;
- for(const m of incoming.sort((a,b)=>String(a.received_at).localeCompare(b.received_at))){const c=byEmail.get(normalize(m.sender_email));if(!c||!(m.to_addresses||[]).includes(FROM)||m.received_at<c.sent_at)continue;const outcome=classifyApplicantReply(m.text_body||'');const r=await db.rpc('record_applicant_outreach_reply',{p_message_id:m.id,p_contact_id:c.id,p_outcome:outcome});fail(r.error);if(r.data)classified++;}
+ for(const m of incoming.sort((a,b)=>String(a.received_at).localeCompare(b.received_at))){
+  // Filing an existing inquiry in Applications is not a new campaign reply.
+  if (m.inbound_event_id?.startsWith('application-inbox-copy:')) continue;
+  const c=byEmail.get(normalize(m.sender_email));if(!c||!(m.to_addresses||[]).includes(FROM)||m.received_at<c.sent_at)continue;const outcome=classifyApplicantReply(m.text_body||'');const r=await db.rpc('record_applicant_outreach_reply',{p_message_id:m.id,p_contact_id:c.id,p_outcome:outcome});fail(r.error);if(r.data)classified++;}
  const pending=await all<Reply>('applicant_outreach_replies','*',q=>q.eq('followup_status','pending'),'message_id');let followedUp=0;
  for(const r of pending){const c=contacts.find(c=>c.id===r.contact_id);if(!c)continue;const current=await db.from('applicant_outreach_contacts').select('interest,archived_at').eq('id',c.id).single();fail(current.error);if(current.data.interest!=='interested'||current.data.archived_at){const skipped=await db.from('applicant_outreach_replies').update({followup_status:'not_required'}).eq('message_id',r.message_id);fail(skipped.error);continue;}
   const claim=await db.from('applicant_outreach_replies').update({followup_status:'sending'}).eq('message_id',r.message_id).eq('followup_status','pending').select('message_id');fail(claim.error);if(!claim.data?.length)continue;

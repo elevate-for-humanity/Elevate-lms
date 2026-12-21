@@ -66,7 +66,16 @@ test('new and legacy holder links resolve without granting approval or causing r
 });
 
 test('pending onboarding renders an actionable page instead of a redirect loop',async()=>{
- const page=load('apps/lms/app/program-holder/onboarding/page.tsx',{'next/link':'Link','next/navigation':{redirect:url=>{throw Error(url)}},'@/lib/auth/require-program-holder':{requireProgramHolder:async options=>{assert.equal(options.allowPendingApproval,true);return{mode:'holder',holderId:'holder',db:dbFor(()=>({data:{status:'approved_pending_mou',approved_at:null}}))}}}});assert.equal((await page.default()).type,'main');
+ const page=load('apps/lms/app/program-holder/onboarding/page.tsx',{
+  'next/link':'Link',
+  'next/navigation':{redirect:url=>{throw Error(url)}},
+  '@/lib/program-holder/onboarding-status':load('lib/program-holder/onboarding-status.ts'),
+  '@/lib/auth/require-program-holder':{requireProgramHolder:async options=>{
+   assert.equal(options.allowPendingApproval,true);
+   return {mode:'holder',holderId:'holder',db:dbFor(()=>({data:{status:'approved_pending_mou',approved_at:null}}))};
+  }},
+ });
+ assert.equal((await page.default()).type,'main');
 });
 
 

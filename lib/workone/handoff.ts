@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import PDFDocument from 'pdfkit';
+import { isQaE2EIdentity } from '@/lib/qa/is-qa-e2e-identity';
 
 import { getAdminClient } from '@/lib/supabase/admin';
 import { sendEmail } from '@/lib/email/sendgrid';
@@ -94,6 +95,8 @@ function createProgramSheetPdf(input: {
 
 export type WorkOneHandoffResult = {
   required: boolean;
+  packetPrepared?: boolean;
+  inProgress?: boolean;
   sent?: boolean;
   alreadySent?: boolean;
   missingProgramCode?: boolean;
@@ -165,13 +168,14 @@ export async function ensureWorkOneHandoffByReference(
     programRow?.intraining_program_id || programRow?.intrainingid,
   );
 
-  const { data: existing } = await db
+  const { data: existing, error: lookupError } = await db
     .from('workone_survey_responses')
-    .select('id, sent_at, access_token_hash')
+    .select('id, sent_at, access_token_hash, updated_at')
     .eq('application_id', application.id)
     .maybeSingle();
+  if (lookupError) throw lookupError;
 
-  if (existing?.sent_at && existing?.access_token_hash) {
+  if (existing?.sent_at) {
     return {
       required: true,
       alreadySent: true,
@@ -185,11 +189,27 @@ export async function ensureWorkOneHandoffByReference(
   const accessTokenHash = tokenHash(rawToken);
   const applicantName = `${application.first_name || ''} ${application.last_name || ''}`.trim();
   const displayReference = application.reference_number || application.id;
+  const pdf = await createProgramSheetPdf({
+    applicantName,
+    referenceNumber: displayReference,
+    programName,
+    programCode,
+  });
+  if (pdf.subarray(0, 5).toString() !== '%PDF-') throw new Error('WorkOne PDF unavailable');
+  const qa = isQaE2EIdentity(application.email);
+  const prepared = { required: true, sent: false, packetPrepared: true };
+  if (existing && qa) return prepared;
+  // The redirect and the confirmation page can arrive together. Preserve a
+  // recently claimed token while the first request hands off to the provider.
+  const pending = { required: true, inProgress: true };
+  if (existing?.access_token_hash && Date.parse(existing.updated_at) > Date.now() - 120_000) {
+    return pending;
+  }
   const progressUrl = `${PLATFORM_DEFAULTS.siteUrl}/workone/progress?token=${encodeURIComponent(rawToken)}`;
 
   let responseId = existing?.id as string | undefined;
   if (responseId) {
-    const updateResult = await db
+    const claim = db
       .from('workone_survey_responses')
       .update({
         applicant_email: application.email,
@@ -200,8 +220,13 @@ export async function ensureWorkOneHandoffByReference(
         access_token_hash: accessTokenHash,
         updated_at: new Date().toISOString(),
       })
-      .eq('id', responseId);
+      .eq('id', responseId)
+      .is('sent_at', null);
+    if (existing.updated_at) claim.eq('updated_at', existing.updated_at);
+    else claim.is('updated_at', null);
+    const updateResult = await claim.select('id').maybeSingle();
     if (updateResult.error) throw updateResult.error;
+    if (!updateResult.data) return pending;
   } else {
     const insertResult = await db
       .from('workone_survey_responses')
@@ -224,7 +249,7 @@ export async function ensureWorkOneHandoffByReference(
         .select('id, sent_at, access_token_hash')
         .eq('application_id', application.id)
         .maybeSingle();
-      if (retryLookup.data?.sent_at && retryLookup.data?.access_token_hash) {
+      if (retryLookup.data?.sent_at) {
         return {
           required: true,
           alreadySent: true,
@@ -233,17 +258,13 @@ export async function ensureWorkOneHandoffByReference(
           missingProgramCode: !programCode,
         };
       }
+      if (insertResult.error?.code === '23505' && retryLookup.data?.id) return qa ? prepared : pending;
       throw insertResult.error || new Error('Unable to create WorkOne progress record');
     }
     responseId = insertResult.data.id;
   }
 
-  const pdf = await createProgramSheetPdf({
-    applicantName,
-    referenceNumber: displayReference,
-    programName,
-    programCode,
-  });
+  if (qa) return prepared;
 
   const codeBlock = programCode
     ? `<div style="margin:20px 0;padding:18px;border:2px solid #0f172a;border-radius:10px;background:#f8fafc;text-align:center;"><div style="font-size:13px;color:#475569;">INTraining Program ID</div><div style="font-family:monospace;font-weight:800;font-size:28px;color:#0f172a;margin-top:6px;">${escapeHtml(programCode)}</div></div>`

@@ -21,11 +21,11 @@ on:
           - workflow-event-processor
           - workflow-schedule-processor
           - funding-followup
-          - inactivity-reminders
           - at-risk-detection
           - dropout-score
           - lesson-pace-check
           - ai-operator
+          - agent-queue-drain
           - enrollment-automation
           - stale-applications
           - program-holder-payouts
@@ -150,6 +150,26 @@ jobs:
             --max-time 60
 
   # ── Every 5 minutes: queue processors ─────────────────────────────────────
+  selected-agent-drain:
+    name: Run only the agent queue
+    if: github.event_name == 'workflow_dispatch' && github.event.inputs.job == 'agent-queue-drain'
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require the agent receipt
+        run: |
+          set -euo pipefail
+          test -n "$CRON_SECRET"
+          receipt=$(mktemp)
+          trap 'rm -f "$receipt"' EXIT
+          status=$(curl -sS -X GET "$ADMIN_URL/api/cron/agent-queue-drain" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            --connect-timeout 10 --max-time 55 -o "$receipt" -w '%{http_code}')
+          test "$status" = 200
+          jq -e '.success == true and (.errors | length == 0) and
+            .unified.failed == 0 and .unified.incomplete == 0 and
+            .unified.claimed == .unified.completed and .lizzy.failed == 0 and .lizzy.blocked == 0' "$receipt" >/dev/null
+          jq -c '{claimed:.unified.claimed,verified:.unified.completed,staleRecovered}' "$receipt"
+
   queue-processors:
     name: Queue processors (every 5 min)
     runs-on: ubuntu-latest
@@ -165,6 +185,28 @@ jobs:
          || github.event.inputs.job == 'process-billing-fulfillment'
          ))
     steps:
+      # Agent queue drain: claims queued LIZZY + UNIFIED (four-agent
+      # surface) tasks and recovers stale Studio tasks. This is the
+      # engines' working cadence — before it existed, the drains ran
+      # only inside the daily autopilot tick, so queued agent work
+      # could wait a day or more for a claim (Dec 13, 2026 proof).
+      - name: Agent queue drain (Lizzy + unified engines)
+        id: agent_queue_drain
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          test -n "$CRON_SECRET"
+          receipt=$(mktemp)
+          trap 'rm -f "$receipt"' EXIT
+          status=$(curl -sS -X GET "$ADMIN_URL/api/cron/agent-queue-drain" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            --connect-timeout 10 --max-time 55 -o "$receipt" -w '%{http_code}')
+          test "$status" = 200
+          jq -e '.success == true and (.errors | length == 0) and
+            .unified.failed == 0 and .unified.incomplete == 0 and
+            .unified.claimed == .unified.completed and .lizzy.failed == 0 and .lizzy.blocked == 0' "$receipt" >/dev/null
+          jq -c '{claimed:.unified.claimed,verified:.unified.completed,staleRecovered}' "$receipt"
+
       # Notification Queue Worker is the single canonical POST processor.
       # GET /process-notifications only reads statistics and must never be
       # counted as delivery. Keeping a second sender invites duplicate claims.
@@ -289,9 +331,10 @@ jobs:
           SCHEDULE_RESULT: ${{ steps.workflow_schedules.outcome }}
           AI_RESULT: ${{ steps.ai_operator.outcome }}
           APPLICATION_RESULT: ${{ steps.application_submissions.outcome }}
+          AGENT_QUEUE_RESULT: ${{ steps.agent_queue_drain.outcome }}
         run: |
           set -euo pipefail
-          for outcome in "$EVENT_RESULT" "$SCHEDULE_RESULT" "$AI_RESULT" "$APPLICATION_RESULT"; do
+          for outcome in "$EVENT_RESULT" "$SCHEDULE_RESULT" "$AI_RESULT" "$APPLICATION_RESULT" "$AGENT_QUEUE_RESULT"; do
             if [ "$outcome" != success ]; then
               echo "::error::Critical queue processor failed; see individual step results"
               exit 1
@@ -307,7 +350,6 @@ jobs:
       || (github.event_name == 'workflow_dispatch' && (
             github.event.inputs.job == 'all-daily'
          || github.event.inputs.job == 'funding-followup'
-         || github.event.inputs.job == 'inactivity-reminders'
          || github.event.inputs.job == 'at-risk-detection'
          || github.event.inputs.job == 'enrollment-automation'
          || github.event.inputs.job == 'stale-applications'
@@ -352,12 +394,6 @@ jobs:
           curl -sf -X GET "$ADMIN_URL/api/cron/funding-followup" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::funding-followup failed"
-
-      - name: Inactivity reminders
-        run: |
-          curl -sf -X GET "$ADMIN_URL/api/cron/inactivity-reminders" \
-            -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
-            || echo "::warning::inactivity-reminders failed"
 
       - name: Proactive at-risk detection
         run: |

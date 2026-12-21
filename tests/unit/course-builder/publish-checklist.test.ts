@@ -51,7 +51,10 @@ describe('publish checklist — build standard', () => {
           title: 'Core',
           slug: 'core',
           lessons: [
-            lesson({ activities: [{ type: 'worksheet', label: 'Worksheet', required: true }] }),
+            lesson({
+              activities: [{ type: 'worksheet', label: 'Worksheet', required: true }],
+              assignments: [{ title: 'Core assignment', required: true }],
+            }),
           ],
         },
       ],
@@ -62,7 +65,18 @@ describe('publish checklist — build standard', () => {
 
   it('an assessed lesson (quiz) counts its own assessment as required work', () => {
     const quiz = template({
-      modules: [{ title: 'Core', slug: 'core', lessons: [lesson({ lessonType: 'quiz' })] }],
+      modules: [
+        {
+          title: 'Core',
+          slug: 'core',
+          lessons: [
+            lesson({
+              lessonType: 'quiz',
+              assignments: [{ title: 'Core assignment', required: true }],
+            }),
+          ],
+        },
+      ],
     });
     expect(missingPublishItems(quiz)).toEqual([]);
   });
@@ -162,6 +176,7 @@ describe('publish checklist — build standard', () => {
                   simulationId: 'hvac-equipment-simulation',
                 },
               ],
+              assignments: [{ title: 'Core assignment', required: true }],
             }),
           ],
         },

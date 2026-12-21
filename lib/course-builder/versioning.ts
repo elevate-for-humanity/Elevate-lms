@@ -42,6 +42,9 @@ export async function publishLesson(
   if (!lesson) return { ok: false, error: 'Lesson not found' };
 
   const lessonRow = lesson as unknown as Record<string, any>;
+  if (lessonRow.status === 'in_production') {
+    return { ok: false, error: 'Course Builder will publish this lesson after its release checks pass.' };
+  }
   const nextVersion = Number(lessonRow.version ?? 0) + 1;
   const now = new Date().toISOString();
 

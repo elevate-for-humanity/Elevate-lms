@@ -88,10 +88,10 @@ export async function converse(history,request=googleJson,{env=process.env,reque
 }
 // Routing is driven by a caller's explicit request, not by generated model text.
 // No external dial string or arbitrary extension can be routed by this service.
-export function callerRouteIntent(transcript,{allowedExtensions=process.env.PARIS_ALLOWED_EXTENSIONS || '',menu=process.env.PARIS_MENU_OPTIONS || '[]',operatorExtension=resolveOperatorExtension()}={}){
+export function callerRouteIntent(transcript,{allowedExtensions=process.env.PARIS_ALLOWED_EXTENSIONS || '',menu=process.env.PARIS_MENU_OPTIONS || '[]',operatorExtension=resolveOperatorExtension(),humanHandoff=process.env.PARIS_AI_HUMAN_HANDOFF_ENABLED!=='false'}={}){
   const text=String(transcript||'').toLowerCase().trim();
   const asked=/(?:\b(?:transfer|connect|speak|talk|reach|put me through)\b.{0,48}\b(?:operator|administrator|human|person|representative|front desk)\b|\b(?:operator|administrator)\b.{0,28}\bplease\b)/i;
-  if(asked.test(text))return {type:'operator',extension:operatorExtension};
+  if(asked.test(text))return humanHandoff?{type:'operator',extension:operatorExtension}:null;
   const choice=text.match(/^(?:(?:option|menu|extension|ext)\s*(?:number\s*)?)?([0-9])(?:\s+please)?[.!?]?$/);
   if(choice)return menuRoute(choice[1],menuOptions(menu,allowedExtensions,operatorExtension),operatorExtension);
   // Explicit caller-provided extension, restricted to a reviewed, deployed allowlist.
@@ -111,16 +111,37 @@ function authorized(given,expected){
   const a=Buffer.from(given.slice(7)),b=Buffer.from(expected);
   return a.length===b.length&&timingSafeEqual(a,b);
 }
-export function makeTurnHandler({stt=recognize,llm=converse,tts=synthesize,token=process.env.PARIS_TURN_TOKEN,greeting=process.env.PARIS_GREETING,menu=process.env.PARIS_MENU_OPTIONS || '[]',allowedExtensions=process.env.PARIS_ALLOWED_EXTENSIONS || '',operatorExtension=resolveOperatorExtension()}={}){
+/** Saved business hours + timezone decide greeting vs after-hours message
+ * (shell audit P1). No saved hours means always open, as before. */
+export function isBusinessOpen(now=new Date(),rawHours=process.env.PARIS_BUSINESS_HOURS||'',timeZone=process.env.PARIS_TIMEZONE||'America/Indiana/Indianapolis'){
+  let hours;try{hours=JSON.parse(rawHours||'{}');}catch{return true;}
+  if(!hours||typeof hours!=='object'||!Object.keys(hours).length)return true;
+  let parts;try{parts=new Intl.DateTimeFormat('en-US',{timeZone,weekday:'short',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);}catch{return true;}
+  const get=type=>parts.find(part=>part.type===type)?.value||'';
+  const day={Mon:'mon',Tue:'tue',Wed:'wed',Thu:'thu',Fri:'fri',Sat:'sat',Sun:'sun'}[get('weekday')];
+  const window=day?hours[day]:null;
+  if(!Array.isArray(window)||window.length!==2)return false;
+  const current=get('hour').padStart(2,'0')+':'+get('minute').padStart(2,'0');
+  return current>=window[0]&&current<window[1];
+}
+export function makeTurnHandler({stt=recognize,llm=converse,tts=synthesize,token=process.env.PARIS_TURN_TOKEN,greeting=process.env.PARIS_GREETING,afterHoursMessage=process.env.PARIS_AFTER_HOURS_MESSAGE||'',routingMode=process.env.PARIS_ROUTING_MODE||'menu',businessHours=process.env.PARIS_BUSINESS_HOURS||'',timeZone=process.env.PARIS_TIMEZONE||'America/Indiana/Indianapolis',now=()=>new Date(),menu=process.env.PARIS_MENU_OPTIONS || '[]',allowedExtensions=process.env.PARIS_ALLOWED_EXTENSIONS || '',operatorExtension=resolveOperatorExtension()}={}){
   if(!token || token.length<32)throw Error('PARIS_TURN_TOKEN_MISSING');
   const options=menuOptions(menu,allowedExtensions,operatorExtension);
   // The approved opening is identical for every caller until settings restart
   // this service. Share one synthesis so every new call does not begin silently
   // while the provider regenerates the same minute of greeting/menu audio.
-  let openingAudio;
-  const preparedOpening=()=>{
-    if(!openingAudio)openingAudio=Promise.resolve().then(()=>tts(openingText(greeting,options))).catch(error=>{openingAudio=undefined;throw error;});
-    return openingAudio;
+  const openingFor=()=>{
+    const open=isBusinessOpen(now(),businessHours,timeZone);
+    if(!open&&afterHoursMessage.trim())return afterHoursMessage.trim();
+    // Menu mode speaks the saved menu; AI-receptionist mode opens with the
+    // greeting alone and lets the caller talk (keypad routing still works
+    // in the gateway either way, including press 0 for the operator).
+    return routingMode==='ai_receptionist'?greeting.trim():openingText(greeting,options);
+  };
+  const openingCache=new Map();
+  const preparedOpening=(text)=>{
+    if(!openingCache.has(text))openingCache.set(text,Promise.resolve().then(()=>tts(text)).catch(error=>{openingCache.delete(text);throw error;}));
+    return openingCache.get(text);
   };
   return async(req,res)=>{
     const fail=(code,status)=>{res.writeHead(status,{'Content-Type':'application/json','Cache-Control':'no-store'});res.end(JSON.stringify({error:code}));};
@@ -149,8 +170,8 @@ export function makeTurnHandler({stt=recognize,llm=converse,tts=synthesize,token
       prior.locked=true;sessions.set(key,prior);
       try{
         if(opening){
-          const opening=openingText(greeting,options);
-          const audioReply=await preparedOpening();
+          const opening=openingFor();
+          const audioReply=await preparedOpening(opening);
           prior.history=[{role:'model',text:opening}];
           prior.sequence=body.sequence;prior.updated=Date.now();
           res.writeHead(200,{'Content-Type':'application/json','Cache-Control':'no-store'});

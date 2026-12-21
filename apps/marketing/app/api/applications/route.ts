@@ -13,12 +13,12 @@ import { NextResponse } from 'next/server';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { getProgramEnrollmentState } from '@/lib/programs/program-state';
 import { isWithdrawnProgram } from '@/lib/programs/withdrawn-programs.mjs';
-import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { getRedisClient } from '@/lib/rate-limit';
 import { logger } from '@/lib/logger';
 import { enqueueApplicationSubmission } from '@/lib/admissions/queue-application-submission';
 import { isAllowedIntakeEmail } from '@/lib/admissions/fixture-email';
 import { sendEmail } from '@/lib/email/sendgrid';
+import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
 import { logCommunication } from '@/lib/admissions/status-emails';
 import { provisionAccount } from '@/lib/enrollment/provision-account';
 import {
@@ -192,8 +192,11 @@ async function _POST(req: Request) {
       );
     }
 
-    const rateLimited = await applyRateLimit(req, 'contact');
-    if (rateLimited) return rateLimited;
+    // Deliberately NO rate limit on the application flow (owner direction,
+    // Dec 14 2026): the shared 'contact' bucket (3 requests/minute per IP)
+    // was spent by an applicant's own identity-document uploads, so the
+    // final submission itself was rejected with 429 "Too many requests".
+    // Do not re-add a per-IP limiter to this flow or its upload endpoints.
 
     const body = await req.json();
 
@@ -443,7 +446,7 @@ async function _POST(req: Request) {
         .order('created_at', { ascending: false }),
       normalizedPhone.length >= 10
         ? supabase.from('applications')
-            .select('program_id, program_slug, program_interest')
+            .select('id, reference_number, program_id, program_slug, program_interest')
             .eq('normalized_phone', normalizedPhone)
             .or(`program_id.eq.${programId},program_id.is.null`)
             .not('status', 'in', closedStatuses)
@@ -462,7 +465,8 @@ async function _POST(req: Request) {
     }
 
     const activeApp = emailMatches.data?.find(application => applicationMatchesProgram(application, programId, program));
-    const recentByPhone = phoneMatches?.data?.some(application => applicationMatchesProgram(application, programId, program));
+    const recentPhoneApp = phoneMatches?.data?.find(application => applicationMatchesProgram(application, programId, program));
+    const recentByPhone = Boolean(recentPhoneApp);
 
     if (activeApp && paidEvidence) {
       const saved = await supabase.from('applications').update({
@@ -573,9 +577,16 @@ async function _POST(req: Request) {
     }
 
     if (recentByPhone) {
+      const phoneReference = recentPhoneApp?.reference_number ?? recentPhoneApp?.id ?? null;
       return NextResponse.json(
         {
-          error: `An application for this program was already submitted with this phone number in the last 24 hours. Please call ${PLATFORM_DEFAULTS.mainPhone} if you need to make changes.`,
+          error: `An application for this program was already submitted with this phone number in the last 24 hours.${phoneReference ? ` Its reference is ${phoneReference} — you can check its status on the application tracker.` : ''} Please call ${PLATFORM_DEFAULTS.mainPhone} if you need to make changes.`,
+          ...(phoneReference
+            ? {
+                referenceNumber: phoneReference,
+                nextStepUrl: `/apply/track?id=${encodeURIComponent(phoneReference)}`,
+              }
+            : {}),
         },
         { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
       );
@@ -592,7 +603,7 @@ async function _POST(req: Request) {
           {
             error: claim.samePayload
               ? 'Duplicate submission detected. Your application is already being processed.'
-              : 'Idempotency key has already been used with a different payload.',
+              : `This form was already submitted from this browser with different details, so the new submission was not saved. If you need to change something on the earlier submission, please call ${PLATFORM_DEFAULTS.mainPhone}.`,
           },
           { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
         );
@@ -976,7 +987,10 @@ async function _POST(req: Request) {
       student: 'not-attempted',
       staff: 'not-attempted',
     };
-    try {
+    const isolatedQa = shouldSuppressIsolatedQaApprovalNotifications(body.email);
+    if (isolatedQa) {
+      emailStatus = { student: 'suppressed-qa', staff: 'suppressed-qa' };
+    } else try {
       logger.info('[Applications] Sending confirmation email', {
         to: body.email,
         ref: referenceNumber,
@@ -1178,7 +1192,7 @@ async function _POST(req: Request) {
     }
 
     // Queue automation jobs for post-submission processing (non-blocking)
-    try {
+    if (!isolatedQa) try {
       const adminDb = await getAdminClient();
       if (adminDb) {
         const outcome = await enqueueApplicationSubmission(adminDb, {

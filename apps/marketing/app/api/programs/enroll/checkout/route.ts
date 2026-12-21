@@ -1,5 +1,6 @@
 import { EMT_INQUIRY_HREF, EMT_INQUIRY_MESSAGE, isEmtInquiryOnly } from '@/lib/programs/emt-inquiry-only';
 import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
+import { catalogTuitionDollars } from '@/lib/programs/catalog-tuition';
 import { programInstallmentTerms, installmentSchedule, firstWeeklyInvoiceDate } from '@/lib/programs/installment-terms';
 import { InvoiceTermsConflict } from '@/lib/billing/revise-unpaid-program-invoice';
 import { activateProgramInstallments } from '@/lib/billing/activate-program-installments';
@@ -177,14 +178,22 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    // Check for existing active enrollment
-    const { data: existingEnrollment } = await supabase
+    // Check for existing active enrollment. An unsuccessful lookup is not proof of absence.
+    const { data: existingEnrollment, error: enrollmentLookupError } = await supabase
       .from('program_enrollments')
       .select('id, status')
       .eq('student_id', user.id)
       .eq('program_id', program_id)
       .in('status', ['active', 'pending', 'checkout_pending'])
       .maybeSingle();
+
+    if (enrollmentLookupError) {
+      logger.error('Existing enrollment lookup failed', enrollmentLookupError);
+      return NextResponse.json(
+        { error: 'Enrollment status is temporarily unavailable. Please try again.' },
+        { status: 503 },
+      );
+    }
 
     if (existingEnrollment && existingEnrollment.status !== 'checkout_pending') {
       return NextResponse.json(
@@ -194,7 +203,7 @@ export async function POST(request: NextRequest) {
     }
 
     // Calculate amount based on funding source
-    const stickerPrice = Number(program.price ?? program.tuition ?? program.total_cost ?? 0);
+    const stickerPrice = catalogTuitionDollars(program);
     const stickerCents = Math.round(stickerPrice * 100);
     if (funding_source === 'self_pay' && (!Number.isSafeInteger(stickerCents) ||
         stickerCents < 0 || (stickerCents === 0 && program.is_free !== true))) {
@@ -284,6 +293,14 @@ export async function POST(request: NextRequest) {
       funding_source === 'self_pay' && payment_plan === 'installments'
         ? Math.min(requestedDownCents, fullAmountCents) - (appliedCoupon?.scope === 'deposit' ? appliedCoupon.discountAmountCents : 0)
         : fullAmountCents;
+    // A pending paid-checkout row may already own an invoice. Do not report a
+    // funding authorization or free enrollment against that unchanged row.
+    if (existingEnrollment && (agencyFundingRequested || amountCents === 0)) {
+      return NextResponse.json(
+        { error: 'A payment request already exists. Contact admissions to change the funding or payment terms.' },
+        { status: 409 },
+      );
+    }
     const billingTerms = installmentSchedule(program.slug, fullAmountCents - amountCents);
     const scheduleDescription = billingTerms.installmentCount
       ? `$${(amountCents / 100).toFixed(2)} down; remaining tuition $${(billingTerms.balanceCents / 100).toFixed(2)} in up to ${billingTerms.installmentCount} ${billingTerms.cadence} payments of $${(billingTerms.installmentCents / 100).toFixed(2)}; final payment $${(billingTerms.finalInstallmentCents / 100).toFixed(2)}.`
@@ -319,6 +336,30 @@ export async function POST(request: NextRequest) {
         );
       }
     }
+    // Reject invalid or unavailable paid financing before creating a pending enrollment.
+    // Funding-only and free paths do not call the financing provider.
+    if (!agencyFundingRequested && amountCents > 0) {
+      if (paymentMethod === 'affirm' && payment_plan !== 'full')
+        return NextResponse.json(
+          { error: 'Choose full tuition for Affirm checkout.' },
+          { status: 400 },
+        );
+      if (paymentMethod === 'affirm') {
+        if (!isAffirmInvoiceAmount(amountCents))
+          return NextResponse.json(
+            { error: 'This amount is not eligible for Affirm financing.' },
+            { status: 400 },
+          );
+        await hydrateProcessEnv();
+        affirm.tryLateConfig();
+        if (!affirm.isConfigured())
+          return NextResponse.json(
+            { error: 'Affirm is temporarily unavailable. Please choose QuickBooks payment.' },
+            { status: 503 },
+          );
+      }
+    }
+
     const fullApplicationRequired = !partnerProgram || requiresFullApplication;
     const pending =
       existingEnrollment?.status === 'checkout_pending'
@@ -380,25 +421,6 @@ export async function POST(request: NextRequest) {
 
     if (!payerIdentity) {
       return NextResponse.json({ error: ACCOUNT_EMAIL_REQUIRED_ERROR }, { status: 400 });
-    }
-    if (paymentMethod === 'affirm' && payment_plan !== 'full')
-      return NextResponse.json(
-        { error: 'Choose full tuition for Affirm checkout.' },
-        { status: 400 },
-      );
-    if (paymentMethod === 'affirm') {
-      if (!isAffirmInvoiceAmount(amountCents))
-        return NextResponse.json(
-          { error: 'This amount is not eligible for Affirm financing.' },
-          { status: 400 },
-        );
-      await hydrateProcessEnv();
-      affirm.tryLateConfig();
-      if (!affirm.isConfigured())
-        return NextResponse.json(
-          { error: 'Affirm is temporarily unavailable. Please choose QuickBooks payment.' },
-          { status: 503 },
-        );
     }
     const invoice = await createQuickBooksBillingProvider(admin).createManualInvoice({
       idempotencyKey: `program:${pending.data.id}`,

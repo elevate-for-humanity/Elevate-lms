@@ -39,6 +39,7 @@ export async function getApprovedHoursByType(
   db: SupabaseClient,
   userId: string,
   programSlug?: string,
+  enrollmentId?: string,
 ): Promise<ApprovedHours> {
   // hour_entries is the canonical source — includes both student-logged
   // and admin-entered hours. apprenticeship_hours is a legacy/parallel
@@ -56,6 +57,7 @@ export async function getApprovedHoursByType(
   let rti = 0;
 
   for (const row of data) {
+    if (row.category === 'transfer') continue;
     const hrs = recordedHours(row);
 
     if (OJL_SOURCE_TYPES.has(row.source_type)) {
@@ -74,46 +76,49 @@ export async function getApprovedHoursByType(
     }
   }
 
-  // Query approved transfer requests
-  // First get the apprentice_id for this user
-  const { data: apprenticeData, error: apprenticeError } = await db
-    .from('apprentices')
-    .select('id')
-    .eq('user_id', userId)
-    .eq('status', 'active')
-    .maybeSingle();
-
-  if (apprenticeError) throw apprenticeError;
-
   let transferredOjl = 0;
   let transferredRti = 0;
-
-  if (apprenticeData?.id) {
-    // Get approved/evaluated transfer requests
-    const { data: transferData, error: transferError } = await db
-      .from('hour_transfer_requests')
-      .select('hours_accepted, source_type, status')
-      .eq('apprentice_id', apprenticeData.id)
-      .in('status', ['approved', 'partial', 'evaluated']);
-
-    if (transferError) throw transferError;
-    if (transferData) {
-      for (const transfer of transferData) {
-        // Use hours_accepted if available, otherwise skip
-        const hrs = Number(transfer.hours_accepted) || 0;
-        if (hrs <= 0) continue;
-
-        // Classify based on source_type
-        if (transfer.source_type === 'in_state_barber_school') {
-          transferredRti += hrs;
-        } else {
-          // out_of_state_school, out_of_state_license, etc. -> OJL by default
-          transferredOjl += hrs;
+  // The enrollment snapshot and the request ledgers can describe the same credit.
+  // Never sum them. Only accept an explicit, owned enrollment for transfer credit.
+  if (enrollmentId && programSlug) {
+    const {data: enrollment, error} = await db.from('program_enrollments')
+      .select('id,user_id,student_id,transfer_hours,transfer_hours_verified')
+      .eq('id', enrollmentId).eq('program_slug', programSlug).maybeSingle();
+    if (error) throw error;
+    if (!enrollment || (enrollment.user_id ?? enrollment.student_id) !== userId) {
+      throw new Error('Transfer enrollment mismatch');
+    }
+    if (enrollment.transfer_hours_verified === true) {
+      transferredOjl = recordedHours({hours: enrollment.transfer_hours});
+    } else {
+      const approvals = await readHoursPages<any>((from, to) => db.from('transfer_hour_requests')
+        .select('id,hours_requested,hours_approved,reviewer_id,reviewed_at')
+        .eq('student_id', userId).eq('enrollment_id', enrollmentId).eq('status', 'approved')
+        .order('id').range(from,to));
+      if (approvals.length) {
+        for (const row of approvals) {
+          const credit = recordedHours({hours: row.hours_approved});
+          if (row.reviewer_id && row.reviewed_at && credit <= Number(row.hours_requested)) transferredOjl += credit;
+        }
+      } else {
+        const active = await db.from('apprentices').select('id')
+          .eq('user_id', userId).eq('enrollment_id', enrollmentId).eq('status','active').maybeSingle();
+        if (active.error) throw active.error;
+        if (active.data?.id) {
+          const legacy = await readHoursPages<any>((from,to) => db.from('hour_transfer_requests')
+            .select('id,hours_accepted,source_type,evaluation_decision')
+            .eq('apprentice_id',active.data.id).in('status',['approved','partial','evaluated'])
+            .order('id').range(from,to));
+          for (const row of legacy) {
+            if (['denied','rejected'].includes(row.evaluation_decision)) continue;
+            const credit = recordedHours({hours:row.hours_accepted});
+            if (row.source_type === 'in_state_barber_school') transferredRti += credit;
+            else if (['out_of_state_school','out_of_state_license','ojl','host_shop'].includes(row.source_type)) transferredOjl += credit;
+          }
         }
       }
     }
   }
-
   return { ojl, rti, transferredOjl, transferredRti };
 }
 
@@ -139,21 +144,24 @@ export async function checkApprenticeshipEligibility(
     min_ojl_hours: number | null;
     min_rti_hours: number | null;
     slug?: string;
+    enrollmentId?: string;
   },
 ): Promise<EligibilityResult> {
-  const hours = await getApprovedHoursByType(db, userId, program.slug);
+  const hours = await getApprovedHoursByType(db, userId, program.slug, program.enrollmentId);
+  const ojlCredit = hours.ojl + hours.transferredOjl;
+  const rtiCredit = hours.rti + hours.transferredRti;
 
   const minOjl = program.min_ojl_hours || 0;
   const minRti = program.min_rti_hours || 0;
 
   const reasons: string[] = [];
 
-  if (minOjl > 0 && hours.ojl < minOjl) {
-    reasons.push(`OJL hours: ${hours.ojl} of ${minOjl} required (${minOjl - hours.ojl} remaining)`);
+  if (minOjl > 0 && ojlCredit < minOjl) {
+    reasons.push(`OJL hours: ${ojlCredit} of ${minOjl} required (${minOjl - ojlCredit} remaining)`);
   }
 
-  if (minRti > 0 && hours.rti < minRti) {
-    reasons.push(`RTI hours: ${hours.rti} of ${minRti} required (${minRti - hours.rti} remaining)`);
+  if (minRti > 0 && rtiCredit < minRti) {
+    reasons.push(`RTI hours: ${rtiCredit} of ${minRti} required (${minRti - rtiCredit} remaining)`);
   }
 
   return {

@@ -14,7 +14,7 @@ function admitted(condition, eventName, action, cancelled = false) {
 test('closed PR events cancel the same branch group without admitting any new runner jobs', () => {
   assert.ok(workflow.on.pull_request.types.includes('closed'));
   assert.equal(workflow.concurrency.group, 'e2e-desktop-chrome-${{ github.head_ref || github.ref_name }}');
-  assert.equal(workflow.concurrency['cancel-in-progress'], true);
+  assert.equal(workflow.concurrency['cancel-in-progress'], '${{ github.run_attempt == 1 }}');
   for (const [name, job] of Object.entries(workflow.jobs)) {
     assert.equal(admitted(job.if, 'pull_request', 'closed'), false, name);
   }
@@ -43,4 +43,11 @@ test('browser work has seven shared slots across PRs without cancelling another 
     assert.equal(job.concurrency.queue, 'max');
     assert.doesNotMatch(job.concurrency.group, /github\.(head_ref|ref|event)/);
   }
+});
+
+test('one PR runs all four shards in one wave inside the gate budget', () => {
+  // Global per-shard slots already cap cross-PR concurrency at four shard
+  // jobs. max-parallel 2 forced two waves (66-117m makespan) past the
+  // 55-minute CI Required Gate evidence budget on every PR.
+  assert.equal(workflow.jobs['desktop-chrome-shard'].strategy['max-parallel'], 4);
 });

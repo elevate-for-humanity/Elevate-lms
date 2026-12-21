@@ -27,12 +27,18 @@ export interface BillingFulfillmentProcessingResult {
 export async function processBillingFulfillmentJobs(
   db: Awaited<ReturnType<typeof requireAdminClient>>,
   limit = 100,
+  invoiceIds?: string[],
 ): Promise<BillingFulfillmentProcessingResult> {
-  const { data: jobs, error } = await db
+  // A learner refresh must never spend attempts on other customers' jobs.
+  // Only the scheduled sweeper owns retries. Duplicate callbacks get no retry.
+  if (invoiceIds?.length === 0) return { processed: 0, completed: 0, failed: 0, skipped: 0 };
+  let query = db
     .from('billing_fulfillment_jobs')
     .select('id,billing_invoice_id,fulfillment_type,payload,attempts')
-    .in('status', ['pending', 'failed'])
-    .lt('attempts', 5)
+    .in('status', invoiceIds ? ['pending'] : ['pending', 'failed'])
+    .lt('attempts', 5);
+  if (invoiceIds) query = query.in('billing_invoice_id', invoiceIds);
+  const { data: jobs, error } = await query
     .order('created_at')
     .limit(limit);
   if (error) return { processed: 0, completed: 0, failed: 0, skipped: 0, error: 'Could not load billing fulfillment jobs.' };
@@ -48,7 +54,8 @@ export async function processBillingFulfillmentJobs(
         updated_at: new Date().toISOString(),
       })
       .eq('id', job.id)
-      .in('status', ['pending', 'failed'])
+      .eq('attempts', job.attempts)
+      .in('status', invoiceIds ? ['pending'] : ['pending', 'failed'])
       .select('id')
       .maybeSingle();
     if (claimed.error) {
@@ -59,10 +66,11 @@ export async function processBillingFulfillmentJobs(
       skipped += 1;
       continue;
     }
+    let delivered = false;
     try {
       const invoice = await db
         .from('billing_invoices')
-        .select('status,fulfillment_type,fulfillment_payload,paid_at,customer_email,billing_schedule_id')
+        .select('status,fulfillment_type,fulfillment_payload,paid_at,customer_email,total_cents,customer_external_key,billing_schedule_id')
         .eq('id', job.billing_invoice_id)
         .maybeSingle();
       if (
@@ -71,6 +79,15 @@ export async function processBillingFulfillmentJobs(
         invoice.data?.fulfillment_type !== job.fulfillment_type
       )
         throw new Error('Paid invoice delivery could not be verified.');
+      if (job.fulfillment_type === 'program_enrollment') {
+        const payload = invoice.data.fulfillment_payload as Record<string, unknown> | null;
+        if (!invoice.data.paid_at || !payload?.student_id || !payload.enrollment_id ||
+            invoice.data.customer_external_key !== 'user:' + payload.student_id ||
+            !Number.isSafeInteger(Number(payload.amount_cents)) || Number(payload.amount_cents) <= 0 ||
+            Number(invoice.data.total_cents) !== Number(payload.amount_cents)) {
+          throw new Error('Program payment identity or amount could not be verified.');
+        }
+      }
       if (['platform_subscription', 'individual_app_subscription'].includes(job.fulfillment_type)) {
         // Confirm the independent commerce ledger before granting application
         // access. A failed destination delivery stays retryable in this outbox.
@@ -98,11 +115,20 @@ export async function processBillingFulfillmentJobs(
       if (invoice.data.billing_schedule_id) {
         await clearDunningForSchedule(db, invoice.data.billing_schedule_id);
       }
+      delivered = true;
       const saved = await db
         .from('billing_fulfillment_jobs')
         .update({ status: 'completed', last_error: null, updated_at: new Date().toISOString() })
-        .eq('id', job.id);
-      if (saved.error) throw new Error('Delivery completed but its status could not be saved.');
+        .eq('id', job.id).eq('status', 'processing').eq('attempts', job.attempts + 1)
+        .select('id').maybeSingle();
+      if (saved.error || saved.data?.id !== job.id) {
+        const receipt = await db.from('billing_fulfillment_jobs').select('id,status,attempts')
+          .eq('id', job.id).eq('billing_invoice_id', job.billing_invoice_id).maybeSingle();
+        if (receipt.error || receipt.data?.id !== job.id || receipt.data.status !== 'completed' ||
+            receipt.data.attempts !== job.attempts + 1) {
+          throw new Error('Delivery completed but its status could not be confirmed.');
+        }
+      }
       completed += 1;
     } catch (cause) {
       failed += 1;
@@ -111,14 +137,21 @@ export async function processBillingFulfillmentJobs(
         jobId: job.id,
         type: job.fulfillment_type,
       });
-      await db
+      // A lost acknowledgement can mean the write already committed.
+      // Never turn a successful delivery back into a retryable failure.
+      if (delivered) continue;
+      const failure = await db
         .from('billing_fulfillment_jobs')
         .update({
           status: 'failed',
           last_error: message.slice(0, 1000),
           updated_at: new Date().toISOString(),
         })
-        .eq('id', job.id);
+        .eq('id', job.id).eq('status', 'processing').eq('attempts', job.attempts + 1)
+        .select('id').maybeSingle();
+      if (failure.error || failure.data?.id !== job.id) {
+        logger.error('[billing-fulfillment] failure state not confirmed', failure.error, { jobId: job.id });
+      }
     }
   }
   return { processed: (jobs || []).length, completed, failed, skipped };

@@ -6,7 +6,7 @@ import {
   InMemorySharedMemory, MemoryScopeError, SupabaseSharedMemory,
   SharedChatSurface,
   addContribution, createConsolidatedResult, isComplete, missingRoles,
-  ROLE_AGENT,
+  CANONICAL_AGENT_NAMES, ROLE_AGENT,
 } from '@/lib/ai/unified';
 
 const scopeA = { tenantId: 'tenant-1', userId: 'user-a' };
@@ -59,11 +59,16 @@ describe('role-routing table (Line 7)', () => {
     }
   });
 
-  it('marks label-only agents as engine seams (Lizzy, Zora on current main)', () => {
+  it('no agent is label-only once the Items 1-4 engines are wired (2026-12-13)', () => {
+    // Before the executors wiring, Lizzy and Zora were pinned here as
+    // engine seams. Their engines exist and are registered on the shared
+    // surface by lib/ai/unified/executors.ts, so no delegation reports a
+    // seam any longer.
     const router = new DelegationRouter();
-    expect(router.delegate('produce').engineSeam).toBe(true);
-    expect(router.delegate('verify').engineSeam).toBe(true);
+    expect(router.delegate('produce').engineSeam).toBe(false);
+    expect(router.delegate('verify').engineSeam).toBe(false);
     expect(router.delegate('repair').engineSeam).toBe(false);
+    expect(router.delegate('check').engineSeam).toBe(false);
   });
 });
 
@@ -116,6 +121,45 @@ describe('consolidated result completeness (Line 7)', () => {
     expect(r.contributions.check?.output).toBe('checked:repaired');
     expect(surface.getResult(scopeA, 'task-full')).toEqual(r);
     expect(surface.getResult(scopeB, 'task-full')).toBeNull();
+  });
+});
+
+describe('canonical agent identity (Dec 14, 2026 ELLA/ELLIE proof wrinkle)', () => {
+  it('the routing table emits exactly the four canonical agent names', () => {
+    expect(Object.values(ROLE_AGENT).sort()).toEqual(['ELLIE', 'LIZZY', 'PARIS', 'ZORA']);
+    expect([...CANONICAL_AGENT_NAMES].sort()).toEqual(['ELLIE', 'LIZZY', 'PARIS', 'ZORA']);
+    expect(CANONICAL_AGENT_NAMES).not.toContain('ELLA');
+  });
+
+  it('a contribution output that mislabels its own agent is corrected to the canonical name', () => {
+    const r = createConsolidatedResult('t-names', scopeA, 'Check names');
+    addContribution(r, 'check', AIAgent.ELLIE, { agent: 'ELLA', detail: 'checked' });
+    expect(r.contributions.check?.agent).toBe(AIAgent.ELLIE);
+    expect((r.contributions.check?.output as any).agent).toBe('ELLIE');
+    expect((r.contributions.check?.output as any).detail).toBe('checked');
+    expect(JSON.stringify(r)).not.toContain('ELLA');
+  });
+
+  it('surface run: contributions and memory writes agree on ELLIE even when the executor emits ELLA', async () => {
+    const surface = new SharedChatSurface(new InMemorySharedMemory());
+    surface.registerExecutor(AIAgent.PARIS, async () => ({ output: 'repaired' }));
+    surface.registerExecutor(AIAgent.ELLIE, async ({ scope, memory }) => {
+      await memory.write(scope, 'check:task-names', { agent: 'ELLA', detail: 'check report' }, AIAgent.ELLIE);
+      return { output: { agent: 'ELLA', detail: 'check report' } };
+    });
+    surface.registerExecutor(AIAgent.LIZZY, async () => ({ output: 'produced' }));
+    surface.registerExecutor(AIAgent.ZORA, async () => ({ output: 'verified', verdict: 'pass' as const }));
+    const r = await surface.runUnifiedTask('task-names', scopeA, 'Check the names');
+    expect(isComplete(r)).toBe(true);
+    // The result_json side of the proof's failure mode.
+    expect(r.contributions.check?.agent).toBe(AIAgent.ELLIE);
+    expect((r.contributions.check?.output as any).agent).toBe('ELLIE');
+    expect(JSON.stringify(r)).not.toContain('ELLA');
+    // The agent_memory side: writtenBy and the value's embedded identity agree.
+    const entry = await surface.memory.read(scopeA, 'check:task-names');
+    expect(entry?.writtenBy).toBe(AIAgent.ELLIE);
+    expect((entry?.value as any).agent).toBe('ELLIE');
+    expect(JSON.stringify(entry)).not.toContain('ELLA');
   });
 });
 

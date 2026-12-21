@@ -93,6 +93,33 @@ describe('Store subscriptions preserve delivery on every renewal invoice', () =>
 });
 
 describe('checkout invoice configuration identity', () => {
+  it.each([
+    ['business', 'monthly', 5900, 1900],
+    ['business', 'annual', 59000, 22800],
+    ['professional', 'monthly', 9900, 1900],
+    ['professional', 'annual', 99000, 22800],
+  ] as const)('invoices %s plus PARIS at the %s catalog price', async (planId, interval, base, paris) => {
+    const { POST } = await import('@/apps/marketing/app/api/store/platform-checkout/route');
+    const response = await POST(request({
+      planId, interval, addonSlugs: ['paris-assistant', 'paris-assistant'],
+      amount_cents: 1, priceMonthly: 1,
+    }));
+    expect(response.status).toBe(200);
+    expect(state.invoices).toHaveLength(1);
+    const invoice = state.invoices[0];
+    expect(invoice.lines.map((line: { unitAmountCents: number }) => line.unitAmountCents))
+      .toEqual([base, paris]);
+    expect(invoice.fulfillment.payload.amount_cents).toBe(base + paris);
+    expect(invoice.fulfillment.payload.addon_codes).toEqual(['paris-assistant']);
+  });
+
+  it('rejects a non-catalog plan before contacting the invoice provider', async () => {
+    const { POST } = await import('@/apps/marketing/app/api/store/platform-checkout/route');
+    const response = await POST(request({ planId: 'constructor' }));
+    expect(response.status).toBe(400);
+    expect(state.invoices).toHaveLength(0);
+  });
+
   it('blocks an assistant that is already included in the AI Business Team bundle', async () => {
     const { POST } = await import('@/apps/marketing/app/api/store/platform-checkout/route');
     const response = await POST(request({ planId: 'solo', addonSlugs: ['ai-team', 'paris-assistant'] }));

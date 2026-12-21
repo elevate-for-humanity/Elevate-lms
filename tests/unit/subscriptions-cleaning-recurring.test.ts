@@ -313,7 +313,7 @@ describe('PayPal honest not_configured', () => {
 
 describe('migration contract', () => {
   it('adds dunning ledger, pause state and pause/resume RPCs; no Stripe', () => {
-    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261212190000_subscriptions_cleaning_recurring_dunning.sql'), 'utf8');
+    const sql = readFileSync(join(process.cwd(), 'supabase/migrations/20261216010500_subscriptions_cleaning_recurring_dunning.sql'), 'utf8');
     expect(sql).toContain('create table if not exists public.billing_dunning_events');
     expect(sql).toContain('cleaning_pause_membership');
     expect(sql).toContain('cleaning_resume_membership');

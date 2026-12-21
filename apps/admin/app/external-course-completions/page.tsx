@@ -1,6 +1,7 @@
+import { certificatePath } from '@/lib/curriculum/external-evidence.mjs';
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 import { Metadata } from 'next';
 import { createClient } from '@/lib/supabase/server';
-import { requireAdminClient } from '@/lib/supabase/admin';
 import { redirect } from 'next/navigation';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 import { FileText, CheckCircle, Clock, AlertTriangle } from 'lucide-react';
@@ -27,7 +28,6 @@ export default async function ExternalCourseApprovalsPage() {
 
   // Guard against null user
   if (!user) redirect('/login');
-  const db = await requireAdminClient();
   const { data: profile } = await supabase
     .from('profiles')
     .select('role')
@@ -52,7 +52,7 @@ export default async function ExternalCourseApprovalsPage() {
   const { data: rawNeedsLogin } = await supabase
     .from('external_course_completions')
     .select(
-      `id, user_id, elevate_sponsored, login_sent_at, course:program_external_courses(id, title, partner_name, external_url), program:programs(title, slug)`,
+      `id, user_id, elevate_sponsored, login_sent_at, course:program_external_courses(id, title, partner_name, external_url, is_active, description, credential_name, enrollment_instructions), program:programs(title, slug)`,
     )
     .eq('elevate_sponsored', true)
     .is('login_sent_at', null)
@@ -71,11 +71,17 @@ export default async function ExternalCourseApprovalsPage() {
     ? await supabase.from('profiles').select('id, full_name, email').in('id', extUserIds)
     : { data: [] };
   const extProfileMap = Object.fromEntries((extProfiles ?? []).map((p: any) => [p.id, p]));
-  const pending = (rawPending ?? []).map((r: any) => ({
-    ...r,
-    student: extProfileMap[r.user_id] ?? null,
+  const pending = await Promise.all((rawPending ?? []).map(async (r: any) => {
+    const course = Array.isArray(r.course) ? r.course[0] : r.course;
+    const path = certificatePath(r.certificate_url, r.user_id, course?.id);
+    const signed = path ? await supabase.storage.from('documents').createSignedUrl(path, 600) : null;
+    return { ...r, course, certificate_url: signed?.data?.signedUrl ?? null,
+      student: extProfileMap[r.user_id] ?? null };
   }));
-  const needsLogin = (rawNeedsLogin ?? []).map((r: any) => ({
+  const needsLogin = (rawNeedsLogin ?? []).filter((r: any) => {
+    const course = Array.isArray(r.course) ? r.course[0] : r.course;
+    return course?.is_active && !isBlockedExternalTraining(course);
+  }).map((r: any) => ({
     ...r,
     student: extProfileMap[r.user_id] ?? null,
   }));

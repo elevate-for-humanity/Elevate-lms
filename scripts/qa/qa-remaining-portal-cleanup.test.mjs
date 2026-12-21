@@ -70,3 +70,28 @@ test('a changed employer run marker or owner still prevents every cleanup delete
  }
 });
 
+
+for (const fault of ['rejected', 'still active', 'readback failed']) {
+  test('preserves the profile if retiring the authenticated fixture is unverified: '+fault, async()=>{
+    const x=sample('admin');
+    const db=mockDb(x);
+    db.auth.admin.deleteUser=async()=>{
+      if (fault==='rejected') return {error:{message:'not retired'}};
+      if (fault==='readback failed') db.auth.admin.getUserById=async()=>({error:{message:'offline'}});
+      return {error:null};
+    };
+    await assert.rejects(cleanupRemainingPortalFixtures({db,state:x.state,runId,isolatedQa:true}),/Auth/);
+    assert.equal(x.rows.profiles.length,1);
+    assert(!db.calls.some(([action,table])=>action==='delete'&&table==='profiles'));
+  });
+}
+
+test('only the matching tombstone or an explicit Auth user-not-found response permits profile retirement',async()=>{
+  const {verifyRetiredAuth}=await import('./verify-retired-auth.mjs');
+  const check=result=>verifyRetiredAuth({getUserById:async()=>result},id);
+  await check({data:{user:{id,deleted_at:'2026-12-13'}}});
+  await check({error:{code:'user_not_found',status:404}});
+  for(const result of [{},{data:{user:null}},{error:{status:404}},
+    {data:{user:{id:eid,deleted_at:'2026-12-13'}}},{data:{user:{id}}}])
+    await assert.rejects(check(result),/retirement not verified/);
+});

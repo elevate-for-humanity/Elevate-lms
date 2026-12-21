@@ -606,6 +606,38 @@ test('monitor names an orphaned pool on the coordinator job instead of awaiting 
  assert.deepEqual(patches.get('coord').monitor.failedJobIds,['lesson-job']);
 });
 
+test('monitor reads recent job activity before declaring an orphaned pool',async()=>{
+ const old='2026-10-02T00:00:00Z';
+ for(const [updatedAt,expected] of [[new Date(+now-60000).toISOString(),'awaiting_assignment'],[old,'pool_orphaned']]){
+  const coordinator={id:'coord',build_id:'build-1',job_type:'course_build',status:'queued',attempts:0,max_attempts:5,
+   execution_generation:1,monitor:{enabled:true},heartbeat_at:old,updated_at:old,
+   ultimate_course_builds:{status:'running',ownerPaused:false}};
+  const lesson={id:'lesson-job',build_id:'build-1',job_type:'lesson_autopilot:lesson-a:media',status:'failed',attempts:2,max_attempts:5,
+   execution_generation:40,monitor:{enabled:true},heartbeat_at:old,updated_at:updatedAt,
+   payload:{autopilot:{role:'media'}},last_error:'MEDIA_REVIEW_REQUIRED',
+   ultimate_course_builds:{status:'running',ownerPaused:false}};
+  const pool={id:'pool-1',build_id:'build-1',coordinator_job_id:'coord',state:'active',created_at:old,updated_at:old};
+  const patches=new Map();
+  const result=await monitorCourseQueue({env:monitorEnv,now,request:async(input,options={})=>{
+   const url=new URL(String(input));
+   if(options.method==='PATCH'){
+    const id=url.searchParams.get('id').slice(3);
+    patches.set(id,JSON.parse(options.body));return Response.json([{id}]);
+   }
+   if(url.pathname.endsWith('/ultimate_autopilot_pools'))return Response.json([pool]);
+   assert.ok(url.pathname.endsWith('/ultimate_build_jobs'));
+   // PostgREST returns only selected fields. Returning every fixture property
+   // would hide a missing activity timestamp in the production projection.
+   const selected=new Set(url.searchParams.get('select').split(','));
+   return Response.json([coordinator,lesson].map(row=>Object.fromEntries(Object.entries(row)
+    .filter(([key])=>key==='ultimate_course_builds'||selected.has(key)))));
+  }});
+  assert.equal(result.find(observation=>observation.jobId==='coord').state,expected);
+  assert.equal(patches.get('coord').monitor.state,expected);
+  assert.deepEqual(Object.keys(patches.get('coord')),['monitor']);
+ }
+});
+
 
 test('repair receipt recovery ignores fingerprint conflicts and reads existing receipt without changing it',async()=>{
  const existing={id:'existing-repair',status:'blocked'};
@@ -626,6 +658,16 @@ test('repair receipt recovery ignores fingerprint conflicts and reads existing r
  assert.deepEqual(calls.map(c=>c.method),[undefined,'POST',undefined]);
 });
 
+
+test('a blocked repair cannot be retried through a separate worker budget',()=>{
+ for(const last_error of ['REPAIR_PRODUCER_UNCHANGED:synchronization','fetch failed','ULTIMATE_AUTOPILOT_STAGE_NOT_COMPLETE']){
+  const result=inspectCourseAutopilot(job({status:'failed',attempts:1,max_attempts:8,
+   monitor:{enabled:true,repairId:'repair-1',recoveries:0},repairStatus:'blocked',
+   repairErrorCode:'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',last_error}),{},+now);
+  assert.equal(result.state,'repair_blocked');
+  assert.equal(result.action,'none');
+ }
+});
 
 test('a terminal blocked repair is named repair_blocked, not observed forever',()=>{
  const blocked=inspectCourseAutopilot(job({status:'failed',attempts:5,

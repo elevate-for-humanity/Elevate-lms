@@ -9,6 +9,8 @@ import type {
   HvacSimulationResponse,
   HvacSimulationView,
 } from '@/lib/lms/hvac-simulation-types';
+import WorkbookNarration from './WorkbookNarration';
+import { buildStepNarration } from '@/lib/lms/guided-narration';
 
 type Props = { courseId: string; lessonId: string };
 type SaveError = { message: string; conflict: boolean; retryable: boolean };
@@ -982,6 +984,21 @@ export function HvacCourseSimulation({ courseId, lessonId }: Props) {
   const stageCompleted = simulation.finished
     ? simulation.stageCount
     : Math.max(0, simulation.stageNumber - 1);
+  // The server sends only the current stage, so the steps array is sized to
+  // the known stage count with the current stage's own title/prompt in its
+  // slot; the narration therefore speaks only the stage the learner is on.
+  const stepNarration =
+    simulation.stage && !simulation.finished
+      ? buildStepNarration({
+          title: simulation.title,
+          steps: Array.from({ length: Math.max(1, simulation.stageCount) }, (_, index) =>
+            index === simulation.stageNumber - 1 && simulation.stage
+              ? { title: simulation.stage.title, prompt: simulation.stage.prompt }
+              : {},
+          ),
+          currentIndex: simulation.stageNumber - 1,
+        })
+      : '';
 
   return (
     <section
@@ -1006,6 +1023,13 @@ export function HvacCourseSimulation({ courseId, lessonId }: Props) {
       </header>
 
       <div className="p-4 sm:p-6">
+        {stepNarration && simulation.stage && (
+          <WorkbookNarration
+            key={simulation.stage.id}
+            title="Listen to this step"
+            text={stepNarration}
+          />
+        )}
         <div className="mb-5 flex flex-wrap items-center justify-between gap-3 rounded-lg border border-slate-200 bg-white p-4">
           <p
             role="status"

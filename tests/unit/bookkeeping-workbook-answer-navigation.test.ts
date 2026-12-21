@@ -28,9 +28,9 @@ describe('bookkeeping workbook answer navigation', () => {
   });
 
   it('opens the existing practice screen through save-first navigation, without a parallel form', () => {
-    expect(editor).toContain("bookkeeping && slide.field === 'notes' && slides[1]?.field === 'practice1'");
+    expect(editor).toContain("bookkeeping && slide.field === 'notes' && hasPractice1");
     expect(editor).toContain('Open Practice 1 answer box');
-    expect(editor).toContain('void move(1, true)');
+    expect(editor).toContain('void move(practice1Step, true)');
     expect(editor).toMatch(/if \(!\(await save\(\)\)\) return;\s+focusAfterMove\.current = focusHeading;\s+setStep\(next\)/);
     expect(editor).toContain('screenHeading.current?.focus()');
     expect(editor).toContain('value={draft.answers[slide.field]}');
@@ -38,7 +38,7 @@ describe('bookkeeping workbook answer navigation', () => {
 
   it('puts the self-check form beneath the teaching prompt, separately from Practice 1', () => {
     expect(teaching).toMatch(/Self-check: \{chapter.review\}[\s\S]+\{selfCheck\}/);
-    expect(editor).toContain('Save answers and submit self-check');
+    expect(editor).toContain('Submit self-check');
     expect(editor).toContain('Practice 1 has a separate answer box.');
     expect(editor).toMatch(/if \(await submitSelfCheck\(answer\)\) \{[\s\S]+setSubmittedSelfCheck\(true\);/);
     expect(editor).toContain("{moving ? 'Saving…' : slide.review ? 'Review below' : 'Next'}");

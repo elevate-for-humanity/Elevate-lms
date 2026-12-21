@@ -104,7 +104,7 @@ export function registerPublicNavigationAudit() {
 
   test('every public menu section opens and its team link navigates', async ({ page }) => {
     await page.goto(origin + '/about', { waitUntil: 'domcontentloaded' });
-    const desktop = (page.viewportSize()?.width ?? 0) >= 1180;
+    const desktop = (page.viewportSize()?.width ?? 0) >= 1440;
     if (!desktop) await page.getByRole('button', { name: 'Open menu', exact: true }).click();
     const nav = page.getByRole('navigation', { name: desktop ? 'Main navigation' : 'Mobile navigation', exact: true });
     for (const item of NAV_ITEMS.filter(item => item.subItems?.length)) {

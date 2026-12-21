@@ -164,12 +164,21 @@ async function checkLinks(
   return { failures, unattempted: hrefs.slice(next) };
 }
 
-async function waitForServerReady(request: APIRequestContext): Promise<boolean> {
-  const deadline = Date.now() + SERVER_READY_TIMEOUT_MS;
+async function waitForServerReady(
+  request: APIRequestContext,
+  timeoutMs: number = SERVER_READY_TIMEOUT_MS,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
   while (Date.now() < deadline) {
     try {
-      const response = await request.get('/', { maxRedirects: 5, timeout: 5_000 });
-      const ready = response.status() < 400;
+      // Poll the cheap build-identity route, not '/': compiling/rendering
+      // the homepage every 2s adds heap growth and CPU load to a server
+      // that is already restarting under memory pressure, and each such
+      // request is another chance to cross the restart threshold. Any
+      // non-5xx answer (including 404 on an older deployment) proves the
+      // listener and Next are accepting requests again.
+      const response = await request.get('/api/version', { maxRedirects: 5, timeout: 5_000 });
+      const ready = response.status() < 500;
       await response.dispose();
       if (ready) return true;
     } catch {
@@ -230,20 +239,28 @@ const NARRATION_FIXTURE = path.resolve(
 );
 
 async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: string) {
-  try {
-    await checkPageOnce(page, route, expectedPath);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
-    // The failure looks like the dev server restarting under the check
-    // (Next exits 77 past its heap threshold and drops in-flight requests:
-    // 503 resources, an empty body, an aborted load). Wait until the server
-    // answers again, then re-check once; a failure on the second pass is a
-    // real failure, not a restart. This mirrors the restart handling the
-    // link check in this file already has (run 45254389225).
-    const ready = await waitForServerReady(page.request);
-    if (!ready) throw error;
-    await checkPageOnce(page, route, expectedPath);
+  // The failure looks like the dev server restarting under the check
+  // (Next exits 77 past its heap threshold and drops in-flight requests:
+  // 503 resources, an empty body, an aborted load). Wait until the server
+  // answers again, then re-check. One retry was not enough when the
+  // relaunched server re-compiled the route set and crossed the threshold
+  // a second time inside the same check: that second transient failed the
+  // test, and twelve consecutive route tests failing that way burned the
+  // shard's 12-failure cap (51 tests did not run). Allow three attempts,
+  // each gated on the server demonstrably answering; a non-transient
+  // failure, or a server that never answers, still fails immediately /
+  // with the original error. Waits are capped at 60s so three attempts
+  // stay inside the 300s test timeout.
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      await checkPageOnce(page, route, expectedPath);
+      return;
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt >= 3 || !RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+    }
   }
 }
 
@@ -275,8 +292,12 @@ async function assertNoRuntimeFailure(page: Page, route: string, expectedPath?: 
 // saved the run — the "flaky" classification in the audit. The handling
 // stays fail-closed: after the ready-wait the route is re-checked once,
 // and a route that genuinely hangs fails that second pass.
+// NOTE: the apiRequestContext alternative previously carried a doubled
+// backslash (apiRequestContext\\.get in a regex literal), so it could
+// never match Playwright's actual "apiRequestContext.get: aborted"
+// message and those failures rethrew without the wait-and-retry.
 const RESTART_TRANSIENT_MESSAGE =
-  /503|empty body|did not return a response|ERR_ABORTED|apiRequestContext\\.get: aborted|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|no healthy upstream|returned 5\d\d|(?:page\.goto|apiRequestContext\.get): Timeout \d+ms exceeded/i;
+  /503|empty body|did not return a response|ERR_ABORTED|ERR_FAILED|ERR_EMPTY_RESPONSE|ERR_CONNECTION_(?:RESET|CLOSED)|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_TIMED_OUT|apiRequestContext\.get: aborted|ECONNRESET|ERR_CONNECTION_REFUSED|ECONNREFUSED|socket hang up|ChunkLoadError|Loading chunk .* failed|no healthy upstream|returned 5\d\d|(?:page\.goto|apiRequestContext\.get): Timeout \d+ms exceeded/i;
 
 async function checkPageOnce(page: Page, route: string, expectedPath?: string) {
   const pageErrors: string[] = [];
@@ -399,15 +420,17 @@ async function gotoWithRestartTolerance(
   request: APIRequestContext,
   route: string,
 ) {
-  try {
-    return await page.goto(route, { waitUntil: 'domcontentloaded' });
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
-    const ready = await waitForServerReady(request);
-    if (!ready) throw error;
-    return await page.goto(route, { waitUntil: 'domcontentloaded' });
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      return await page.goto(route, { waitUntil: 'domcontentloaded' });
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt >= 3 || !RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+      const ready = await waitForServerReady(request, 60_000);
+      if (!ready) throw error;
+    }
   }
+  throw new Error(`unreachable: goto ${route}`);
 }
 
 // The WorkKeys integrity check below opens with a raw API request for the
@@ -419,15 +442,17 @@ async function getWithRestartTolerance(
   route: string,
   options: { maxRedirects?: number } = {},
 ) {
-  try {
-    return await request.get(route, options);
-  } catch (error) {
-    const message = error instanceof Error ? error.message : String(error);
-    if (!RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
-    const ready = await waitForServerReady(request);
-    if (!ready) throw error;
-    return await request.get(route, options);
+  for (let attempt = 1; attempt <= 3; attempt += 1) {
+    try {
+      return await request.get(route, options);
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      if (attempt >= 3 || !RESTART_TRANSIENT_MESSAGE.test(message)) throw error;
+      const ready = await waitForServerReady(request, 60_000);
+      if (!ready) throw error;
+    }
   }
+  throw new Error(`unreachable: get ${route}`);
 }
 
 test.describe('page-by-page public production audit', () => {
@@ -505,7 +530,12 @@ test.describe('responsive navigation acceptance', () => {
 
 test.describe('application entry audit', () => {
   test('/apply offers intake and full enrollment as separate choices', async ({ page }) => {
-    test.setTimeout(300_000);
+    // 480s, not the usual 300s: the chrome-error recovery below adds a
+    // burned 60s URL assertion + a 60s ready-gate + a re-run 60s URL
+    // assertion on top of the composer recovery's own 60s + 90s, and the
+    // stacked worst case does not fit in 300s. No assertion or assertion
+    // timeout changes; only the overall test budget grows.
+    test.setTimeout(480_000);
     // /apply is intentionally a choice page with links, not a form — it has
     // no form/input/select/textarea/submit control by design. The actionable
     // experience is the choice links, asserted with their hrefs and the
@@ -521,10 +551,56 @@ test.describe('application entry audit', () => {
     await intake.click();
     // The redirect target compiles on first request in the dev server; the
     // navigation is already committed, so allow it time to finish.
-    await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
-    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({
-      timeout: 30_000,
-    });
+    try {
+      await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    } catch (error) {
+      // Run 50359877152 shard 3/4: the marketing dev server logged its
+      // memory-threshold restart immediately before this failure, and the
+      // restart killed the intake click's navigation outright — the
+      // browser landed on its own error page (chrome-error://chromewebdata/)
+      // instead of committing to the interview route. The URL assertion
+      // then retried for its full 60s against a dead page that can never
+      // navigate anywhere, and the composer recovery below never ran
+      // because this assertion sits before it. A user whose browser shows
+      // the error page waits for the site to come back and loads the
+      // entry page again; do the same, once, after the server
+      // demonstrably answers, then re-perform the identical click and
+      // the identical URL assertion. A failure in any other state (the
+      // page loaded but went somewhere else), or a server that never
+      // answers, or the same failure after the re-navigation, stands.
+      if (!page.url().startsWith('chrome-error://')) throw error;
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+      await assertNoRuntimeFailure(page, '/apply');
+      await intake.click();
+      await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/, { timeout: 60_000 });
+    }
+    // The placeholder renders only after the workspace's two sequential
+    // interview calls finish: resume GET (15s abort, retried once on a
+    // transient failure) then start POST (30s abort). A 30s budget is
+    // shorter than the sum of the app's own timeouts, so a slow first
+    // compile of the interview route failed here even though the
+    // interview then started normally. 90s covers both calls; the
+    // assertion itself is unchanged.
+    const composer = page.getByPlaceholder(/Type your answer|Escriba su respuesta/i);
+    try {
+      await expect(composer).toBeVisible({ timeout: 90_000 });
+    } catch (error) {
+      // Run 50302612861 shard 3/4: the marketing dev server logged its
+      // memory-threshold restart immediately before this test, and a
+      // restart that spans the workspace's bounded retries (the resume
+      // GET and the start POST each retry a transport failure only once)
+      // leaves the interview on its error panel with no composer — the
+      // workspace does not retry a second time on its own. A user
+      // reloads; do the same, once, after the server demonstrably
+      // answers again, and run the identical assertion on the fresh
+      // page. If the server never answers, or the composer still does
+      // not render after the reload, the original failure stands.
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(composer).toBeVisible({ timeout: 90_000 });
+    }
   });
 
   // /programs/barber-apprenticeship/apply is intentionally a choice page
@@ -609,7 +685,14 @@ test.describe('application entry audit', () => {
   test('Barber enrollment retains the selected program and paid enrollment intent', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    // 180s: a Marketing memory-threshold restart landed right as this test
+    // started in run 50134192402 shard 3/4 (2026-12-17); the URL committed
+    // but the enrollment heading did not render within the old 20s budget
+    // while the server restarted and recompiled the route. 300s since run
+    // 50347021920: the recovery below (ready-gate + reload + the identical
+    // 60s heading assertion) needs the same budget the /apply interview
+    // recovery above uses; no assertion timeout changes.
+    test.setTimeout(300_000);
     await assertNoRuntimeFailure(page, '/programs/barber-apprenticeship/apply');
     const enrollment = page.getByRole('link', { name: 'Start Enrollment' });
     await expect(enrollment).toHaveAttribute(
@@ -618,11 +701,35 @@ test.describe('application entry audit', () => {
     );
     await enrollment.click();
     await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/, { timeout: 30_000 });
-    await expect(page.getByRole('heading', { level: 1, name: /Full Enrollment Application.*Barber/i }))
-      .toBeVisible({ timeout: 20_000 });
+    const enrollmentHeading = page.getByRole('heading', {
+      level: 1,
+      name: /Full Enrollment Application.*Barber/i,
+    });
+    try {
+      await expect(enrollmentHeading).toBeVisible({ timeout: 60_000 });
+    } catch (error) {
+      // Run 50347021920 shard 3/4: the marketing dev server logged its
+      // memory-threshold restart immediately before this failure — the
+      // URL assertion passed (/enroll/barber-apprenticeship committed)
+      // but the restart hit mid-render, so the H1 never appeared inside
+      // the 60s budget while the server was down and the route was cold
+      // again. A user reloads once the server is back; do the same,
+      // once, after the server demonstrably answers again, and run the
+      // identical assertion on the fresh page. If the server never
+      // answers, or the heading still does not render after the reload,
+      // the original failure stands.
+      const ready = await waitForServerReady(page.request, 60_000);
+      if (!ready) throw error;
+      await page.reload({ waitUntil: 'domcontentloaded' });
+      await expect(enrollmentHeading).toBeVisible({ timeout: 60_000 });
+    }
   });
 
   test('student application has a submission control', async ({ page }) => {
+    // A Marketing dev-server memory-threshold restart mid-form (shard 3/4,
+    // 2026-12-17) kills the hydrated page; recovering needs a reload plus
+    // recompile, which cannot fit the default 60s test budget.
+    test.setTimeout(180_000);
     await gotoWithRestartTolerance(page, page.request, '/apply/student');
     // The canonical entry opens PARIS; its accessible standard-form path is a
     // six-step intake. Verify the final control through the actual workflow,
@@ -649,8 +756,16 @@ test.describe('application entry audit', () => {
       await page.getByRole('textbox', { name: 'State', exact: true }).fill('IN');
       await page.getByRole('textbox', { name: 'ZIP Code', exact: true }).fill('46201');
       await next.click();
-      await expect(program).toBeVisible({ timeout: 2_000 });
-    }).toPass({ timeout: 30_000 });
+      try {
+        await expect(program).toBeVisible({ timeout: 2_000 });
+      } catch (error) {
+        // If the dev server restarted under the form, the click landed on
+        // a dead page and no amount of re-filling revives it. Reload the
+        // form (restart-tolerant) and let toPass re-enter step 1.
+        await gotoWithRestartTolerance(page, page.request, '/apply/student/form?intent=inquiry');
+        throw error;
+      }
+    }).toPass({ timeout: 90_000 });
     await program.selectOption('hvac-technician');
     await next.click();
     await page.getByLabel(/How do you plan to pay/).selectOption('not_sure');

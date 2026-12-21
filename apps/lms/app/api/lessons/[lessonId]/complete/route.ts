@@ -14,23 +14,17 @@ import type { CheckpointGateError } from '@/lib/lms/engine';
 import { assertLessonAccess, accessErrorResponse } from '@/lib/lms/access-control';
 import { checkCompetencyGate } from '@/lib/lms/competency-gate';
 import { resolveCourseEnrollment } from '@/lib/enrollment/resolve-course-enrollment';
+import { enrollmentAllowsProgress } from '@/lib/enrollment/enrollment-flow';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { hasRequiredLessonWorkbook } from '@/lib/lms/lesson-workbook';
 import { hasRequiredManufacturingSimulation } from '@/lib/lms/manufacturing-simulation-progress';
-import { checkRequiredLessonWork } from '@/lib/lms/lesson-requirements';
+import { checkRequiredLessonWork, reportCourseBlockToParis } from '@/lib/lms/lesson-requirements';
+import { decideSeatTimeGate } from '@/lib/lms/seat-time-policy';
 import { checkBookkeepingFinalPrerequisites } from '@/lib/lms/bookkeeping-final-prerequisites';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 export const dynamic = 'force-dynamic';
-
-const ACTIVE_ENROLLMENT_STATUSES = new Set([
-  'active',
-  'enrolled',
-  'in_progress',
-  'completed',
-  'confirmed',
-]);
 
 const MINIMUM_SEAT_TIME: Record<string, number> = {
   lesson: 90,
@@ -81,19 +75,16 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ lesso
     }
 
     const enrollmentStatus = String(enrollment.status || '').toLowerCase();
-    if (enrollmentStatus === 'pending_funding_verification') {
-      return NextResponse.json(
-        {
-          error:
-            'Enrollment pending funding verification. Complete payment or funding approval to continue.',
-        },
-        { status: 403 },
-      );
-    }
     if (enrollmentStatus === 'pending_approval') {
       return NextResponse.json({ error: 'Enrollment pending approval' }, { status: 403 });
     }
-    if (!ACTIVE_ENROLLMENT_STATUSES.has(enrollmentStatus)) {
+    // Funding verification is a staff/agency back-office process (owner
+    // directive, Dec 14, 2026): it never gates a student's progress. An
+    // enrollment awaiting funding verification counts as active here —
+    // enrollmentAllowsProgress carries that rule; funding flags
+    // (funding_confirmed / funding_verified / funding source) are never
+    // consulted for student access.
+    if (!enrollmentAllowsProgress(enrollment)) {
       return NextResponse.json({ error: 'Enrollment is not active' }, { status: 403 });
     }
 
@@ -268,15 +259,52 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ lesso
         0,
       );
     }
-    if (effectiveTimeSpentSeconds < minimumSeconds) {
+    // Seat-time policy (Elizabeth, approved Dec 18, 2026): the floor stays a
+    // gate only for apprentice/RTI-scoped lessons. For non-apprentice
+    // self-paced lessons a shortfall never dead-ends in a 403 — the
+    // completion is recorded and the shortfall is routed to PARIS as an
+    // audited exception with the required vs actual seconds.
+    const seatTimeDecision = decideSeatTimeGate({
+      apprenticeScoped: Boolean(apprentice),
+      effectiveSeconds: effectiveTimeSpentSeconds,
+      minimumSeconds,
+    });
+    let seatTimeException: { required: number; actual: number } | null = null;
+    if (seatTimeDecision.outcome === 'blocked') {
       return NextResponse.json(
         {
           error: 'Minimum time requirement not met',
-          required: minimumSeconds,
-          actual: effectiveTimeSpentSeconds,
+          required: seatTimeDecision.required,
+          actual: seatTimeDecision.actual,
         },
         { status: 403 },
       );
+    }
+    if (seatTimeDecision.outcome === 'exception') {
+      seatTimeException = {
+        required: seatTimeDecision.required,
+        actual: seatTimeDecision.actual,
+      };
+      void reportCourseBlockToParis({
+        db,
+        fingerprint: `lesson-block:${lessonId}:seat-time-shortfall`,
+        goal:
+          `Seat-time exception recorded for a self-paced learner: user ${user.id} completed ` +
+          `lesson ${lessonId} ("${lesson.title}", course ${lesson.course_id}) below the ` +
+          `seat-time floor — required ${seatTimeDecision.required}s, actual ` +
+          `${seatTimeDecision.actual}s. Per the approved policy (Dec 18, 2026) the completion ` +
+          `stands and this exception is the audit note. Review whether the floor or this ` +
+          `lesson's configured seat time is correct; do not un-complete the learner.`,
+        candidate: {
+          kind: 'seat_time_exception',
+          lessonId,
+          courseId: lesson.course_id,
+          userId: user.id,
+          lessonType: contentType,
+          requiredSeconds: seatTimeDecision.required,
+          actualSeconds: seatTimeDecision.actual,
+        },
+      });
     }
 
     logger.info('Lesson completing', {
@@ -445,6 +473,7 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ lesso
       lessonTitle: lesson.title,
       completed: true,
       completedAt,
+      ...(seatTimeException ? { seatTimeException } : {}),
       courseProgress: {
         progressPercent,
         courseCompleted,

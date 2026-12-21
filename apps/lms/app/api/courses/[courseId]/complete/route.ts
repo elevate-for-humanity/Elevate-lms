@@ -34,7 +34,11 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ cours
     if (!enrollment) {
       return NextResponse.json({ error: 'Not enrolled in this course' }, { status: 403 });
     }
-    if (['pending_approval', 'pending_funding_verification'].includes(enrollment.status)) {
+    // Funding verification never gates completion (owner directive,
+    // Dec 14, 2026): only the admin-approval hold blocks here. A
+    // funding-verification-pending enrollment (by status or by
+    // enrollment_state) proceeds like any active enrollment.
+    if (String(enrollment.status || '').toLowerCase() === 'pending_approval') {
       return NextResponse.json({ error: 'Enrollment is not yet authorized for completion' }, { status: 403 });
     }
 

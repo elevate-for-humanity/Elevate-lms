@@ -47,11 +47,16 @@ try {
       name: run, slug: `${run}-${index}`,
     }).select('id').single(), 'Organization fixture');
     organizations.push(org.id);
-    check(await admin.from('profiles').insert({
+    // The QA project's on_auth_user_created trigger (handle_new_user) now
+    // creates the profile row inside createUser, so a plain insert of the
+    // same id collides with the trigger-created row (run 50134192402
+    // shard 1/4, 2026-12-17). Upsert on the id so the fixture fields land
+    // on whichever row exists; the assertions below are unchanged.
+    check(await admin.from('profiles').upsert({
       id: created.user.id, email, full_name: 'Disposable builder QA',
       role: 'student', organization_id: org.id, tenant_id: qaTenant.id,
       enrollment_status: 'pending', is_active: true,
-    }), 'Ordinary profile fixture');
+    }, { onConflict: 'id' }), 'Ordinary profile fixture');
     const db = createClient(url, anon, options);
     sessions.push(db);
     const signedIn = check(await db.auth.signInWithPassword({ email, password }), 'Real password login');
@@ -152,7 +157,7 @@ try {
     for (const table of ['user_app_credit_ledger', 'user_app_credit_wallets', 'user_app_subscriptions']) {
       await clean(() => admin.from(table).delete().in('user_id', users), `${table} fixture cleanup`);
     }
-    await clean(() => admin.from('profiles').delete().in('id', users), 'Profile fixture cleanup');
+    // Auth hard deletion cascades to profiles. The readback below verifies both.
   }
   for (const id of users) await clean(() => admin.auth.admin.deleteUser(id), 'Disposable Auth cleanup');
   if (organizations.length) await clean(() => admin.from('organizations').delete().in('id', organizations), 'Organization cleanup');
@@ -192,7 +197,7 @@ try {
   }
   if (cleanupErrors.length) throw new Error(`QA builder cleanup incomplete: ${cleanupErrors.join(', ')}`);
 }
-if (mainError) throw new Error('Isolated QA builder authorization assertions failed.', { cause: mainError });
+if (mainError) throw new Error(`Isolated QA builder authorization assertions failed: ${mainError instanceof Error ? mainError.message : String(mainError)}`, { cause: mainError });
 console.info(JSON.stringify({
   project_ref: 'isdgjcdabhxxozarmxta', test: 'builder_authorization',
   real_password_logins: 2, wallet_cap: 500, repeat_refill_denied: true,

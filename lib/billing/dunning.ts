@@ -103,7 +103,7 @@ export async function processFailedRenewals(
   options: { now?: Date; send?: SendFn; limit?: number } = {},
 ): Promise<{ processed: number; notified: number; suspended: number; skipped: number; failed: number }> {
   const now = options.now ?? new Date();
-  const send: SendFn = options.send ?? ((opts) => sendEmail(opts));
+  const send: SendFn = options.send ?? ((opts) => sendEmail({ ...opts, html: `<pre>${opts.text.replaceAll('&', '&amp;').replaceAll('<', '&lt;').replaceAll('>', '&gt;')}</pre>` }));
   const today = now.toISOString().slice(0, 10);
   const invoices = await db
     .from('billing_invoices')

@@ -9,11 +9,11 @@
  * nothing here can be marked done on fewer than four roles.
  */
 import { AIAgent } from '../types';
-import { UNIFIED_ROLES, ROLE_AGENT, type UnifiedRole } from './roles';
+import { UNIFIED_ROLES, ROLE_AGENT, withCanonicalAgentIdentity, type UnifiedRole } from './roles';
 import type { MemoryScope } from './shared-memory';
 import { assertScope } from './shared-memory';
 
-export type ContributionStatus = 'contributed' | 'seam-pending' | 'failed';
+export type ContributionStatus = 'contributed' | 'seam-pending' | 'pending' | 'failed';
 
 export interface RoleContribution {
   role: UnifiedRole;
@@ -60,7 +60,12 @@ export function addContribution(
     throw new Error('A contributed Zora verification must carry a verdict (pass|fail).');
   }
   result.contributions[role] = {
-    role, agent: canonical, output,
+    role, agent: canonical,
+    // The surface assigns identity: an identity field embedded in the
+    // executor's own output is corrected to the role's canonical agent,
+    // so result_json can never label a contribution with a name that
+    // disagrees with the shared-memory provenance for the same work.
+    output: withCanonicalAgentIdentity(output, canonical),
     status,
     verdict: opts.verdict,
     at: Date.now(),

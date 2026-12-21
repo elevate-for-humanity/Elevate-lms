@@ -97,7 +97,7 @@ function assertArtifactAdmission(job, firstBrowserStep) {
 
 test('superseded browser aggregates can stop while every fixture cleanup and artifact upload still runs', () => {
   assert.equal(browserWorkflow.concurrency.group, 'e2e-desktop-chrome-${{ github.head_ref || github.ref_name }}');
-  assert.equal(browserWorkflow.concurrency['cancel-in-progress'], true);
+  assert.equal(browserWorkflow.concurrency['cancel-in-progress'], '${{ github.run_attempt == 1 }}');
   assert.equal(browserGate.name, 'E2E desktop-chrome');
   assert.deepEqual(browserGate.needs, ['desktop-chrome-shard', 'e2e-apprenticeship-authenticated']);
   assert.equal(browserGate.if, "${{ !cancelled() && (github.event_name != 'pull_request' || github.event.action != 'closed') }}");

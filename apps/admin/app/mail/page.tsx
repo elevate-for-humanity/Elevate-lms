@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { EmailWorkspace } from '@/components/communications/EmailWorkspace';
+import { MailPushEnable } from '@/components/communications/MailPushEnable';
 import { requireRole } from '@/lib/auth/require-role';
 import { COMMUNICATION_MEMBER_ROLES } from '@/lib/phone/access';
 
@@ -22,6 +23,7 @@ export default async function ElevateMailPage({
           </p>
           <h1 className="mt-1 text-3xl font-black text-slate-950">Elevate Mail</h1>
         </div>
+        <MailPushEnable />
         {canViewDirectory ? (
           <Link
             href="/mail/accounts"

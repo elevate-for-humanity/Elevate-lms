@@ -13,6 +13,8 @@ import { sanitizeLessonHtml } from '@/lib/security/sanitize-html';
 import { lessonActivityView, requestedLessonActivity } from '@/lib/lms/lesson-activity-view';
 import HvacCourseSimulation from '@/components/lms/HvacCourseSimulation';
 import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
+import Hvac3dGuidedExercise from '@/components/lms/Hvac3dGuidedExercise';
+import { resolveHvac3dLessonMount } from '@/lib/lms/hvac-3d-lesson-dispatch';
 import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
 import AITeachingPlayer, { type TeachingSlide } from '@/components/lms/AITeachingPlayer';
 import { getInstructorForCourse } from '@/lib/ai-instructors';
@@ -43,6 +45,7 @@ import { loadLessonWorkbook } from '@/lib/lms/lesson-workbook';
 import { loadCourseReplacement } from '@/lib/lms/course-replacement';
 import ReplacedCourseBanner from '@/components/lms/ReplacedCourseBanner';
 import { completeTeachingSlides } from '@/lib/lms/complete-teaching-slides';
+import { teachingDeckOrFallback } from '@/lib/lms/teaching-deck';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import ManufacturingSimulation from '@/components/lms/ManufacturingSimulation';
 import {
@@ -336,6 +339,9 @@ export default async function LessonPage({
   if (!lesson) notFound();
   const hasHvacSimulation =
     course.id === HVAC_COURSE_ID && !!getHvacSimulationDefinition(lesson.id);
+  // Tier-2 interactive 3D task exercise (null for lessons without a task
+  // definition — nothing extra renders for those chapters).
+  const hvac3dMount = resolveHvac3dLessonMount(course.id, lesson.id);
 
   const [{ data: orderedLessons }, { data: moduleRow }, { data: lessonVisual }] = await Promise.all(
     [
@@ -409,11 +415,21 @@ export default async function LessonPage({
   const hasReadingGuide =
     Array.isArray(experience?.readingGuide?.sections) &&
     experience.readingGuide.sections.length > 0;
-  const slides = hasReadingGuide
+  const fallbackSlides = hasReadingGuide
     ? teachingSlidesFromExperience(lesson.title, lessonHtml, experience)
     : course.id === BOOKKEEPING_COURSE_ID
       ? completeTeachingSlides(lesson.title, lessonHtml)
       : teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
+  // Phase 2 teaching deck: when the lesson's authored parts yield a worked
+  // example and a guided walkthrough, the player presents the Phase 1
+  // assembler's teaching sequence (explain → worked example → guided
+  // walkthrough → knowledge check → recap) instead of body-split slides.
+  // Otherwise the existing slides above remain, unchanged. Presentation only —
+  // no progress, completion, or workbook state is touched here.
+  const slides = teachingDeckOrFallback(
+    { experience, title: lesson.title, objectives, quizQuestions: questions },
+    fallbackSlides,
+  );
   const videoConfig =
     lesson.video_config && typeof lesson.video_config === 'object'
       ? (lesson.video_config as Record<string, unknown>)
@@ -580,6 +596,14 @@ export default async function LessonPage({
                     Open this lesson’s interactive simulation
                   </a>
                 ) : null}
+                {hvac3dMount && !preview.active ? (
+                  <a
+                    href="#hvac-3d-exercise"
+                    className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-orange-700 px-5 py-3 text-base font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-orange-700"
+                  >
+                    Open this lesson’s hands-on 3D exercise
+                  </a>
+                ) : null}
                 {handsOnClockOnly ? (
                   <p className="mt-3 rounded-xl bg-amber-50 p-4 font-bold text-amber-950">
                     Use the timeclock only for supervised hands-on training. Online theory and
@@ -637,6 +661,15 @@ export default async function LessonPage({
                 )}
                 {hasHvacSimulation && !preview.active ? (
                   <HvacCourseSimulation key={lesson.id} courseId={course.id} lessonId={lesson.id} />
+                ) : null}
+                {hvac3dMount && !preview.active ? (
+                  <Hvac3dGuidedExercise
+                    key={`hvac-3d-${lesson.id}`}
+                    courseId={course.id}
+                    lessonId={lesson.id}
+                    simulationId={hvac3dMount.simulationId}
+                    sceneId={hvac3dMount.sceneId}
+                  />
                 ) : null}
                 {workbookUnavailable && (
                   <p role="status" className="rounded-xl border border-amber-400 bg-amber-50 p-4">

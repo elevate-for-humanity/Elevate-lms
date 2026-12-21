@@ -4,7 +4,7 @@ import { ensureEnrollmentCatalog } from './ensure-enrollment-catalog-fixtures.mj
 
 const env = { url: 'https://isdgjcdabhxxozarmxta.supabase.co', serviceRoleKey: 'fake-test-key' };
 const slugs = ['cosmetology-apprenticeship', 'esthetician-apprenticeship', 'nail-technician-apprenticeship'];
-const titles = ['Hair Stylist Apprenticeship', 'Esthetician Apprenticeship', 'Nail Technician Apprenticeship'];
+const titles = ['Cosmetology', 'Esthetician Apprenticeship', 'Nail Technician Apprenticeship'];
 const legacyRow = (index, overrides = {}) => ({
   slug: slugs[index], title: titles[index], name: titles[index], category: 'beauty',
   description: 'Synthetic enrollment catalog fixture for browser QA only.',

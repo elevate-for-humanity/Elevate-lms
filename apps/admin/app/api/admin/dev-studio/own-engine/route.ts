@@ -1,45 +1,19 @@
-/**
- * POST /api/admin/dev-studio/own-engine
- *
- * Run the owned engine end to end, without OpenHands:
- *   prompt (owned model) -> verify -> retry -> hands (draft PR + CI check).
- *
- * GET  — returns the own-engine descriptor and the capability registry.
- * POST — { action: 'plan', goal, branch, title, ... } returns the planned
- *        steps (no model call, no ledger write).
- *        { action: 'execute', goal, branch, title, ... } runs the loop.
- *        repairId is optional: when omitted, a PARIS ledger row is created
- *        for this repair first (fails closed when the PARIS autopilot
- *        policy is disabled).
- *
- * Auth: admin/super_admin (apiRequireDevStudio) AND the access_dev_tools
- * permission, same gate as the muse-loop route. Never merges to main and
- * never writes to production.
- */
-
+/** Manual repairs enter the same signed queue as monitor-generated repairs. */
 import { NextRequest, NextResponse } from 'next/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { hasPermission, normalizeRoles } from '@/lib/rbac/role-matrix';
-import { runAITask } from '@/lib/ai/orchestrator';
-import { runMuseLoop } from '@/lib/devstudio/muse-loop';
 import { getCapabilityRegistry } from '@/lib/devstudio/capability-registry';
 import {
   OWN_ENGINE_MAX_ATTEMPTS,
   planOwnEngineLoop,
-  runOwnEngineLoop,
   type OwnEngineTaskInput,
 } from '@/lib/devstudio/own-engine/agent-loop';
-import {
-  createOwnEngineRepair,
-  createParisOwnEngineLedger,
-} from '@/lib/devstudio/own-engine/paris-ledger';
+import { submitOwnedRepair } from '@/lib/devstudio/own-engine/paris-ledger';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
-// One owned-model call can take up to 210s; two attempts plus the
-// branch/commit/PR calls fit in 300s. Deeper retries re-invoke the route.
-export const maxDuration = 300;
+export const maxDuration = 30;
 
 function canAccessDevTools(effectiveRoles: readonly string[]): boolean {
   return normalizeRoles([...effectiveRoles]).some((role) =>
@@ -55,11 +29,8 @@ export async function GET(request: NextRequest) {
     engine: {
       id: 'own-engine',
       brain: 'elevate-local (Qwen2.5-7B-Instruct Q4_K_M, owned CPU worker)',
-      router: "runAITask({ task: 'code_repair' }, providerPolicy 'owned-only')",
-      loop: 'lib/devstudio/own-engine/agent-loop.ts',
-      gate: 'PARIS approval (paris_autopilot_policy + paris_code_repairs)',
-      hands: 'lib/devstudio/muse-loop.ts (draft PR only, never merges)',
-      openhands: 'removed; the owned engine is the only repair engine',
+      router: 'Signed PARIS repair queue',
+      gate: 'Active admin policy and workflow ownership',
     },
     capabilities: getCapabilityRegistry(),
   });
@@ -123,28 +94,12 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: true, action: 'plan', steps: planOwnEngineLoop(input) });
     }
 
-    // Execute: create the PARIS ledger row first when the caller did not
-    // supply one, then run the loop against it. The policy check inside
-    // createOwnEngineRepair fails closed when PARIS approval is disabled.
-    const resolvedRepairId =
-      repairId ?? (await createOwnEngineRepair({ goal: input.goal, actorId: auth.userId, branch: input.branch }));
-    const result = await runOwnEngineLoop(
-      { ...input, repairId: resolvedRepairId, actorId: auth.userId },
-      {
-        runTask: runAITask,
-        executeHands: runMuseLoop,
-        ledger: createParisOwnEngineLedger(),
-      },
-    );
-    return NextResponse.json({ ok: true, action: 'execute', result });
+    const receipt = await submitOwnedRepair({ actorId: auth.userId, goal: input.goal, repairId });
+    return NextResponse.json({ ok: true, action, repairId: receipt.id, status: receipt.status }, { status: 202 });
   } catch (err) {
-    const message = err instanceof Error ? err.message : 'OWN_ENGINE_FAILED';
-    const status = message.startsWith('OWN_ENGINE_MODEL_NOT_CONFIGURED') ||
-      message.startsWith('OWN_ENGINE_PROVIDER_NOT_OWNED')
-      ? 503
-      : message.startsWith('OWN_ENGINE_APPROVAL_REQUIRED')
-        ? 409
-        : 400;
-    return NextResponse.json({ error: message }, { status });
+    if (err instanceof Error && err.message === 'OWN_ENGINE_APPROVAL_REQUIRED') {
+      return NextResponse.json({ error: err.message }, { status: 409 });
+    }
+    return NextResponse.json({ error: 'OWN_ENGINE_QUEUE_UNAVAILABLE' }, { status: 503 });
   }
 }

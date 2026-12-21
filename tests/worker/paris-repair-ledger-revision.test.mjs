@@ -4,13 +4,13 @@ import { readFile } from 'node:fs/promises';
 import { stripTypeScriptTypes } from 'node:module';
 import { PGlite } from '@electric-sql/pglite';
 const source=await readFile(new URL('../../lib/ai/runtime/code-repair.ts',import.meta.url),'utf8');
-const offset=source.indexOf('async function update(');
+const offset=source.indexOf('function executionGuard(');
 const end=source.indexOf('/** Transitions originating',offset);
 const compile=new Function('requireAdminClient',stripTypeScriptTypes(source.slice(offset,end))+'\nreturn update;');
 test('repair ledger CAS claims one external intent and preserves newer verified evidence',async()=>{
  const db=new PGlite();
  try{
-  await db.exec("create role anon;create role authenticated;create role service_role;create table paris_code_repairs(id text primary key,status text,updated_at timestamptz,verification jsonb,release_sha text,error_code text);insert into paris_code_repairs values ('r','validating',now(),'{}',null,null);");
+  await db.exec("create role anon;create role authenticated;create role service_role;create table paris_code_repairs(id text primary key,status text,updated_at timestamptz,verification jsonb,release_sha text,error_code text,transition_guard jsonb);insert into paris_code_repairs values ('r','validating',now(),'{}',null,null,null);");
   await db.exec(await readFile(new URL('../../supabase/migrations/20261204115500_version_paris_repair_ledger.sql',import.meta.url),'utf8'));
   const update=compile(async()=>({from(table){
     assert.equal(table,'paris_code_repairs');
@@ -18,7 +18,7 @@ test('repair ledger CAS claims one external intent and preserves newer verified 
       const predicates=[];
       return {eq(key,value){predicates.push([key,value]);return this;},select(){return this;},async maybeSingle(){
         const keys=Object.keys(patch);const vals=[...Object.values(patch),...predicates.map(([,v])=>v)];
-        const cols=new Set(['verification','status','updated_at','release_sha','error_code','id','ledger_revision']);
+        const cols=new Set(['verification','status','updated_at','release_sha','error_code','id','ledger_revision','transition_guard']);
         for(const name of [...keys,...predicates.map(([k])=>k)])assert.ok(cols.has(name));
         const sets=keys.map((k,i)=>`${k}=$${i+1}`).join(',');
         const where=predicates.map(([k],i)=>`${k}=$${i+keys.length+1}`).join(' and ');
@@ -175,14 +175,24 @@ test('prepare failure retries a revision conflict and preserves the concurrent P
      return {data:result.rows[0]??null};
     }};
   }};
-  const args={id:'r',runId:7,errorCode:'PARIS_PATCH_FAILED: PARIS_REPAIR_TIMEOUT',rawMessage:'The operation was aborted.'};
-  assert.equal(await recordOwnedParisPrepareFailure(client,args),true);
+  const args={id:'r',runId:7,revision:0,errorCode:'PARIS_PATCH_FAILED: PARIS_REPAIR_TIMEOUT',rawMessage:'The operation was aborted.'};
+  // The concurrent write fences this stale caller out: it stops without
+  // overwriting the newer PostgreSQL receipt.
+  assert.equal(await recordOwnedParisPrepareFailure(client,args),false);
+  assert.equal(writes,1);
+  const {rows:[raced]}=await db.query("select * from paris_code_repairs where id='r'");
+  assert.equal(raced.status,'patching');
+  assert.equal(raced.ledger_revision,1);
+  assert.equal(raced.verification.concurrent,true);
+  // A caller fenced at the current revision records the failure and still
+  // preserves the concurrent receipt.
+  assert.equal(await recordOwnedParisPrepareFailure(client,{...args,revision:1}),true);
   assert.equal(writes,2);
   const {rows:[row]}=await db.query("select * from paris_code_repairs where id='r'");
   assert.equal(row.status,'blocked');
   assert.equal(row.ledger_revision,2);
   assert.equal(row.verification.concurrent,true);
   assert.equal(row.verification.prepareErrorDetail.message,args.rawMessage);
-  assert.equal(await recordOwnedParisPrepareFailure(client,args),false);
+  assert.equal(await recordOwnedParisPrepareFailure(client,{...args,revision:1}),false);
  } finally {await db.close();}
 });

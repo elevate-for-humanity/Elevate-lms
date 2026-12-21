@@ -103,6 +103,12 @@ async function auditTransportDelivery(
  * even when the calling feature does not maintain its own delivery log.
  */
 export async function sendEmail(options: EmailOptions): Promise<EmailSendResult> {
+  // Staff recipients may be real even when the initiating identity is synthetic.
+  // Stop the isolated four-role workflow before credentials or delivery are used.
+  if (process.env.QA_APPLICATION_SNAGS_ACCEPTANCE === '1' &&
+      process.env.NEXT_PUBLIC_SUPABASE_URL?.replace(/\/$/, '') === 'https://isdgjcdabhxxozarmxta.supabase.co') {
+    return { success: false, error: 'Isolated application acceptance email suppressed' };
+  }
   // Ensure runtime secrets (SENDGRID_API_KEY, EMAIL_FROM, etc.) are in process.env
   await hydrateProcessEnv();
 

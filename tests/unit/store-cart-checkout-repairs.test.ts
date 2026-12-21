@@ -48,8 +48,6 @@ it('can retry an unchanged cart with the same order and invoice idempotency key'
 });
 
 it.each([
-  { billing_type: 'subscription' },
-  { type: 'subscription' },
   { requires_approval: true },
   { currency: 'CAD' },
   { track_inventory: true, inventory_quantity: null },
@@ -59,6 +57,16 @@ it.each([
   expect((await POST(request([{ slug: 'current' }]))).status).toBe(409);
   expect(state.invoices).toHaveLength(0);
   expect(state.inserted).toHaveLength(0);
+});
+
+it.each([
+  { billing_type: 'subscription', recurring_interval: 'month' },
+  { type: 'subscription', recurring_interval: 'year' },
+])('sells subscription cart items for the first period; schedule is created on verified payment (%o)', async terms => {
+  state.products = [{ ...product('current'), ...terms }];
+  expect((await POST(request([{ slug: 'current' }]))).status).toBe(200);
+  expect(state.invoices).toHaveLength(1);
+  expect(state.inserted[0].items[0]).toMatchObject(terms);
 });
 
 it('treats a physical SKU with a stale shipping flag as shippable and verifies an address before opening an order', async () => {

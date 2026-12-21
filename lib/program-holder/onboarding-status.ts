@@ -1,5 +1,6 @@
 import { holderHasSignedMou } from './mou-signatures';
 import { isApprovedDocument } from './document-review';
+import { requiredProgramHolderDocuments } from './document-requirements';
 /**
  * PROGRAM HOLDER ONBOARDING STATUS
  *
@@ -270,40 +271,49 @@ export async function getProgramHolderOnboardingStatus(
     };
   }
 
-  // Check required documents
-  const { data: documents } = await supabase
-    .from('program_holder_documents')
-    .select('document_type, status, approved')
-    .eq('user_id', currentUserId);
+  // Resolve the same canonical document checklist used by the dashboard and
+  // payment-readiness views. Keeping a separate hard-coded list here caused
+  // valid business_registration records and account-specific insurance
+  // exemptions to be reported as missing.
+  const [
+    { data: documents, error: documentsError },
+    { data: assignments, error: assignmentsError },
+  ] = await Promise.all([
+    supabase
+      .from('program_holder_documents')
+      .select('document_type, status, approved')
+      .eq('user_id', currentUserId),
+    supabase
+      .from('program_holder_programs')
+      .select('programs(slug)')
+      .eq('program_holder_id', programHolder.id)
+      .eq('status', 'active'),
+  ]);
 
-  const approvedDocs = documents?.filter(isApprovedDocument) || [];
-  const mouType = programHolder?.mou_type ?? 'barber';
-
-  let requiredDocsComplete: boolean;
-  let requiredDocsList: string[];
-
-  if (mouType === 'cosmetology') {
-    const hasSalonLicense = approvedDocs.some((d) => d.document_type === 'salon_license');
-    const hasSupervisorLicense = approvedDocs.some((d) => d.document_type === 'supervisor_license');
-    const hasWorkersComp = approvedDocs.some((d) => d.document_type === 'workers_comp');
-    requiredDocsComplete = hasSalonLicense && hasSupervisorLicense && hasWorkersComp;
-    requiredDocsList = [
-      ...(!hasSalonLicense ? ['Indiana Salon License'] : []),
-      ...(!hasSupervisorLicense ? ['Supervising Cosmetologist License'] : []),
-      ...(!hasWorkersComp ? ["Workers' Compensation Insurance"] : []),
-    ];
-  } else {
-    // Barber (default)
-    const hasBusinessLicense = approvedDocs.some((d) => d.document_type === 'business_license');
-    const hasInsurance = approvedDocs.some((d) => d.document_type === 'insurance');
-    // Elevate publishes the canonical syllabus inside the portal. A program
-    // holder or instructor must never be blocked on uploading a duplicate.
-    requiredDocsComplete = hasBusinessLicense && hasInsurance;
-    requiredDocsList = [
-      ...(!hasBusinessLicense ? ['Business License'] : []),
-      ...(!hasInsurance ? ['Insurance Certificate'] : []),
-    ];
+  if (documentsError || assignmentsError) {
+    throw new Error('Program Holder onboarding documents could not be verified.');
   }
+
+  const approvedTypes = new Set(
+    (documents || [])
+      .filter(isApprovedDocument)
+      .map((document) => String(document.document_type)),
+  );
+  const isHvac = (assignments || []).some(
+    (assignment: any) => assignment.programs?.slug === 'hvac-technician',
+  );
+  const features =
+    programHolder.features && typeof programHolder.features === 'object'
+      ? programHolder.features
+      : {};
+  const requiredDocuments = requiredProgramHolderDocuments(isHvac, features);
+  const missingRequiredDocuments = requiredDocuments.filter(
+    (requirement) => !approvedTypes.has(requirement.type),
+  );
+  const requiredDocsComplete = missingRequiredDocuments.length === 0;
+  const requiredDocsList = missingRequiredDocuments.map(
+    (requirement) => requirement.label,
+  );
 
   if (!requiredDocsComplete) {
     return {

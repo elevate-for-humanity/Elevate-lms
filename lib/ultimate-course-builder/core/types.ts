@@ -49,7 +49,11 @@ export interface UltimateCredentialProfile {
   mediaAcquisitionOwnerId?: string;
   /** Stable canonical draft lessons for non-UUID standards competency keys. */
   canonicalLessonIds?: Record<string, string>;
-  sceneAssignments?: Record<string, Array<{ sceneId: string; assetId: string; relevanceReason: string }>>;
+  sceneAssignments?: Record<string, Array<{
+    sceneId: string; assetId: string; relevanceReason: string;
+    contentSha256?: string; visualRequirement?: string;
+    reviewedBy?: string; reviewedAt?: string; providerItemId?: string;
+  }>>;
   instructionalSources?: Array<{ id: string; text: string }>;
   /** Source review is required before enriching an imported authored lesson. */
   authoredLessonRequirements?: Record<string, { lessonId: string; authoredLessonId: string }>;

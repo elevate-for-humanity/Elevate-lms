@@ -5,14 +5,13 @@ import { getPrograms } from '@/lib/lms/api';
 import { buildLoginRedirect } from '@/lib/lms/redirect';
 import Link from 'next/link';
 import Image from 'next/image';
-import { Clock, Award, BookOpen, ChevronRight, DollarSign } from 'lucide-react';
+import { Clock, Award, BookOpen, ChevronRight } from 'lucide-react';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
   title: 'Programs',
-  description:
-    'Browse career training programs. WIOA funding available for eligible Indiana residents.',
+  description: 'Browse career training programs.',
   alternates: {
     canonical: 'https://www.elevateforhumanity.org/lms/programs',
   },
@@ -97,48 +96,14 @@ export default async function LmsProgramsPage() {
             Find Your Program
           </h1>
           <p className="text-slate-700 text-base max-w-xl">
-            Industry-recognized credentials. Most programs are fully funded for eligible Indiana
-            residents through WIOA and WorkOne.
+            Industry-recognized credentials.
           </p>
         </div>
       </section>
 
-      {/* FUNDING NOTICE */}
-      <div className="bg-brand-green-50 border-b border-brand-green-100">
-        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-4">
-          <div className="flex flex-wrap items-center gap-2 mb-3">
-            <DollarSign className="w-4 h-4 text-brand-green-700 flex-shrink-0" />
-            <span className="text-brand-green-800 text-sm font-bold">
-              Funding available for eligible Indiana residents
-            </span>
-          </div>
-          <div className="flex flex-wrap gap-3">
-            <a
-              href="https://www.indianacareerconnect.com"
-              target="_blank"
-              rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 bg-brand-green-700 text-white text-xs font-semibold px-3 py-1.5 rounded-full hover:bg-brand-green-800 transition"
-            >
-              WorkOne / WIOA — Schedule Appointment →
-            </a>
-            <Link
-              href="/snap-et-partner"
-              className="inline-flex items-center gap-1.5 bg-blue-700 text-white text-xs font-semibold px-3 py-1.5 rounded-full hover:bg-blue-800 transition"
-            >
-              FSSA / SNAP &amp; TANF Benefits →
-            </Link>
-            <span className="inline-flex items-center gap-1.5 bg-purple-100 text-purple-800 text-xs font-semibold px-3 py-1.5 rounded-full">
-              IMPACT Partnership Scholarships
-            </span>
-            <a
-              href="/start"
-              className="inline-flex items-center gap-1.5 bg-slate-800 text-white text-xs font-semibold px-3 py-1.5 rounded-full hover:bg-slate-900 transition"
-            >
-              Check My Eligibility →
-            </a>
-          </div>
-        </div>
-      </div>
+      {/* No funding banner on student surfaces (owner directive, Dec 14,
+          2026): funding is captured staff-side at intake and handled
+          between Elevate and the funder — it is never displayed here. */}
 
       {/* PROGRAM GRID */}
       <section className="py-12 bg-slate-50 min-h-[400px]">
@@ -238,7 +203,7 @@ export default async function LmsProgramsPage() {
                         </div>
                       ) : isEnrolled ? (
                         <Link
-                          href={`/lms/program/${p.id}`}
+                          href="/lms/courses"
                           className="block w-full bg-brand-blue-600 hover:bg-brand-blue-700 text-white text-center py-2.5 rounded-lg text-sm font-semibold transition"
                         >
                           {progress > 0 ? 'Continue Program' : 'Start Program'}

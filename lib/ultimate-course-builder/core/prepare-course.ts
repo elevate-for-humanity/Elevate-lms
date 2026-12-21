@@ -87,6 +87,8 @@ export async function prepareCanonicalCourse(
         ...generatedProfile,
         canonicalLessonIds,
         ownerPaused: true,
+        publicationPolicy: 'automatic-quality-verified',
+        publishCompletedLessons: true,
         mediaAcquisitionOwnerId: actorId,
         ...(authoring ? {
           instructionalAuthoring: {

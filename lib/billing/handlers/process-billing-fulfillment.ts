@@ -2,6 +2,10 @@ import { processCleaningOutbox } from '@/lib/cleaning/outbox';
 import { NextRequest, NextResponse } from 'next/server';
 import { fulfillPaidBillingInvoice } from '@/lib/billing/fulfillment';
 import { recordStoreSubscriptionPayment } from '@/lib/store/subscription-ledger';
+import { ensureStoreOrderSubscriptionSchedules } from '@/lib/billing/subscription-schedules';
+import { clearDunningForSchedule } from '@/lib/billing/dunning';
+import { runRecurringBillingSweep } from '@/lib/billing/recurring-sweep';
+import { applyCleaningCommerceConfig } from '@/lib/cleaning/apply-site-config';
 import { logger } from '@/lib/logger';
 import { requireAdminClient } from '@/lib/supabase/admin';
 
@@ -23,12 +27,18 @@ export interface BillingFulfillmentProcessingResult {
 export async function processBillingFulfillmentJobs(
   db: Awaited<ReturnType<typeof requireAdminClient>>,
   limit = 100,
+  invoiceIds?: string[],
 ): Promise<BillingFulfillmentProcessingResult> {
-  const { data: jobs, error } = await db
+  // A learner refresh must never spend attempts on other customers' jobs.
+  // Only the scheduled sweeper owns retries. Duplicate callbacks get no retry.
+  if (invoiceIds?.length === 0) return { processed: 0, completed: 0, failed: 0, skipped: 0 };
+  let query = db
     .from('billing_fulfillment_jobs')
     .select('id,billing_invoice_id,fulfillment_type,payload,attempts')
-    .in('status', ['pending', 'failed'])
-    .lt('attempts', 5)
+    .in('status', invoiceIds ? ['pending'] : ['pending', 'failed'])
+    .lt('attempts', 5);
+  if (invoiceIds) query = query.in('billing_invoice_id', invoiceIds);
+  const { data: jobs, error } = await query
     .order('created_at')
     .limit(limit);
   if (error) return { processed: 0, completed: 0, failed: 0, skipped: 0, error: 'Could not load billing fulfillment jobs.' };
@@ -44,7 +54,8 @@ export async function processBillingFulfillmentJobs(
         updated_at: new Date().toISOString(),
       })
       .eq('id', job.id)
-      .in('status', ['pending', 'failed'])
+      .eq('attempts', job.attempts)
+      .in('status', invoiceIds ? ['pending'] : ['pending', 'failed'])
       .select('id')
       .maybeSingle();
     if (claimed.error) {
@@ -55,10 +66,11 @@ export async function processBillingFulfillmentJobs(
       skipped += 1;
       continue;
     }
+    let delivered = false;
     try {
       const invoice = await db
         .from('billing_invoices')
-        .select('status,fulfillment_type,fulfillment_payload,paid_at,customer_email')
+        .select('status,fulfillment_type,fulfillment_payload,paid_at,customer_email,total_cents,customer_external_key,billing_schedule_id')
         .eq('id', job.billing_invoice_id)
         .maybeSingle();
       if (
@@ -67,6 +79,15 @@ export async function processBillingFulfillmentJobs(
         invoice.data?.fulfillment_type !== job.fulfillment_type
       )
         throw new Error('Paid invoice delivery could not be verified.');
+      if (job.fulfillment_type === 'program_enrollment') {
+        const payload = invoice.data.fulfillment_payload as Record<string, unknown> | null;
+        if (!invoice.data.paid_at || !payload?.student_id || !payload.enrollment_id ||
+            invoice.data.customer_external_key !== 'user:' + payload.student_id ||
+            !Number.isSafeInteger(Number(payload.amount_cents)) || Number(payload.amount_cents) <= 0 ||
+            Number(invoice.data.total_cents) !== Number(payload.amount_cents)) {
+          throw new Error('Program payment identity or amount could not be verified.');
+        }
+      }
       if (['platform_subscription', 'individual_app_subscription'].includes(job.fulfillment_type)) {
         // Confirm the independent commerce ledger before granting application
         // access. A failed destination delivery stays retryable in this outbox.
@@ -79,16 +100,35 @@ export async function processBillingFulfillmentJobs(
         customer_email: invoice.data.customer_email,
       });
       if (['platform_subscription', 'individual_app_subscription', 'course_builder_subscription', 'host_shop_subscription'].includes(job.fulfillment_type)) {
+        // One combined schedule per buyer+plan; add-ons ride the same
+        // renewal invoice (separate add-on schedules would double-bill).
         const schedule = await db.rpc('schedule_paid_store_subscription', { p_invoice_id: job.billing_invoice_id });
         if (schedule.error || !schedule.data) {
           throw new Error(schedule.error?.message || 'Paid subscription renewal scheduling could not be verified.');
         }
       }
+      if (job.fulfillment_type === 'store_order') {
+        // Subscription cart items (Monthly/Community products) get their
+        // recurring schedule only now, on verified payment.
+        await ensureStoreOrderSubscriptionSchedules(db, job.billing_invoice_id);
+      }
+      if (invoice.data.billing_schedule_id) {
+        await clearDunningForSchedule(db, invoice.data.billing_schedule_id);
+      }
+      delivered = true;
       const saved = await db
         .from('billing_fulfillment_jobs')
         .update({ status: 'completed', last_error: null, updated_at: new Date().toISOString() })
-        .eq('id', job.id);
-      if (saved.error) throw new Error('Delivery completed but its status could not be saved.');
+        .eq('id', job.id).eq('status', 'processing').eq('attempts', job.attempts + 1)
+        .select('id').maybeSingle();
+      if (saved.error || saved.data?.id !== job.id) {
+        const receipt = await db.from('billing_fulfillment_jobs').select('id,status,attempts')
+          .eq('id', job.id).eq('billing_invoice_id', job.billing_invoice_id).maybeSingle();
+        if (receipt.error || receipt.data?.id !== job.id || receipt.data.status !== 'completed' ||
+            receipt.data.attempts !== job.attempts + 1) {
+          throw new Error('Delivery completed but its status could not be confirmed.');
+        }
+      }
       completed += 1;
     } catch (cause) {
       failed += 1;
@@ -97,14 +137,21 @@ export async function processBillingFulfillmentJobs(
         jobId: job.id,
         type: job.fulfillment_type,
       });
-      await db
+      // A lost acknowledgement can mean the write already committed.
+      // Never turn a successful delivery back into a retryable failure.
+      if (delivered) continue;
+      const failure = await db
         .from('billing_fulfillment_jobs')
         .update({
           status: 'failed',
           last_error: message.slice(0, 1000),
           updated_at: new Date().toISOString(),
         })
-        .eq('id', job.id);
+        .eq('id', job.id).eq('status', 'processing').eq('attempts', job.attempts + 1)
+        .select('id').maybeSingle();
+      if (failure.error || failure.data?.id !== job.id) {
+        logger.error('[billing-fulfillment] failure state not confirmed', failure.error, { jobId: job.id });
+      }
     }
   }
   return { processed: (jobs || []).length, completed, failed, skipped };
@@ -125,9 +172,23 @@ export async function POST(request: NextRequest) {
   let cleaningNotifications: { sent: number; held: number } | null = null;
   let cleaningNotificationError: string | null = null;
   try { cleaningNotifications = await processCleaningOutbox(db); } catch { cleaningNotificationError = 'Cleaning notification processing needs review.'; }
-  // Notification failure is reported separately; unrelated paid deliveries retain their own result.
+  // Guarded idempotent cleaning commerce config apply (membership/booking
+  // pages + enableCommerce). No-ops once applied; a divergent draft is
+  // reported, never clobbered.
+  let cleaningConfig: { applied: boolean; alreadyApplied: boolean; reason?: string } | null = null;
+  let cleaningConfigError: string | null = null;
+  try { cleaningConfig = await applyCleaningCommerceConfig(db); } catch { cleaningConfigError = 'Cleaning commerce config apply needs review.'; }
+  // Recurring billing: due renewal invoices, failed-renewal dunning, and
+  // honest PayPal not_configured reporting, on this already-scheduled cron.
+  let recurring: Record<string, unknown> | null = null;
+  let recurringError: string | null = null;
+  try { recurring = await runRecurringBillingSweep(db); } catch { recurringError = 'Recurring billing sweep needs review.'; }
+  const recurringFailed = Boolean(recurringError || (recurring && recurring.ok === false));
+  // Notification/config/recurring failures are reported separately; unrelated
+  // paid deliveries retain their own result.
+  const ok = failed === 0 && !cleaningNotificationError && !cleaningConfigError && !recurringFailed;
   return NextResponse.json(
-    { cleaningNotifications, cleaningNotificationError, ok: failed === 0 && !cleaningNotificationError, processed, completed, failed, skipped },
-    { status: failed || cleaningNotificationError ? 207 : 200 },
+    { cleaningNotifications, cleaningNotificationError, cleaningConfig, cleaningConfigError, recurring, recurringError, ok, processed, completed, failed, skipped },
+    { status: ok ? 200 : 207 },
   );
 }

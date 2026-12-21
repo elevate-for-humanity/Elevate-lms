@@ -1,3 +1,4 @@
+import { sendInternalEmail } from '@/lib/email/send-internal';
 import { logger } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
@@ -136,17 +137,15 @@ async function _POST(request: NextRequest) {
       return NextResponse.json({ error: 'Failed to store onboarding data', details: onboardingError?.message }, { status: 500 });
     }
 
+    const notifications: Record<string,boolean> = {};
     if (onboardingPackage.status.isComplete) {
-      await fetch(`${process.env.NEXT_PUBLIC_SITE_URL}/api/email/onboarding-complete`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ to: data.email, name: `${data.firstName} ${data.lastName}`, startDate: data.startDate }),
-      });
-      await fetch(`${process.env.NEXT_PUBLIC_SITE_URL}/api/email/onboarding-notification`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ employeeName: `${data.firstName} ${data.lastName}`, position: data.position, startDate: data.startDate, onboardingId: onboardingRecord.id }),
-      });
+      if (user.email) {
+        notifications.employee = (await sendInternalEmail({to:user.email,
+          subject:'Onboarding submission received', text:'Your onboarding record is available in your Elevate account.'})).ok;
+      }
+      const staff = process.env.HR_NOTIFICATION_EMAIL || process.env.ADMIN_EMAIL;
+      notifications.hr = !!staff && (await sendInternalEmail({to:staff,
+        subject:'Onboarding review', text:'A completed onboarding record is ready to review in the staff portal. Reference ' + onboardingRecord.id})).ok;
       if (process.env.SLACK_WEBHOOK_URL) {
         await fetch(process.env.SLACK_WEBHOOK_URL, {
           method: 'POST',
@@ -158,6 +157,7 @@ async function _POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
+      notifications,
       onboardingId: onboardingRecord.id,
       status: onboardingPackage.status,
       message: onboardingPackage.status.isComplete ? 'Onboarding completed successfully!' : 'Onboarding saved. Please complete remaining items.',

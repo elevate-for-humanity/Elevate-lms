@@ -1,10 +1,9 @@
 'use client';
 export const dynamic = 'force-dynamic';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { Upload, FileText, CheckCircle, AlertCircle, X } from 'lucide-react';
-import { createClient } from '@/lib/supabase/client';
 import DocumentAIPrefillPanel from '@/components/documents/DocumentAIPrefillPanel';
 
 interface UploadedFile {
@@ -16,28 +15,10 @@ interface UploadedFile {
 export default function EstheticianDocumentsPage() {
   const router = useRouter();
   const [governmentId, setGovernmentId] = useState<UploadedFile | null>(null);
+  const [submitError, setSubmitError] = useState('');
   const [submitting, setSubmitting] = useState(false);
-  const [enrollmentId, setEnrollmentId] = useState<string | null>(null);
+  const [documentId, setDocumentId] = useState<string | null>(null);
   const [prefill, setPrefill] = useState<{ documentId: string; documentType: string } | null>(null);
-
-  useEffect(() => {
-    async function getEnrollment() {
-      const supabase = createClient();
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-      if (!user) return;
-      const { data: enrollment } = await supabase
-        .from('enrollments')
-        .select('id')
-        .eq('user_id', user.id)
-        .order('created_at', { ascending: false })
-        .limit(1)
-        .single();
-      if (enrollment) setEnrollmentId(enrollment.id);
-    }
-    getEnrollment();
-  }, []);
 
   const handleFileUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -49,17 +30,19 @@ export default function EstheticianDocumentsPage() {
       const formData = new FormData();
       formData.append('file', file);
       formData.append('documentType', 'government-id');
-      if (enrollmentId) formData.append('enrollmentId', enrollmentId);
-
+      formData.append('program', 'esthetician-apprenticeship');
       const response = await fetch('/api/enrollment/upload-document', {
         method: 'POST',
         body: formData,
       });
 
       if (response.ok) {
-        setGovernmentId({ name: file.name, type: 'government-id', status: 'complete' });
+
         const result = await response.json().catch(() => ({}));
+        if (!result.document?.id) throw new Error('Upload unconfirmed');
+        setGovernmentId({ name: file.name, type: 'government-id', status: 'complete' });
         if (result.document?.id) {
+            setDocumentId(result.document.id);
           setPrefill({ documentId: result.document.id, documentType: 'government_id' });
         }
       } else {
@@ -74,14 +57,17 @@ export default function EstheticianDocumentsPage() {
     if (!governmentId || governmentId.status !== 'complete') return;
     setSubmitting(true);
     try {
-      await fetch('/api/enrollment/submit-documents', {
+      setSubmitError('');
+      const response = await fetch('/api/enrollment/submit-documents', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ program: 'esthetician-apprenticeship' }),
+        body: JSON.stringify({ documentId, program: 'esthetician-apprenticeship' }),
       });
+      if (!response.ok || !(await response.json()).enrollmentId) throw new Error('Submission unconfirmed');
       router.push('https://app.elevateforhumanity.org/apprentice');
     } catch {
-      router.push('https://app.elevateforhumanity.org/apprentice');
+      setSubmitting(false);
+      setSubmitError('Unable to confirm submission. Please try again.');
     }
   };
 
@@ -149,6 +135,7 @@ export default function EstheticianDocumentsPage() {
           </div>
         </div>
 
+        {submitError && <p role="alert">{submitError}</p>}
         {prefill && (
           <DocumentAIPrefillPanel
             documentId={prefill.documentId}

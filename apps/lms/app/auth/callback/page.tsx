@@ -44,6 +44,8 @@ export default function AuthCallbackPage() {
       try {
         const supabase = createClient();
         const code = url.searchParams.get('code');
+        const tokenHash = url.searchParams.get('token_hash');
+        const tokenType = url.searchParams.get('type');
         const accessToken = fragment.get('access_token');
         const refreshToken = fragment.get('refresh_token');
         const { error: initializationError } = await supabase.auth.initialize();
@@ -58,6 +60,13 @@ export default function AuthCallbackPage() {
             const { error } = await supabase.auth.exchangeCodeForSession(code);
             if (error) throw error;
           }
+        } else if (tokenHash) {
+          // Supabase email-template links carry token_hash + type instead of
+          // a PKCE code (no browser verifier needed, works cross-device).
+          const allowed = ['magiclink', 'email', 'recovery', 'invite', 'signup'] as const;
+          const type = allowed.find((value) => value === tokenType) || 'magiclink';
+          const { error } = await supabase.auth.verifyOtp({ token_hash: tokenHash, type });
+          if (error) throw error;
         } else if (accessToken && refreshToken) {
           // Keep legacy fragment/recovery links working: the PKCE client rejects
           // automatic fragment detection, but setSession verifies these tokens.

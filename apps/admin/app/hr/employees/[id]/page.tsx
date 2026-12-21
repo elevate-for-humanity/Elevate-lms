@@ -96,7 +96,7 @@ export default async function EmployeeDetailPage({ params }: { params: Promise<{
             </section>
             <section className="rounded-2xl border border-slate-200 bg-white p-5">
               <h2 className="mb-4 font-black text-slate-950">Compensation</h2>
-              <PayRateEditor
+              <PayRateEditor linkedAccount={Boolean(employee.user_id)}
                 employeeId={id}
                 currentRate={payrollProfile?.rate ?? (employee.pay_rate_cents != null ? Number(employee.pay_rate_cents) / 100 : employee.salary) ?? null}
                 paymentType={payrollProfile?.payment_type ?? employee.pay_type ?? null}

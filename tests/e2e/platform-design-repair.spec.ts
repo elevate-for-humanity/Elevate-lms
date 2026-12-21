@@ -88,9 +88,9 @@ for (const route of [
         expect(bounds!.x).toBeGreaterThanOrEqual(0);
         expect(bounds!.x + bounds!.width).toBeLessThanOrEqual(testInfo.project.use.viewport!.width);
         await page.screenshot({ path: testInfo.outputPath('navigation-open.png') });
-        if (testInfo.project.use.viewport!.width === 1179) {
+        if (testInfo.project.use.viewport!.width === 1439) {
           const originalViewport = page.viewportSize()!;
-          await page.setViewportSize({ ...originalViewport, width: 1180 });
+          await page.setViewportSize({ ...originalViewport, width: 1440 });
           await expect(menu).toBeHidden();
           await expect
             .poll(() => page.evaluate(() => document.body.style.overflow))
@@ -173,4 +173,37 @@ test('closed bookkeeping application and enrollment entry points return 410', as
     expect(response.status(), path).toBe(410);
     expect(response.headers()['cache-control'], path).toBe('no-store');
   }
+});
+
+
+test('header controls remain unobscured across drawer and desktop transitions', async ({ page }) => {
+  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await page.evaluate(() => document.fonts.ready.then(() => undefined));
+  const header = page.locator('header[data-site-header]');
+  const nav = header.getByRole('navigation', { name: 'Main navigation', exact: true });
+  const drawer = header.getByRole('button', { name: 'Open menu', exact: true });
+  const desktop = (page.viewportSize()?.width ?? 0) >= 1440;
+  if (!desktop) {
+    await expect(nav).toBeHidden();
+    await expect(drawer).toBeVisible();
+    await drawer.click({ trial: true });
+    return;
+  }
+  await expect(nav).toBeVisible();
+  await expect(drawer).toBeHidden();
+  const signIn = header.getByRole('link', { name: 'Sign In', exact: true });
+  const apply = header.getByRole('link', { name: 'Apply', exact: true });
+  await expect(signIn).toBeVisible();
+  await expect(apply).toBeVisible();
+  const bounds = await signIn.boundingBox();
+  expect(bounds).not.toBeNull();
+  expect(bounds!.width).toBeGreaterThanOrEqual(24);
+  expect(bounds!.height).toBeGreaterThanOrEqual(24);
+  for (const item of await nav.locator(':scope > *').all()) {
+    const rect = await item.boundingBox();
+    expect(rect).not.toBeNull();
+    expect(rect!.x + rect!.width).toBeLessThanOrEqual(bounds!.x + 0.5);
+  }
+  await signIn.click({ trial: true });
+  await apply.click({ trial: true });
 });

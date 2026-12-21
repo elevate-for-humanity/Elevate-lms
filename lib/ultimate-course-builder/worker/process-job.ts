@@ -28,8 +28,28 @@ import { verifyNewCourseAssessmentContract } from '../instructional/new-course-c
 import {coordinateLessonAutopilots, processLessonAutopilot} from './lesson-autopilot';
 import {isTransientCourseFailure,requestFirstFailureRepair} from './first-failure-repair.mjs';
 import {notifyCourseDispatcher} from './dispatch-on-enqueue.mjs';
+import { recoveredSourcePublicationAllowed } from '../release/recovered-source-policy.mjs';
 export function isTargetedCourseJob(payload: Record<string, unknown> = {}) {
   return Boolean(payload.competencyId || payload.lessonBuildId || payload.acceptance || payload.ownerPreview);
+}
+
+export function editorReleaseTarget(
+  payload: Record<string, unknown>,
+  profile: {publishCompletedLessons?: boolean; publicationPolicy?: string; ownerPaused?: boolean},
+  result: {completed: boolean; previewReady?: boolean; lessons: {lessonBuildId: string; competencyId: string}[]},
+) {
+  if (!result.completed || result.previewReady || payload.ownerPreview || payload.acceptance ||
+      !(payload.competencyId || payload.lessonBuildId) || profile.ownerPaused !== false ||
+      profile.publishCompletedLessons !== true || profile.publicationPolicy !== 'automatic-quality-verified' ||
+      !recoveredSourcePublicationAllowed(profile)) return;
+
+  const [lesson] = result.lessons;
+  if (result.lessons.length !== 1 || !lesson?.lessonBuildId || !lesson.competencyId ||
+      (payload.lessonBuildId && payload.lessonBuildId !== lesson.lessonBuildId) ||
+      (payload.competencyId && payload.competencyId !== lesson.competencyId)) {
+    throw new Error('ULTIMATE_EDITOR_RELEASE_TARGET_MISMATCH');
+  }
+  return { lessonBuildId: lesson.lessonBuildId, competencyId: lesson.competencyId };
 }
 export async function processUltimateJob(db: SupabaseClient, workerId: string) {
   const queue = new UltimateJobQueue(db);
@@ -167,12 +187,13 @@ async function processUltimateJobInternal(
     // reference presentation or lesson progression policy.
     const inheritedKeys = [
       'lessonPresentation', 'presentationContract', 'lessonCompletionPolicy',
-      'sourcePolicy', 'publicationPolicy',
+      'sourcePolicy', 'publicationPolicy', 'publishCompletedLessons',
+      'existingLessonSourceRecovery', 'ownerPaused',
     ] as const;
     const profile = { ...hydrated } as typeof hydrated & Record<string, any>;
     for (const key of inheritedKeys) {
       if ((storedProfile as any)?.[key] !== undefined)
-        profile[key] = (storedProfile as any)[key];
+        Object.assign(profile, { [key]: (storedProfile as any)[key] });
     }
     if (
       JSON.stringify(profile) !== JSON.stringify(build.profile)
@@ -244,8 +265,16 @@ async function processUltimateJobInternal(
     // competency audit and fenced release below still verify the saved course.
     const finalCoursePass = !targeted && result.completed && result.lessons.length === 0 &&
       Number.isInteger(payload.nextCompetencyIndex) && payload.nextCompetencyIndex >= profile.competencies.length;
+    const editorTarget = editorReleaseTarget(payload, build.profile, result);
     if (!finalCoursePass) await attachCompletedLessonMedia({db,job,workerId,generation,profile,result,
       validate:assertCompleteLesson,assertActive});
+    if (editorTarget) {
+      assertActive();
+      await ensureNotPaused();
+      const actor = await resolveReleaseActor(db, build.course_id, profile.mediaAcquisitionOwnerId);
+      await new UltimateReleaseService(db).publishReadyLessons(build.id, actor, fence, editorTarget);
+      assertActive();
+    }
     if (lessonReleases && lessonReleaseActor && result.completed && !result.previewReady) {
       assertActive();
       await ensureNotPaused();

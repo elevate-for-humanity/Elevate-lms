@@ -1,3 +1,4 @@
+import { zoraTaskFinality } from '../../lib/ai/runtime/zora-verification.mjs';
 import { describe, expect, it } from 'vitest';
 import { AIAgent } from '@/lib/ai/types';
 import { runAgentQueueDrain } from '@/lib/autopilot/agent-queue-drain';
@@ -233,6 +234,8 @@ describe('runAgentQueueDrain (the /api/cron/agent-queue-drain path)', () => {
 
     const row = table('ai_tasks').find((r) => r.id === 'unified-1')!;
     expect(row.status).toBe('completed');
+    expect(zoraTaskFinality(row, ZORA_TEST_SECRET).final).toBe(true);
+    expect(zoraTaskFinality({ ...row, tool_output: { artifact: 'changed' } }, ZORA_TEST_SECRET).final).toBe(false);
     expect(row.attempts).toBe(1);
     expect(row.result_json.engine).toBe('unified-surface-v1');
     expect(Object.keys(row.result_json.consolidated.contributions).sort())
@@ -252,6 +255,45 @@ describe('runAgentQueueDrain (the /api/cron/agent-queue-drain path)', () => {
     // Lizzy's produce step ran as its own row in the one queue.
     const lizzyRow = table('ai_tasks').find((r) => r.agent_type === 'LIZZY');
     expect(lizzyRow?.status).toBe('completed');
+  });
+
+  it('claims a pending UNIFIED row with attempts=0 — the Dec 18 builder-queue root fix', async () => {
+    // `pending` is the ai_tasks DEFAULT status; before this fix neither
+    // the lane engines nor the unified drain claimed it, so pending
+    // rows at attempts=0 were never touched.
+    const { db, table } = makeFakeDb({
+      ...ellieSeed,
+      ai_tasks: [{ ...unifiedProofRow, status: 'pending' }],
+      agent_memory: [],
+    });
+    const result = await runAgentQueueDrain(db, wiredDeps(db));
+
+    expect(result.errors).toEqual([]);
+    expect(result.unified?.claimed).toBe(1);
+    expect(result.unified?.completed).toBe(1);
+    const row = table('ai_tasks').find((r) => r.id === 'unified-1')!;
+    expect(row.status).toBe('completed');
+    expect(row.attempts).toBe(1);
+  });
+
+  it('pending fix leaves blocked and awaiting-approval UNIFIED rows untouched', async () => {
+    const { db, table } = makeFakeDb({
+      ...ellieSeed,
+      ai_tasks: [
+        { ...unifiedProofRow, id: 'unified-blocked', status: 'blocked' },
+        { ...unifiedProofRow, id: 'unified-awaiting', status: 'awaiting_approval' },
+        { ...unifiedProofRow, id: 'unified-pending-gated', status: 'pending', approval_status: 'pending' },
+      ],
+      agent_memory: [],
+    });
+    const result = await runAgentQueueDrain(db, wiredDeps(db));
+
+    expect(result.unified?.claimed).toBe(0);
+    expect(table('ai_tasks').find((r) => r.id === 'unified-blocked')?.status).toBe('blocked');
+    expect(table('ai_tasks').find((r) => r.id === 'unified-awaiting')?.status).toBe('awaiting_approval');
+    const gated = table('ai_tasks').find((r) => r.id === 'unified-pending-gated')!;
+    expect(gated.status).toBe('pending');
+    expect(gated.attempts).toBe(0);
   });
 
   it('isolates a stage failure: a broken unified fetch is recorded and the other stages still run', async () => {
@@ -278,6 +320,54 @@ describe('runAgentQueueDrain (the /api/cron/agent-queue-drain path)', () => {
     const row = table('ai_tasks').find((r) => r.id === 'unified-1')!;
     expect(row.status).toBe('queued');
     expect(row.attempts).toBe(0);
+  });
+
+  it.each(['paris', 'ellie', 'lizzy', 'zora', 'lost-claim'])('never counts an unverified %s run as complete', async stage => {
+    const {db, table} = makeFakeDb({ ...ellieSeed, profiles: stage === 'ellie' ? [] : ellieSeed.profiles,
+      ai_tasks: [{ ...unifiedProofRow }], agent_memory: [] });
+    const deps = wiredDeps(db);
+    if (stage === 'paris') deps.executeCommand = async () => ({ok: false, executed: false, status: 'blocked', message: 'pending'});
+    if (stage === 'lizzy') deps.lizzyExecute = async () => ({ok: false, executed: false, status: 'failed', message: 'failed'});
+    if (stage === 'zora') deps.zoraSecret = async () => '';
+    if (stage === 'lost-claim') deps.zoraSecret = async () => {
+      table('ai_tasks')[0].attempts = 2;
+      return ZORA_TEST_SECRET;
+    };
+    const result = await runAgentQueueDrain(db, deps);
+    expect(result.unified?.completed).toBe(0);
+    expect(table('ai_tasks')[0].status).toBe(stage === 'lost-claim' ? 'running' : 'blocked');
+    if (stage === 'lost-claim') expect(result.unified?.failed).toBe(1);
+  });
+
+  it('measures a service health check without inventing a learner or executing a business command',async()=>{
+    const goal='PROOF (engines release abcde123): Write a one-line status confirmation stating that the unified agent surface executed this proof task.';
+    const {db,table}=makeFakeDb({ai_tasks:[{...unifiedProofRow,tool_input:{proof:'engines-release-abcde123'},command:goal,title:goal}],agent_memory:[]});
+    const result=await runAgentQueueDrain(db,{zoraSecret:async()=>ZORA_TEST_SECRET});
+    const row=table('ai_tasks')[0];
+    expect(result.errors).toEqual([]);
+    expect(row.error_message).toBeNull();
+    expect(result.unified?.completed).toBe(1);
+    expect(row.tool_output).toMatch(/^Unified agent task unified-1 executed on attempt 1\./);
+    expect(table('agent_memory').map(r=>r.written_by)).toEqual([AIAgent.PARIS,AIAgent.ELLIE,AIAgent.ZORA]);
+    expect(zoraTaskFinality(row,ZORA_TEST_SECRET).final).toBe(true);
+    expect(zoraTaskFinality({...row,command:'do something else'},ZORA_TEST_SECRET).final).toBe(false);
+    expect(zoraTaskFinality(row,'wrong-key').final).toBe(false);
+    expect((await runAgentQueueDrain(db,{zoraSecret:async()=>ZORA_TEST_SECRET})).unified?.claimed).toBe(0);
+  });
+
+  it('a diagnostic marker cannot exempt a learner task from profile checks',async()=>{
+    const {db,table}=makeFakeDb({...ellieSeed,profiles:[],ai_tasks:[{...unifiedProofRow,tool_input:{kind:'unified.health'}}],agent_memory:[]});
+    const result=await runAgentQueueDrain(db,wiredDeps(db));
+    expect(result.unified?.completed).toBe(0);
+    expect(table('ai_tasks')).toHaveLength(1);
+    expect(table('ai_tasks')[0].error_message).toContain('UNIFIED_ELLIE_PROFILE_UNAVAILABLE');
+  });
+
+  it.each([{requires_approval:true},{approval_status:'pending'},{studio_run_id:'another-run'},{attempts:3}])('leaves protected rows untouched %j',async guard=>{
+    const {db,table}=makeFakeDb({ai_tasks:[{...unifiedProofRow,...guard}],agent_memory:[]});
+    const result=await runAgentQueueDrain(db,wiredDeps(db));
+    expect(result.unified?.claimed).toBe(0);
+    expect(table('ai_tasks')[0].status).toBe('queued');
   });
 
   it('an empty queue drains cleanly with zero claims and no errors', async () => {

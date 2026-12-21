@@ -4,7 +4,7 @@
  * Timed Practice Exam — mirrors the ESCO EPA 608 exam format.
  *
  * 25 questions, 30-minute countdown, 70% to pass.
- * Saves missed questions to localStorage for spaced repetition review.
+ * Saves missed questions to the learner's server-side spaced-repetition queue.
  * Students who practice under time pressure perform significantly better
  * on the real exam than those who only do untimed quizzes.
  */
@@ -35,7 +35,6 @@ interface Props {
   timeMinutes?: number; // default 30
   passingScore?: number; // default 70
   onComplete?: (score: number, passed: boolean, missed: ExamQuestion[]) => void;
-  storageKey?: string;
   sourceLabel?: string;
 }
 
@@ -55,7 +54,6 @@ export default function TimedPracticeExam({
   timeMinutes = 30,
   passingScore = 70,
   onComplete,
-  storageKey = 'elevate-practice-missed-questions',
   sourceLabel,
 }: Props) {
   const [state, setState] = useState<ExamState>('intro');
@@ -95,35 +93,28 @@ export default function TimedPracticeExam({
     };
   }, [state, finish]);
 
-  // Save missed questions to localStorage for spaced repetition
+  // Save missed questions to the server-side review queue (follows the
+  // learner across devices). onComplete fires whether or not any were missed.
+  const savedRef = useRef(false);
   useEffect(() => {
-    if (state !== 'results') return;
+    if (state !== 'results' || savedRef.current) return;
+    savedRef.current = true;
     const missed = exam.filter((_, i) => answers[i] !== exam[i].answer);
-    if (!missed.length) return;
-    try {
-      const existing = JSON.parse(localStorage.getItem(storageKey) || '[]');
-      const now = Date.now();
-      const newEntries = missed.map((q) => ({
-        ...q,
-        missedAt: now,
-        reviewAfter: now + 24 * 60 * 60 * 1000, // 24 hours
-        source: sourceLabel ?? `Elevate Practice — ${sectionName}`,
-      }));
-      // Deduplicate by question text
-      const merged = [
-        ...existing.filter((e: any) => !newEntries.some((n) => n.question === e.question)),
-        ...newEntries,
-      ];
-      localStorage.setItem(storageKey, JSON.stringify(merged));
-    } catch {
-      /* localStorage unavailable */
+    if (missed.length) {
+      fetch('/api/learner/practice-missed', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          questions: missed,
+          source: sourceLabel ?? `Elevate Practice — ${sectionName}`,
+        }),
+      }).catch(() => {});
     }
-
     const score = Math.round(
       (exam.filter((_, i) => answers[i] === exam[i].answer).length / exam.length) * 100,
     );
     onComplete?.(score, score >= passingScore, missed);
-  }, [state, exam, answers, onComplete, passingScore, sectionName, sourceLabel, storageKey]);
+  }, [state, exam, answers, onComplete, passingScore, sectionName, sourceLabel]);
 
   const selectAnswer = (qi: number, oi: number) => {
     if (state !== 'active') return;

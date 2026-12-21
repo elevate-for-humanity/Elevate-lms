@@ -35,7 +35,7 @@ export async function POST(request: NextRequest) {
   const db = await requireAdminClient();
   const config = await loadQuickBooksConfig(db);
   const { invoices: invoiceIds, payments } = quickBooksWebhookChanges(payload, config.realmId);
-  let queuedPaidJob = false;
+  const queuedIds = new Set<string>();
   let needsRetry = false;
   const attemptedInvoices = new Set<string>();
 
@@ -105,7 +105,7 @@ export async function POST(request: NextRequest) {
           { onConflict: 'billing_invoice_id', ignoreDuplicates: true },
         );
         if (queued.error) throw new Error(queued.error.message);
-        queuedPaidJob = true;
+        queuedIds.add(update.data.id);
       }
     } catch (cause) {
       needsRetry = true;
@@ -130,7 +130,7 @@ export async function POST(request: NextRequest) {
       logger.error('[quickbooks-webhook] payment lookup failed', cause, { paymentId });
     }
   }
-  if (queuedPaidJob) {
+  if (queuedIds.size) {
     // Advance the paid enrollment now, in this request: the fulfillment
     // outbox used to wait for a cron call that might never come, leaving
     // paid students stuck at checkout states. A processing failure leaves
@@ -140,7 +140,8 @@ export async function POST(request: NextRequest) {
       const { processBillingFulfillmentJobs } = await import(
         '@/lib/billing/handlers/process-billing-fulfillment'
       );
-      await processBillingFulfillmentJobs(db);
+      const result = await processBillingFulfillmentJobs(db, 100, [...queuedIds]);
+      if (result.error || result.failed) logger.warn('[quickbooks-webhook] delivery requires reconciliation', result);
     } catch (cause) {
       logger.error('[quickbooks-webhook] inline fulfillment processing failed', cause);
     }

@@ -68,6 +68,19 @@ export type NormalizedEnrollment = {
    * reads complete everywhere. Null for non-program enrollment sources.
    */
   orientation_completed_at?: string | null;
+  /**
+   * The learner's real activity in this enrollment's course, aggregated
+   * from lesson_progress (Dec 17, 2026): lessons opened, lessons
+   * completed, and the most recent lesson timestamp. Learner hero /
+   * Continue Learning selection ranks by this activity within a tier —
+   * enrollment updated_at is an administrative timestamp (assignment,
+   * backfill, and status writes touch it) and must never by itself move
+   * a learner to a course she has not started. Undefined when the
+   * activity read failed; selection then falls back to recency.
+   */
+  activity_lessons_touched?: number;
+  activity_lessons_completed?: number;
+  last_activity_at?: string | null;
 };
 
 export type EnrollmentQueryResult = {
@@ -392,6 +405,54 @@ export async function getUserEnrollments(userId: string): Promise<EnrollmentQuer
         item.published_lessons = counts?.published.error ? null : counts?.published.count ?? null;
         const visible = counts?.available;
         item.course_ready = visible && !visible.error && visible.count !== null ? visible.count > 0 : undefined;
+      }
+    }
+
+    // Activity enrichment (Dec 17, 2026): aggregate the learner's real
+    // lesson activity per course so hero / Continue Learning selection
+    // can rank by the course the learner actually started and worked in,
+    // not by whichever enrollment row an administrative write touched
+    // most recently. A failed read degrades to no activity fields —
+    // selection then falls back to the previous recency order instead of
+    // stranding the dashboard.
+    const { data: activityRows, error: activityError } = await reader
+      .from('lesson_progress')
+      .select('course_id, completed, updated_at')
+      .eq('user_id', userId)
+      .in('course_id', internalCourseIds);
+    if (!activityError && activityRows) {
+      const activityByCourse = new Map<
+        string,
+        { touched: number; completed: number; lastActivityAt: string | null }
+      >();
+      for (const row of activityRows as {
+        course_id: string;
+        completed: boolean | null;
+        updated_at: string | null;
+      }[]) {
+        if (!row.course_id) continue;
+        const entry = activityByCourse.get(row.course_id) ?? {
+          touched: 0,
+          completed: 0,
+          lastActivityAt: null,
+        };
+        entry.touched += 1;
+        if (row.completed === true) entry.completed += 1;
+        if (
+          row.updated_at &&
+          (!entry.lastActivityAt || row.updated_at > entry.lastActivityAt)
+        ) {
+          entry.lastActivityAt = row.updated_at;
+        }
+        activityByCourse.set(row.course_id, entry);
+      }
+      for (const item of results) {
+        if (!item.course_id) continue;
+        const activity = activityByCourse.get(item.course_id);
+        if (!activity) continue;
+        item.activity_lessons_touched = activity.touched;
+        item.activity_lessons_completed = activity.completed;
+        item.last_activity_at = activity.lastActivityAt;
       }
     }
   }

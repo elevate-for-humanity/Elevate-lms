@@ -44,21 +44,35 @@ export async function respondToParisMail(parsed: ParsedInboundEmail) {
     .select('id,address')
     .eq('active', true)
     .eq('paris_enabled', true)
-    .in('address', [
-      ...inboundDeliveryRecipients(parsed),
-      'admissions@elevateforhumanity.org',
-    ]);
+    .in('address', inboundDeliveryRecipients(parsed));
   if (inboxError) throw new Error('PARIS mailbox settings unavailable');
   if (!inbox?.length) return { responded: false, reason: 'not_enabled' };
-  const mailbox =
-    inbox.find((m: any) => m.address === 'admissions@elevateforhumanity.org') || inbox[0];
-  const { data: inbound } = await db
-    .from('communication_email_messages')
-    .select('id,thread_id')
-    .eq('inbound_event_id', `${parsed.eventId}:${mailbox.id}`)
-    .eq('direction', 'inbound')
-    .maybeSingle();
-  if (!inbound) return { responded: false, reason: 'filtered' };
+  // Only an enabled mailbox addressed by the actual SMTP delivery can own
+  // the reply. A global Admissions setting must not shadow Applications.
+  // Filters may discard one copy of a multi-recipient delivery, so select
+  // an actual received copy before claiming the event-wide reply identity.
+  const candidates = [...inbox].sort((a, b) =>
+    a.address === 'admissions@elevateforhumanity.org' ? -1 :
+      b.address === 'admissions@elevateforhumanity.org' ? 1 :
+        a.address.localeCompare(b.address));
+  let mailbox: (typeof inbox)[number] | undefined;
+  let inbound: { id: string; thread_id: string } | null = null;
+  for (const candidate of candidates) {
+    const stored = await db
+      .from('communication_email_messages')
+      .select('id,thread_id')
+      .eq('inbound_event_id', `${parsed.eventId}:${candidate.id}`)
+      .eq('direction', 'inbound')
+      .eq('status', 'received')
+      .maybeSingle();
+    if (stored.error) throw new Error('PARIS inbound message lookup unavailable');
+    if (stored.data) {
+      mailbox = candidate;
+      inbound = stored.data;
+      break;
+    }
+  }
+  if (!mailbox || !inbound) return { responded: false, reason: 'filtered' };
   await db
     .from('onboarding_email_log')
     .update({ status: 'responded', responded_at: new Date().toISOString() })

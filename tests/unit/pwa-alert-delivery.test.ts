@@ -49,12 +49,25 @@ beforeEach(() => {
           select: () => ({
             eq: () => ({
               eq: () => ({
-                limit: async () => ({
-                  data: [
-                    { endpoint: 'https://fcm.googleapis.com/test', p256dh: 'key', auth: 'key' },
-                  ],
-                  error: null,
-                }),
+                // App-scoped sends (shell audit P3/M1) filter by registering
+                // app; an email alert may reach Mail/Admin/LMS only.
+                in: (column: string, apps: string[]) => {
+                  expect(column).toBe('app');
+                  expect(apps).toEqual(['mail', 'admin', 'lms']);
+                  return {
+                    limit: async () => ({
+                      data: [
+                        {
+                          endpoint: 'https://fcm.googleapis.com/test',
+                          p256dh: 'key',
+                          auth: 'key',
+                          app: 'mail',
+                        },
+                      ],
+                      error: null,
+                    }),
+                  };
+                },
               }),
             }),
           }),

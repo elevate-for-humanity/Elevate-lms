@@ -15,6 +15,11 @@ on:
     # Nightly, after the 08:00 UTC cron-scheduler reconciler window.
     - cron: '30 10 * * *'
   workflow_dispatch:
+    inputs:
+      expected_sha:
+        description: Optional full commit SHA to verify before isolated QA
+        required: false
+        type: string
 
 concurrency:
   group: application-snags-synthetic
@@ -40,6 +45,14 @@ jobs:
       EXPECTED_LMS_SHA: ${{ github.sha }}
       QA_APPLICATION_SNAGS_ACCEPTANCE: '1'
       QA_PORTAL_E2E_RUN_ID: ${{ github.run_id }}-${{ github.run_attempt }}-snags
+      # Pin every app origin to this job's local servers for EVERY process
+      # in the job (same production-origin leak as e2e-desktop-chrome.yml;
+      # the CI preflight in verify-e2e-service-config.mjs requires them).
+      NEXT_PUBLIC_SITE_URL: http://localhost:3000
+      NEXT_PUBLIC_MARKETING_URL: http://localhost:3000
+      NEXT_PUBLIC_ADMIN_URL: http://localhost:3001
+      NEXT_PUBLIC_LMS_URL: http://localhost:3002
+      NEXT_PUBLIC_APP_URL: http://localhost:3002
       # Isolated QA only: the spec creates/deletes disposable subjects with
       # the service role. Never use the production database or its key.
       NEXT_PUBLIC_SUPABASE_URL: ${{ secrets.E2E_SUPABASE_URL }}
@@ -59,6 +72,15 @@ jobs:
       E2E_HOST_SHOP_PASSWORD: ${{ secrets.E2E_HOST_SHOP_PASSWORD }}
       TEST_MODE: 'true'
     steps:
+      - name: Check requested QA revision before checkout
+        id: revision
+        env:
+          REQUESTED_SHA: ${{ inputs.expected_sha }}
+        run: |
+          if [[ -n "$REQUESTED_SHA" && "$REQUESTED_SHA" != "$GITHUB_SHA" ]]; then
+            echo "::error::The branch advanced before isolated QA started"
+            exit 1
+          fi
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
         with:
@@ -101,16 +123,9 @@ jobs:
           --output=test-results-application-snags --reporter=line,json
       - name: Require all four roles ran with no skips
         if: ${{ !cancelled() && (steps.synthetic.outcome == 'success' || steps.synthetic.outcome == 'failure') }}
-        run: |
-          node -e '
-            const s = require("./application-snags-synthetic.json").stats;
-            if (!s || s.expected < 4 || s.skipped !== 0 || s.unexpected !== 0) {
-              console.error("::error::Synthetic acceptance incomplete: " + JSON.stringify(s) +
-                " — a skipped role (missing QA secret) is unverified, not passed.");
-              process.exit(1);
-            }'
+        run: node scripts/qa/verify-application-snags.mjs
       - name: Record PARIS observation on failure
-        if: ${{ failure() }}
+        if: ${{ failure() && steps.revision.outcome == 'success' }}
         env:
           RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
         run: |

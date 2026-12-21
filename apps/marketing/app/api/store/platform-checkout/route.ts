@@ -10,8 +10,7 @@ import {
   getAddOn,
   isAddonIncludedInPlan,
   overlappingAiTeamAddons,
-  priceCents,
-  addonPriceCents,
+  platformQuote,
   type BillingInterval,
 } from '@/lib/store/platform-pricing';
 import { resolveTenantIdForUser } from '@/lib/platform/resolve-tenant-for-user';
@@ -49,7 +48,7 @@ export async function POST(request: NextRequest) {
   const planId = typeof body.planId === 'string' ? body.planId : '';
   const interval: BillingInterval = body.interval === 'annual' ? 'annual' : 'monthly';
   const addonSlugs = [
-    ...new Set(
+    ...new Set<string>(
       (Array.isArray(body.addonSlugs) ? body.addonSlugs : []).filter(
         (value: unknown): value is string => typeof value === 'string',
       ),
@@ -176,15 +175,14 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  const baseAmount = priceCents(plan, interval);
-  const addonLines = addons.map((addon) => ({
+  const { baseCents, lines, totalCents } = platformQuote(plan, addons, interval);
+  const addonLines = lines.map(({ addon, unitAmountCents }) => ({
     canonicalKey: `platform-addon-${normalizeAddonCode(addon.slug)}-${interval}`,
     name: `${addon.name} — ${interval}`,
     description: addon.description,
     quantity: 1,
-    unitAmountCents: addonPriceCents(addon, interval),
+    unitAmountCents,
   }));
-  const totalCents = baseAmount + addonLines.reduce((sum, line) => sum + line.unitAmountCents, 0);
   const configurationKey = createHash('sha256')
     .update(JSON.stringify({ addonCodes: [...addonCodes].sort(), totalCents }))
     .digest('hex')
@@ -208,7 +206,7 @@ export async function POST(request: NextRequest) {
         canonicalKey: `platform-plan-${plan.id}-${interval}`,
         name: `${plan.name} platform subscription — ${interval}`,
         quantity: 1,
-        unitAmountCents: baseAmount,
+        unitAmountCents: baseCents,
       },
       ...addonLines,
     ],

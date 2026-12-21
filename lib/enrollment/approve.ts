@@ -4,7 +4,7 @@
  *
  * Steps:
  * 1. Find or create auth user + profile
- * 2. Create canonical program_enrollments (enrollment_state: 'active')
+ * 2. Create canonical program_enrollments, routing state funding to verification
  * 3. Verify the database enrollment trigger provisioned all active LMS courses
  * 4. Update application status to 'approved'
  * 5. Update profile enrollment_status to 'active'
@@ -16,9 +16,11 @@ import type { SupabaseClient } from '@/lib/supabase';
 import { attachPartnerRouting } from '@/lib/enrollment/partner-routing';
 import { cachePortalTypeForEnrollment } from '@/lib/portal/router';
 import { ensureDigitalBinder } from '@/lib/enrollment/ensure-digital-binder';
-import { resolveServerSupabaseRawEnv } from '@/lib/supabase/public-config';
+import { primaryProfileTenant } from '@/lib/enrollment/primary-tenant';
 import { generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
+import { isStateFunded } from '@/lib/learner/approved-paid-admission.mjs';
 import { assembleApplicationIdentity } from '@/lib/identity/application-identity';
+import { createApplicationPaymentLink, findPaidApplicationInvoice, isFundedFundingType, type ApplicationProgramRow } from '@/lib/enrollment/application-payment';
 
 export interface ApproveApplicationInput {
   applicationId: string;
@@ -35,6 +37,12 @@ export interface ApproveApplicationResult {
   passwordSetupLink?: string | null;
   tempPassword?: string | null;
   error?: string;
+  /** Set when a self-pay applicant still owes the initial program payment:
+   *  a QuickBooks payment link was created for them to pay. */
+  paymentRequired?: boolean;
+  paymentLink?: string | null;
+  paymentProvider?: string | null;
+  paymentInvoiceId?: string | null;
 }
 
 const APPROVABLE_APPLICATION_STATUSES = new Set([
@@ -73,38 +81,100 @@ export async function approveApplication(
   }
 
 
-  const isRepair = (input as any).source === 'stripe_repair';
-  const NON_SELF_PAY = [
-    'wioa',
-    'wrg',
-    'employer',
-    'unsure',
-    'workforce',
-    'grant',
-    'scholarship',
-    'dol',
-    'apprenticeship',
-  ];
-  const appFundingType = (app.funding_type || app.funding_source || '').toLowerCase();
-  const isFundedPath = NON_SELF_PAY.some((f) => appFundingType.includes(f));
+  // Payment gate (owner rule: billing is QuickBooks + PayPal ONLY — there is
+  // no Stripe rail and no live checkout creates a Stripe session, so payment
+  // evidence is a paid billing_invoices row on those rails, never a Stripe
+  // session). Funded paths (WIOA / WorkOne / WRG / agency / employer / grant)
+  // skip the gate entirely and are never sent a deposit demand.
+  const repairSource = (input as any).source;
+  const isRepair = repairSource === 'billing_repair' || repairSource === 'stripe_repair';
+  const appFundingType = app.funding_type || app.funding_source || '';
+  const isFundedPath = isFundedFundingType(appFundingType);
   const skipGate = isRepair || input.bypassPaymentGate === true || isFundedPath;
 
   if (!skipGate) {
     const hasFundingVerified = app.funding_verified === true || app.has_workone_approval === true;
-    if (!hasFundingVerified) {
-      const { data: stripeSession } = await db
-        .from('stripe_sessions_staging')
-        .select('session_id')
-        .eq('application_id', applicationId)
-        .eq('payment_status', 'paid')
-        .limit(1)
-        .maybeSingle();
-      if (!stripeSession) {
-        return {
-          success: false,
-          error:
-            'PAYMENT_NOT_VERIFIED: No paid Stripe session and no verified funding on file. Enrollment requires payment or approved funding before access is granted.',
-        };
+    const hasRecordedPayment =
+      app.payment_status === 'paid' &&
+      (!app.payment_provider ||
+        ['quickbooks', 'paypal'].includes(String(app.payment_provider).toLowerCase()));
+    if (!hasFundingVerified && !hasRecordedPayment) {
+      const applicantEmail = (app.email || '').trim().toLowerCase();
+      const gateProgramId = programId || app.program_id || null;
+      let gateProgram: ApplicationProgramRow | null = null;
+      if (gateProgramId) {
+        const { data: programRow } = await db
+          .from('programs')
+          .select('id,slug,title,price,tuition,total_cost,is_free,is_apprenticeship')
+          .eq('id', gateProgramId)
+          .maybeSingle();
+        if (programRow?.id && programRow?.slug) gateProgram = programRow as ApplicationProgramRow;
+      }
+
+      let paidInvoice = null;
+      if (gateProgram && applicantEmail) {
+        try {
+          paidInvoice = await findPaidApplicationInvoice(db, {
+            applicationId,
+            email: applicantEmail,
+            program: gateProgram,
+          });
+        } catch (verifyError) {
+          logger.error('[approve] QuickBooks/PayPal payment verification failed', verifyError, {
+            applicationId,
+          });
+          return {
+            success: false,
+            error:
+              'PAYMENT_VERIFICATION_UNAVAILABLE: Payment could not be verified on the QuickBooks/PayPal billing records. Try again shortly; no payment link was created.',
+          };
+        }
+      }
+
+      if (!paidInvoice) {
+        // No verified payment on file: instead of dead-ending the approval,
+        // create the QuickBooks invoice for the initial program payment and
+        // hand the caller a working payment link for the applicant. Approval
+        // completes once that invoice is paid (the paid invoice is the
+        // evidence this gate checks) or funding is verified.
+        if (gateProgram && applicantEmail) {
+          try {
+            const link = await createApplicationPaymentLink(db, {
+              applicationId,
+              applicantName: `${app.first_name || ''} ${app.last_name || ''}`.trim(),
+              email: applicantEmail,
+              program: gateProgram,
+            });
+            if (link) {
+              return {
+                success: false,
+                paymentRequired: true,
+                paymentLink: link.paymentUrl,
+                paymentProvider: link.provider,
+                paymentInvoiceId: link.providerInvoiceId,
+                error:
+                  'PAYMENT_REQUIRED: No verified QuickBooks/PayPal payment or approved funding on file. A QuickBooks payment link was created for the applicant; approval completes once it is paid.',
+              };
+            }
+            // link === null: the program asks for no initial payment, so
+            // there is nothing to gate on — fall through and approve.
+          } catch (linkError) {
+            logger.error('[approve] QuickBooks payment link creation failed', linkError, {
+              applicationId,
+            });
+            return {
+              success: false,
+              error:
+                'PAYMENT_LINK_UNAVAILABLE: No verified payment on file and a QuickBooks payment link could not be created. Try again shortly.',
+            };
+          }
+        } else {
+          return {
+            success: false,
+            error:
+              'PAYMENT_NOT_VERIFIED: No verified QuickBooks/PayPal payment and no verified funding on file. Enrollment requires payment or approved funding before access is granted.',
+          };
+        }
       }
     }
   }
@@ -136,29 +206,16 @@ export async function approveApplication(
     canonicalProgramSlug = programRow.slug;
     profileTenantId = programRow.tenant_id;
   } else if (assignedRole !== 'student') {
-    const serverUrl = resolveServerSupabaseRawEnv().url;
-    let primaryTenantSlug = 'elevate-for-humanity';
     try {
-      if (new URL(serverUrl ?? '').hostname === 'isdgjcdabhxxozarmxta.supabase.co') {
-        primaryTenantSlug = 'elevate-lms-qa';
-      }
-    } catch {
-      // A missing or malformed URL cannot authorize an alternate tenant.
-    }
-    const { data: primaryTenant, error: primaryTenantError } = await db
-      .from('tenants')
-      .select('id')
-      .eq('slug', primaryTenantSlug)
-      .maybeSingle();
-    if (primaryTenantError || !primaryTenant?.id) {
+      profileTenantId = await primaryProfileTenant(db);
+    } catch (error) {
       logger.error(
         '[approve] primary tenant resolution failed for nonstudent approval',
-        primaryTenantError ? new Error(primaryTenantError.message) : undefined,
-        { applicationId, assignedRole, primaryTenantSlug },
+        error instanceof Error ? error : undefined,
+        { applicationId, assignedRole },
       );
       return { success: false, error: 'Failed to resolve authorized tenant assignment' };
     }
-    profileTenantId = primaryTenant.id;
   }
 
   let userId: string | null = null;
@@ -255,7 +312,7 @@ export async function approveApplication(
     }
   }
 
-  if (!fundingType) fundingType = app.requested_funding_source || 'pending';
+  if (!fundingType) fundingType = app.funding_type || app.funding_source || app.requested_funding_source || 'pending';
 
   let enrollmentId: string | null = null;
   let resolvedProgramSlug = app.program_slug ?? app.pathway_slug ?? null;
@@ -278,7 +335,11 @@ export async function approveApplication(
       }
     }
 
-    const { data: pe, error: peErr } = await db
+    // WorkOne referral confirmation and admission do not prove funding.
+    // Route new state-funded enrollments to the separate staff decision.
+    // A replay must never reset a verified or suspended enrollment.
+    const needsVerification = isStateFunded(fundingType);
+    const inserted = await db
       .from('program_enrollments')
       .upsert(
         {
@@ -290,16 +351,22 @@ export async function approveApplication(
           amount_paid_cents: 0,
           funding_source: fundingType || 'pending',
           status: 'active',
-          enrollment_state: 'active',
+          enrollment_state: needsVerification ? 'pending_funding_verification' : 'active',
           funding_verified: false,
           payout_status: 'pending',
           at_risk: false,
         },
-        { onConflict: 'user_id,program_slug', ignoreDuplicates: false },
+        { onConflict: 'user_id,program_slug', ignoreDuplicates: needsVerification },
       )
       .select('id')
       .maybeSingle();
 
+    const { data: pe, error: peErr } = needsVerification && !inserted.error && !inserted.data
+      ? await db.from('program_enrollments').select('id')
+          .eq('user_id', userId).eq('program_id', studentProgramId)
+          .eq('program_slug', programSlug).eq('funding_source', fundingType)
+          .eq('status', 'active').maybeSingle()
+      : inserted;
     if (peErr || !pe?.id) {
       logger.error(
         '[approve] canonical program enrollment failed',
@@ -343,7 +410,8 @@ export async function approveApplication(
     }
 
     const courseIds = availableCourses.map((course: { id: string }) => course.id);
-    if (courseIds.length > 0) {
+    // The activation trigger runs only after staff verify state funding.
+    if (courseIds.length > 0 && !needsVerification) {
       const { data: provisionedCourses, error: provisionError } = await db
         .from('course_enrollments')
         .select('course_id')

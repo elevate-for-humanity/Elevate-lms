@@ -51,6 +51,32 @@ test('full test gate rejects silent Marketing-only app-selection overrides',()=>
   assert.ok(res.failures.includes('E2E_FULL_SUITE_APP_SELECTION_OVERRIDE_UNEXPECTED'));
 });
 
+const LOCAL_ORIGIN_PINS={
+  NEXT_PUBLIC_SITE_URL:'http://localhost:3000',
+  NEXT_PUBLIC_MARKETING_URL:'http://localhost:3000',
+  NEXT_PUBLIC_ADMIN_URL:'http://localhost:3001',
+  NEXT_PUBLIC_LMS_URL:'http://localhost:3002',
+  NEXT_PUBLIC_APP_URL:'http://localhost:3002',
+};
+test('CI runs pass preflight when every app origin is pinned to the local servers',()=>{
+  const res=auditE2EServiceConfiguration({...testEnv(),CI:'true',...LOCAL_ORIGIN_PINS});
+  assert.deepEqual(res,{ok:true,missing:[],failures:[]});
+});
+test('CI runs fail preflight when a local origin pin is missing or points at production',()=>{
+  const missingPins=auditE2EServiceConfiguration({...testEnv(),CI:'true'});
+  assert.equal(missingPins.ok,false);
+  for (const key of Object.keys(LOCAL_ORIGIN_PINS)) {
+    assert.ok(missingPins.failures.includes('E2E_LOCAL_SERVER_ORIGIN_PIN_MISSING: '+key), key);
+  }
+  const leaked=auditE2EServiceConfiguration({...testEnv(),CI:'true',...LOCAL_ORIGIN_PINS,
+    NEXT_PUBLIC_MARKETING_URL:'https://www.elevateforhumanity.org'});
+  assert.equal(leaked.ok,false);
+  assert.deepEqual(leaked.failures,['E2E_LOCAL_SERVER_ORIGIN_PIN_MISSING: NEXT_PUBLIC_MARKETING_URL']);
+});
+test('local (non-CI) runs are not required to carry the CI origin pins',()=>{
+  assert.equal(auditE2EServiceConfiguration(testEnv()).ok,true);
+});
+
 function schemaClient(errors = {}) {
   return { from(table) {
     return { select(columns) {
@@ -124,4 +150,9 @@ test('malformed findings cannot masquerade as a clean catalog result', async () 
     assert.deepEqual(await auditE2EDatabaseSecurity({ rpc: async () => ({ data, error: null }) }),
       { ok: false, failures: ['E2E_DATABASE_SECURITY_RESULT_INVALID'] });
   }
+});
+
+test('rejects a missing notifications relation before portal navigation', async () => {
+  const result = await auditE2EApplicationDocumentSchema(schemaClient({ notifications: { code: 'PGRST205' } }));
+  assert.deepEqual(result, { ok: false, failures: ['E2E_APPLICATION_DOCUMENT_SCHEMA_INVALID: notifications (PGRST205)'] });
 });

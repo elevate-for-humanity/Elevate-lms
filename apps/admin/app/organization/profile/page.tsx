@@ -1,13 +1,17 @@
 import { Metadata } from 'next';
 import { Building2, MapPin, Phone, Mail, Globe, Calendar, Users } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import { getOrganizationStats, formatStat } from '@/lib/admin/organization-stats';
+
+export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   title: 'Organization Profile | Elevate for Humanity',
   description: 'Organization profile and settings.',
 };
 
-export default function OrganizationProfilePage() {
+export default async function OrganizationProfilePage() {
+  const live = await getOrganizationStats();
   return (
     <div className="min-h-screen bg-slate-50">
       {/* Hero */}
@@ -76,19 +80,19 @@ export default function OrganizationProfilePage() {
             <h2 className="text-lg font-semibold mb-4">Quick Stats</h2>
             <div className="grid grid-cols-2 gap-4">
               <div className="bg-purple-50 rounded-lg p-4">
-                <div className="text-2xl font-bold text-purple-600">5,000+</div>
-                <div className="text-sm text-slate-600">Students Trained</div>
+                <div className="text-2xl font-bold text-purple-600">{formatStat(live.studentsTrained)}</div>
+                <div className="text-sm text-slate-600">Enrollments</div>
               </div>
               <div className="bg-blue-50 rounded-lg p-4">
-                <div className="text-2xl font-bold text-blue-600">200+</div>
+                <div className="text-2xl font-bold text-blue-600">{formatStat(live.partnerEmployers)}</div>
                 <div className="text-sm text-slate-600">Partner Employers</div>
               </div>
               <div className="bg-green-50 rounded-lg p-4">
-                <div className="text-2xl font-bold text-green-600">92%</div>
+                <div className="text-2xl font-bold text-green-600">{formatStat(live.completionRate, '%')}</div>
                 <div className="text-sm text-slate-600">Completion Rate</div>
               </div>
               <div className="bg-orange-50 rounded-lg p-4">
-                <div className="text-2xl font-bold text-orange-600">50+</div>
+                <div className="text-2xl font-bold text-orange-600">{formatStat(live.programsOffered)}</div>
                 <div className="text-sm text-slate-600">Programs</div>
               </div>
             </div>
@@ -121,7 +125,7 @@ export default function OrganizationProfilePage() {
           <div className="bg-white rounded-xl border p-6">
             <h2 className="text-lg font-semibold mb-4">Quick Actions</h2>
             <div className="space-y-3">
-              <a href="/organization/edit" className="block p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition">
+              <a href="/organization/profile" className="block p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition">
                 Edit Organization Details
               </a>
               <a href="/settings" className="block p-3 bg-slate-50 rounded-lg hover:bg-slate-100 transition">

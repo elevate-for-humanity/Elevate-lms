@@ -80,14 +80,32 @@ function transferHours(value: string | undefined) {
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 }
 
-async function requestInterview(body: Record<string, unknown>): Promise<InterviewResponse> {
-  const response = await fetch('/api/paris/application-interview', {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    cache: 'no-store',
-    signal: AbortSignal.timeout(30000),
-    body: JSON.stringify(body),
-  });
+async function requestInterview(
+  body: Record<string, unknown>,
+  options?: { retryTransportOnce?: boolean },
+): Promise<InterviewResponse> {
+  // Only a thrown fetch (network drop / abort before any response) may be
+  // retried, and only where the caller opts in: an HTTP error response is a
+  // server decision and throws below without a second attempt.
+  let response: Response;
+  try {
+    response = await fetch('/api/paris/application-interview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(30000),
+      body: JSON.stringify(body),
+    });
+  } catch (error) {
+    if (!options?.retryTransportOnce) throw error;
+    response = await fetch('/api/paris/application-interview', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      cache: 'no-store',
+      signal: AbortSignal.timeout(30000),
+      body: JSON.stringify(body),
+    });
+  }
   const data = await response.json().catch(() => null);
   const session = interviewSession.safeParse(data);
   if (!response.ok || !session.success) {
@@ -201,7 +219,17 @@ export default function ParisApplicationWorkspace({
     let alive = true;
     (async () => {
       try {
-        const resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+        // The resume GET is idempotent. A transient abort/network failure
+        // (slow first compile of the interview route, a dev-server
+        // restart) is not evidence the service is unavailable, so retry
+        // it once before giving up. An HTTP error response still throws
+        // below without starting a replacement session.
+        let resume: Response;
+        try {
+          resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+        } catch {
+          resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
+        }
         if (!resume.ok) {
           // A failed resume is not evidence that a saved interview is absent.
           // Do not start a replacement session when the service is unavailable.
@@ -218,7 +246,13 @@ export default function ParisApplicationWorkspace({
         }
         // Only the successful no-session response permits a new interview.
         if (!alive) return;
-        const data = await requestInterview({ action: 'start', locale: 'en' });
+        // Starting a session is the composer's only mount path. A transport
+        // abort on that POST (the agentic-events circuit breaker tripping
+        // under load, a dev-server restart) used to strand the interview on
+        // the error panel with no composer at all; retry the start once on
+        // a transport failure, mirroring the resume GET retry above. An
+        // HTTP error from the route still fails on the first response.
+        const data = await requestInterview({ action: 'start', locale: 'en' }, { retryTransportOnce: true });
         if (alive) setSession(data);
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : 'Unable to start the application interview.');
@@ -295,7 +329,14 @@ export default function ParisApplicationWorkspace({
     if (!value || sending) return;
 
     if (session?.state.pendingConfirmation) {
+      const pendingAnswer = session.state.pendingConfirmation;
       const normalized = value.toLowerCase();
+      if (normalized === pendingAnswer.value.trim().toLowerCase()) {
+        setInput('');
+        setDraftInputMode('text');
+        await chooseAction('confirm');
+        return;
+      }
       if (['yes', 'y', 'confirm', 'correct', 'sí', 'si', 'confirmar', 'correcto'].includes(normalized)) {
         setInput('');
         setDraftInputMode('text');
@@ -308,11 +349,13 @@ export default function ParisApplicationWorkspace({
         await chooseAction('change');
         return;
       }
-      setError(
-        locale === 'es'
-          ? 'Escriba Sí para confirmar o Cambiar para corregir la respuesta.'
-          : 'Type Yes to confirm or Change to correct the answer.',
-      );
+      // A typed value while a confirmation is pending replaces that pending
+      // answer instead of dead-ending on a red error. The corrected value is
+      // sent as a fresh answer, so the interview engine re-gates it with its
+      // own pending confirmation before anything is saved.
+      setInput('');
+      setDraftInputMode('text');
+      await sendAnswer(value, draftInputMode);
       return;
     }
 

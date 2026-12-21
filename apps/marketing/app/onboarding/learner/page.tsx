@@ -8,7 +8,6 @@ import Image from 'next/image';
 import {
   BookOpen,
   FileText,
-  CreditCard,
   Calendar,
   User,
   ArrowRight,
@@ -25,7 +24,6 @@ import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getRoleDestination } from '@/lib/auth/role-destinations';
 import { hasAuthorizedLearnerOnboarding } from '@/lib/enrollment/onboarding-access';
-import { resolveFundingStep } from '@/lib/onboarding/step-state';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const metadata: Metadata = {
@@ -74,24 +72,16 @@ const ONBOARDING_STEPS: OnboardingStep[] = [
     id: 'documents',
     title: 'Upload Required Documents',
     description:
-      'Submit your government-issued ID, proof of Indiana residency, and proof of income (if applying for WIOA funding).',
+      'Submit your government-issued ID and proof of Indiana residency.',
     href: '/onboarding/learner/documents',
     icon: FileText,
     image: '/images/pages/adult-learner.webp',
     imageAlt: 'Document submission process',
     required: true,
   },
-  {
-    id: 'funding',
-    title: 'Confirm Funding Source',
-    description:
-      'Review and confirm how your training will be funded — WIOA, Workforce Ready Grant, employer sponsorship, or self-pay.',
-    href: '/onboarding/learner/funding',
-    icon: CreditCard,
-    image: '/images/pages/learner-page-1.webp',
-    imageAlt: 'Funding and financial aid options',
-    required: true,
-  },
+  // No funding step (owner directive, Dec 14, 2026): funding paperwork and
+  // funding verification are handled between Elevate and the funder. They
+  // are never a student checklist item and never gate onboarding.
   {
     id: 'schedule',
     title: 'Select Your Schedule',
@@ -355,20 +345,6 @@ export default async function LearnerOnboardingPage({
 
   if (signedAgreementTypes.size > 0) {
     completedSteps.push('agreements');
-  }
-
-  // Funding is satisfied by the learner's own confirmation OR by staff-
-  // verified state funding on the enrollment (WIOA/WRG/WorkOne/JRI with
-  // funding_verified=true). A verified state-funded learner has nothing
-  // to confirm and must never see this step as outstanding (owner
-  // directive, Dec 8, 2026). Staff-side verification is untouched.
-  const fundingState = resolveFundingStep({
-    profileFundingConfirmed: profile?.funding_confirmed,
-    enrollmentFundingSource: enrollment?.funding_source,
-    enrollmentFundingVerified: enrollment?.funding_verified,
-  });
-  if (fundingState.complete) {
-    completedSteps.push('funding');
   }
 
   if (profile?.schedule_selected) {
@@ -712,9 +688,7 @@ export default async function LearnerOnboardingPage({
                                 )}
                               </div>
                               <p className="text-slate-500 text-sm leading-relaxed mb-3">
-                                {step.id === 'funding' && fundingState.satisfiedByVerifiedFunding && !profile?.funding_confirmed
-                                  ? 'Your training funding has been verified — no confirmation is needed from you.'
-                                  : step.description}
+                                {step.description}
                               </p>
 
                               <Link

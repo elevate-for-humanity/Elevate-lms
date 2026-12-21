@@ -40,7 +40,7 @@ export default async function WorkOneQueuePage() {
     redirect('/unauthorized');
   }
 
-  // Load pending_workone and funding_review applications
+  // Already referred applicants still require staff verification of funding.
   const { data: apps } = await supabase
     .from('applications')
     .select(
@@ -53,7 +53,7 @@ export default async function WorkOneQueuePage() {
       eligibility_status, eligibility_data
     `,
     )
-    .in('status', ['pending_workone', 'funding_review'])
+    .or('status.in.(pending_workone,funding_review),and(status.eq.pending_admin_review,funding_type.in.(wioa,wrg,workone))')
     // WorkOne scope: NEW applicants only — never the pre-access backlog.
     .gte('created_at', WORKONE_ACCESS_START_ISO)
     .order('created_at', { ascending: true });
@@ -140,7 +140,8 @@ export default async function WorkOneQueuePage() {
                               : 'bg-blue-100 text-blue-700'
                           }`}
                         >
-                          {app.status === 'pending_workone' ? 'Pending WorkOne' : 'Funding Review'}
+                          {app.status === 'pending_admin_review' ? 'Verify referral' :
+                            app.status === 'pending_workone' ? 'Pending WorkOne' : 'Funding Review'}
                         </span>
                       </div>
 

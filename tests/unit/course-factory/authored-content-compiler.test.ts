@@ -90,6 +90,28 @@ describe('authored content compiler', () => {
     expect(generatedAudit.errors.every((error) => error.field === 'quizQuestions')).toBe(true);
   });
 
+  it('retains authored practice and grading keys when repairing a partial experience', () => {
+    const activities = {
+      simulation: { simId: 'practice', steps: [{ id: 'one', points: 12 }] },
+      manufacturingSimulation: { key: 'quality-check' },
+      plannedMinutes: 25,
+      actualHoursAwardedByContent: false,
+    };
+    const repaired = compileAuthoredLessonExperience({
+      courseTitle: 'Training',
+      moduleTitle: 'Safety',
+      lessonTitle: 'Cleaning and Disinfecting Implements',
+      lessonSlug: 'cleaning-disinfecting-implements',
+      domainKey: 'infection_control',
+      html,
+      learningObjectives: ['Demonstrate protected storage and single-use disposal controls.'],
+      quizQuestions: questions,
+      existingExperience: { ...activities, approved: true },
+    });
+    expect(repaired.experience).toMatchObject(activities);
+    expect(repaired.experience).not.toHaveProperty('approved');
+  });
+
   it('builds the complete interactive contract from substantive authored lesson evidence', () => {
     const result = compileAuthoredLessonExperience({
       courseTitle: 'Prestige Elevation Barber Curriculum',
@@ -266,5 +288,77 @@ describe('authored question shapes used by Elevate courses', () => {
         ],
       }),
     ).toThrow(/at least three complete authored assessment questions/i);
+  });
+});
+
+describe('lesson-player practice fixes (scenario/case/timeline)', () => {
+  const fiveQuestions = [
+    ...questions,
+    {
+      question: 'How must a prepared disinfectant solution container be kept?',
+      options: ['Labeled and closed as the product label directs', 'Open and unlabeled', 'Stored with food', 'Shared between stations without a label'],
+      correctAnswer: 0,
+      explanation: 'Containers remain labeled and closed when the label requires it.',
+    },
+    {
+      question: 'What does the final station check confirm before the next client?',
+      options: ['That waste is removed and clean tools are protected', 'That used tools are back in clean storage', 'That contact time was shortened', 'That single-use items were saved for reuse'],
+      correctAnswer: 0,
+      explanation: 'The final check confirms waste removal and protected clean tools.',
+    },
+  ];
+  const input = {
+    courseTitle: 'Prestige Elevation Barber Curriculum',
+    moduleTitle: 'Infection Control & Safety',
+    lessonTitle: 'Cleaning and Disinfecting Implements',
+    lessonSlug: 'cleaning-disinfecting-implements',
+    domainKey: 'infection_control',
+    html,
+    learningObjectives: [
+      'Differentiate cleaning from disinfection.',
+      'Apply label-directed contact time to nonporous implements.',
+      'Demonstrate protected storage and single-use disposal controls.',
+    ],
+  };
+
+  it('gives the scenario and case study their own authored questions when five exist', () => {
+    const result = compileAuthoredLessonExperience({ ...input, quizQuestions: fiveQuestions });
+    const kcQuestions = result.experience.knowledgeChecks.map((check) => check.question);
+    expect(kcQuestions).toEqual(fiveQuestions.slice(0, 3).map((q) => q.question));
+    expect(result.experience.scenario?.question).toBe(fiveQuestions[3]!.question);
+    expect(result.experience.caseStudy?.question).toBe(fiveQuestions[4]!.question);
+    expect(kcQuestions).not.toContain(result.experience.scenario?.question);
+    expect(kcQuestions).not.toContain(result.experience.caseStudy?.question);
+    expect(result.experience.scenario?.question).not.toBe(result.experience.caseStudy?.question);
+  });
+
+  it('builds scenario and case study from section evidence when only three questions exist', () => {
+    const result = compileAuthoredLessonExperience({ ...input, quizQuestions: questions });
+    const kcQuestions = result.experience.knowledgeChecks.map((check) => check.question);
+    const authoredTexts = questions.map((q) => q.question);
+    for (const activity of [result.experience.scenario, result.experience.caseStudy]) {
+      expect(activity).toBeTruthy();
+      expect(kcQuestions).not.toContain(activity!.question);
+      expect(authoredTexts).not.toContain(activity!.question);
+      const correctOptions = (activity!.options ?? []).filter((option) => option.isCorrect);
+      expect(activity!.options?.length).toBeGreaterThanOrEqual(2);
+      expect(correctOptions).toHaveLength(1);
+    }
+    expect(result.experience.scenario?.question).not.toBe(result.experience.caseStudy?.question);
+  });
+
+  it('emits one timeline question event per knowledge check and no hard-coded 300s seat time', () => {
+    const result = compileAuthoredLessonExperience({ ...input, quizQuestions: fiveQuestions });
+    const timeline = result.experience.instructionalTimeline!;
+    const questionEvents = timeline.events.filter((event) => event.type === 'question');
+    expect(questionEvents).toHaveLength(3);
+    expect(questionEvents.map((event) => (event as { questionId?: string }).questionId)).toEqual([
+      'authored-q1',
+      'authored-q2',
+      'authored-q3',
+    ]);
+    expect(new Set(questionEvents.map((event) => event.id)).size).toBe(3);
+    expect(timeline.minimumSeatTimeSeconds).toBe(0);
+    expect(JSON.stringify(result.experience)).not.toContain('"minimumSeatTimeSeconds":300');
   });
 });

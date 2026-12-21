@@ -84,11 +84,14 @@ export async function provisionAccount(
   const onboardingUrl = `${siteUrl}/programs/${programSlug}/orientation`;
 
   // ── 1. Check for existing profile ────────────────────────────────────────
-  const { data: existing } = await db
+  const { data: existing, error: lookupError } = await db
     .from('profiles')
     .select('id')
     .eq('email', normalizedEmail)
     .maybeSingle();
+  if (lookupError) {
+    return { userId: null, isNewUser: false, passwordSetupLink: null, emailSent: false, error: 'Profile lookup failed' };
+  }
 
   if (existing?.id) {
     // Fill identity fields the application collected when the profile still
@@ -146,6 +149,13 @@ export async function provisionAccount(
   }
 
   // ── 2. Create auth user ───────────────────────────────────────────────────
+  // Resolve ownership before creating an Auth identity. A missing tenant
+  // would otherwise leave an account with no usable learner profile.
+  const { data: program, error: programError } = await db.from('programs')
+    .select('tenant_id').eq('slug', programSlug).maybeSingle();
+  if (programError || !program?.tenant_id) {
+    return { userId: null, isNewUser: false, passwordSetupLink: null, emailSent: false, error: 'Program ownership unavailable' };
+  }
   const tempPassword = crypto.randomUUID().replace(/-/g, '') + 'Aa1!';
 
   const { data: authData, error: authErr } = await (db as any).auth.admin.createUser({
@@ -172,6 +182,7 @@ export async function provisionAccount(
   // ── 3. Create profile ─────────────────────────────────────────────────────
   const { error: profileErr } = await db.from('profiles').insert({
     id: userId,
+    tenant_id: program.tenant_id,
     email: normalizedEmail,
     full_name: fullName,
     first_name: firstName,

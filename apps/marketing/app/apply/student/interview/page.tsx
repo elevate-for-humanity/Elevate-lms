@@ -31,7 +31,10 @@ async function loadApplicationPrograms() {
     // only — partner short courses (CPR, TB validation, skills labs) are
     // catalog offerings, not application programs. Same source and titles as
     // the public catalog and the standard form.
-    const options = await loadApplicationProgramOptions(db, { requireOpenEnrollment: true });
+    // Bounded well under the default: this await gates the whole SSR
+    // response (navigation commit + workspace mount), and the static
+    // fallback below covers a slow/unreachable programs query.
+    const options = await loadApplicationProgramOptions(db, { requireOpenEnrollment: true, timeoutMs: 2500 });
     if (options?.length) {
       return options.filter((program) => !isEmtInquiryOnly(program.slug));
     }

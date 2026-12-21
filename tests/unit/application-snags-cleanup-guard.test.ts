@@ -68,6 +68,7 @@ describe('application-snags synthetic cleanup guard', () => {
         { table: 'documents', id: 'd1', registeredById: true },
         { table: 'enrollment_requirements', id: 'r1', registeredById: true },
         { table: 'applications', id: 'a1', ownerEmail: SUBJECT },
+        { table: 'workone_survey_responses', id: 'w1', ownerEmail: SUBJECT },
         { table: 'progress_entries', id: 'p1', registeredById: true },
       ],
       SUBJECT,
@@ -77,6 +78,7 @@ describe('application-snags synthetic cleanup guard', () => {
       'enrollment_requirements',
       'documents',
       'program_enrollments',
+      'workone_survey_responses',
       'applications',
       'profiles',
     ]);

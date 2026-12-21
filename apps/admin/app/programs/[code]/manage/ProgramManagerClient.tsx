@@ -151,15 +151,17 @@ function ExternalItemForm({
   const [costInput, setCostInput] = useState(initial.cost_cents == null ? '' : (initial.cost_cents / 100).toFixed(2));
   const set = (k: keyof typeof form, v: unknown) => setForm((f) => ({ ...f, [k]: v }));
 
+  const [validation, setValidation] = useState('');
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (!form.partner_name.trim()) return;
-    if (!form.title.trim()) return;
-    if (!form.external_url.trim()) return;
-    if (!/^\d+(?:\.\d{1,2})?$/.test(costInput)) return;
+    setValidation('');
+    if (!form.partner_name.trim() || !form.title.trim() || !form.external_url.trim()) {
+      return setValidation('Enter a partner name, training title and URL.');
+    }
+    if (!/^\d+(?:\.\d{1,2})?$/.test(costInput)) return setValidation('Enter the cost in dollars and cents.');
     const [dollars, cents = ''] = costInput.split('.');
     const costCents = Number(dollars) * 100 + Number(cents.padEnd(2, '0'));
-    if (!Number.isSafeInteger(costCents)) return;
+    if (!Number.isSafeInteger(costCents) || costCents > 2147483647) return setValidation('Check the training cost.');
     onSave({ ...form, cost_cents: costCents });
   };
 
@@ -175,17 +177,19 @@ function ExternalItemForm({
       </label>
       {opts?.multiline ? (
         <textarea
-          value={form[key] as string}
+          value={String(form[key] ?? '')}
           onChange={(e) => set(key, e.target.value)}
           rows={2}
+          aria-label={label}
           placeholder={opts.placeholder}
           className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-blue-400 focus:border-transparent resize-none"
         />
       ) : (
         <input
           type="text"
-          value={form[key] as string}
+          value={String(form[key] ?? '')}
           onChange={(e) => set(key, e.target.value)}
+          aria-label={label}
           placeholder={opts?.placeholder}
           required={opts?.required}
           className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-blue-400 focus:border-transparent"
@@ -214,6 +218,7 @@ function ExternalItemForm({
           External URL <span className="text-red-500">*</span>
         </label>
         <input
+          aria-label="External URL"
           type="url"
           value={form.external_url}
           onChange={(e) => set('external_url', e.target.value)}
@@ -311,6 +316,7 @@ function ExternalItemForm({
           Admin can mark complete manually
         </label>
       </div>
+      {validation && <p role="alert">{validation}</p>}
       <div className="flex gap-3 pt-2">
         <button
           type="submit"
@@ -451,7 +457,7 @@ export default function ProgramManagerClient({
             },
           );
           const json = await res.json();
-          if (!res.ok) throw new Error(json.error || 'Update failed');
+          if (!res.ok || json.item?.id !== editingExternal.id) throw new Error(json.error || 'Update failed');
           setExternalItems((prev) =>
             prev.map((i) => (i.id === editingExternal.id ? json.item : i)),
           );
@@ -464,7 +470,7 @@ export default function ProgramManagerClient({
             body: JSON.stringify({ ...data, sort_order: externalItems.length }),
           });
           const json = await res.json();
-          if (!res.ok) throw new Error(json.error || 'Create failed');
+          if (!res.ok || !json.item?.id) throw new Error(json.error || 'Create failed');
           setExternalItems((prev) => [...prev, json.item]);
           flash('Partner training added', 'success');
         }
@@ -487,7 +493,8 @@ export default function ProgramManagerClient({
         const res = await fetch(`/api/admin/programs/${programId}/external-courses/${itemId}`, {
           method: 'DELETE',
         });
-        if (!res.ok) throw new Error('Delete failed');
+        const result = await res.json();
+        if (!res.ok || result.ok !== true) throw new Error(result.error || 'Delete failed');
         setExternalItems((prev) => prev.filter((i) => i.id !== itemId));
         flash('Partner training removed', 'success');
       } catch (err: any) {
@@ -654,6 +661,7 @@ export default function ProgramManagerClient({
         {showExternalForm && (
           <div className="mb-4">
             <ExternalItemForm
+              key={editingExternal?.id ?? 'create'}
               initial={
                 editingExternal
                   ? { ...editingExternal }

@@ -3,6 +3,11 @@ import assert from 'node:assert/strict';
 import {createSocket} from 'node:dgram';
 import {ownedMediaPeer,speak,parseRtp,rtp,isSpeech,routeOperator,routeApprovedExtension,isCallerStart,createExternalChannel,releaseCaller,handleDtmf,greet,waitForCallerExit} from './ari-media.mjs';
 
+// The operator route resolves its target from the service environment;
+// these tests run with it explicitly configured ('0'), since an unset
+// PARIS_OPERATOR_EXTENSION must fail loudly instead of defaulting.
+process.env.PARIS_OPERATOR_EXTENSION='0';
+
 test('configured greeting starts once on a media peer without caller speech',async()=>{
  const session={callId:'call-greeting',id:'c'.repeat(24),turn:0,bridgeReady:true,remote:{address:'127.0.0.1',port:12345}};
  const requests=[],played=[];let release;
@@ -92,6 +97,16 @@ test('operator transfer rejects arbitrary dial strings and propagates ARI reject
   }
   assert.equal(called,false);
   await assert.rejects(routeOperator('call-1',{type:'operator',extension:'0'},async()=>{throw Error('ARI_POST_409');}),/ARI_POST_409/);
+});
+test('operator transfer fails loudly when the configured target is unset',async()=>{
+  const saved=process.env.PARIS_OPERATOR_EXTENSION;
+  delete process.env.PARIS_OPERATOR_EXTENSION;
+  try{
+    await assert.rejects(routeOperator('call-1',{type:'operator',extension:'0'},async()=>assert.fail('no ARI call')),/PARIS_OPERATOR_EXTENSION_UNSET/);
+  }finally{
+    if(saved===undefined)delete process.env.PARIS_OPERATOR_EXTENSION;
+    else process.env.PARIS_OPERATOR_EXTENSION=saved;
+  }
 });
 test('external media StasisStart before its HTTP response cannot recursively start another bridge',async()=>{
   const session={id:'a'.repeat(24)};

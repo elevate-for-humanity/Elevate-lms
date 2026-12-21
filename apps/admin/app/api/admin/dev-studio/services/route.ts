@@ -5,6 +5,8 @@ import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { logger } from '@/lib/logger';
 import { getGitHubToken } from '@/lib/devstudio/github-token';
 import { requireTypedConfirmation } from '@/lib/security/require-confirmation';
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { reconcileDeployments } from '@/lib/devstudio/deployment-lifecycle';
 import {
   getGoogleService,
   getGoogleServices,
@@ -38,14 +40,41 @@ export async function GET(request: NextRequest) {
   if (limited) return limited;
   const auth = await apiRequireDevStudio(request);
   if (auth.error) return auth.error;
+  const db = await requireAdminClient().catch(() => null);
+  const lastDeployments = new Map<string, any>();
+  if (db) {
+    const { data } = await db
+      .from('ai_deployments')
+      .select('*')
+      .order('started_at', { ascending: false })
+      .limit(40);
+    // Same runtime caveat as reconcileDeployments: `data` is only typed as
+    // an array; a non-array body from the fetch layer must degrade to an
+    // empty list here too, not throw out of the loop below.
+    const deploymentRows: any[] = Array.isArray(data) ? data : [];
+    await reconcileDeployments(db, deploymentRows);
+    for (const row of deploymentRows) {
+      if (!lastDeployments.has(row.service)) lastDeployments.set(row.service, row);
+    }
+  }
   const results = await Promise.all(
     services.map(async (cfg) => {
       const health = await checkHealth(cfg);
+      const deployment = lastDeployments.get(cfg.key) ?? null;
       return {
         ...cfg,
         serviceId: cfg.id,
         provider: 'google-cloud-run',
-        deployment: null,
+        deployment: deployment
+          ? {
+              id: deployment.id,
+              status: deployment.status,
+              commitSha: deployment.commit_sha ?? deployment.target_sha ?? null,
+              startedAt: deployment.started_at,
+              completedAt: deployment.completed_at,
+              verifiedAt: deployment.verified_at ?? null,
+            }
+          : null,
         health,
         running: health.ok ? true : null,
         healthy: health.ok,

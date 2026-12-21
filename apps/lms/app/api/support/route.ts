@@ -54,6 +54,23 @@ async function _POST(request: NextRequest) {
 
   const fromEmail = profile?.email || user.email || 'unknown';
   const fromName = profile?.full_name || 'Learner';
+  // Persist the ticket first so it appears in the learner's ticket list and
+  // can be reopened/replied to; email is the staff notification.
+  const { data: ticket, error: ticketError } = await supabase
+    .from('support_tickets')
+    .insert({
+      user_id: user.id,
+      subject: `[${category}] ${subject}`,
+      description: message,
+      status: 'open',
+      priority: 'normal',
+    })
+    .select('id')
+    .single();
+  if (ticketError || !ticket) {
+    return NextResponse.json({ error: 'Support request could not be saved' }, { status: 500 });
+  }
+
   const sent = await sendEmail({
     to: PLATFORM_DEFAULTS.supportEmail,
     subject: `[LMS Support/${category}] ${subject}`,
@@ -61,8 +78,9 @@ async function _POST(request: NextRequest) {
     text: `LMS support request\nFrom: ${fromName} (${fromEmail})\nUser ID: ${user.id}\nRole: ${profile?.role || 'unknown'}\nCategory: ${category}\n\n${message}`,
   });
 
-  if (!sent) return NextResponse.json({ error: 'Support message could not be delivered' }, { status: 502 });
-  return NextResponse.json({ success: true });
+  // The ticket is saved even if the notification email fails; staff work
+  // from the ticket queue, so the learner's request is not lost.
+  return NextResponse.json({ success: true, ticketId: ticket.id, emailed: Boolean(sent) });
 }
 
 export const POST = withApiAudit('/api/support', _POST);

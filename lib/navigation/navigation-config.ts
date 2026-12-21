@@ -174,6 +174,12 @@ export const ROLE_NAVIGATION: Record<NavigationRole, NavSection[]> = {
           href: p('lms', 'calendar'),
           icon: Calendar,
         },
+        {
+          id: 'my-instructor',
+          label: 'My Instructor & Class Times',
+          href: '/learner/instructor',
+          icon: GraduationCap,
+        },
         { id: 'certificates', label: 'Certificates', href: p('lms', 'certificates'), icon: Award },
         { id: 'career', label: 'Career Services', href: p('lms', 'career'), icon: Briefcase },
         { id: 'job-ready', label: 'Job Ready Indy', href: p('lms', 'career/job-ready'), icon: BookOpen },
@@ -590,6 +596,12 @@ export const ROLE_NAVIGATION: Record<NavigationRole, NavSection[]> = {
           href: '/program-holder/reports',
           icon: BarChart3,
         },
+        {
+          id: 'weekly-schedule',
+          label: 'Weekly Schedule & Checklist',
+          href: '/program-holder/schedule',
+          icon: ClipboardCheck,
+        },
         { id: 'career', label: 'Career Services', href: '/program-holder/career', icon: Briefcase },
       ],
     },
@@ -746,7 +758,7 @@ export function getFlatNavItems(role: UserRole): NavItem[] {
 /** Group existing tools without maintaining a second set of URLs or hiding tools. */
 const WORKSPACE_GROUPS: Partial<Record<NavigationRole, Array<[string, string, string[]]>>> = {
   student: [
-    ['today', 'Start here', ['dashboard', 'courses', 'assignments', 'calendar', 'learner-support']],
+    ['today', 'Start here', ['dashboard', 'courses', 'assignments', 'calendar', 'learner-support', 'my-instructor']],
     ['learning', 'Learning & progress', ['courses', 'job-ready', 'progress', 'certificates', 'upload-credential']],
     ['records', 'Documents & setup', ['onboarding', 'documents', 'agreements', 'handbook', 'profile', 'dashboard-orientation']],
     ['connect', 'Messages & career', ['learner-messages', 'interoffice-email', 'community', 'career', 'resume']],

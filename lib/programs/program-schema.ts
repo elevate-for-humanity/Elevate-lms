@@ -19,6 +19,7 @@
  */
 
 import { getVerifiedProgramFunding } from './funding-registry';
+import { HAIR_STYLIST_PROGRAM } from '@/lib/apprenticeship/hair-stylist-program';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export interface ProgramCredential {
@@ -294,8 +295,14 @@ export function validateProgram(p: ProgramSchema): ValidationError[] {
   const maxTotal = p.durationWeeks * p.hoursPerWeekMax;
   const breakdownTotal = getTotalHoursFromBreakdown(p);
 
+  // Hair Stylist's breakdown contains related instruction, not the separate
+  // registered hybrid work term. Validate against its canonical RTI requirement.
+  if (p.programType === 'apprenticeship' && p.slug === HAIR_STYLIST_PROGRAM.slug) {
+    if (breakdownTotal !== HAIR_STYLIST_PROGRAM.relatedInstructionHours) {
+      errors.push({ field: 'hoursBreakdown', message: `Related instruction (${breakdownTotal}) must equal ${HAIR_STYLIST_PROGRAM.relatedInstructionHours} hours for the registered Hair Stylist pathway` });
+    }
   // An unset calendar duration is valid for governed competency-based programs.
-  if (p.durationWeeks > 0 && (breakdownTotal < minTotal || breakdownTotal > maxTotal)) {
+  } else if (p.durationWeeks > 0 && (breakdownTotal < minTotal || breakdownTotal > maxTotal)) {
     errors.push({
       field: 'hoursBreakdown',
       message: `Hours breakdown (${breakdownTotal}) must be between ${minTotal}–${maxTotal} (${p.durationWeeks} weeks × ${p.hoursPerWeekMin}–${p.hoursPerWeekMax} hrs/week)`,

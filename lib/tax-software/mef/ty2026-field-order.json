@@ -1,5 +1,5 @@
 {
-  "schemaVersion": "2026v4.0",
+  "schemaVersion": "2026v5.0",
   "orders": {
     "ReturnHeader": [
       "ReturnTs",
@@ -43,15 +43,8 @@
       "POAPaperDocumentInd",
       "Form8949PaperDocumentInd"
     ],
-    "ReturnHeader/OriginatorGrp": [
-      "EFIN",
-      "OriginatorTypeCd",
-      "PractitionerPINGrp"
-    ],
-    "ReturnHeader/OriginatorGrp/PractitionerPINGrp": [
-      "EFIN",
-      "PIN"
-    ],
+    "ReturnHeader/OriginatorGrp": ["EFIN", "OriginatorTypeCd", "PractitionerPINGrp"],
+    "ReturnHeader/OriginatorGrp/PractitionerPINGrp": ["EFIN", "PIN"],
     "ReturnHeader/SelfSelectPINGrp": [
       "PrimaryBirthDt",
       "SpouseBirthDt",
@@ -60,10 +53,7 @@
       "PrimaryPriorYearPIN",
       "SpousePriorYearPIN"
     ],
-    "ReturnHeader/ParentGrdnLegalResponsibleGrp": [
-      "MinorChildSignedByCd",
-      "PersonNm"
-    ],
+    "ReturnHeader/ParentGrdnLegalResponsibleGrp": ["MinorChildSignedByCd", "PersonNm"],
     "ReturnHeader/Filer": [
       "PrimarySSN",
       "SpouseSSN",
@@ -125,11 +115,7 @@
       "CountryCd",
       "ForeignPostalCd"
     ],
-    "ReturnHeader/OnlineFilerInformation": [
-      "RoutingTransitNum",
-      "CheckCd",
-      "DepositorAccountNum"
-    ],
+    "ReturnHeader/OnlineFilerInformation": ["RoutingTransitNum", "CheckCd", "DepositorAccountNum"],
     "ReturnHeader/AdditionalFilerInformation": [
       "AtSubmissionCreationGrp",
       "PrimDrvrLcnsOrStateIssdIdGrp",
@@ -268,6 +254,8 @@
       "QualifyingPersonSSN",
       "NRASpouseTreatedAsResidentGrp",
       "VirtualCurAcquiredDurTYInd",
+      "FilerQuestionInd",
+      "SpouseQuestionInd",
       "DependentDetail",
       "SepdSpsFilingSepRetMeetsRqrInd",
       "MoreDependentsInd",
@@ -397,19 +385,9 @@
       "RefundProductCd",
       "RefundProductCodeTxt"
     ],
-    "IRS1040/CombatZoneDtl": [
-      "CombatZoneInd",
-      "CombatZoneLiteralCd",
-      "CombatZoneCd"
-    ],
-    "IRS1040/QualifyingPersonName": [
-      "PersonFirstNm",
-      "PersonLastNm"
-    ],
-    "IRS1040/NRASpouseTreatedAsResidentGrp": [
-      "NRASpouseTreatedAsResidentInd",
-      "SpouseNm"
-    ],
+    "IRS1040/CombatZoneDtl": ["CombatZoneInd", "CombatZoneLiteralCd", "CombatZoneCd"],
+    "IRS1040/QualifyingPersonName": ["PersonFirstNm", "PersonLastNm"],
+    "IRS1040/NRASpouseTreatedAsResidentGrp": ["NRASpouseTreatedAsResidentInd", "SpouseNm"],
     "IRS1040/DependentDetail": [
       "DependentFirstNm",
       "DependentLastNm",
@@ -425,15 +403,8 @@
       "EligibleForChildTaxCreditInd",
       "EligibleForODCInd"
     ],
-    "IRS1040/OtherTaxAmtGrp": [
-      "OtherTaxAmtCd",
-      "OtherTaxTxt",
-      "OtherTaxAmt"
-    ],
-    "IRS1040/Form8854DeferredTaxGrp": [
-      "TotalTaxDeferredAmt",
-      "ExpatriationCd"
-    ],
+    "IRS1040/OtherTaxAmtGrp": ["OtherTaxAmtCd", "OtherTaxTxt", "OtherTaxAmt"],
+    "IRS1040/Form8854DeferredTaxGrp": ["TotalTaxDeferredAmt", "ExpatriationCd"],
     "IRSW2": [
       "CorrectedW2Ind",
       "EmployeeSSN",
@@ -467,10 +438,7 @@
       "StandardOrNonStandardCd",
       "W2SecurityInformation"
     ],
-    "IRSW2/EmployerName": [
-      "BusinessNameLine1Txt",
-      "BusinessNameLine2Txt"
-    ],
+    "IRSW2/EmployerName": ["BusinessNameLine1Txt", "BusinessNameLine2Txt"],
     "IRSW2/EmployerUSAddress": [
       "AddressLine1Txt",
       "AddressLine2Txt",
@@ -501,18 +469,9 @@
       "CountryCd",
       "ForeignPostalCd"
     ],
-    "IRSW2/EmployersUseGrp": [
-      "EmployersUseCd",
-      "PriorUSERRAContributionYr",
-      "EmployersUseAmt"
-    ],
-    "IRSW2/OtherDeductionsBenefitsGrp": [
-      "Desc",
-      "Amt"
-    ],
-    "IRSW2/W2StateLocalTaxGrp": [
-      "W2StateTaxGrp"
-    ],
+    "IRSW2/EmployersUseGrp": ["EmployersUseCd", "PriorUSERRAContributionYr", "EmployersUseAmt"],
+    "IRSW2/OtherDeductionsBenefitsGrp": ["Desc", "Amt"],
+    "IRSW2/W2StateLocalTaxGrp": ["W2StateTaxGrp"],
     "IRSW2/W2StateLocalTaxGrp/W2StateTaxGrp": [
       "StateAbbreviationCd",
       "EmployerStateIdNum",
@@ -530,11 +489,7 @@
       "W2DownloadResultCd",
       "W2DownloadFailedAttemptCnt"
     ],
-    "IRS8888": [
-      "DirectDepositInfoGroup",
-      "RefundByCheckAmt",
-      "TotalAllocationOfRefundAmt"
-    ],
+    "IRS8888": ["DirectDepositInfoGroup", "RefundByCheckAmt", "TotalAllocationOfRefundAmt"],
     "IRS8888/DirectDepositInfoGroup": [
       "DirectDepositRefundAmt",
       "RoutingTransitNum",
@@ -610,10 +565,7 @@
       "TotalOtherAdjustmentsAmt",
       "TotalAdjustmentsAmt"
     ],
-    "IRS1040Schedule1/AlimonyReceivedGrp": [
-      "AlimonyReceivedAmt",
-      "DivorceOrSeparationAgreementDt"
-    ],
+    "IRS1040Schedule1/AlimonyReceivedGrp": ["AlimonyReceivedAmt", "DivorceOrSeparationAgreementDt"],
     "IRS1040Schedule1/AlimonyAmountGrp": [
       "AlimonyPaidAmt",
       "RecipientSSN",
@@ -692,21 +644,13 @@
       "ApplicableCheckboxivInd",
       "TotEx20PrvlWgAprntcshpPnltyAmt"
     ],
-    "IRS1040Schedule2/OtherTaxAdditionsGrp": [
-      "OtherTaxLitCd",
-      "OtherTaxTxt",
-      "OtherTaxAmt"
-    ],
+    "IRS1040Schedule2/OtherTaxAdditionsGrp": ["OtherTaxLitCd", "OtherTaxTxt", "OtherTaxAmt"],
     "IRS1040Schedule2/RecaptureOtherCreditsGrp": [
       "OtherCreditsCd",
       "OtherCreditsTxt",
       "OtherCreditsAmt"
     ],
-    "IRS1040Schedule2/AnyOtherTaxesGrp": [
-      "OtherTaxLitCd",
-      "OtherTaxTxt",
-      "OtherTaxAmt"
-    ],
+    "IRS1040Schedule2/AnyOtherTaxesGrp": ["OtherTaxLitCd", "OtherTaxTxt", "OtherTaxAmt"],
     "IRS1040ScheduleSE": [
       "PersonNm",
       "SSN",
@@ -788,6 +732,7 @@
       "IRS3800ScheduleA",
       "IRS3903",
       "IRS4136",
+      "IRS4136ScheduleA",
       "IRS4137",
       "IRS4255",
       "IRS4547",
@@ -1435,9 +1380,7 @@
       "GeneralDependencyMedium",
       "BinaryAttachment"
     ],
-    "IRS1040ScheduleEIC": [
-      "QualifyingChildInformation"
-    ],
+    "IRS1040ScheduleEIC": ["QualifyingChildInformation"],
     "IRS1040ScheduleEIC/QualifyingChildInformation": [
       "QualifyingChildNameControlTxt",
       "ChildFirstAndLastName",
@@ -1591,9 +1534,6 @@
       "EvidenceToSupportDeductionInd",
       "EvidenceWrittenInd"
     ],
-    "IRS1040ScheduleC/OtherExpenseDetail": [
-      "Desc",
-      "Amt"
-    ]
+    "IRS1040ScheduleC/OtherExpenseDetail": ["Desc", "Amt"]
   }
 }

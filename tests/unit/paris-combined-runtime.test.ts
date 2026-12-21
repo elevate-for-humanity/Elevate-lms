@@ -19,12 +19,12 @@ describe('combined PARIS execution',()=>{
   expect(getAITool('paris.supervision')?.allowedRoles).not.toContain('student');
   expect(canAgentUseTool(getAITool('studio.runtime.files')!,'ROUTER')).toBe(false);
  });
- it('routes legacy capability commands through one identity without claiming queued work completed',async()=>{
+ it('executes each lane as itself (ELLIE not collapsed to PARIS) without claiming queued work completed',async()=>{
   mocks.execute.mockResolvedValue({ok:true,status:'accepted',tool:'courses.generate',risk:'high',payload:{jobId:'job'}});
   const result=await executeAICommand('build a course',context);
-  expect(mocks.execute).toHaveBeenCalledWith('courses.generate',expect.anything(),expect.objectContaining({agent:'PARIS',actorRoles:['admin']}));
+  expect(mocks.execute).toHaveBeenCalledWith('courses.generate',expect.anything(),expect.objectContaining({agent:'ELLIE',actorRoles:['admin']}));
   expect(result).toMatchObject({status:'running',executed:true});
-  expect(result.message).toContain('PARIS dispatched');
+  expect(result.message).toContain('ELLIE dispatched');
  });
  it.each(['ELLIE','ZORA'] as const)('dispatches as the trusted Studio capability %s and propagates its real audit receipt',async role=>{
   mocks.execute.mockImplementation(async(name,_input,ctx)=>({ok:true,status:'completed',classification:'read',tool:name,toolRun:{id:'owned-audit',agent:ctx.agent}}));

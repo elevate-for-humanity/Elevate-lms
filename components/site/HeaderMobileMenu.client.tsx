@@ -146,7 +146,7 @@ export default function HeaderMobileMenu({ items, programApplyLinks = {} }: Head
   useEffect(() => {
     if (!isOpen) return;
     const closeAtDesktopWidth = () => {
-      if (window.innerWidth >= 1180) closeMenu();
+      if (window.innerWidth >= 1440) closeMenu();
     };
     window.addEventListener('resize', closeAtDesktopWidth);
     closeAtDesktopWidth();
@@ -189,7 +189,7 @@ export default function HeaderMobileMenu({ items, programApplyLinks = {} }: Head
 
   const drawer = isOpen
     ? createPortal(
-        <div className="fixed inset-0 z-[10000] bg-slate-950/50 min-[1180px]:hidden">
+        <div className="fixed inset-0 z-[10000] bg-slate-950/50 min-[1440px]:hidden">
           <button
             className="absolute inset-0 h-full w-full cursor-default"
             onClick={closeMenu}

@@ -15,6 +15,25 @@ def operator_admin_extension(fallback):
   raise ValueError('PHONE_OPERATOR_TARGET_UNVERIFIED')
  return targets[0].split(',')[0]
 
+OWNED_NUMBERS={'+14632401404','14632401404','4632401404'}
+
+def inbound_counts(history):
+ # CDR source is the caller, not the destination. Count only the dedicated
+ # carrier context. A PBX answer does not prove audible speech or delivery.
+ counts={source:{'rows':0,'answered':0,'lastApplicationStasis':0}
+         for source in ('businessCallerId','otherCallerId','unknownCallerId')}
+ rows=0
+ for row in csv.reader(io.StringIO(history)):
+  rows+=1
+  if len(row)<15 or row[3]!='elevate-paris-inbound' or row[2] not in OWNED_NUMBERS|{'s'}:
+   continue
+  source=('businessCallerId' if row[1] in OWNED_NUMBERS else
+          'otherCallerId' if re.fullmatch(r'[+]?[0-9]{7,15}',row[1]) else 'unknownCallerId')
+  counts[source]['rows']+=1
+  counts[source]['answered']+=int(row[14]=='ANSWERED')
+  counts[source]['lastApplicationStasis']+=int(row[7]=='Stasis')
+ return {'cdrRowsExamined':rows,'ingress':counts}
+
 def main():
  def cli(command):
   code,output=run(['docker','exec','pbx_asterisk_1','asterisk','-rx',command])
@@ -69,13 +88,13 @@ def main():
  execution_extensions='|'.join(re.escape(value) for value in sorted({'0','s',admin_extension}))
  executions=[{'extension':m[1],'context':m[2],'priority':int(m[3]),'application':m[4]} for m in re.finditer(r'Executing \[('+execution_extensions+r')@(internal|elevate-operator|elevate-pwa-extensions):([0-9]+)\]\s+([A-Za-z]+)',logs)][-40:]
  cdr=[]
- code,history=run(['docker','exec','pbx_asterisk_1','tail','-n','100','/var/log/asterisk/cdr-csv/Master.csv'])
+ code,history=run(['docker','exec','pbx_asterisk_1','tail','-n','100','/var/log/asterisk/cdr-csv/Master.csv'],errors='replace')
  if code==0:
   for row in csv.reader(io.StringIO(history)):
-   if len(row)>16 and row[1] in ['+14632401404','14632401404','4632401404'] and row[9]>='2026-11-02 14:20:00':
+   if len(row)>16 and row[1] in OWNED_NUMBERS and row[9]>='2026-11-02 14:20:00':
     cdr.append({'lastApplication':row[7] if re.fullmatch('[A-Za-z]+',row[7]) else 'other','context':row[3] if re.fullmatch('[A-Za-z0-9_-]+',row[3]) else 'other','disposition':row[14] if re.fullmatch('[A-Z ]+',row[14]) else 'other','started':row[9]})
  gateway=run(['journalctl','-u','elevate-paris-gateway.service','--since','15 minutes ago','--no-pager','-o','cat'])[1]
- gatewayClasses={key:gateway.count(key) for key in ['PARIS_GREETING_SENT','PARIS_TURN_SENT','PARIS_KEYPAD_HANDOFF_FAILED','PARIS_CALL_RELEASE_FAILED','PARIS_TURN_FAILED','PARIS_BRIDGE_FAILED']}
+ gatewayClasses={key:gateway.count(key) for key in ['PARIS_GREETING_REQUESTED','PARIS_GREETING_AUDIO_READY','PARIS_GREETING_SENT','PARIS_GREETING_FAILED','PARIS_TURN_SENT','PARIS_KEYPAD_HANDOFF_FAILED','PARIS_CALL_RELEASE_FAILED','PARIS_TURN_FAILED','PARIS_BRIDGE_FAILED']}
  priorTrace=[]
  _,names=run(['docker','exec','pbx_asterisk_1','find','-L','/var/log/asterisk','-maxdepth','1','-type','f','-name','efhvm_*'])
  for path in names.splitlines():
@@ -95,7 +114,7 @@ def main():
  logger=cli('logger show channels')
  # These three dialplans contain only application names and internal endpoint IDs.
  # No credentials or unrelated call logs are returned.
- print(json.dumps({'operatorAdminExtension':admin_extension,'ownedOperatorDialplans':routes,'recentOperatorExecution':executions,'ownedTestCdr':cdr[-5:],'priorOwnedTrace':priorTrace,'verbosity':verbosity,'gatewayClasses':gatewayClasses,'loggerDestinations':logger,'voicemailDiagnostics':True,'callsPlaced':0,'configurationChanged':False,'modules':modules,'permissions':permissions,'promptAvailability':sounds,'safeGeneralSettings':general,'recentWarningClasses':reasons}))
+ print(json.dumps({'operatorAdminExtension':admin_extension,'ownedOperatorDialplans':routes,'recentOperatorExecution':executions,'ownedTestCdr':cdr[-5:],'carrierCdrTail':inbound_counts(history) if code==0 else None,'priorOwnedTrace':priorTrace,'verbosity':verbosity,'gatewayClasses':gatewayClasses,'loggerDestinations':logger,'voicemailDiagnostics':True,'callsPlaced':0,'configurationChanged':False,'modules':modules,'permissions':permissions,'promptAvailability':sounds,'safeGeneralSettings':general,'recentWarningClasses':reasons}))
 if __name__=='__main__':
  try:main()
  except Exception:print(json.dumps({'voicemailDiagnostics':True,'error':'PHONE_VOICEMAIL_DIAGNOSTICS_UNAVAILABLE','callsPlaced':0}));raise SystemExit(1)

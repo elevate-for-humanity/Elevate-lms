@@ -1,4 +1,4 @@
-import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
 import { ParisFloatingButton } from '@/components/paris/ParisFloatingButton';
 
@@ -34,6 +34,15 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+async function openChat() {
+  fireEvent.click(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }));
+  // Wait for the real lazy module to load. Asserting that controls are
+  // absent while the Suspense fallback is visible would be a false pass.
+  await act(async () => { await vi.dynamicImportSettled(); });
+  await waitFor(() => expect(screen.queryByText('Opening PARIS…')).toBeNull());
+  expect(screen.getByRole('dialog')).toBeTruthy();
+}
+
 it('public bubble: chip tap streams a text answer and there is no voice control', async () => {
   const fetchMock = vi.fn(async () =>
     sseResponse([
@@ -45,7 +54,7 @@ it('public bubble: chip tap streams a text answer and there is no voice control'
   vi.stubGlobal('fetch', fetchMock);
 
   render(<ParisFloatingButton surface="public" />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }));
+  await openChat();
   expect(screen.getByRole('link', { name: 'Open my saved PARIS chat and documents' }).getAttribute('href'))
     .toBe('https://lms.elevateforhumanity.org/account/ai-team?view=workspace');
   // No speaker / hear-PARIS control exists in the public bubble.
@@ -60,7 +69,7 @@ it('public bubble: chip tap streams a text answer and there is no voice control'
   // Persistence remains a product feature within one browser session; only
   // separate test fixtures must start without the previous conversation.
   fireEvent.click(screen.getByRole('button', { name: 'Close PARIS' }));
-  fireEvent.click(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }));
+  await openChat();
   expect(await screen.findByText(/Healthcare programs include CNA and phlebotomy\./)).toBeTruthy();
   expect(fetchMock).toHaveBeenCalledTimes(1);
 });
@@ -78,7 +87,7 @@ it('public bubble: Close works mid-request and aborts the in-flight request', as
   vi.stubGlobal('fetch', fetchMock);
 
   render(<ParisFloatingButton surface="public" />);
-  fireEvent.click(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }));
+  await openChat();
   fireEvent.click(await screen.findByRole('button', { name: /Healthcare/i }));
 
   // The request is in flight and the working indicator is showing.

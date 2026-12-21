@@ -1313,7 +1313,7 @@ export function EmailWorkspace({
             onSubmit={sendMessage}
             className="max-h-[92vh] supports-[height:100dvh]:max-h-[92dvh] w-full max-w-2xl overflow-y-auto rounded-3xl bg-white shadow-2xl"
           >
-            <div className="flex items-center justify-between border-b border-slate-200 p-5">
+            <div className="sticky top-0 z-10 flex items-center justify-between border-b border-slate-200 bg-white p-5">
               <div>
                 <h2 className="text-xl font-black text-slate-950">
                   {compose.threadId ? 'Reply' : 'New email'}
@@ -1498,7 +1498,11 @@ export function EmailWorkspace({
                 </p>
               ) : null}
             </div>
-            <div className="flex justify-end gap-2 border-t border-slate-200 p-5">
+            {/* Sticky + wrapping footer: on a short/narrow device viewport the
+                form scrolls internally (max-h-92dvh), so a static footer
+                puts Send email below the fold and the three actions
+                overflow a 320px width without wrapping. */}
+            <div className="sticky bottom-0 flex flex-wrap justify-end gap-2 border-t border-slate-200 bg-white p-5">
               <button
                 type="button"
                 onClick={() => setCompose(null)}
@@ -1510,7 +1514,7 @@ export function EmailWorkspace({
                 type="button"
                 disabled={busy || sending}
                 onClick={() => void saveDraft()}
-                className="rounded-xl border border-slate-300 px-4 text-sm font-bold"
+                className="min-h-11 rounded-xl border border-slate-300 px-4 text-sm font-bold"
               >
                 Save draft
               </button>

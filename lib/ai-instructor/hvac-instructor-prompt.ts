@@ -14,7 +14,18 @@ import {
 import { loadJsonOnce } from '@/lib/data/json-cache';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
-const getProceduresByModule = (_moduleId: string): any[] => [];
+import { HVAC_SIMULATION_DEFINITIONS } from '@/lib/lms/hvac-course-simulations';
+
+// Lesson modules and practical workbook chapters use different numbering.
+const practiceChapters:Record<string,number[]> = {
+  'hvac-01':[1], 'hvac-02':[2,15], 'hvac-03':[3], 'hvac-04':[4], 'hvac-05':[5,12],
+  'hvac-06':[6,7], 'hvac-07':[8], 'hvac-08':[9], 'hvac-09':[10], 'hvac-10':[13],
+  'hvac-11':[13,15], 'hvac-12':[12,14], 'hvac-13':[14], 'hvac-14':[4,14],
+  'hvac-15':[17], 'hvac-16':[11,17],
+};
+function getProceduresByModule(moduleId:string) {
+  return HVAC_SIMULATION_DEFINITIONS.filter(sim=>practiceChapters[moduleId]?.includes(sim.chapter));
+}
 
 export interface LessonContext {
   lessonNumber: number;
@@ -122,14 +133,9 @@ ${quizQuestions
 
   if (procedures.length > 0) {
     prompt += `
-## Procedures Relevant to This Lesson
-${procedures
-  .slice(0, 2)
-  .map(
-    (p) =>
-      `### ${p.title}\nWhen: ${p.whenToPerform}\nTools: ${p.toolsRequired.join(', ')}\nSteps:\n${p.steps.map((s) => `  ${s.step}. ${s.action} — ${s.detail}${s.warning ? ` ⚠ ${s.warning}` : ''}`).join('\n')}\nCommon mistakes: ${p.commonMistakes.join('; ')}`,
-  )
-  .join('\n\n')}
+## Guided simulation practice
+Discuss these authored simulation prompts one at a time. A simulation never verifies physical skills.
+${procedures.map(p=>`### ${p.title}\n${p.objective}\n${p.stages.map((s,i)=>`${i+1}. ${s.title} — ${s.prompt}`).join('\n')}`).join('\n\n')}
 `;
   }
 

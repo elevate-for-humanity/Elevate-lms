@@ -33,7 +33,7 @@ export default function AdvisingPage() {
         body: JSON.stringify(data),
       });
 
-      if (response.ok) {
+      if (response.ok && (await response.json()).id) {
         setIsSubmitted(true);
       } else {
         alert('There was an error submitting your request. Please contact us at support center.');

@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { useStudioViewport } from '@/components/studio/useStudioViewport';
 import { useEffect, useState } from 'react';
 import { CommunicationTodos } from '@/components/communications/CommunicationTodos';
+import { SceneReview } from './SceneReview';
 
 const CloudBrowserWorkspace = dynamic(() => import('@/components/studio/CloudBrowserWorkspace'), {
   ssr: false,
@@ -77,15 +78,19 @@ export default function StudioBrowserPage() {
         </p>
       )}
       {request && (
-        <details className="max-h-[25vh] shrink-0 overflow-auto p-3 text-base text-slate-950">
+        <details className="max-h-[60dvh] shrink-0 overflow-auto p-3 text-base text-slate-950">
           <summary className="font-semibold">
-            Required scenes for this lesson ({request.context.media_gaps.length})
+            Review footage for this lesson ({request.context.media_gaps.length} scenes)
           </summary>
-          <ol className="list-decimal space-y-2 pl-6">
-            {request.context.media_gaps.map((scene) => (
-              <li key={scene.sceneId}>{scene.visualRequirement}</li>
-            ))}
-          </ol>
+          <SceneReview key={request.id} runId={request.id} />
+          <details>
+            <summary>All scene requirements</summary>
+            <ol className="list-decimal space-y-2 pl-6">
+              {request.context.media_gaps.map((scene) => (
+                <li key={scene.sceneId}>{scene.visualRequirement}</li>
+              ))}
+            </ol>
+          </details>
         </details>
       )}
       <div className="min-h-0 flex-1 overflow-hidden">

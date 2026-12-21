@@ -5,6 +5,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { safeInternalError } from '@/lib/api/safe-error';
 import { logger } from '@/lib/logger';
 import { attachComplianceEvidence } from '@/lib/admin/compliance-items';
+import { canResolveZoraCorrection } from '@/lib/ai/write-capabilities';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -51,6 +52,96 @@ export async function GET(request: NextRequest) {
   }
 }
 
+export async function POST(request: NextRequest) {
+  const rateLimited = await applyRateLimit(request, 'api');
+  if (rateLimited) return rateLimited;
+  const auth = await apiRequireAdmin(request);
+  if (auth.error) return auth.error;
+
+  const kind = new URL(request.url).searchParams.get('kind');
+  const categories: Record<string, string> = {
+    finding: 'zora_finding',
+    remediation: 'zora_remediation',
+    release_hold: 'zora_release_hold',
+  };
+  if (!kind || !categories[kind] || request.headers.get('x-elevate-ai-agent') !== 'ZORA') {
+    return NextResponse.json({ error: 'A registered ZORA compliance action is required.' }, { status: 403 });
+  }
+
+  const idempotencyKey = request.headers.get('idempotency-key');
+  if (!idempotencyKey) {
+    return NextResponse.json({ error: 'Idempotency-Key is required for compliance writes.' }, { status: 400 });
+  }
+  const parsedBody = await request.json().catch(() => ({}));
+  const body = parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody)
+    ? parsedBody as Record<string, unknown>
+    : {};
+  const title = typeof body.title === 'string' ? body.title.trim() : '';
+  const description = typeof body.description === 'string' ? body.description.trim() : '';
+  if (title.length < 3 || title.length > 200 || description.length < 10 || description.length > 5000) {
+    return NextResponse.json({ error: 'A 3-200 character title and 10-5000 character description are required.' }, { status: 400 });
+  }
+
+  try {
+    const db = await requireAdminClient();
+    const operation = `ai-compliance-item-create:${kind}`;
+    const { data: prior, error: lookupError } = await db
+      .from('idempotency_keys')
+      .select('result')
+      .eq('user_id', auth.user.id)
+      .eq('operation', operation)
+      .eq('idempotency_key', idempotencyKey)
+      .maybeSingle();
+    if (lookupError) return safeInternalError(lookupError, 'Failed to check compliance write identity');
+    if (prior) {
+      if (prior.result) return NextResponse.json(prior.result, { status: 200 });
+      return NextResponse.json({ error: 'Compliance write with this idempotency key is already in progress.' }, { status: 409 });
+    }
+
+    const { error: reserveError } = await db.from('idempotency_keys').insert({
+      user_id: auth.user.id,
+      operation,
+      idempotency_key: idempotencyKey,
+      result: null,
+    });
+    if (reserveError) {
+      if (reserveError.code === '23505') {
+        return NextResponse.json({ error: 'Compliance write with this idempotency key is already in progress.' }, { status: 409 });
+      }
+      return safeInternalError(reserveError, 'Failed to reserve compliance write identity');
+    }
+
+    const { data: item, error: insertError } = await db
+      .from('compliance_items')
+      .insert({
+        title,
+        description,
+        category: categories[kind],
+        status: kind === 'release_hold' ? 'non_compliant' : 'pending',
+      })
+      .select('id,title,category,status,description')
+      .single();
+    if (insertError) {
+      await db.from('idempotency_keys').delete().eq('user_id', auth.user.id).eq('operation', operation).eq('idempotency_key', idempotencyKey);
+      logger.error('[admin/api/compliance/items POST] insert failed', insertError);
+      return safeInternalError(insertError, 'Failed to create compliance item');
+    }
+
+    const result = { success: true, item };
+    const { error: resultError } = await db
+      .from('idempotency_keys')
+      .update({ result })
+      .eq('user_id', auth.user.id)
+      .eq('operation', operation)
+      .eq('idempotency_key', idempotencyKey);
+    if (resultError) logger.error('[admin/api/compliance/items POST] idempotency receipt update failed', resultError);
+    return NextResponse.json(result, { status: 201 });
+  } catch (err) {
+    logger.error('[admin/api/compliance/items POST] error', err);
+    return safeInternalError(err, 'Failed to create compliance item');
+  }
+}
+
 export async function PATCH(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'api');
   if (rateLimited) return rateLimited;
@@ -59,10 +150,42 @@ export async function PATCH(request: NextRequest) {
 
   try {
     const db = await requireAdminClient();
-    const { id, status } = await request.json().catch(() => ({}));
+    const parsedBody = await request.json().catch(() => ({}));
+    const body = parsedBody && typeof parsedBody === 'object' && !Array.isArray(parsedBody)
+      ? parsedBody as Record<string, unknown>
+      : {};
+    const { id, status, verification } = body;
     const allowedStatuses = new Set(['compliant', 'non_compliant', 'pending', 'not_applicable']);
-    if (!id || typeof status !== 'string' || !allowedStatuses.has(status)) {
+    if (typeof id !== 'string' || !id || typeof status !== 'string' || !allowedStatuses.has(status)) {
       return NextResponse.json({ error: 'id and status required' }, { status: 400 });
+    }
+
+    if (status === 'compliant') {
+      const { data: item, error: itemError } = await db
+        .from('compliance_items')
+        .select('id,category')
+        .eq('id', id)
+        .maybeSingle();
+      if (itemError) return safeInternalError(itemError, 'Failed to verify compliance item authorship');
+      if (!item) return NextResponse.json({ error: 'Compliance item not found.' }, { status: 404 });
+      if (typeof item.category === 'string' && item.category.startsWith('zora_')) {
+        const agent = request.headers.get('x-elevate-ai-agent') ?? 'HUMAN';
+        const verificationRecord = verification && typeof verification === 'object' && !Array.isArray(verification)
+          ? verification as { correctionId?: string; verifiedBy?: string; status?: string }
+          : undefined;
+        const expectedVerifier = agent === 'HUMAN' ? auth.user.id : agent;
+        if (verificationRecord?.verifiedBy !== expectedVerifier) {
+          return NextResponse.json({ error: 'The authenticated independent verifier must match the verification receipt.', code: 'ZORA_VERIFIER_IDENTITY_MISMATCH' }, { status: 403 });
+        }
+        const decision = canResolveZoraCorrection({
+          agent,
+          correction: { id: String(item.id), createdBy: 'ZORA' },
+          verification: verificationRecord,
+        });
+        if (!decision.allowed) {
+          return NextResponse.json({ error: decision.reason, code: decision.code }, { status: 403 });
+        }
+      }
     }
 
     const { error } = await db

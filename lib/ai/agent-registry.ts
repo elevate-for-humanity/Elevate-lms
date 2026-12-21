@@ -114,13 +114,13 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     name: 'ZORA (Zero-Override Regulatory Advisor)',
     type: AIAgent.ZORA,
     capabilities: ZORA_CAPABILITIES,
-    endpoint: null, // verification library + ai_tasks drain (read-only)
+    endpoint: null, // verification library + scoped compliance ai_tasks drain
     priority: 9,
     maxConcurrentTasks: ZORA_CAPABILITIES.maxConcurrentTasks,
     status: AgentStatus.ACTIVE,
     metadata: {
       description:
-        'ZORA = compliance: signed verification verdicts + read-only compliance ai_tasks; alarms when signing secret missing',
+        'ZORA = compliance: signed verification verdicts, scoped corrective actions, and alarms when signing secret is missing',
       keywords: ['WIOA', 'DOL', 'compliance', 'credential', 'audit', 'certification', 'regulation'],
     },
   },

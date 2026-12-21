@@ -57,7 +57,19 @@ describe('AI lane consumer + identity', () => {
     expect(store.get('ellie-1').result_json).toMatchObject({ agent: 'ELLIE', role: 'CURRICULUM', engine: 'ellie-engine-v1' });
   });
 
-  it('ZORA is read-only compliance: write tool blocked even when allowlisted', async () => {
+  it('ZORA can create scoped compliance work but cannot award credentials', async () => {
+    const execute = okExecutor('compliance.findings.create');
+    const store = new LaneStore('ZORA', [row('ZORA', {
+      tool_name: 'compliance.findings.create',
+      tool_input: { title: 'Missing evidence', description: 'The required training evidence is not present.' },
+      command: 'create a compliance finding',
+    })]);
+    const summary = await drainLaneQueue(store, { execute, now: () => NOW }, 10, 'ZORA');
+    expect(summary.completed).toBe(1);
+    expect(execute).toHaveBeenCalledWith(expect.any(String), expect.objectContaining({ agent: 'ZORA' }));
+  });
+
+  it('ZORA cannot award credentials even when the tool is allowlisted', async () => {
     const execute = okExecutor('certificates.issue');
     const store = new LaneStore('ZORA', [row('ZORA', { tool_name: 'certificates.issue', command: 'issue certificates' })]);
     const summary = await drainLaneQueue(store, { execute, now: () => NOW }, 10, 'ZORA');

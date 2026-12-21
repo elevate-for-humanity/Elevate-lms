@@ -70,7 +70,7 @@ export async function processBillingFulfillmentJobs(
     try {
       const invoice = await db
         .from('billing_invoices')
-        .select('status,fulfillment_type,fulfillment_payload,paid_at,customer_email,total_cents,customer_external_key,billing_schedule_id')
+        .select('provider,status,fulfillment_type,fulfillment_payload,paid_at,customer_email,total_cents,customer_external_key,billing_schedule_id')
         .eq('id', job.billing_invoice_id)
         .maybeSingle();
       if (
@@ -88,7 +88,7 @@ export async function processBillingFulfillmentJobs(
           throw new Error('Program payment identity or amount could not be verified.');
         }
       }
-      if (['platform_subscription', 'individual_app_subscription'].includes(job.fulfillment_type)) {
+      if (invoice.data.provider === 'quickbooks' && ['platform_subscription', 'individual_app_subscription'].includes(job.fulfillment_type)) {
         // Confirm the independent commerce ledger before granting application
         // access. A failed destination delivery stays retryable in this outbox.
         await recordStoreSubscriptionPayment(job.billing_invoice_id);
@@ -99,7 +99,7 @@ export async function processBillingFulfillmentJobs(
         paid_at: invoice.data.paid_at,
         customer_email: invoice.data.customer_email,
       });
-      if (['platform_subscription', 'individual_app_subscription', 'course_builder_subscription', 'host_shop_subscription'].includes(job.fulfillment_type)) {
+      if (invoice.data.provider === 'quickbooks' && ['platform_subscription', 'individual_app_subscription', 'course_builder_subscription', 'host_shop_subscription'].includes(job.fulfillment_type)) {
         // One combined schedule per buyer+plan; add-ons ride the same
         // renewal invoice (separate add-on schedules would double-bill).
         const schedule = await db.rpc('schedule_paid_store_subscription', { p_invoice_id: job.billing_invoice_id });
@@ -107,7 +107,7 @@ export async function processBillingFulfillmentJobs(
           throw new Error(schedule.error?.message || 'Paid subscription renewal scheduling could not be verified.');
         }
       }
-      if (job.fulfillment_type === 'store_order') {
+      if (invoice.data.provider === 'quickbooks' && job.fulfillment_type === 'store_order') {
         // Subscription cart items (Monthly/Community products) get their
         // recurring schedule only now, on verified payment.
         await ensureStoreOrderSubscriptionSchedules(db, job.billing_invoice_id);

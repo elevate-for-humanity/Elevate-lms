@@ -50,20 +50,12 @@ function getNextFriday(): string {
   return nextFriday.toLocaleDateString('en-US', { weekday: 'long', month: 'long', day: 'numeric' });
 }
 
-type PaymentOption = 'weekly' | 'full' | 'custom' | 'sezzle' | 'affirm';
-
-function resolveInitialPayment(param: string | null): PaymentOption {
-  if (param === 'pay_in_full') return 'full';
-  if (param === 'payment_plan') return 'custom';
-  if (param === 'affirm') return 'affirm';
-  if (param === 'sezzle') return 'sezzle';
-  return 'weekly';
-}
+type PaymentOption = string;
 
 type TransferHoursChoice = 'undecided' | 'yes' | 'no';
 
 export default function ApprenticeForm({
-  initialPayment,
+  initialPayment: _initialPayment,
   initialFunding: _initialFunding,
   initialEmail,
   initialName,
@@ -93,9 +85,7 @@ export default function ApprenticeForm({
   );
 
   // Payment option — pre-selected from URL param if provided
-  const [paymentOption, setPaymentOption] = useState<PaymentOption>(() =>
-    resolveInitialPayment(initialPayment ?? null),
-  );
+  const [paymentOption, setPaymentOption] = useState<PaymentOption>('full');
   // Use string so the field can be cleared while typing without snapping back
   const [customAmountStr, setCustomAmountStr] = useState(String(PRICING.defaultDownPayment));
   const customAmount = parseInt(customAmountStr) || 0;
@@ -443,13 +433,17 @@ export default function ApprenticeForm({
         }
         return;
       } else if (paymentOption === 'full') {
-        // Pay in full - one-time payment
-        checkoutResponse = await fetch('/api/barber/checkout/public', {
+        checkoutResponse = await fetch('/api/programs/enroll/checkout', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
-            ...basePayload,
-            payment_type: 'pay_in_full',
+            program_slug: 'barber-apprenticeship',
+            funding_source: 'self_pay',
+            payment_plan: 'full',
+            payment_method: 'paypal',
+            payer_name: `${formData.firstName} ${formData.lastName}`.trim(),
+            payer_email: formData.email,
+            application_ref: applicationId,
           }),
         });
       } else if (paymentOption === 'custom') {
@@ -478,9 +472,8 @@ export default function ApprenticeForm({
       const checkoutData = await checkoutResponse.json();
       // Checkout response received
 
-      if (checkoutResponse.ok && checkoutData.url) {
-        // Redirect to Stripe Checkout
-        window.location.href = checkoutData.url;
+      if (checkoutResponse.ok && (checkoutData.checkoutUrl || checkoutData.url)) {
+        window.location.href = checkoutData.checkoutUrl || checkoutData.url;
       } else {
         logger.error('Checkout error:', checkoutData);
         setError(
@@ -600,26 +593,10 @@ export default function ApprenticeForm({
                 </div>
               </div>
 
-              {/* Payment Options */}
-              <div className="bg-white/20 rounded-xl p-4 mt-4">
-                <div className="text-center">
-                  <div className="text-white text-xs uppercase mb-1">Payment Options</div>
-                  <div className="text-sm text-white mt-2 space-y-1">
-                    <p>
-                      <strong>Pay in Full:</strong> Card or Bank
-                    </p>
-                    <p>
-                      <strong>BNPL:</strong> Split into payments
-                    </p>
-                  </div>
-                </div>
-              </div>
-
-              {/* If not approved for full BNPL */}
-              <div className="bg-white/10 rounded-xl p-3 mt-4">
-                <p className="text-xs text-white text-center">
-                  If BNPL partially approved, remaining balance split into ~{weeks} weekly payments
-                  of ${weeklyDollars.toFixed(2)}
+              <div className="bg-white/20 rounded-xl p-4 mt-4 text-center">
+                <div className="text-white text-xs uppercase mb-1">Payment</div>
+                <p className="text-sm text-white mt-2">
+                  Pay the full tuition of ${PRICING.fullPrice.toLocaleString()} through PayPal.
                 </p>
               </div>
 
@@ -849,7 +826,7 @@ export default function ApprenticeForm({
                     </label>
                     <div className="space-y-2">
                       {[
-                        { value: 'self-pay', label: 'Self-pay', sub: 'Card, BNPL, or weekly payment plan — pay at checkout' },
+                        { value: 'self-pay', label: 'Self-pay', sub: 'Pay the full tuition at checkout with PayPal' },
                       ].map((opt) => (
                         <label
                           key={opt.value}
@@ -903,7 +880,7 @@ export default function ApprenticeForm({
                   </div>
                 )}
 
-                {isSelfPay && (
+                {isSelfPay && false && (
                 <div className="border-t border-black pt-6 mt-6">
                   <p className="text-lg text-black font-bold mb-4">Choose Payment Option</p>
 
@@ -1121,6 +1098,16 @@ export default function ApprenticeForm({
                 </div>
                 )}
 
+                {isSelfPay && (
+                  <div className="border-t border-black pt-6 mt-6 rounded-xl bg-brand-green-50 p-4">
+                    <p className="font-bold text-black">Full payment at checkout</p>
+                    <p className="mt-1 text-sm text-slate-700">
+                      Pay ${PRICING.fullPrice.toLocaleString()} in one PayPal payment. Deposits,
+                      installments, invoices, and BNPL are not available.
+                    </p>
+                  </div>
+                )}
+
                 {/* Submit */}
                 <>
                     {isSelfPay && (
@@ -1166,7 +1153,7 @@ export default function ApprenticeForm({
 
                     {isSelfPay && (
                       <p className="text-center text-sm text-black mt-4">
-                        Secure payment through Elevate billing. Available payment methods are shown during checkout.
+                        Full tuition is paid through PayPal and confirmed before enrollment is activated.
                       </p>
                     )}
                   </>
@@ -1176,7 +1163,7 @@ export default function ApprenticeForm({
             {/* Payment Options Notice */}
             <div className="mt-6 bg-brand-blue-50 border border-brand-blue-200 rounded-xl p-4">
               <p className="text-brand-blue-800 text-sm">
-                <strong>Have questions?</strong> Contact us for payment plan options or
+                <strong>Have questions?</strong> Contact us about full-payment checkout or
                 employer-sponsored funding.{' '}
                 <Link
                   href="/programs/barber-apprenticeship/request-info"

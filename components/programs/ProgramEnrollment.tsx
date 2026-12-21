@@ -25,17 +25,12 @@ export default function ProgramEnrollment({
   userId,
   onEnrollmentComplete,
 }: ProgramEnrollmentProps) {
-  const [selectedPaymentPlan, setSelectedPaymentPlan] = useState<'full' | 'installments'>('full');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [meetsRequirements, setMeetsRequirements] = useState(false);
   const [showRequirementsCheck, setShowRequirementsCheck] = useState(false);
 
-  // Calculate payment plans
   const fullPrice = program.price;
-  const installmentCount = 4; // 4 monthly payments
-  const installmentPrice = Math.ceil(fullPrice / installmentCount);
-  const totalWithInstallments = installmentPrice * installmentCount;
 
   const handleEnrollment = async () => {
     setLoading(true);
@@ -77,7 +72,8 @@ export default function ProgramEnrollment({
         body: JSON.stringify({
           program_id: program.id,
           funding_source: 'self_pay',
-          payment_plan: selectedPaymentPlan,
+          payment_plan: 'full',
+          payment_method: 'paypal',
         }),
       });
 
@@ -89,7 +85,7 @@ export default function ProgramEnrollment({
 
       const destination = checkoutUrl || url;
       if (!response.ok || !destination)
-        throw new Error(sessionError || 'QuickBooks invoice checkout is unavailable.');
+        throw new Error(sessionError || 'Full-payment checkout is unavailable.');
       window.location.assign(destination);
     } catch (data: any) {
       setError('Enrollment failed. Please try again.');
@@ -141,67 +137,10 @@ export default function ProgramEnrollment({
             <p className="text-brand-green-600">No payment required</p>
           </div>
         ) : (
-          <div className="space-y-4">
-            {/* Full Payment Option */}
-            <div
-              onClick={() => setSelectedPaymentPlan('full')}
-              className={`border-2 rounded-lg p-4 cursor-pointer transition ${
-                selectedPaymentPlan === 'full'
-                  ? 'border-brand-blue-500 bg-brand-blue-50'
-                  : 'border-slate-300 hover:border-slate-400'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="radio"
-                    checked={selectedPaymentPlan === 'full'}
-                    onChange={() => setSelectedPaymentPlan('full')}
-                    className="w-4 h-4 text-brand-blue-600"
-                  />
-                  <div>
-                    <p className="font-semibold text-black">Pay in Full</p>
-                    <p className="text-sm text-black">One-time payment</p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-3xl font-bold text-black">${fullPrice}</p>
-                  <p className="text-sm text-brand-green-600">Best Value</p>
-                </div>
-              </div>
-            </div>
-
-            {/* Installment Payment Option */}
-            <div
-              onClick={() => setSelectedPaymentPlan('installments')}
-              className={`border-2 rounded-lg p-4 cursor-pointer transition ${
-                selectedPaymentPlan === 'installments'
-                  ? 'border-brand-blue-500 bg-brand-blue-50'
-                  : 'border-slate-300 hover:border-slate-400'
-              }`}
-            >
-              <div className="flex items-center justify-between">
-                <div className="flex items-center space-x-3">
-                  <input
-                    type="radio"
-                    checked={selectedPaymentPlan === 'installments'}
-                    onChange={() => setSelectedPaymentPlan('installments')}
-                    className="w-4 h-4 text-brand-blue-600"
-                  />
-                  <div>
-                    <p className="font-semibold text-black">Payment Plan</p>
-                    <p className="text-sm text-black">
-                      {installmentCount} monthly payments of ${installmentPrice}
-                    </p>
-                  </div>
-                </div>
-                <div className="text-right">
-                  <p className="text-3xl font-bold text-black">${installmentPrice}</p>
-                  <p className="text-xs text-slate-500">per month</p>
-                  <p className="text-xs text-slate-500">Total: ${totalWithInstallments}</p>
-                </div>
-              </div>
-            </div>
+          <div className="rounded-lg border-2 border-brand-blue-500 bg-brand-blue-50 p-6 text-center">
+            <p className="text-sm font-bold uppercase tracking-wide text-slate-700">Full payment now</p>
+            <p className="mt-2 text-3xl font-bold text-black">${fullPrice}</p>
+            <p className="mt-2 text-sm text-slate-700">Pay the entire amount through PayPal before access is granted.</p>
           </div>
         )}
       </div>
@@ -345,11 +284,7 @@ export default function ProgramEnrollment({
                     clipRule="evenodd"
                   />
                 </svg>
-                <span>
-                  {selectedPaymentPlan === 'full'
-                    ? `Pay $${fullPrice} - Enroll Now`
-                    : `Start with $${installmentPrice}/month`}
-                </span>
+                <span>Pay $${fullPrice} in full with PayPal</span>
               </>
             )}
           </>

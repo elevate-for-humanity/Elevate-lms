@@ -1,9 +1,6 @@
 import { EMT_INQUIRY_HREF, EMT_INQUIRY_MESSAGE, isEmtInquiryOnly } from '@/lib/programs/emt-inquiry-only';
-import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 import { catalogTuitionDollars } from '@/lib/programs/catalog-tuition';
-import { programInstallmentTerms, installmentSchedule, firstWeeklyInvoiceDate } from '@/lib/programs/installment-terms';
 import { InvoiceTermsConflict } from '@/lib/billing/revise-unpaid-program-invoice';
-import { activateProgramInstallments } from '@/lib/billing/activate-program-installments';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 /**
  * CANONICAL PROGRAM ENROLLMENT CHECKOUT
@@ -18,7 +15,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
  *   program_slug: slug for routing
  *   funding_source: 'self_pay' | 'workone' | 'wioa' | 'grant' | 'employer'
  *
- * The QuickBooks webhook activates the pending enrollment after invoice payment.
+ * The verified PayPal capture activates the pending enrollment after full payment.
  */
 
 export const runtime = 'nodejs';
@@ -29,11 +26,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
-import { affirm } from '@/lib/affirm/client';
-import { hydrateProcessEnv } from '@/lib/secrets';
-import { isAffirmInvoiceAmount } from '@/lib/billing/invoice-checkout';
-import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import {
+  assertFullPaymentOnly,
+  createFullPaymentOrder,
+  FullPaymentRequiredError,
+} from '@/lib/billing/full-payment-checkout';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
 import { ENCHANTED_HEARTS } from '@/lib/partners/enchanted-hearts';
 import { resolveQuickBooksProgramPromotion } from '@/lib/payments/quickbooks-program-promotion';
 import { getVerifiedProgramFunding } from '@/lib/programs/funding-registry';
@@ -49,14 +47,15 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 type FundingSource = 'self_pay' | 'workone' | 'wioa' | 'grant' | 'employer';
 
 interface CheckoutRequest {
-  program_id: string;
+  program_id?: string;
+  program_slug?: string;
   require_full_application?: boolean;
   funding_source?: FundingSource;
-  payment_plan?: 'full' | 'installments';
+  payment_plan?: string;
   down_payment_cents?: number;
   coupon_code?: string;
   partner_key?: string;
-  payment_method?: 'quickbooks' | 'affirm';
+  payment_method?: 'quickbooks' | 'paypal';
   /** Name/email collected on the enroll page before payment (store-form pattern). */
   payer_name?: string;
   payer_email?: string;
@@ -69,21 +68,28 @@ export async function POST(request: NextRequest) {
   if (rateLimited) return rateLimited;
   try {
     const body: CheckoutRequest = await request.json();
+    try {
+      assertFullPaymentOnly(body);
+    } catch (error) {
+      if (error instanceof FullPaymentRequiredError)
+        return NextResponse.json({ error: error.message }, { status: 400 });
+      throw error;
+    }
     const requiresFullApplication = body.require_full_application !== false;
-    const paymentMethod = body.payment_method ?? 'quickbooks';
-    if (body.payment_plan && !['full', 'installments'].includes(body.payment_plan))
-      return NextResponse.json({ error: 'Invalid payment plan.' }, { status: 400 });
-    if (!['quickbooks', 'affirm'].includes(paymentMethod))
-      return NextResponse.json({ error: 'Choose a supported payment method.' }, { status: 400 });
+    if (body.payment_plan && body.payment_plan !== 'full')
+      return NextResponse.json({ error: 'Full tuition payment is required at checkout.' }, { status: 400 });
+    if (body.payment_method && body.payment_method !== 'paypal')
+      return NextResponse.json({ error: 'Choose PayPal to pay the full amount now.' }, { status: 400 });
     const {
-      program_id,
       funding_source = 'self_pay',
       coupon_code = '',
       partner_key,
     } = body;
 
-    if (!program_id) {
-      return NextResponse.json({ error: 'program_id is required' }, { status: 400 });
+    const requestedProgramId = typeof body.program_id === 'string' ? body.program_id : '';
+    const requestedProgramSlug = typeof body.program_slug === 'string' ? body.program_slug : '';
+    if (!requestedProgramId && !requestedProgramSlug) {
+      return NextResponse.json({ error: 'program_id or program_slug is required' }, { status: 400 });
     }
 
     // Validate funding_source
@@ -143,15 +149,15 @@ export async function POST(request: NextRequest) {
 
     // Read the published catalog only after the account boundary above.
     const admin = await requireAdminClient();
-    const { data: program, error: programError } = await admin
+    let programQuery = admin
       .from('programs')
-      .select(
-        'id, title, slug, price, tuition, total_cost, status, is_free, enrollment_state',
-      )
-      .eq('id', program_id)
+      .select('id, title, slug, price, tuition, total_cost, status, is_free, enrollment_state')
       .eq('published', true)
-      .eq('is_active', true)
-      .maybeSingle();
+      .eq('is_active', true);
+    programQuery = requestedProgramId
+      ? programQuery.eq('id', requestedProgramId)
+      : programQuery.eq('slug', requestedProgramSlug);
+    const { data: program, error: programError } = await programQuery.maybeSingle();
 
     if (programError) {
       logger.error('Enrollment catalog lookup failed', programError);
@@ -163,13 +169,13 @@ export async function POST(request: NextRequest) {
     if (!program) {
       return NextResponse.json({ error: 'Program not found' }, { status: 404 });
     }
+    const program_id = program.id;
     if (isEmtInquiryOnly(program.slug)) {
       return NextResponse.json({ error: EMT_INQUIRY_MESSAGE, inquiryUrl: EMT_INQUIRY_HREF }, { status: 409 });
     }
-    const payment_plan = body.payment_plan ?? (/apprentice/i.test(program.slug) ? 'installments' : 'full');
-    if (body.down_payment_cents !== undefined &&
-        (payment_plan !== 'installments' || funding_source !== 'self_pay' || !/apprentice/i.test(program.slug)))
-      return NextResponse.json({ error: 'A custom down payment requires the apprenticeship payment plan.' }, { status: 400 });
+    const payment_plan = 'full' as const;
+    if (body.down_payment_cents !== undefined)
+      return NextResponse.json({ error: 'Down payments and installment plans are not allowed at checkout.' }, { status: 400 });
 
     if (program.status !== 'active' || program.enrollment_state === 'closed') {
       return NextResponse.json(
@@ -255,7 +261,7 @@ export async function POST(request: NextRequest) {
     if (
       partnerProgram &&
       !agencyFundingRequested &&
-      (payment_plan !== 'full' || coupon_code.trim())
+      coupon_code.trim()
     ) {
       return NextResponse.json(
         { error: 'This program requires full tuition payment without a promotion code.' },
@@ -265,34 +271,23 @@ export async function POST(request: NextRequest) {
     let fullAmountCents = agencyFundingRequested
       ? 0
       : (partnerProgram?.retailPriceCents ?? Math.round(amountToCharge * 100));
-    let requestedDownCents = getInitialProgramInvoiceCents(program.slug, fullAmountCents);
-    if (payment_plan === 'installments' && funding_source === 'self_pay') {
-      try {
-        requestedDownCents = programInstallmentTerms(program.slug, fullAmountCents, body.down_payment_cents).downPaymentCents;
-      } catch (error) {
-        const msg = error instanceof Error ? error.message : '';
-        return NextResponse.json({ error: msg || 'Invalid down payment.' }, { status: 400 });
-      }
-    }
     let appliedCoupon: { code: string; discountAmountCents: number; scope: 'deposit' | 'tuition' } | null = null;
     if (coupon_code.trim() && funding_source === 'self_pay') {
       const result = await resolveQuickBooksProgramPromotion({
         admin,
         code: coupon_code,
         amountCents: fullAmountCents,
-        depositCents: payment_plan === 'installments' ? requestedDownCents : undefined,
         maximumDiscountCents: partnerProgram
           ? partnerProgram.retailPriceCents - partnerProgram.providerShareCents
           : undefined,
       });
       if ('error' in result) return NextResponse.json({ error: result.error }, { status: 400 });
       appliedCoupon = result.promotion;
+      if (appliedCoupon.scope === 'deposit')
+        return NextResponse.json({ error: 'Deposit-only promotions cannot be used for full-payment checkout.' }, { status: 400 });
       if (appliedCoupon.scope === 'tuition') fullAmountCents -= appliedCoupon.discountAmountCents;
     }
-    const amountCents =
-      funding_source === 'self_pay' && payment_plan === 'installments'
-        ? Math.min(requestedDownCents, fullAmountCents) - (appliedCoupon?.scope === 'deposit' ? appliedCoupon.discountAmountCents : 0)
-        : fullAmountCents;
+    const amountCents = fullAmountCents;
     // A pending paid-checkout row may already own an invoice. Do not report a
     // funding authorization or free enrollment against that unchanged row.
     if (existingEnrollment && (agencyFundingRequested || amountCents === 0)) {
@@ -301,12 +296,9 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     }
-    const billingTerms = installmentSchedule(program.slug, fullAmountCents - amountCents);
-    const scheduleDescription = billingTerms.installmentCount
-      ? `$${(amountCents / 100).toFixed(2)} down; remaining tuition $${(billingTerms.balanceCents / 100).toFixed(2)} in up to ${billingTerms.installmentCount} ${billingTerms.cadence} payments of $${(billingTerms.installmentCents / 100).toFixed(2)}; final payment $${(billingTerms.finalInstallmentCents / 100).toFixed(2)}.`
-      : 'Tuition payment in full.';
+    const scheduleDescription = 'Tuition payment in full.';
 
-    // Paid invoices must use the same account email as payment verification.
+    // Paid checkouts must use the same account email as payment verification.
     // Preserve the existing contact fallback only for non-payment requests.
     const customerEmail = payerIdentity?.email || profile?.email || user.email || '';
     const customerName = payerIdentity?.displayName || profile?.full_name || customerEmail;
@@ -336,30 +328,6 @@ export async function POST(request: NextRequest) {
         );
       }
     }
-    // Reject invalid or unavailable paid financing before creating a pending enrollment.
-    // Funding-only and free paths do not call the financing provider.
-    if (!agencyFundingRequested && amountCents > 0) {
-      if (paymentMethod === 'affirm' && payment_plan !== 'full')
-        return NextResponse.json(
-          { error: 'Choose full tuition for Affirm checkout.' },
-          { status: 400 },
-        );
-      if (paymentMethod === 'affirm') {
-        if (!isAffirmInvoiceAmount(amountCents))
-          return NextResponse.json(
-            { error: 'This amount is not eligible for Affirm financing.' },
-            { status: 400 },
-          );
-        await hydrateProcessEnv();
-        affirm.tryLateConfig();
-        if (!affirm.isConfigured())
-          return NextResponse.json(
-            { error: 'Affirm is temporarily unavailable. Please choose QuickBooks payment.' },
-            { status: 503 },
-          );
-      }
-    }
-
     const fullApplicationRequired = !partnerProgram || requiresFullApplication;
     const pending =
       existingEnrollment?.status === 'checkout_pending'
@@ -395,7 +363,8 @@ export async function POST(request: NextRequest) {
                   ? 'PAYMENT'
                   : 'ONBOARDING',
               amount_paid_cents: 0,
-              billing_provider: amountCents > 0 ? 'quickbooks' : null,
+              payment_amount_cents: amountCents,
+              billing_provider: amountCents > 0 ? 'paypal' : null,
               program_holder_id: partnerHolderId,
             })
             .select('id')
@@ -422,115 +391,44 @@ export async function POST(request: NextRequest) {
     if (!payerIdentity) {
       return NextResponse.json({ error: ACCOUNT_EMAIL_REQUIRED_ERROR }, { status: 400 });
     }
-    const invoice = await createQuickBooksBillingProvider(admin).createManualInvoice({
-      idempotencyKey: `program:${pending.data.id}`,
-      allowUnpaidProgramRevision: body.payment_plan !== undefined && paymentMethod === 'quickbooks',
-      customer: {
-        externalKey: `user:${user.id}`,
-        displayName: customerName,
-        email: customerEmail,
+    const publicOrigin = getPublicOrigin(request, 'https://www.elevateforhumanity.org');
+    const referenceId = `program:${pending.data.id}`;
+    const payment = await createFullPaymentOrder({
+      db: admin,
+      surface: 'program_enrollment',
+      referenceId,
+      checkoutAttemptId: referenceId,
+      customerExternalKey: `user:${user.id}`,
+      customerEmail,
+      fulfillmentType: 'program_enrollment',
+      fulfillmentPayload: {
+        enrollment_id: pending.data.id,
+        full_application_required: fullApplicationRequired,
+        required_amount_cents: amountCents,
+        total_tuition_cents: fullAmountCents,
+        amount_cents: amountCents,
+        program_id: program.id,
+        program_slug: program.slug,
+        student_id: user.id,
+        program_holder_id: partnerHolderId,
+        coupon_code: appliedCoupon?.code || null,
+        discount_amount_cents: appliedCoupon?.discountAmountCents || 0,
+        payment_plan,
       },
+      description: `Enrollment in ${program.title}. ${scheduleDescription}${appliedCoupon ? ` Coupon ${appliedCoupon.code}.` : ''}`,
       lines: [
         {
-          canonicalKey: `program-${program.slug}`,
           name: program.title,
-          description: `Enrollment in ${program.title}. ${scheduleDescription}${appliedCoupon ? ` Coupon ${appliedCoupon.code}.` : ''}`,
           quantity: 1,
           unitAmountCents: amountCents,
         },
       ],
-      dueDate: new Date().toISOString().slice(0, 10),
-      memo: `Program enrollment ${pending.data.id}. Tuition $${(fullAmountCents / 100).toFixed(2)}. ${scheduleDescription}`,
-      fulfillment: {
-        type: 'program_enrollment',
-        payload: {
-          enrollment_id: pending.data.id,
-          full_application_required: fullApplicationRequired,
-          required_amount_cents: amountCents,
-          total_tuition_cents: fullAmountCents,
-          amount_cents: amountCents,
-          program_id: program.id,
-          program_slug: program.slug,
-          student_id: user.id,
-          program_holder_id: partnerHolderId,
-          coupon_code: appliedCoupon?.code || null,
-          discount_amount_cents: appliedCoupon?.discountAmountCents || 0,
-          payment_plan,
-        },
-      },
+      returnUrl: `${publicOrigin}/checkout/paypal/return?reference=${encodeURIComponent(referenceId)}`,
+      cancelUrl: `${publicOrigin}/programs/${encodeURIComponent(program.slug)}?payment=cancelled`,
+      idempotencyKey: `program-full-payment:${pending.data.id}`,
     });
-    if (!invoice.paymentUrl && paymentMethod === 'quickbooks')
-      throw new Error('QuickBooks created the invoice but online payment links are not enabled.');
-    if (invoice.totalCents !== amountCents)
-      return NextResponse.json({ error: 'An existing payment request has different terms. Contact admissions before paying.' }, { status: 409 });
-    const trackedInvoice = await admin.from('billing_invoices').select('id')
-      .eq('idempotency_key', `program:${pending.data.id}`).single();
-    if (trackedInvoice.error) throw new Error('Payment request could not be tracked.');
-    // School invoice liabilities are recorded by confirmed-payment fulfillment,
-    // separately from the graduation/PayPal payout workflow.
-    if (payment_plan === 'installments' && fullAmountCents > amountCents) {
-      const balanceCents = fullAmountCents - amountCents;
-      const terms = billingTerms;
-      const installmentCents = terms.installmentCents;
-      const weekly = terms.cadence === 'weekly';
-      const next = new Date();
-      next.setUTCMonth(next.getUTCMonth() + 1);
-      const schedule = await admin.from('billing_schedules').upsert(
-        {
-          customer_external_key: `user:${user.id}`,
-          customer_name: customerName,
-          customer_email: customerEmail,
-          canonical_product_key: `program-installments-${program.id}`,
-          product_name: `${program.title} installment`,
-          provider: 'quickbooks',
-          amount_cents: installmentCents,
-          cadence: weekly ? 'weekly' : 'monthly',
-          next_invoice_date: weekly ? firstWeeklyInvoiceDate() : next.toISOString().slice(0, 10),
-          remaining_invoices: terms.installmentCount,
-          status: fullApplicationRequired ? 'paused' : 'active',
-          updated_at: new Date().toISOString(),
-          fulfillment_type: 'tuition_payment',
-          fulfillment_payload: {
-            enrollment_id: pending.data.id,
-            user_id: user.id,
-            amount_cents: installmentCents,
-            remaining_tuition_cents: balanceCents,
-            initial_invoice_id: trackedInvoice.data.id,
-            initial_payment_amount_cents: amountCents,
-            total_tuition_cents: fullAmountCents,
-            program_id: program.id,
-            program_slug: program.slug,
-            student_id: user.id,
-          },
-        },
-        { onConflict: 'provider,customer_external_key,canonical_product_key' },
-      );
-      if (schedule.error) {
-        logger.error('Program enrollment installment schedule failed', { error: schedule.error.message });
-        throw new Error('Initial invoice created but installment schedule failed');
-      }
-      if (fullApplicationRequired) {
-        // A learner can pay an already-open provider link while this retry is
-        // saving its schedule. Recheck after upsert so a concurrently completed
-        // application cannot leave the matching weekly schedule paused.
-        const current = await admin.from('program_enrollments')
-          .select('status,payment_status,payment_reference,amount_paid_cents')
-          .eq('id', pending.data.id).eq('student_id', user.id).maybeSingle();
-        if (current.error) throw new Error('Enrollment payment state could not be reconciled.');
-        if (current.data?.status === 'active' && current.data.payment_status === 'paid' &&
-            current.data.payment_reference === trackedInvoice.data.id && Number(current.data.amount_paid_cents) === amountCents)
-          await activateProgramInstallments(admin, { userId: user.id, programId: program.id,
-            invoiceId: trackedInvoice.data.id, paidCents: amountCents, tuitionCents: fullAmountCents });
-      }
-    } else if (/apprentice/i.test(program.slug)) {
-      const stopped = await admin.from('billing_schedules').update({ status: 'canceled', updated_at: new Date().toISOString() })
-        .eq('provider', 'quickbooks').eq('customer_external_key', `user:${user.id}`)
-        .eq('canonical_product_key', `program-installments-${program.id}`).in('status', ['paused', 'active']);
-      if (stopped.error) throw new Error('The previous installment schedule could not be stopped. Refresh checkout before paying.');
-    }
-
     logger.info('Program enrollment checkout created', {
-      invoiceId: invoice.providerInvoiceId,
+      providerSessionId: payment.providerSessionId,
       programId: program.id,
       programSlug: program.slug,
       studentId: user.id,
@@ -540,12 +438,11 @@ export async function POST(request: NextRequest) {
 
     return NextResponse.json({
       success: true,
-      url:
-        paymentMethod === 'affirm'
-          ? `https://app.${PLATFORM_DEFAULTS.canonicalDomain}/account/payment-methods`
-          : invoice.paymentUrl,
-      invoice_id: invoice.providerInvoiceId,
-      billing_invoice_id: trackedInvoice.data.id,
+      url: payment.checkoutUrl,
+      checkoutUrl: payment.checkoutUrl,
+      providerSessionId: payment.providerSessionId,
+      provider: 'paypal',
+      amountCents: payment.totalCents,
       coupon: appliedCoupon,
     });
   } catch (error) {
@@ -582,10 +479,10 @@ export async function GET() {
     },
     response: {
       success: 'boolean',
-      url: 'QuickBooks Pay Now URL to redirect the user',
-      invoice_id: 'QuickBooks invoice ID for tracking',
+      url: 'PayPal approval URL to redirect the user',
+      providerSessionId: 'PayPal order ID for tracking',
     },
-    webhook_provisioning:
-      'When QuickBooks reports the invoice paid, the pending enrollment becomes active.',
+    payment_confirmation:
+      'The pending enrollment becomes active only after PayPal capture is verified.',
   });
 }

@@ -4,15 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { catalogUnitPriceCents, hasCartStock, isPurchasableCartProduct, requiresCartShipping } from '@/lib/store/cart-product';
-import { quickBooksPaymentHref } from '@/lib/store/customer-billing';
 import { dedicatedPurchasePath } from '@/lib/store/assisted-purchase';
 import { readCartShippingAddress } from '@/lib/store/shipping-address';
 import { checkoutSnapshotsMatch } from '@/lib/store/checkout-snapshot.mjs';
-import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
+import { assertFullPaymentOnly, FullPaymentRequiredError } from '@/lib/billing/full-payment-checkout';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { randomUUID } from 'node:crypto';
-import { hydrateProcessEnv } from '@/lib/secrets';
-import { getQuickBooksWebhookVerifier } from '@/lib/billing/quickbooks-webhook';
 import { createPayPalStoreOrder, isPayPalDecline } from '@/lib/store/paypal-checkout';
 import { getPublicOrigin } from '@/lib/routing/public-origin';
 
@@ -88,9 +85,22 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ error: 'Guest checkout requires the items in your cart.' }, { status: 400 });
     }
   }
-  const paymentProvider = requestBody?.paymentProvider === 'paypal' ? 'paypal' : 'quickbooks';
-  if (requestBody?.paymentProvider !== undefined && !['quickbooks', 'paypal'].includes(requestBody.paymentProvider)) {
-    return NextResponse.json({ error: 'Choose QuickBooks or PayPal to pay.' }, { status: 400 });
+  try {
+    assertFullPaymentOnly(requestBody);
+  } catch (error) {
+    if (error instanceof FullPaymentRequiredError)
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    throw error;
+  }
+  if (requestBody?.paymentProvider === 'quickbooks') {
+    return NextResponse.json(
+      { error: 'QuickBooks invoice checkout is disabled. Pay the full amount immediately with PayPal.' },
+      { status: 400 },
+    );
+  }
+  const paymentProvider = 'paypal';
+  if (requestBody?.paymentProvider !== undefined && requestBody.paymentProvider !== 'paypal') {
+    return NextResponse.json({ error: 'Choose PayPal to pay the full amount now.' }, { status: 400 });
   }
   const buyerName = user ? null : guestName;
   const buyerEmail = user?.email || guestEmail;
@@ -129,7 +139,7 @@ export async function POST(request: NextRequest) {
 
   // Server-side product rows are always the source of truth. The browser cart
   // sends only slugs and quantities; names, prices, availability, inventory,
-  // shipping and product IDs are reloaded here before QuickBooks invoicing.
+  // shipping and product IDs are reloaded here before creating a payment session.
   let cart: CartRow[];
 
   // Public product pages use the browser cart so buyers can shop before signing
@@ -392,90 +402,6 @@ export async function POST(request: NextRequest) {
       return NextResponse.redirect(paypal.approveUrl, 303);
     }
 
-    // QuickBooks gate, honestly: without the webhook verifier token a paid
-    // invoice can never be confirmed or fulfilled, so do not collect money
-    // into that hole. The order is recorded failed with the reason and the
-    // same attempt retries cleanly the moment the token lands. PayPal above
-    // is unaffected.
-    await hydrateProcessEnv();
-    if (!getQuickBooksWebhookVerifier()) {
-      await recordStoreOrderFailure(
-        db,
-        pendingOrder.id,
-        'quickbooks',
-        'QuickBooks payment confirmation is not configured yet (webhook verifier missing).',
-      );
-      return NextResponse.json(
-        {
-          error:
-            'Card and bank checkout is temporarily unavailable while payment confirmation is verified. ' +
-            'You can pay with PayPal instead, or try again shortly. No charge was made.',
-          code: 'quickbooks_confirmation_unavailable',
-          orderId: pendingOrder.id,
-          confirmationUrl,
-          retryable: true,
-        },
-        { status: 503 },
-      );
-    }
-
-    const invoice = await createQuickBooksBillingProvider(db).createManualInvoice({
-      idempotencyKey: `store-order:${pendingOrder.id}`,
-      customer: {
-        externalKey: user ? `user:${user.id}` : `guest:${guestEmail}`,
-        displayName: profile?.full_name || buyerName || buyerEmail,
-        email: buyerEmail,
-      },
-      lines: lineItems,
-      dueDate: new Date().toISOString().slice(0, 10),
-      memo: `Elevate store order ${pendingOrder.id}`,
-      fulfillment: {
-        type: 'store_order',
-        payload: {
-          store_order_id: pendingOrder.id,
-          user_id: user?.id ?? null,
-          guest_email: user ? null : guestEmail,
-          guest_name: buyerName,
-          amount_cents: totalCents,
-          shipping_address: shippingAddress,
-        },
-      },
-    });
-    const checkoutUrl = quickBooksPaymentHref(invoice.paymentUrl);
-    if (!checkoutUrl)
-      throw new Error('QuickBooks created the invoice but online payment links are not enabled.');
-
-    const { error: sessionUpdateError } = await db
-      .from('store_orders')
-      .update({
-        billing_provider: 'quickbooks',
-        provider_invoice_id: invoice.providerInvoiceId,
-        updated_at: new Date().toISOString(),
-      })
-      .eq('id', pendingOrder.id)
-      .eq('status', 'pending');
-    if (sessionUpdateError) {
-      logger.error(
-        '[store/cart-checkout] failed to persist QuickBooks invoice ID',
-        sessionUpdateError,
-        {
-          orderId: pendingOrder.id,
-          providerInvoiceId: invoice.providerInvoiceId,
-        },
-      );
-    }
-
-    const acceptsJson = request.headers.get('accept')?.includes('application/json');
-    if (acceptsJson) {
-      return NextResponse.json({
-        checkoutUrl,
-        orderId: pendingOrder.id,
-        invoiceId: invoice.providerInvoiceId,
-        provider: 'quickbooks',
-        confirmationUrl,
-      });
-    }
-    return NextResponse.redirect(checkoutUrl, 303);
   } catch (error) {
     const declined = paymentProvider === 'paypal' && isPayPalDecline(error);
     await recordStoreOrderFailure(

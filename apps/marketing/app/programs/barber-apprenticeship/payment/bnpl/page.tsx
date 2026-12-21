@@ -3,12 +3,10 @@ import { Suspense } from 'react';
 import type { Metadata } from 'next';
 import { BnplPageClient } from './BnplPageClient';
 import { Loader2 } from 'lucide-react';
-import { BNPL_DESCRIPTION } from '@/lib/bnpl-config';
 
 export const metadata: Metadata = {
-  title: 'Pay with BNPL — Barber Apprenticeship',
-  description:
-    `Barber apprenticeship tuition payment options. ${BNPL_DESCRIPTION}`,
+  title: 'Full Payment — Barber Apprenticeship',
+  description: 'Complete Barber Apprenticeship enrollment with full payment through PayPal.',
   robots: { index: false, follow: false },
 };
 

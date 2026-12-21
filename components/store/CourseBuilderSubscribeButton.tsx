@@ -7,9 +7,9 @@ import { COURSE_BUILDER_MONTHLY_PRICE } from '@/lib/course-builder/offer';
 
 /**
  * Starts the standalone Course Builder checkout. The button only hands the
- * buyer to the QuickBooks Pay Now link the API confirms; it never claims the
- * subscription is active — the workspace is delivered when the invoice is
- * paid, through the verified billing fulfillment path.
+ * buyer to the PayPal full-payment approval page the API confirms; it never
+ * claims the subscription is active — the workspace is delivered after the
+ * payment is verified through the billing fulfillment path.
  */
 export function CourseBuilderSubscribeButton() {
   const [loading, setLoading] = useState(false);
@@ -58,7 +58,7 @@ export function CourseBuilderSubscribeButton() {
           <ArrowRight className="h-4 w-4" />
         )}
         {loading
-          ? 'Preparing your invoice…'
+          ? 'Opening secure checkout…'
           : `Start the $${COURSE_BUILDER_MONTHLY_PRICE} plan`}
       </button>
       {error ? (

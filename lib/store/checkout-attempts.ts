@@ -3,7 +3,7 @@ import 'server-only';
 import { randomUUID } from 'node:crypto';
 import { logger } from '@/lib/logger';
 
-export type CheckoutAttemptStatus = 'started' | 'invoice_created' | 'blocked' | 'failed';
+export type CheckoutAttemptStatus = 'started' | 'invoice_created' | 'payment_pending' | 'blocked' | 'failed';
 
 export interface CheckoutAttemptStart {
   surface: string;
@@ -53,12 +53,12 @@ export async function recordCheckoutAttemptStart(
   }
 }
 
-/** Record the terminal outcome of a previously started checkout attempt. */
+/** Record the provider session or terminal outcome of a checkout attempt. */
 export async function recordCheckoutAttemptOutcome(
   db: any,
   attemptRowId: string | null,
   status: Exclude<CheckoutAttemptStatus, 'started'>,
-  details?: { failureReason?: string | null; providerInvoiceId?: string | null; organizationId?: string | null },
+  details?: { failureReason?: string | null; providerInvoiceId?: string | null; providerSessionId?: string | null; organizationId?: string | null },
 ): Promise<void> {
   if (!attemptRowId) return;
   try {
@@ -68,6 +68,7 @@ export async function recordCheckoutAttemptOutcome(
         status,
         failure_reason: details?.failureReason ?? null,
         provider_invoice_id: details?.providerInvoiceId ?? null,
+        provider_session_id: details?.providerSessionId ?? null,
         ...(details?.organizationId ? { organization_id: details.organizationId } : {}),
         updated_at: new Date().toISOString(),
       })

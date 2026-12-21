@@ -1,9 +1,14 @@
 // pre-auth-registry: exempt - resolveOwnedSite verifies the authenticated user and website ownership before any insert; its error result is returned immediately.
 import { NextRequest, NextResponse } from 'next/server';
 import { checkDomainPurchase, isDomaineeConfigured } from '@/lib/domainee/client';
-import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
+import {
+  assertFullPaymentOnly,
+  createFullPaymentOrder,
+  FullPaymentRequiredError,
+} from '@/lib/billing/full-payment-checkout';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { requireCustomDomainEntitlement, resolveOwnedSite, validateHostname } from '@/lib/domainee/site-resolver';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -17,6 +22,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   if (!isDomaineeConfigured()) return NextResponse.json({ error: 'Domain service is temporarily unavailable.' }, { status: 503 });
 
   const body = await request.json().catch(() => ({}));
+  try {
+    assertFullPaymentOnly(body);
+  } catch (error) {
+    if (error instanceof FullPaymentRequiredError)
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    throw error;
+  }
   const hostname = validateHostname(String(body.hostname || ''));
   if (!hostname) return NextResponse.json({ error: 'Enter a valid domain.' }, { status: 400 });
   const registrant = body.registrant && typeof body.registrant === 'object' ? body.registrant : null;
@@ -31,36 +43,73 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const email = profile?.email || resolved.user.email;
   if (!email) return NextResponse.json({ error: 'A billing email is required.' }, { status: 400 });
 
-  const { data: domain, error } = await db.from('website_domains').insert({
-    website_id: websiteId,
-    user_id: resolved.ownerUserId,
-    hostname,
-    mode: 'purchase',
-    status: 'awaiting_payment',
-    payment_status: 'pending',
-    provider_cost_cents: quote.pricing.totalCents,
-    retail_cents: retailCents,
-    origin_url: resolved.originUrl,
-    customer_reference: `elevate-${resolved.ownerUserId}-${websiteId}`,
-    billing_provider: 'quickbooks',
-    metadata: { registrant, years: 1 },
-  }).select('id').single();
+  const prior = await db.from('website_domains')
+    .select('id,retail_cents')
+    .eq('website_id', websiteId)
+    .eq('user_id', resolved.ownerUserId)
+    .eq('hostname', hostname)
+    .eq('mode', 'purchase')
+    .eq('status', 'awaiting_payment')
+    .eq('payment_status', 'pending')
+    .maybeSingle();
+  if (prior.error) return NextResponse.json({ error: 'Existing domain checkout could not be verified.' }, { status: 503 });
+  if (prior.data && Number(prior.data.retail_cents) !== retailCents)
+    return NextResponse.json({ error: 'Domain price changed. Refresh checkout before paying.' }, { status: 409 });
+  const { data: domain, error } = prior.data
+    ? { data: prior.data, error: null }
+    : await db.from('website_domains').insert({
+        website_id: websiteId,
+        user_id: resolved.ownerUserId,
+        hostname,
+        mode: 'purchase',
+        status: 'awaiting_payment',
+        payment_status: 'pending',
+        provider_cost_cents: quote.pricing.totalCents,
+        retail_cents: retailCents,
+        origin_url: resolved.originUrl,
+        customer_reference: `elevate-${resolved.ownerUserId}-${websiteId}`,
+        billing_provider: 'paypal',
+        metadata: { registrant, years: 1 },
+      }).select('id,retail_cents').single();
   if (error || !domain) return NextResponse.json({ error: error?.message || 'Could not prepare domain order.' }, { status: 500 });
 
+  const publicOrigin = getPublicOrigin(request, 'https://www.elevateforhumanity.org');
   try {
-    const invoice = await createQuickBooksBillingProvider(db).createManualInvoice({
-      idempotencyKey: `website-domain:${domain.id}`,
-      customer: { externalKey: `user:${resolved.ownerUserId}`, displayName: profile?.full_name || email, email },
-      lines: [{ canonicalKey: `domain:${hostname}`, name: `Domain registration — ${hostname}`, description: 'One-year domain registration', quantity: 1, unitAmountCents: retailCents }],
-      dueDate: new Date().toISOString().slice(0, 10),
-      memo: `Website Builder domain ${hostname}`,
-      fulfillment: { type: 'website_domain_purchase', payload: { domain_record_id: domain.id, user_id: resolved.ownerUserId, amount_cents: retailCents } },
+    const payment = await createFullPaymentOrder({
+      db,
+      surface: 'website_domain_purchase',
+      referenceId: `website-domain:${domain.id}`,
+      checkoutAttemptId: `website-domain:${domain.id}`,
+      customerExternalKey: `user:${resolved.ownerUserId}`,
+      customerEmail: email,
+      fulfillmentType: 'website_domain_purchase',
+      fulfillmentPayload: {
+        domain_record_id: domain.id,
+        user_id: resolved.ownerUserId,
+        amount_cents: retailCents,
+      },
+      description: `Domain registration — ${hostname}`,
+      lines: [
+        {
+          name: `Domain registration — ${hostname}`,
+          quantity: 1,
+          unitAmountCents: retailCents,
+        },
+      ],
+      returnUrl: `${publicOrigin}/checkout/paypal/return?reference=${encodeURIComponent(`website-domain:${domain.id}`)}`,
+      cancelUrl: `${publicOrigin}/apps/website-builder/sites/${encodeURIComponent(websiteId)}/domains?payment=cancelled`,
+      idempotencyKey: `website-domain-full-payment:${domain.id}`,
     });
-    await db.from('website_domains').update({ provider_invoice_id: invoice.providerInvoiceId, updated_at: new Date().toISOString() }).eq('id', domain.id);
-    if (!invoice.paymentUrl) throw new Error('Online invoice payment is not enabled.');
-    return NextResponse.json({ checkoutUrl: invoice.paymentUrl, domainId: domain.id, invoiceId: invoice.providerInvoiceId });
+    await db.from('website_domains').update({ provider_invoice_id: payment.providerSessionId, updated_at: new Date().toISOString() }).eq('id', domain.id);
+    return NextResponse.json({
+      checkoutUrl: payment.checkoutUrl,
+      providerSessionId: payment.providerSessionId,
+      provider: 'paypal',
+      domainId: domain.id,
+      amountCents: payment.totalCents,
+    });
   } catch (cause) {
-    await db.from('website_domains').update({ status: 'failed', error: cause instanceof Error ? cause.message : 'Invoice creation failed.' }).eq('id', domain.id);
+    await db.from('website_domains').update({ status: 'failed', error: cause instanceof Error ? cause.message : 'Payment creation failed.' }).eq('id', domain.id);
     return NextResponse.json({ error: 'Unable to start domain checkout.' }, { status: 500 });
   }
 }

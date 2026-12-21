@@ -2,7 +2,7 @@
 
 import Image from 'next/image';
 import Link from 'next/link';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import styles from './storefront.module.css';
 
 const PRICE = 24.99;
@@ -17,13 +17,32 @@ const benefits = [
 export default function Storefront() {
   const [quantity, setQuantity] = useState(1);
   const [email, setEmail] = useState('');
+  const [shippingAddress, setShippingAddress] = useState({ address: '', city: '', state: '', zip_code: '' });
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
+  const checkoutAttemptId = useRef<string | null>(null);
 
   async function checkout() {
     setLoading(true);
     setError('');
-    window.location.assign(`/contact?topic=meri-gold-round&quantity=${quantity}&email=${encodeURIComponent(email.trim())}`);
+    try {
+      checkoutAttemptId.current ||=
+        sessionStorage.getItem('meri-gold-round-checkout-attempt') || crypto.randomUUID();
+      sessionStorage.setItem('meri-gold-round-checkout-attempt', checkoutAttemptId.current);
+      const response = await fetch('/api/meri-gold-round/checkout', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ quantity, email: email.trim(), shippingAddress, checkoutAttemptId: checkoutAttemptId.current }),
+      });
+      const result = (await response.json()) as { checkoutUrl?: string; error?: string };
+      if (!response.ok || !result.checkoutUrl) {
+        throw new Error(result.error || 'Checkout could not be started.');
+      }
+      window.location.assign(result.checkoutUrl);
+    } catch (checkoutError) {
+      setError(checkoutError instanceof Error ? checkoutError.message : 'Checkout could not be started.');
+      setLoading(false);
+    }
   }
 
   return (
@@ -100,20 +119,39 @@ export default function Storefront() {
             </select>
           </label>
           <label className={styles.field}>
-            Email for receipt <span>(optional now)</span>
+            Email for receipt
             <input
               type="email"
+              required
               value={email}
               onChange={(event) => setEmail(event.target.value)}
               placeholder="you@example.com"
               autoComplete="email"
             />
           </label>
+          <label className={styles.field}>
+            Shipping address
+            <input required value={shippingAddress.address} onChange={(event) => setShippingAddress({ ...shippingAddress, address: event.target.value })} autoComplete="street-address" />
+          </label>
+          <div className="grid grid-cols-2 gap-3">
+            <label className={styles.field}>
+              City
+              <input required value={shippingAddress.city} onChange={(event) => setShippingAddress({ ...shippingAddress, city: event.target.value })} autoComplete="address-level2" />
+            </label>
+            <label className={styles.field}>
+              State
+              <input required value={shippingAddress.state} onChange={(event) => setShippingAddress({ ...shippingAddress, state: event.target.value })} autoComplete="address-level1" />
+            </label>
+            <label className={styles.field}>
+              ZIP code
+              <input required value={shippingAddress.zip_code} onChange={(event) => setShippingAddress({ ...shippingAddress, zip_code: event.target.value })} autoComplete="postal-code" />
+            </label>
+          </div>
           <button className={styles.checkout} onClick={checkout} disabled={loading}>
             {loading ? 'Opening secure checkout…' : `Buy now — $${(PRICE * quantity).toFixed(2)}`}
           </button>
           {error && <p className={styles.error} role="alert">{error}</p>}
-          <p className={styles.secure}>Elevate will send a secure QuickBooks invoice and confirm shipping.</p>
+          <p className={styles.secure}>Pay the full amount securely with PayPal at checkout.</p>
           <ul className={styles.buyReasons}>
             <li>One portable formula replaces multiple single-purpose oils.</li>
             <li>Roller application helps keep daily care simple and mess-free.</li>

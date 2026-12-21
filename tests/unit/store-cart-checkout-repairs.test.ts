@@ -1,11 +1,13 @@
 import { beforeEach, expect, it, vi } from 'vitest';
-vi.mock('@/lib/secrets',()=>({hydrateProcessEnv:async()=>{}}));
 import { NextRequest } from 'next/server';
 const state = vi.hoisted(() => ({
-  paymentUrl: 'https://connect.intuit.com/portal/test-invoice', stored: [] as any[], products: [] as any[], prior: null as any, invoices: [] as any[], inserted: [] as any[],
+  paymentUrl: 'https://paypal.example/approve', stored: [] as any[], products: [] as any[], prior: null as any, invoices: [] as any[], inserted: [] as any[],
 }));
 vi.mock('@/lib/supabase/server',()=>({createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'buyer',email:'buyer@example.test'}}})}})}));
 vi.mock('@/lib/logger',()=>({logger:{error:vi.fn()}}));
+vi.mock('@/lib/store/paypal-checkout',()=>({createPayPalStoreOrder:async(input:any)=>{
+  state.invoices.push(input);return {paypalOrderId:'ORDER-1',approveUrl:state.paymentUrl};
+},isPayPalDecline:()=>false}));
 vi.mock('@/lib/billing/providers/quickbooks',()=>({createQuickBooksBillingProvider:()=>({createManualInvoice:async(input:any)=>{
  state.invoices.push(input);return {paymentUrl:state.paymentUrl,providerInvoiceId:'invoice'};
 }})}));
@@ -23,14 +25,13 @@ const attempt='12345678-1234-1234-1234-123456789abc';
 const request=(items:any,accept='application/json')=>new NextRequest('https://store.example.test/api/store/cart-checkout',{
  method:'POST',headers:{'Content-Type':'application/json',Accept:accept},body:JSON.stringify({items,checkoutAttemptId:attempt}),
 });
-beforeEach(()=>{vi.stubEnv('QB_WEBHOOK_VERIFIER_TOKEN','test-verifier');state.paymentUrl='https://connect.intuit.com/portal/test-invoice';state.stored=[];state.products=[product('current')];state.prior=null;state.invoices=[];state.inserted=[];});
-it('invoices the displayed browser cart even when an older saved cart exists',async()=>{
+it('creates full-payment PayPal checkout for the displayed cart even when an older saved cart exists',async()=>{
  state.stored=[{id:'old',quantity:1,product:product('old')}];
  const response=await POST(request([{slug:'current',quantity:2}]));
- expect(response.status).toBe(200);expect(await response.json()).toMatchObject({checkoutUrl:'https://connect.intuit.com/portal/test-invoice'});
+  expect(response.status).toBe(200);expect(await response.json()).toMatchObject({checkoutUrl:'https://paypal.example/approve',provider:'paypal'});
  expect(state.invoices[0].lines).toEqual([expect.objectContaining({name:'current',quantity:2,unitAmountCents:9000})]);
 });
-it.each([[null],[{slug:'current',quantity:0}],[{slug:'current',quantity:1.5}],[{slug:'current'},{}],[]])('rejects malformed cart items without creating invoices: %j',async(...items)=>{
+it.each([[null],[{slug:'current',quantity:0}],[{slug:'current',quantity:1.5}],[{slug:'current'},{}],[]])('rejects malformed cart items without creating provider orders: %j',async(...items)=>{
  expect((await POST(request(items))).status).toBe(400);expect(state.invoices).toHaveLength(0);
 });
 it('rejects duplicate products before billing',async()=>{
@@ -84,7 +85,7 @@ it('treats a physical SKU with a stale shipping flag as shippable and verifies a
   });
   expect((await POST(req)).status).toBe(200);
   expect(state.inserted[0].items[0]).toMatchObject({ requires_shipping: true, cart_item_id: null });
-  expect(state.invoices[0].fulfillment.payload.shipping_address).toEqual(shippingAddress);
+  expect(state.inserted[0].shipping_address).toEqual(shippingAddress);
 });
 it('saves the revision of a server-side cart item for fulfillment', async () => {
   state.stored = [{ id: 'saved-row', quantity: 1, updated_at: '2026-12-03T00:00:00Z', product: product('current') }];
@@ -109,9 +110,11 @@ it.each([
   expect(state.inserted).toHaveLength(0);
   expect(state.invoices).toHaveLength(0);
 });
-it('does not return a payment redirect outside the configured QuickBooks provider', async () => {
-  state.paymentUrl = 'https://outside.example.test/payment';
-  const response = await POST(request([{ slug: 'current' }]));
-  expect(response.status).toBe(500);
-  expect(await response.json()).not.toHaveProperty('checkoutUrl');
+it('rejects QuickBooks invoice checkout before opening a payment session', async () => {
+  const req = new NextRequest('https://store.example.test/api/store/cart-checkout', {
+    method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+    body: JSON.stringify({ items: [{ slug: 'current', quantity: 1 }], checkoutAttemptId: attempt, paymentProvider: 'quickbooks' }),
+  });
+  expect((await POST(req)).status).toBe(400);
+  expect(state.invoices).toHaveLength(0);
 });

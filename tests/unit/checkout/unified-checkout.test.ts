@@ -60,7 +60,7 @@ describe('checkout gateway forwarding', () => {
   const flows = [
     { flow: 'store_cart', endpoint: '/api/store/cart-checkout', payload: { checkoutAttemptId: attempt, items: [{ slug: 'workbook', quantity: 1 }], shippingAddress: address } },
     { flow: 'store_cart', endpoint: '/api/store/cart-checkout', payload: { checkoutAttemptId: attempt } },
-    { flow: 'implementation_package', endpoint: '/api/store/implementation-checkout', payload: { checkoutAttemptId: attempt, packageId: 'standalone-launch', paymentChoice: 'deposit', ...buyer } },
+    { flow: 'implementation_package', endpoint: '/api/store/implementation-checkout', payload: { checkoutAttemptId: attempt, packageId: 'standalone-launch', paymentChoice: 'full', ...buyer } },
     { flow: 'host_shop_subscription', endpoint: '/api/host-shop/subscription/checkout', payload: { tier: 'silver', partnerId: attempt } },
     { flow: 'platform_subscription', endpoint: '/api/store/platform-checkout', payload: { planId: 'business', interval: 'annual', addonSlugs: ['course-builder'] } },
   ];
@@ -85,9 +85,13 @@ describe('checkout gateway forwarding', () => {
     { flow: 'store_cart' },
     { flow: 'store_cart', checkoutAttemptId: attempt, items: [] },
     { flow: 'store_cart', checkoutAttemptId: attempt, shippingAddress: { city: 'Indianapolis' } },
+    { flow: 'store_cart', checkoutAttemptId: attempt, paymentProvider: 'quickbooks' },
+    { flow: 'program', slug: 'barber-apprenticeship', checkoutMode: 'deposit' },
+    { flow: 'program_plan', programId: attempt, paymentType: 'plan' },
     { flow: 'implementation_package', packageId: 'standalone-launch', ...buyer },
     { flow: 'implementation_package', packageId: 'standalone-launch', checkoutAttemptId: attempt },
-  ])('rejects incomplete checkout before contacting the provider', async (body) => {
+    { flow: 'implementation_package', packageId: 'standalone-launch', checkoutAttemptId: attempt, paymentChoice: 'deposit', ...buyer },
+  ])('rejects incomplete or non-full-payment checkout before contacting the provider', async (body) => {
     const forward = vi.fn();
     vi.stubGlobal('fetch', forward);
     const response = await POST(new NextRequest('https://www.example.test/api/checkout', { method: 'POST', body: JSON.stringify(body) }));

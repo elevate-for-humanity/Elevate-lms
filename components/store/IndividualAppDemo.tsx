@@ -23,7 +23,7 @@ export default function IndividualAppDemo({
   );
   const voice = useNaturalVoice();
   const selected = catalog.plans.find((p) => p.id === plan)!;
-  const narration = `${catalog.displayName}. ${selected.name}, ${selected.priceMonthly} dollars per month. ${selected.features.join('. ')}. This is a subscription for one user account. Explore the workspace below, compare the plans, and start your fourteen day trial. Payment uses QuickBooks invoices. ${catalog.slug === 'sam-gov' ? 'Official registration and approval remain on SAM dot gov.' : catalog.slug === 'grants' ? 'Funding decisions and final applications remain with the awarding agency.' : ''}`;
+  const narration = `${catalog.displayName}. ${selected.name}, ${selected.priceMonthly} dollars per month. ${selected.features.join('. ')}. This is a subscription for one user account. Explore the workspace below, compare the plans, and start your fourteen day trial. Paid checkout collects the first term in full through PayPal. ${catalog.slug === 'sam-gov' ? 'Official registration and approval remain on SAM dot gov.' : catalog.slug === 'grants' ? 'Funding decisions and final applications remain with the awarding agency.' : ''}`;
   return (
     <div className="bg-slate-50 text-slate-950">
       <header className="mx-auto max-w-7xl px-4 py-8">
@@ -62,8 +62,8 @@ export default function IndividualAppDemo({
               ))}
             </ul>
             <p className="mt-4 text-sm leading-6">
-              One licensed user. QuickBooks invoice billing. A free trial is available without a
-              card.
+              One licensed user. The first paid term is charged in full through PayPal. A free trial
+              is available without a card.
             </p>
           </div>
           <div className="space-y-3">

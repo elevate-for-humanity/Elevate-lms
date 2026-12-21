@@ -2,7 +2,6 @@
 
 import { useState } from 'react';
 import { ChevronDown } from 'lucide-react';
-import { BNPL_PROVIDER_NAMES } from '@/lib/bnpl-config';
 
 const FAQS = [
   {
@@ -11,7 +10,7 @@ const FAQS = [
   },
   {
     q: 'What payment methods are supported?',
-    a: `Card payments are processed through the configured checkout provider. Where offered, BNPL options may include ${BNPL_PROVIDER_NAMES}. Availability, approval, term length, interest, and limits are determined by the payment provider and the current checkout configuration.`,
+    a: 'Store checkout uses PayPal and collects the full order amount before fulfillment. Invoice-only checkout, deposits, installments, and BNPL are not offered.',
   },
   {
     q: 'What does implementation cover?',
@@ -43,7 +42,7 @@ const FAQS = [
   },
   {
     q: 'Can BNPL be used to pay over time?',
-    a: `Where the checkout presents a BNPL option such as ${BNPL_PROVIDER_NAMES}, the provider determines eligibility, available terms, interest or fees, and approval. BNPL is not guaranteed for every purchase or license tier.`,
+    a: 'No. Purchases require one full payment at checkout.',
   },
 ];
 

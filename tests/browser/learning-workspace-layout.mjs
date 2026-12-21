@@ -7,13 +7,35 @@ import { execFileSync } from 'node:child_process';
 import assert from 'node:assert/strict';
 
 const root = process.cwd();
+const refrigerationPilot = process.argv.includes('--refrigeration-pilot');
 const require = createRequire(join(root, 'package.json'));
 const esbuild = createRequire(require.resolve('vite/package.json'))('esbuild');
 const { chromium } = require('playwright');
 const temp = await mkdtemp(join(tmpdir(), 'elevate-learning-layout-'));
 const evidence = resolve('artifacts/learning-workspace');
 await mkdir(evidence, { recursive: true });
-const fixture = `
+const fixture = refrigerationPilot ? `
+import {createRoot} from 'react-dom/client';
+import LearningWorkspace from './components/lms/LearningWorkspace';
+createRoot(document.getElementById('root')).render(
+  <LearningWorkspace initialView="preview" videoFirst activityFragment="hvac-simulation"
+    completionFragment="lesson-completion" workbookFragment="hvac-pilot-workbook"
+    instructionLabel="2. Reading & workbook" previewLabel="1. Theory & video"
+    instructions={<>
+      <section id="hvac-simulation" tabIndex={-1} style={{minHeight: 200}}><h3>Virtual manifold</h3></section>
+      <section id="hvac-pilot-workbook" tabIndex={-1} style={{minHeight: 200}}>
+        <label>Practice response<textarea aria-label="Practice response" defaultValue="" /></label>
+      </section>
+      <section id="lesson-completion" tabIndex={-1} style={{minHeight: 200}}><h3>Save &amp; continue</h3></section>
+    </>}
+    preview={<>
+      <video aria-label="Lesson film" />
+      <a href="#hvac-simulation">Try it: Virtual manifold</a><br />
+      <a href="#hvac-pilot-workbook">Open workbook</a><br />
+      <a href="#lesson-completion">Go to Save &amp; continue</a>
+    </>} />,
+);
+` : `
 import React, {useEffect} from 'react';
 import {createRoot} from 'react-dom/client';
 import LearningWorkspace from './components/lms/LearningWorkspace';
@@ -69,11 +91,41 @@ try {
     browser = await chromium.launch();
     const page = await browser.newPage();
     const results = [];
-    for (const [width, height] of [[2560,1440], [1366,768], [1024,768], [768,1024], [390,844]]) {
+    const viewports = refrigerationPilot ? [[1366,768], [390,844]]
+      : [[2560,1440], [1366,768], [1024,768], [768,1024], [390,844]];
+    for (const [width, height] of viewports) {
       await page.setViewportSize({ width, height });
       await page.goto(`http://127.0.0.1:${server.address().port}`);
       const workspace = page.locator('[data-learning-workspace]').first();
       const controls = workspace.locator(':scope > [role="group"]');
+      if (refrigerationPilot) {
+        const theory = controls.getByRole('button', { name: '1. Theory & video', exact: true });
+        const baseUrl = `http://127.0.0.1:${server.address().port}/`;
+        const steps = [
+          ['Try it: Virtual manifold', 'hvac-simulation'],
+          ['Open workbook', 'hvac-pilot-workbook'],
+          ['Go to Save & continue', 'lesson-completion'],
+        ];
+        for (const [label, fragment] of steps) {
+          await theory.click();
+          await page.getByRole('link', { name: label, exact: true }).click();
+          await page.waitForFunction(target => location.hash === '#' + target &&
+            document.querySelector('[data-learning-workspace]').dataset.view === 'instructions', fragment);
+          assert(await page.locator('#' + fragment).isVisible());
+          if (fragment === 'hvac-pilot-workbook') {
+            await page.getByRole('textbox', { name: 'Practice response' }).fill('Answers must survive view changes');
+          }
+        }
+        assert.equal(await page.getByRole('textbox', { name: 'Practice response' }).inputValue(),
+          'Answers must survive view changes');
+        await page.goto(baseUrl + '?reload=1#hvac-pilot-workbook');
+        await page.waitForFunction(() => document.querySelector('[data-learning-workspace]')?.dataset.view === 'instructions');
+        assert(await page.locator('#hvac-pilot-workbook').isVisible());
+        assert(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 2));
+        results.push({ width, height, fragmentsRevealed: steps.map(([, fragment]) => fragment),
+          answersRetainedAcrossViewChanges: true, directWorkbookLinkRevealed: true });
+        continue;
+      }
       await controls.getByRole('button', { name: 'Theory & video', exact: true }).waitFor();
       assert.equal(await workspace.getAttribute('data-view'), 'preview');
       const bounds = await workspace.evaluate(el => ({
@@ -129,7 +181,7 @@ try {
       results.push({ width, height, expandedPanelWidth: bounds.preview, availableWorkspaceWidth: bounds.workspace,
         focusWidth: focus.width, answersRetained: true, videoMounts: 1, nestedViewRetained: true });
     }
-    await writeFile(join(evidence, 'results.json'), JSON.stringify({
+    await writeFile(join(evidence, refrigerationPilot ? 'refrigeration-pilot-results.json' : 'results.json'), JSON.stringify({
       sourceSha: process.env.GITHUB_SHA || null, fixtureOnly: true, authenticatedAccountSaveVerified: false, results,
     }, null, 2));
     console.log(JSON.stringify(results));

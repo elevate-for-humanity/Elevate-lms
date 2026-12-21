@@ -28,9 +28,9 @@ describe('bookkeeping workbook answer navigation', () => {
   });
 
   it('opens the existing practice screen through save-first navigation, without a parallel form', () => {
-    expect(editor).toContain("bookkeeping && slide.field === 'notes' && slides[1]?.field === 'practice1'");
+    expect(editor).toContain("bookkeeping && slide.field === 'notes' && hasPractice1");
     expect(editor).toContain('Open Practice 1 answer box');
-    expect(editor).toContain('void move(1, true)');
+    expect(editor).toContain('void move(practice1Step, true)');
     expect(editor).toMatch(/if \(!\(await save\(\)\)\) return;\s+focusAfterMove\.current = focusHeading;\s+setStep\(next\)/);
     expect(editor).toContain('screenHeading.current?.focus()');
     expect(editor).toContain('value={draft.answers[slide.field]}');

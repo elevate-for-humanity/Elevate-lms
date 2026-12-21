@@ -175,7 +175,7 @@ describe('Account workbook saving', () => {
     expect(fetchMock.mock.calls[0][1].headers['x-workbook-owner']).toBe('current-user');
     expect(result.current.status).toBe('Saved to your account');
   });
-  it('does not retry over newer work after a conflict', async () => {
+  it('never overwrites newer work after a conflict; recovery re-reads but does not re-post', async () => {
     const fetchMock = vi
       .fn()
       .mockResolvedValue(
@@ -197,7 +197,91 @@ describe('Account workbook saving', () => {
     await act(async () => {
       await result.current.save();
     });
-    expect(fetchMock).toHaveBeenCalledTimes(1);
+    // Exactly one POST ever happens — the local draft is never written over
+    // the newer stored row. The second save may only re-read (GET) while
+    // attempting a rebase, and here the read also fails, so it stays held.
+    const posts = fetchMock.mock.calls.filter((call) => call[1]?.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(result.current.error).toBe(true);
+    expect(result.current.draft.answers.notes).toBe('My draft');
+  });
+  it('rebases disjoint edits onto the stored row after a version conflict and saves them', async () => {
+    // Crystal Simms, Dec 19 2026: one surface saved a self-check (row
+    // advanced to version 4) while the learner's practice typing sat in a
+    // stale editor at version 3. The practice save conflicted and, under
+    // the old latch, every later save silently short-circuited — the
+    // practice work never reached the account. The fields are disjoint,
+    // so the save must rebase and succeed with the typed work intact.
+    const conflict = () =>
+      new Response(
+        JSON.stringify({ error: 'Newer answers were saved in another tab or device.', code: 'WORKBOOK_VERSION_CONFLICT' }),
+        { status: 409 },
+      );
+    const storedRow = {
+      section_id: 'section-one',
+      version: 4,
+      reviewed: false,
+      updated_at: '2026-12-19T19:54:24Z',
+      answers: { ...emptyWorkbookAnswers(), notes: 'Previously saved', selfCheck: 'I checked the equation balances.' },
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(conflict())
+      .mockResolvedValueOnce(new Response(JSON.stringify(storedRow), { status: 200 }))
+      .mockResolvedValueOnce(ok(5));
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() =>
+      useWorkbookSave('section-one', initial, false, 'current-user'),
+    );
+    act(() =>
+      result.current.edit({
+        ...result.current.draft,
+        answers: { ...emptyWorkbookAnswers(), notes: 'Previously saved', practice1: 'My journal entry' },
+      }),
+    );
+    await act(async () => {
+      expect(await result.current.save()).toBe(true);
+    });
+    expect(fetchMock).toHaveBeenCalledTimes(3);
+    const retryBody = JSON.parse(fetchMock.mock.calls[2][1].body);
+    expect(retryBody.expectedVersion).toBe(4);
+    expect(retryBody.answers.practice1).toBe('My journal entry');
+    expect(retryBody.answers.notes).toBe('Previously saved');
+    expect(result.current.draft.answers.practice1).toBe('My journal entry');
+    expect(result.current.status).toBe('Saved to your account');
+    expect(result.current.error).toBe(false);
+  });
+  it('refuses to overwrite when the same field changed on the server', async () => {
+    const conflict = () =>
+      new Response(
+        JSON.stringify({ error: 'Newer answers were saved in another tab or device.', code: 'WORKBOOK_VERSION_CONFLICT' }),
+        { status: 409 },
+      );
+    const storedRow = {
+      section_id: 'section-one',
+      version: 4,
+      reviewed: false,
+      updated_at: '2026-12-19T20:00:00Z',
+      answers: { ...emptyWorkbookAnswers(), notes: 'Newer notes from another tab' },
+    };
+    const fetchMock = vi.fn()
+      .mockResolvedValueOnce(conflict())
+      .mockResolvedValue(new Response(JSON.stringify(storedRow), { status: 200 }));
+    vi.stubGlobal('fetch', fetchMock);
+    const { result } = renderHook(() =>
+      useWorkbookSave('section-one', initial, false, 'current-user'),
+    );
+    act(() =>
+      result.current.edit({
+        ...result.current.draft,
+        answers: { ...emptyWorkbookAnswers(), notes: 'My draft' },
+      }),
+    );
+    await act(async () => {
+      expect(await result.current.save()).toBe(false);
+    });
+    const posts = fetchMock.mock.calls.filter((call) => call[1]?.method === 'POST');
+    expect(posts).toHaveLength(1);
+    expect(result.current.error).toBe(true);
     expect(result.current.draft.answers.notes).toBe('My draft');
   });
   it('can save writing after a review prerequisite fails, without bypassing review', async () => {

@@ -232,6 +232,71 @@ jobs:
           export QA_DESKTOP_BODY_DEADLINE=$(( now_epoch + body_seconds ))
           echo "QA_DESKTOP_BODY_DEADLINE=$QA_DESKTOP_BODY_DEADLINE" >> "$GITHUB_ENV"
           node scripts/qa/balance-desktop-browser-shard.mjs "${{ matrix.shard }}" "$manifest"
+          # Isolate memory-heavy authenticated specs from long-lived shard-4
+          # dev processes. Run each selected case once, with fresh processes
+          # for each group; preserve the exact manifest and shared deadline.
+          if [[ "${{ matrix.shard }}" == 4 ]]; then
+            node - "$manifest" "$RUNNER_TEMP" <<'NODE'
+          const fs = require('node:fs');
+          const path = require('node:path');
+          const [source, directory] = process.argv.slice(2);
+          const cases = fs.readFileSync(source, 'utf8').trimEnd().split(/\r?\n/);
+          function partition(cases) {
+            const pattern = /^\[desktop-chrome\] › (.+?):\d+:\d+ › .+$/;
+            const focused = new Map([
+              ['student-login-flow.spec.ts', 'student'],
+              ['jordan-magic-link.spec.ts', 'magic-link'],
+              ['portal-responsive-design.spec.ts', 'portal'],
+            ]);
+            const groups = new Map(['student', 'magic-link', 'portal', 'rest'].map(name => [name, []]));
+            if (new Set(cases).size !== cases.length || cases.some(line => !pattern.test(line))) throw new Error('Invalid or duplicate desktop cases');
+            for (const line of cases) {
+              const spec = pattern.exec(line)[1].split('/').pop();
+              groups.get(focused.get(spec) || 'rest').push(line);
+            }
+            const combined = [...groups.values()].flat();
+            if ([...groups.values()].some(group => !group.length) || combined.length !== cases.length || new Set(combined).size !== cases.length || cases.some(line => !combined.includes(line))) throw new Error('Incomplete desktop shard partition');
+            return groups;
+          }
+          for (const [group, selected] of partition(cases)) {
+            fs.writeFileSync(path.join(directory, `desktop-shard4-${group}.txt`), selected.join('\n') + '\n', {flag:'wx'});
+          }
+          NODE
+            mkdir -p test-results
+            cp "$manifest" test-results/shard4-original-manifest.txt
+            status=0
+            for group in student magic-link portal rest; do
+              group_manifest="$RUNNER_TEMP/desktop-shard4-$group.txt"
+              cp "$group_manifest" "test-results/shard4-$group-manifest.txt"
+              file_args=()
+              # Positional spec filters also select only the required app servers.
+              case "$group" in
+                student) file_args+=(tests/e2e/student-login-flow.spec.ts) ;;
+                magic-link) file_args+=(tests/e2e/jordan-magic-link.spec.ts) ;;
+                portal) file_args+=(tests/e2e/portal-responsive-design.spec.ts) ;;
+              esac
+              remaining=$(( QA_DESKTOP_BODY_DEADLINE - $(date +%s) ))
+              if (( remaining <= 0 )); then
+                echo "::error::Browser group $group was not executed within the shard budget"
+                exit 1
+              fi
+              report="$PWD/browser-shard-group-$group.json"
+              group_status=0
+              PLAYWRIGHT_JSON_OUTPUT_NAME="$report" \
+                PLAYWRIGHT_HTML_OUTPUT_DIR="$PWD/playwright-report/shard4-$group" \
+                timeout --signal=INT --kill-after=45s "${remaining}s" \
+                pnpm test:e2e --test-list "$group_manifest" --reporter=line,html,json \
+                  --grep-invert registered-apprenticeship-authenticated \
+                  --output="test-results/shard4-$group" "${file_args[@]}" "${args[@]}" || group_status=$?
+              if (( group_status != 0 )); then status=1; fi
+              # A zero process exit cannot certify missing, skipped or flaky cases.
+              if ! node -e 'const fs=require("node:fs");const [manifest,reportPath]=process.argv.slice(1);const count=fs.readFileSync(manifest,"utf8").trimEnd().split(/\r?\n/).length;const report=JSON.parse(fs.readFileSync(reportPath,"utf8"));const s=report.stats;if(!s||s.expected!==count||s.skipped!==0||s.unexpected!==0||s.flaky!==0||!Array.isArray(report.errors)||report.errors.length)throw Error("Incomplete browser group evidence");' "$group_manifest" "$report"; then
+                echo "::error::Browser group $group did not produce complete passing evidence"
+                status=1
+              fi
+            done
+            exit "$status"
+          fi
           remaining=$(( QA_DESKTOP_BODY_DEADLINE - $(date +%s) ))
           if (( remaining <= 0 )); then
             echo "::error::Browser setup consumed the shard execution budget"
@@ -251,6 +316,7 @@ jobs:
           name: e2e-desktop-chrome-shard-${{ matrix.shard }}-early
           path: |
             browser-shard.json
+            browser-shard-group-*.json
             test-results/
           retention-days: 14
       - name: Enforce authenticated portal certification
@@ -287,6 +353,7 @@ jobs:
             test-results/
             test-results-focused/
             browser-shard.json
+            browser-shard-group-*.json
           retention-days: 14
 
   # Runs ONLY tests/e2e/registered-apprenticeship-authenticated.spec.ts, using

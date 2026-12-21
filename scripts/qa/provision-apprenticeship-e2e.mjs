@@ -424,12 +424,18 @@ async function cleanup() {
       || checkpoint.attemptedAuthIds.some((id) => !expectedAuthIds.includes(id)))) {
     throw new Error('QA cleanup teardown checkpoint mismatch');
   }
-  const attestOwnership = () => attestApprenticeshipCleanupOwner({
+  // The sealed receipt predates the runner's local auth-only checkpoint.
+  // A lost checkpoint can only authorize readback, never additional deletes.
+  const sealedReplay = !checkpoint && !isProductionDisposable
+    && process.env.QA_SEALED_RECOVERY_OWNER === runId
+    && state.host?.id && state.apprentice?.id && state.partnerId && state.shopId
+    && state.hostShopId && state.enrollmentId && state.placementId;
+  const attestOwnership = (allowReadback = false) => attestApprenticeshipCleanupOwner({
     state,
     expectedRunId: runId,
     getUser: (id) => db.auth.admin.getUserById(id),
     proveDeleted: async (id) => {
-      if (!state.teardown?.attemptedAuthIds.includes(id)) return false;
+      if (!allowReadback && !state.teardown?.attemptedAuthIds.includes(id)) return false;
       // A lost Auth response can leave a verified tombstone with a live
       // fixture profile. Only the journaled owner and exact run may resume.
       const profile = await checked(db.from('profiles').select('id,email').eq('id', id).maybeSingle(),
@@ -474,8 +480,12 @@ async function cleanup() {
   if (hostShopId && shopId && hostShopId !== shopId) {
     throw new Error('QA cleanup host shop checkpoint disagrees with canonical shop ID');
   }
-  await attestOwnership();
-  if (!checkpoint) {
+  const initiallyRetired = sealedReplay ? await attestOwnership(true) : await attestOwnership();
+  const verifyOnly = sealedReplay && initiallyRetired.size > 0;
+  if (verifyOnly && initiallyRetired.size !== expectedAuthIds.length) {
+    throw new Error('Partial QA Auth retirement requires reconciliation before deleting');
+  }
+  if (!checkpoint && !verifyOnly) {
 
     // Attest the enrollment itself before any destructive action, even when
     // the checkpoint contains a valid disposable profile.
@@ -649,6 +659,23 @@ async function cleanup() {
       .eq('subject_type', 'program_enrollment').eq('subject_id', enrollmentId).limit(1), 'enrollment platform event');
   }
 
+  if (verifyOnly) {
+    // The browser may have stopped between Storage upload and the row insert.
+    // An exact disposable enrollment must have an empty document directory.
+    const documents = await checked(db.from('documents').select('id')
+      .eq('user_id', state.apprentice.id)
+      .eq('metadata->>enrollment_id', state.enrollmentId), 'verify apprentice documents');
+    const folder = `${state.apprentice.id}/apprentice-documents/barber-apprenticeship/${state.enrollmentId}`;
+    const objects = await checked(db.storage.from('documents').list(folder, { limit: 1 }),
+      'verify apprentice document storage');
+    if (!Array.isArray(documents) || documents.length || !Array.isArray(objects) || objects.length) {
+      throw new Error('QA cleanup incomplete: apprentice documents or storage');
+    }
+    const verified = await attestOwnership(true);
+    if (verified.size !== expectedAuthIds.length) throw new Error('QA Auth ownership changed during verification');
+    console.log(JSON.stringify({ ok: true, cleanedRunId: runId, verifiedOnly: true }));
+    return;
+  }
   if (!checkpoint) {
     state.teardown = { stage: 'auth-only', runId, attemptedAuthIds: [] };
     await writePrivateQaState(statePath, state);

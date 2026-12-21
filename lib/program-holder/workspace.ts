@@ -18,6 +18,14 @@ import { getInstructorCurriculumLicenseStatus } from '@/lib/legal/instructorCurr
 import { HVAC_COURSE_ID, HVAC_WORKBOOK_SLUG } from '@/lib/lms/hvac-workbook-contract';
 import { requireProgramHolder } from '@/lib/auth/require-program-holder';
 import { calculateDistanceMiles, geocodeAddress, isGeocodingResult } from '@/lib/geo/geocode';
+import {
+  buildEnrollmentLessonDetail,
+  candidateLearnerIds,
+  type CourseModuleNode,
+  type CourseStructure,
+  type HolderEnrollmentLessonDetail,
+} from './lesson-detail';
+import { computePace, resolveEnrollmentStartDate, type PaceComputation } from './pace';
 
 type Settled<T> = { ok: true; value: T } | { ok: false; error: unknown };
 function settled<T>(promise: Promise<T>): Promise<Settled<T>> {
@@ -51,6 +59,169 @@ async function loadTrainingRows(
 }
 
 
+/**
+ * Lesson drill-down + weekly pace for the Students section (Phases 2–3).
+ * Section-scoped: the caller runs this only when the roster group is
+ * loaded, and every query is limited to the roster's own enrollments,
+ * programs and courses. lesson_progress is keyed by the learner's auth
+ * user id (see lesson-detail.ts for the pinned keying evidence); rows are
+ * fetched for both enrollment id columns and deduped per lesson by the
+ * pure builder.
+ */
+async function loadHolderStudentLessonDetails(
+  db: any,
+  enrolledRoster: any[],
+  programIds: string[],
+  rosterHolderIds: string[],
+): Promise<Record<string, HolderStudentLessonDetail>> {
+  const details: Record<string, HolderStudentLessonDetail> = {};
+  const enrollmentIds = enrolledRoster.map((row: any) => row.id).filter(Boolean);
+  if (!enrollmentIds.length) return details;
+
+  const [linksRes, targetsRes] = await Promise.all([
+    programIds.length
+      ? db.from('program_courses').select('program_id,course_id').in('program_id', programIds)
+      : Promise.resolve({ data: [], error: null }),
+    db
+      .from('holder_student_pace_targets')
+      .select('program_holder_id,enrollment_id,lessons_per_week')
+      .in('program_holder_id', rosterHolderIds)
+      .in('enrollment_id', enrollmentIds),
+  ]);
+  if (linksRes.error) throw new Error('Program Holder lesson courses could not load.');
+  // Pace targets are an enhancement on top of the drill-down: if the
+  // table is not migrated yet, targets read as unset (system default)
+  // instead of failing the whole Students section.
+  const targetByEnrollment = new Map<string, number>();
+  if (targetsRes.error) {
+    logger.warn('[program-holder] pace targets unavailable; using system defaults');
+  } else {
+    for (const row of targetsRes.data ?? []) {
+      const value = Number(row.lessons_per_week);
+      if (row.enrollment_id && Number.isFinite(value) && value > 0) {
+        targetByEnrollment.set(row.enrollment_id, value);
+      }
+    }
+  }
+
+  const courseIdsByProgram = new Map<string, string[]>();
+  for (const link of linksRes.data ?? []) {
+    if (!link.course_id) continue;
+    const list = courseIdsByProgram.get(link.program_id) ?? [];
+    if (!list.includes(link.course_id)) list.push(link.course_id);
+    courseIdsByProgram.set(link.program_id, list);
+  }
+  const courseIdsFor = (enrollment: any): string[] => {
+    const ids: string[] = [];
+    const add = (id: unknown) => {
+      if (typeof id === 'string' && id && !ids.includes(id)) ids.push(id);
+    };
+    add(enrollment.course_id);
+    for (const id of courseIdsByProgram.get(enrollment.program_id) ?? []) add(id);
+    return ids;
+  };
+  const allCourseIds = [...new Set(enrolledRoster.flatMap(courseIdsFor))];
+
+  const structures = new Map<string, CourseStructure>();
+  let progressRows: any[] = [];
+  if (allCourseIds.length) {
+    const [coursesRes, modulesRes, lessonsRes] = await Promise.all([
+      db.from('courses').select('id,title').in('id', allCourseIds),
+      db
+        .from('course_modules')
+        .select('id,course_id,title,order_index')
+        .in('course_id', allCourseIds)
+        .eq('is_published', true)
+        .order('order_index'),
+      db
+        .from('course_lessons')
+        .select('id,course_id,module_id,title,order_index')
+        .in('course_id', allCourseIds)
+        .eq('is_published', true)
+        .order('order_index'),
+    ]);
+    if (coursesRes.error || modulesRes.error || lessonsRes.error) {
+      throw new Error('Program Holder lesson detail could not load.');
+    }
+    const titleByCourse = new Map<string, string>(
+      (coursesRes.data ?? []).map((course: any) => [course.id, course.title || 'Course']),
+    );
+    for (const courseId of allCourseIds) {
+      const courseModules = (modulesRes.data ?? []).filter((row: any) => row.course_id === courseId);
+      const courseLessons = (lessonsRes.data ?? []).filter((row: any) => row.course_id === courseId);
+      const moduleIds = new Set(courseModules.map((row: any) => row.id));
+      const toNode = (lesson: any) => ({ lessonId: lesson.id, title: lesson.title || 'Lesson' });
+      const modules: CourseModuleNode[] = courseModules
+        .map((module: any) => ({
+          moduleId: module.id as string | null,
+          title: module.title || 'Module',
+          lessons: courseLessons.filter((lesson: any) => lesson.module_id === module.id).map(toNode),
+        }))
+        .filter((module: CourseModuleNode) => module.lessons.length > 0);
+      const orphanLessons = courseLessons.filter(
+        (lesson: any) => !lesson.module_id || !moduleIds.has(lesson.module_id),
+      );
+      if (orphanLessons.length) {
+        modules.push({ moduleId: null, title: 'Course lessons', lessons: orphanLessons.map(toNode) });
+      }
+      structures.set(courseId, {
+        courseId,
+        title: titleByCourse.get(courseId) || 'Course',
+        modules,
+      });
+    }
+
+    const candidateIds = [...new Set(enrolledRoster.flatMap((row: any) => candidateLearnerIds(row)))];
+    if (candidateIds.length) {
+      const progress = await loadTrainingRows((start, end) =>
+        db
+          .from('lesson_progress')
+          .select(
+            'user_id,course_id,lesson_id,completed,completed_at,last_watched,time_spent_seconds,updated_at',
+          )
+          .in('user_id', candidateIds)
+          .in('course_id', allCourseIds)
+          .order('user_id')
+          .order('lesson_id')
+          .range(start, end),
+      );
+      if (progress.error) throw new Error('Program Holder lesson progress could not load.');
+      progressRows = progress.data;
+    }
+  }
+
+  const today = new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York',
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).format(new Date());
+  for (const enrollment of enrolledRoster) {
+    const courses = courseIdsFor(enrollment)
+      .map((id) => structures.get(id))
+      .filter((course): course is CourseStructure => Boolean(course));
+    const totalLessons = courses.reduce(
+      (sum, course) => sum + course.modules.reduce((acc, module) => acc + module.lessons.length, 0),
+      0,
+    );
+    const paceTargetLessonsPerWeek = targetByEnrollment.get(enrollment.id) ?? null;
+    const pace = computePace({
+      totalLessons,
+      holderLessonsPerWeek: paceTargetLessonsPerWeek,
+      startDate: resolveEnrollmentStartDate(enrollment),
+      today,
+    });
+    const detail = buildEnrollmentLessonDetail({
+      enrollment,
+      courses,
+      progressRows,
+      weekWindow: pace.currentWeekWindow,
+    });
+    details[enrollment.id] = { ...detail, paceTargetLessonsPerWeek, pace };
+  }
+  return details;
+}
+
 // Syllabus generated live from the actual course structure (modules,
 // lessons, objectives) — never a stored copy that can drift from what
 // learners and apprentices see.
@@ -65,12 +236,20 @@ export type HolderCourseSyllabus = {
   }[];
 };
 
+/** Lesson drill-down (Phase 2) + weekly pace (Phase 3) for one enrollment. */
+export type HolderStudentLessonDetail = HolderEnrollmentLessonDetail & {
+  /** Holder-set lessons/week for this enrollment; null = system default. */
+  paceTargetLessonsPerWeek: number | null;
+  pace: PaceComputation;
+};
+
 export type ProgramHolderWorkspace = {
   mode: 'admin' | 'holder';
   holder: any | null;
   profile: any | null;
   programs: any[];
   enrollments: any[];
+  studentLessonDetails: Record<string, HolderStudentLessonDetail>;
   schoolApplicants: any[];
   upcomingEnrollments: any[];
   applicants: any[];
@@ -202,6 +381,7 @@ async function buildProgramHolderWorkspace(
       profile: null,
       programs: [],
       enrollments: [],
+      studentLessonDetails: {},
       schoolApplicants: [],
       upcomingEnrollments: [],
       applicants: [],
@@ -332,7 +512,7 @@ async function buildProgramHolderWorkspace(
       ? db
           .from('program_enrollments')
           .select(
-            `id,user_id,student_id,program_holder_id,full_name,status,enrollment_state,program_id,program_slug,enrolled_at,progress_percent,at_risk,next_required_action,training_start_date,training_end_date,total_hours_completed,lms_completed,practical_skills_verified,expected_end_date,completed_at,completion_date${enrollmentContactColumns}`,
+            `id,user_id,student_id,program_holder_id,full_name,status,enrollment_state,program_id,program_slug,course_id,start_date,created_at,enrolled_at,progress_percent,at_risk,next_required_action,training_start_date,training_end_date,total_hours_completed,lms_completed,practical_skills_verified,expected_end_date,completed_at,completion_date${enrollmentContactColumns}`,
           )
           .in('program_holder_id', rosterHolderIds)
           .in('program_id', programIds)
@@ -978,9 +1158,29 @@ async function buildProgramHolderWorkspace(
 
   const exitReports = unwrapSettled(await exitReportsPromise);
 
+  // Lesson drill-down + weekly pace (Phases 2–3), loaded with the roster
+  // group only. Failure-isolated like the syllabus block above: a missing
+  // pace-target table (migration pending) or a progress read error must
+  // not take the whole roster down — the Students section simply renders
+  // without the drill-down.
+  let studentLessonDetails: Record<string, HolderStudentLessonDetail> = {};
+  if (want('roster') && enrolledRoster.length) {
+    try {
+      studentLessonDetails = await loadHolderStudentLessonDetails(
+        db,
+        enrolledRoster,
+        programIds,
+        rosterHolderIds,
+      );
+    } catch {
+      logger.error('PROGRAM_HOLDER_LESSON_DETAILS_UNAVAILABLE');
+    }
+  }
+
   return {
     mode: 'holder',
     schoolApplicants,
+    studentLessonDetails,
     holder: holderRes.data ?? null,
     profile,
     programs: programsWithAssignmentState,

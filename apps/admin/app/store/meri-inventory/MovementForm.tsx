@@ -30,7 +30,7 @@ export default function MovementForm({ items }: { items: ItemOption[] }) {
       note,
     });
     setBusy(false);
-    if (!result.ok) {
+    if (result.ok === false) {
       setError(result.error);
       return;
     }

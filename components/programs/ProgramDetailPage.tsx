@@ -12,6 +12,8 @@ import { logger } from '@/lib/logger';
 
 import EnrollmentPipeline from '@/components/programs/EnrollmentPipeline';
 import ProgramCohortFlyer from '@/components/programs/ProgramCohortFlyer';
+import DieselTrainingPlan from '@/components/programs/DieselTrainingPlan';
+import AseEntryLevelInformation from '@/components/testing/AseEntryLevelInformation';
 
 import Image from 'next/image';
 import { RAPIDS_VERIFIED_INVENTORY } from '@/lib/apprenticeship/rapids-verified-inventory';
@@ -726,10 +728,14 @@ export default function ProgramDetailPage({
             {p.credentials.length > 0 ? (
               <div>
                 <div className="text-xl sm:text-2xl font-extrabold text-slate-900 break-words">
-                  {`${p.credentials.length} credential${p.credentials.length !== 1 ? 's' : ''}`}
+                  {p.slug === 'diesel-mechanic'
+                    ? 'Safety training + ASE prep'
+                    : `${p.credentials.length} credential${p.credentials.length !== 1 ? 's' : ''}`}
                 </div>
                 <div className="text-xs text-slate-500 mt-0.5">
-                  {p.credentials[0]?.issuingBody ?? 'Industry recognized'}
+                  {p.slug === 'diesel-mechanic'
+                    ? 'External certification requirements apply'
+                    : p.credentials[0]?.issuingBody ?? 'Industry recognized'}
                 </div>
               </div>
             ) : null}
@@ -869,6 +875,13 @@ export default function ProgramDetailPage({
           </div>
         </div>
       </section>
+      )}
+
+      {p.slug === 'diesel-mechanic' && !synthesized && (
+        <>
+          <DieselTrainingPlan hours={p.hoursBreakdown} />
+          <AseEntryLevelInformation showProgramLink={false} />
+        </>
       )}
 
       {/* WHAT'S INCLUDED */}

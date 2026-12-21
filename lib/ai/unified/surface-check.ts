@@ -34,14 +34,14 @@ export function createSurfaceCheck(db:SupabaseClient, id:string, owner:MemorySco
     const attempt=await active();
     const probe={...stamp(),attempt};
     await memory.write(scope,'probe:'+id,probe,AIAgent.PARIS);
-    return {output:{engine:'paris-queue-inspection',...probe}};
+    return {output:{engine:'paris-queue-inspection',agent:AIAgent.PARIS,...probe}};
   };
   const check:AgentExecutor=async ({memory,scope,prior})=>{
     const found=await memory.read(scope,'probe:'+id);
     const probe=found?.value as ReturnType<typeof stamp> & {attempt:number};
     if(found?.writtenBy!==AIAgent.PARIS || probe?.nonce!==nonce || probe.taskId!==id ||
        (prior.repair as typeof probe)?.nonce!==nonce || probe.attempt!==await active()) throw new Error('SURFACE_PROBE_NOT_VERIFIED');
-    const receipt={engine:'ellie-queue-check',...probe,checkedAt:new Date().toISOString()};
+    const receipt={engine:'ellie-queue-check',agent:AIAgent.ELLIE,...probe,checkedAt:new Date().toISOString()};
     await memory.write(scope,'check:'+id,receipt,AIAgent.ELLIE);
     return {output:receipt};
   };

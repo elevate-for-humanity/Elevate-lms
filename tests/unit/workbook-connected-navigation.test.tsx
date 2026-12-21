@@ -234,10 +234,59 @@ it('opens each embedded answer box in place, preserves a self-check draft and sa
     if (id === 'practice2') fireEvent.change(document.activeElement!, { target: { value: 'My second entry' } });
   }
   expect(send).toHaveBeenCalledTimes(1);
-  expect(JSON.parse(send.mock.calls[0][1].body).answers).toMatchObject({ practice2: 'My second entry' });
-  expect(JSON.parse(send.mock.calls[0][1].body).answers).not.toHaveProperty('selfCheck');
+  const saved = JSON.parse(send.mock.calls[0][1].body).answers;
+  // Guided practice stores the authored step workspace in the existing
+  // practice2 string. Assert the entire payload so moving between answer
+  // links cannot lose or misattribute any step.
+  expect(saved.practice2).toBe([
+    'Step 1: Start: accounting basics\nMy second entry',
+    'Step 2: Assets + sales',
+    'Step 3: Liabilities + purchases',
+    'Step 4: Reconcile + statements',
+    'Step 5: Month-end practice file',
+  ].join('\n\n'));
+  expect(saved).not.toHaveProperty('selfCheck');
   expect(screen.getByLabelText('Your self-check answer')).toHaveValue('Draft only');
   expect(location.pathname).toBe('/');
+});
+
+it('keeps the step workspace mounted while editing a steps answer and saves every step', async () => {
+  const send = vi.fn().mockResolvedValue(Response.json({ section_id: 'ch-1', version: 2 }));
+  vi.stubGlobal('fetch', send);
+  const savedPractice2 = [
+    'Step 1: Start: accounting basics\nMy second entry',
+    'Step 2: Assets + sales',
+    'Step 3: Liabilities + purchases',
+    'Step 4: Reconcile + statements',
+    'Step 5: Month-end practice file',
+  ].join('\n\n');
+  render(<LessonWorkbook {...props} section={fullChapters[0]} response={{
+    section_id: 'ch-1', version: 1, reviewed: false, updated_at: 'now',
+    answers: { notes: '', practice1: '', practice2: savedPractice2, practice3: '', nextGoal: '' },
+  }} />);
+  fireEvent.click(screen.getByRole('link', { name: 'Practice 2' }));
+  await waitFor(() => expect(document.activeElement?.id).toBe('ch-1-practice2'));
+  // The workspace renders one box per step; step 1 carries the saved entry.
+  expect(screen.getByLabelText('Step 2: Assets + sales')).toBeInTheDocument();
+  const step3 = screen.getByLabelText('Step 3: Liabilities + purchases');
+  expect(screen.getByLabelText('Step 4: Reconcile + statements')).toBeInTheDocument();
+  expect(screen.getByLabelText('Step 5: Month-end practice file')).toBeInTheDocument();
+  fireEvent.change(step3, { target: { value: 'Liability entry' } });
+  // Editing must not flip the field out of the step workspace mid-edit:
+  // every step box is still mounted and holds its own text.
+  expect(screen.getByLabelText('Step 3: Liabilities + purchases')).toHaveValue('Liability entry');
+  expect(screen.getByLabelText('Step 2: Assets + sales')).toBeInTheDocument();
+  expect(document.getElementById('ch-1-practice2')).toHaveValue('My second entry');
+  fireEvent.click(screen.getByRole('link', { name: 'Notes' }));
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  const saved = JSON.parse(send.mock.calls[0][1].body).answers;
+  expect(saved.practice2).toBe([
+    'Step 1: Start: accounting basics\nMy second entry',
+    'Step 2: Assets + sales',
+    'Step 3: Liabilities + purchases\nLiability entry',
+    'Step 4: Reconcile + statements',
+    'Step 5: Month-end practice file',
+  ].join('\n\n'));
 });
 
 it('never moves off an unsaved answer when saving fails', async () => {
@@ -256,3 +305,4 @@ it('does not create links to missing activities or accept a field from another c
   expect(screen.queryByRole('link', { name: 'Practice 3' })).toBeNull();
   expect(screen.getByRole('heading', { name: 'Study and notice' })).toBeVisible();
 });
+

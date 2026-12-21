@@ -12,6 +12,8 @@ import type {
   SimulationFeedback,
 } from '@/lib/lms/manufacturing-simulation';
 import { evaluateManufacturingSimulation } from '@/lib/lms/manufacturing-simulation';
+import WorkbookNarration from './WorkbookNarration';
+import { buildDemonstrationNarration } from '@/lib/lms/guided-narration';
 
 export interface ManufacturingPracticeAttempt {
   score: number;
@@ -64,6 +66,13 @@ export default function ManufacturingSimulation({
   const answeredCount = simulation.tasks.filter((task) =>
     answerReady(task, responses[task.id]),
   ).length;
+  // Listen-first demonstration: a walkthrough narration of every task, in
+  // order, built only from the tasks' own prompts. Display/listening only —
+  // it does not touch responses, scoring, or submission.
+  const demonstrationNarration = buildDemonstrationNarration({
+    title: simulation.title,
+    steps: simulation.tasks.map((task) => ({ prompt: task.prompt })),
+  });
 
   function update(id: string, answer: SimulationAnswer) {
     setResponses((previous) => ({ ...previous, [id]: answer }));
@@ -147,6 +156,9 @@ export default function ManufacturingSimulation({
             Training data is fictional. Use only the specifications shown for this exercise.
           </p>
         </div>
+        {demonstrationNarration ? (
+          <WorkbookNarration title="Listen to the demonstration" text={demonstrationNarration} />
+        ) : null}
 
         <div className="grid gap-5">
           {simulation.exhibits.map((exhibit, exhibitIndex) => (

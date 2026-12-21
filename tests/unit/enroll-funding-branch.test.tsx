@@ -90,7 +90,7 @@ describe('enroll page funding branch (shared component)', () => {
     fireEvent.click(await screen.findByRole('radio', { name: /Workforce funding/ }));
     expect(await screen.findByText('No deposit required')).toBeInTheDocument();
     expect(screen.queryByText('How would you like to pay?')).not.toBeInTheDocument();
-    expect(screen.getAllByRole('button', { name: /Continue to funded application/ }).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: /Continue to funded application/ })).toBeInTheDocument();
   });
 
   it('employer sponsorship is also a no-deposit path', async () => {

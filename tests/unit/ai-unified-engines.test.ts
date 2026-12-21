@@ -16,7 +16,7 @@ import {
 } from '@/lib/ai/unified';
 import { LIZZY_ENGINE_ID, type LizzyExecutor } from '@/lib/ai/lizzy/engine';
 // Plain .mjs verifier, used here to authenticate Zora's record independently.
-import { zoraSignatureValid } from '@/lib/ai/runtime/zora-verification.mjs';
+import { zoraSignatureValid, zoraTaskFinality, verifyProducedOutput } from '@/lib/ai/runtime/zora-verification.mjs';
 
 /**
  * Items 1-4 wiring proofs (2026-12-13): each unified agent's registered
@@ -336,6 +336,29 @@ describe('ZORA executor (verify)', () => {
 // ---------------------------------------------------------------------------
 
 describe('the four engines working together', () => {
+  it('retains a durable asynchronous repair receipt without running Lizzy or passing Zora', async () => {
+    const repairId = 'af36a9dc-7a0f-4638-a09b-ff31023a76ef';
+    const deps = wiredDeps({executeCommand: async () => ({
+      ok:true, executed:true, status:'running', tool:'studio.engineering.execute',
+      message:'Accepted', payload:{repairId,status:'queued',executed:false},
+    })});
+    const {db,table} = makeFakeDb({...ellieSeed, ai_tasks:[{
+      id:'unified-wait', agent_type:'UNIFIED', status:'queued',
+      title:'Repair the platform', tenant_id:'tenant-1', user_id:'user-a', requested_by:'user-a',
+      attempts:0, max_attempts:3, studio_run_id:null, studio_run_step_id:null, tool_input:{},
+    }]});
+    const summary = await drainUnifiedTasks(db, {...deps,db});
+    const row = table('ai_tasks').find(r => r.id === 'unified-wait')!;
+    expect(summary.completed).toBe(0);
+    expect(row.status).toBe('blocked');
+    expect(row.result_json.phase).toBe('awaiting_paris_certification');
+    expect(row.result_json.unifiedRepairId).toBe(repairId);
+    expect(row.result_json.consolidated.contributions.repair.status).toBe('pending');
+    expect(row.result_json.consolidated.contributions.verify.verdict).toBe('fail');
+    expect(table('ai_tasks').filter(r => r.agent_type === 'LIZZY')).toHaveLength(0);
+    expect((await drainUnifiedTasks(db, {...deps,db})).claimed).toBe(0);
+  });
+
   it('does not enqueue production or sign a success if upstream work is missing', async () => {
     const deps = wiredDeps();
     const surface = new SharedChatSurface(new InMemorySharedMemory());
@@ -395,6 +418,16 @@ describe('drainUnifiedTasks (autopilot tick path)', () => {
     expect(row.status).toBe('completed');
     expect(row.result_json.engine).toBe('unified-surface-v1');
     expect(row.result_json.consolidated.taskId).toBe('unified-1');
+    expect(zoraTaskFinality(row, ZORA_TEST_SECRET).final).toBe(true);
+    const tampered = structuredClone(row);
+    tampered.result_json.consolidated.contributions.repair.output.status = 'advisory';
+    expect(zoraTaskFinality(tampered, ZORA_TEST_SECRET).final).toBe(false);
+    const legacy = structuredClone(row);
+    legacy.result_json.zoraVerification = verifyProducedOutput({taskId: row.id, goal: row.title, output:row.tool_output, secret:ZORA_TEST_SECRET});
+    expect(zoraTaskFinality(legacy, ZORA_TEST_SECRET).final).toBe(false);
+    const missing = structuredClone(row);
+    delete missing.result_json.consolidated.contributions.check;
+    expect(zoraTaskFinality(missing, ZORA_TEST_SECRET).final).toBe(false);
     expect(Object.keys(row.result_json.consolidated.contributions).sort())
       .toEqual(['check', 'produce', 'repair', 'verify']);
     // Lizzy's produce step landed in the same queue as its own row.

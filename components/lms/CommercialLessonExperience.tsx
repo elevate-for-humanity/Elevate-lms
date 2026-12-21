@@ -12,11 +12,24 @@ import {
 import TextToSpeech from '@/components/TextToSpeech';
 import LinkedLearningText from './LinkedLearningText';
 import LessonResources from './LessonResources';
+import GuidedPracticeWorkspace from './GuidedPracticeWorkspace';
+import type { GuidedPracticeInteraction } from '@/lib/lms/guided-practice';
 
 interface Props {
   experience?: Record<string, unknown> | null;
   showResources?: boolean;
   workbookHref?: string;
+  /**
+   * When the parent lesson view supplies the learner context and the
+   * guided-practice interactions served by /api/learner/interactions,
+   * each exercise renders a real workspace whose work saves in-lesson.
+   * Without it (previews, static renders) exercises stay read-only.
+   */
+  guidedPractice?: {
+    courseId: string;
+    lessonId: string;
+    interactions: GuidedPracticeInteraction[];
+  };
 }
 
 function asRecord(value: unknown): Record<string, any> | null {
@@ -31,7 +44,7 @@ function asArray(value: unknown): Array<Record<string, any>> {
     : [];
 }
 
-export default function CommercialLessonExperience({ experience, showResources = true, workbookHref }: Props) {
+export default function CommercialLessonExperience({ experience, showResources = true, workbookHref, guidedPractice }: Props) {
   const exp = asRecord(experience);
   if (!exp) return null;
 
@@ -178,6 +191,14 @@ export default function CommercialLessonExperience({ experience, showResources =
                 <h3 className="font-semibold text-slate-900">
                   {String(exercise.title ?? `Exercise ${index + 1}`)}
                 </h3>
+                {typeof exercise.workedExample === 'string' && exercise.workedExample.trim() ? (
+                  <div className="mt-3 rounded-xl bg-slate-50 p-4">
+                    <h4 className="font-semibold text-slate-900">Worked example</h4>
+                    <p className="mt-2 whitespace-pre-wrap text-sm leading-6 text-slate-700">
+                      <LinkedLearningText text={String(exercise.workedExample)} />
+                    </p>
+                  </div>
+                ) : null}
                 <ol className="mt-2 list-decimal space-y-1 pl-5 text-sm text-slate-700">
                   {(Array.isArray(exercise.instructions) ? exercise.instructions : []).map(
                     (step: unknown, stepIndex: number) => (
@@ -189,6 +210,19 @@ export default function CommercialLessonExperience({ experience, showResources =
                   <span className="font-semibold">Deliverable:</span>{' '}
                   <LinkedLearningText text={String(exercise.expectedArtifact ?? '')} />
                 </p>
+                {(() => {
+                  const interaction = guidedPractice?.interactions.find(
+                    (item) => item.data.exerciseIndex === index,
+                  );
+                  return interaction && guidedPractice ? (
+                    <GuidedPracticeWorkspace
+                      key={interaction.id}
+                      interaction={interaction}
+                      courseId={guidedPractice.courseId}
+                      lessonId={guidedPractice.lessonId}
+                    />
+                  ) : null;
+                })()}
                 {workbookHref ? (
                   <p className="mt-3 text-sm">
                     <a

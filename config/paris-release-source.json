@@ -79,11 +79,11 @@
     {
       "source": "app/tax-software/pricing/page.tsx",
       "target": "apps/marketing/app/tax-software/pricing/page.tsx",
-      "sha256": "2a8b583932f7da69a650bb65e55f4a10ab59818669839f420ef68f3bf5891a39",
+      "sha256": "b9345ce6f6a3b74ab5d56270b18d502354beb87ad59f1d138b3cd00c3375cadf",
       "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368 and remove public internal pricing placeholders; immutable upstream source unchanged.",
       "sourceSha256": "1f9631ccd4b5e39ded65942f769608a1a2922c10341b484d20749127464e52a0",
       "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths",
-      "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
+      "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the fee-disclosure pricing page renders the transmission row from the pricing constant plus the note that the $35 fee applies to every transmitted return, per the owner's canonical Dec 15 price table (state $40, transmission $35). Upstream source digest preserved."
     },
     {
       "source": "app/tax-software/professional/page.tsx",
@@ -108,10 +108,10 @@
     {
       "source": "app/tax-software/self-file/return/page.tsx",
       "target": "apps/marketing/app/tax-software/self-file/return/page.tsx",
-      "sha256": "8b9e16a93c7fcb469c5d985e02c22366e38522f41f7d78836541a1ae44cee4b7",
+      "sha256": "bad8e7c0c898386dfc68955e62bbfd17d5d53c0c4acf9a1b71aa86fb9a6aeafa",
       "sourceSha256": "deb47a15cccdc64c911ea90ac333a46ab6431c16fd7eb55ddfb3cab0f9e0ea4b",
       "localRevisionReason": "Reviewed branded return workspace, preparation navigation, manual-income entry and calculated refund/amount-owed display.",
-      "changeReason": "Reviewed fold PR #3375 (shell/subscriptions/tax, Dec 12 tax workspace lane): tax workspace/documents/tracker, honest print-sign-mail + Form 8879 handoff, no fake e-file. Upstream source digest preserved."
+      "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the self-file fee estimate now shows the transmission line and the total due when you file, from the pricing constants (state $40, transmission $35). Upstream source digest preserved."
     },
     {
       "source": "app/tax-software/self-file/w2/confirm/page.tsx",
@@ -190,7 +190,9 @@
     {
       "source": "lib/tax-software/self-file-pricing.ts",
       "target": "lib/tax-software/self-file-pricing.ts",
-      "sha256": "6d1d79ab71a2c02f691c2b4eccea98ff08b973dedecbb3fb6565fe44f0024d78"
+      "sha256": "c0855d942639a11249ad59b25f2c6b4f0132dd43093ef23df1a827a05a256602",
+      "sourceSha256": "6d1d79ab71a2c02f691c2b4eccea98ff08b973dedecbb3fb6565fe44f0024d78",
+      "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): STATE_RETURN corrected $20 to $40 and the $35 per-return transmission fee added (SELF_FILE_TRANSMISSION_FEE / TRANSMISSION charge) per the owner's canonical Dec 15 price table; the prior local digest is recorded as sourceSha256 because it is the verified immutable upstream digest at the pinned commit."
     },
     {
       "source": "lib/tax-software/transmission/adapters/certification-export.ts",

@@ -8,7 +8,7 @@ const BARBER_SLUG = 'barber-apprenticeship';
 const LEGACY_PRICE = 100;
 const FIXTURE_DESCRIPTION = 'Synthetic enrollment catalog fixture for browser QA only.';
 const PROGRAMS = [
-  ['cosmetology-apprenticeship', 'Hair Stylist Apprenticeship'],
+  ['cosmetology-apprenticeship', 'Cosmetology'],
   ['esthetician-apprenticeship', 'Esthetician Apprenticeship'],
   ['nail-technician-apprenticeship', 'Nail Technician Apprenticeship'],
 ];

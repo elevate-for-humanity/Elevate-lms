@@ -43,6 +43,7 @@ import { loadLessonWorkbook } from '@/lib/lms/lesson-workbook';
 import { loadCourseReplacement } from '@/lib/lms/course-replacement';
 import ReplacedCourseBanner from '@/components/lms/ReplacedCourseBanner';
 import { completeTeachingSlides } from '@/lib/lms/complete-teaching-slides';
+import { teachingDeckOrFallback } from '@/lib/lms/teaching-deck';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import ManufacturingSimulation from '@/components/lms/ManufacturingSimulation';
 import {
@@ -409,11 +410,21 @@ export default async function LessonPage({
   const hasReadingGuide =
     Array.isArray(experience?.readingGuide?.sections) &&
     experience.readingGuide.sections.length > 0;
-  const slides = hasReadingGuide
+  const fallbackSlides = hasReadingGuide
     ? teachingSlidesFromExperience(lesson.title, lessonHtml, experience)
     : course.id === BOOKKEEPING_COURSE_ID
       ? completeTeachingSlides(lesson.title, lessonHtml)
       : teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
+  // Phase 2 teaching deck: when the lesson's authored parts yield a worked
+  // example and a guided walkthrough, the player presents the Phase 1
+  // assembler's teaching sequence (explain → worked example → guided
+  // walkthrough → knowledge check → recap) instead of body-split slides.
+  // Otherwise the existing slides above remain, unchanged. Presentation only —
+  // no progress, completion, or workbook state is touched here.
+  const slides = teachingDeckOrFallback(
+    { experience, title: lesson.title, objectives, quizQuestions: questions },
+    fallbackSlides,
+  );
   const videoConfig =
     lesson.video_config && typeof lesson.video_config === 'object'
       ? (lesson.video_config as Record<string, unknown>)

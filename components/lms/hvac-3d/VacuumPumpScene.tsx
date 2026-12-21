@@ -22,12 +22,13 @@ const PINS: Record<string, Vec> = {
   'micron-gauge': [1.75, 1.15, 0.9],
 };
 
-export default function VacuumPumpScene({ selected, onSelect }: HvacSceneProps) {
+export default function VacuumPumpScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D vacuum pump" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={5.4} viewHeight={4.6}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={5.4} viewHeight={4.6}>
       {/* Bench */}
       <Box at={[0, 0.08, 0.2]} size={[4.8, 0.16, 1.8]} color={dark} />
       <group position={[-0.25, 0.16, 0]}>

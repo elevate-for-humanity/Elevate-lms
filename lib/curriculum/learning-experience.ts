@@ -54,6 +54,7 @@ export const LEARNING_EXPERIENCE_CONTRACTS: Record<
       'pre_assessment',
       'instruction',
       'knowledge_check',
+      'guided_practice',
       'discussion',
       'review',
       'flashcards',

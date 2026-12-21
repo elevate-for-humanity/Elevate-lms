@@ -89,7 +89,7 @@ interface TranscriptSegment {
 
 const getCheckpointKey = (checkpoint: Checkpoint) => `${checkpoint.type}:${checkpoint.timestamp}`;
 
-interface InteractiveVideoPlayerProps {
+export interface InteractiveVideoPlayerProps {
   videoUrl: string;
   captionsUrl?: string;
   initialPositionSeconds?: number;
@@ -560,9 +560,13 @@ export default function InteractiveVideoPlayer({
         }
       }
 
-      // Fire onComplete once when 95%+ reached
+      // Fire onComplete once when 95%+ reached. Persist the >=95% evidence
+      // at the same moment: the %10 bucket throttle above would otherwise
+      // never save a 95-99% finish, leaving the completion gate downstream
+      // without the completed watch record it requires.
       if (!readOnly && pct >= 95 && allCheckpointsComplete && !completeFiredRef.current) {
         completeFiredRef.current = true;
+        void saveProgress(pct);
         onCompleteRef.current?.();
       }
     }
@@ -955,7 +959,13 @@ export default function InteractiveVideoPlayer({
                   videoRef.current?.currentTime,
                   videoRef.current?.duration,
                 );
-                if (!readOnly && allCheckpointsComplete && onComplete) onComplete();
+                if (!readOnly && allCheckpointsComplete) {
+                  // The video ended: persist the 100% watch record before
+                  // signalling completion, so the completion gate sees the
+                  // finished evidence even if no %10 bucket landed on 100.
+                  void saveProgress(100);
+                  if (onComplete) onComplete();
+                }
               }}
             />
           </div>
@@ -1009,7 +1019,13 @@ export default function InteractiveVideoPlayer({
                 videoRef.current?.currentTime,
                 videoRef.current?.duration,
               );
-              if (!readOnly && allCheckpointsComplete && onComplete) onComplete();
+              if (!readOnly && allCheckpointsComplete) {
+                // The video ended: persist the 100% watch record before
+                // signalling completion, so the completion gate sees the
+                // finished evidence even if no %10 bucket landed on 100.
+                void saveProgress(100);
+                if (onComplete) onComplete();
+              }
             }}
           >
             {captionsUrl ? (

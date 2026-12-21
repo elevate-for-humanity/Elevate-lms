@@ -35,7 +35,7 @@ export interface AgentExecutorInput {
   prior: Partial<Record<UnifiedRole, unknown>>;
 }
 
-export type AgentExecutor = (input: AgentExecutorInput) => Promise<{ output: unknown; verdict?: 'pass' | 'fail' }>;
+export type AgentExecutor = (input: AgentExecutorInput) => Promise<{ output: unknown; verdict?: 'pass' | 'fail'; status?: 'pending' }>;
 
 /** Limit the executor to the task owner's data and preserve the writer's identity. */
 function executorMemory(store: SharedMemoryStore, owner: MemoryScope, agent: AIAgent): SharedMemoryStore {
@@ -131,13 +131,13 @@ export class SharedChatSurface {
           prior[role] = { status: 'seam-pending' };
           continue;
         }
-        const { output, verdict } = await executor({
+        const { output, verdict, status } = await executor({
           taskId: result.taskId, role, title, scope: { ...s }, memory: executorMemory(this.memory, s, agent),
           prior: structuredClone(prior),
         });
         const snapshot = structuredClone(output);
-        addContribution(result, role, agent, snapshot, { verdict });
-        prior[role] = snapshot;
+        addContribution(result, role, agent, snapshot, { verdict, status });
+        prior[role] = result.contributions[role]?.output;
       } catch (err) {
         const failure = { error: err instanceof Error ? err.message : String(err) };
         addContribution(result, role, agent, failure, { status: 'failed' });

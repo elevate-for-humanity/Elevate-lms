@@ -1,6 +1,10 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { SELF_FILE_BASE_PRICE, SELF_FILE_FORM_CHARGES } from '@/lib/tax-software/self-file-pricing';
+import {
+  SELF_FILE_BASE_PRICE,
+  SELF_FILE_FORM_CHARGES,
+  SELF_FILE_TRANSMISSION_CHARGE,
+} from '@/lib/tax-software/self-file-pricing';
 import { FreePreparationOffers } from '../_components/FreePreparationOffers';
 import { TaxSiteShell, taxButton } from '../_components/TaxSiteShell';
 export const metadata: Metadata = {
@@ -107,25 +111,33 @@ export default function Pricing() {
                   <td className="py-4 text-right">${c.price}</td>
                 </tr>
               ))}
+              <tr className="border-b border-slate-100">
+                <th scope="row" className="py-4 pr-4 font-medium">
+                  {SELF_FILE_TRANSMISSION_CHARGE.label} (per return)
+                </th>
+                <td className="py-4 text-right">${SELF_FILE_TRANSMISSION_CHARGE.price}</td>
+              </tr>
             </tbody>
           </table>
+          <p className="mt-4 text-sm leading-6 text-slate-600">
+            The transmission fee applies to every return transmitted through Supersonic,
+            including free federal returns. A federal-only free return is $35 to file; with a
+            state return it is $75.
+          </p>
           <div className="mt-8 rounded-2xl border border-amber-200 bg-amber-50 p-6">
             <h2 className="text-xl font-bold">Prices confirmed before you commit</h2>
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
               <li>
                 Professional preparation: quoted in writing after reviewing
-                your situation, before work begins. (Owner to publish a
-                starting price or range here.)
+                your situation, before work begins.
               </li>
               <li>
                 Refund Transfer / bank products: availability and the exact
                 fee are confirmed in the bank agreement before you enroll.
-                (Owner to publish the fee here.)
               </li>
               <li>
                 Preparer e-file handoff (Form 8879): any preparation or
                 transmission fee is quoted before you authorize filing.
-                (Owner to publish here.)
               </li>
             </ul>
             <p className="mt-3 text-sm leading-6 text-slate-600">

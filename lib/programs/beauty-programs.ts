@@ -71,7 +71,7 @@ export function formatBeautyPrice(cents: number): string {
 export const BEAUTY_PROGRAMS: Record<string, BeautyProgramConfig> = {
   'cosmetology-apprenticeship': {
     slug: 'cosmetology-apprenticeship',
-    title: 'Hair Stylist Apprenticeship',
+    title: 'Cosmetology',
     shortTitle: 'Hair Stylist / Cosmetologist',
     color: 'purple',
     licenseTitle: 'Indiana Cosmetology License',

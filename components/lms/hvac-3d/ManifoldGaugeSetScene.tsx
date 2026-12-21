@@ -38,12 +38,13 @@ function Gauge({ x, id, color, active }: { x: number; id: string; color: string;
   );
 }
 
-export default function ManifoldGaugeSetScene({ selected, onSelect }: HvacSceneProps) {
+export default function ManifoldGaugeSetScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D manifold gauge set" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={6.6} viewHeight={5.2}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={6.6} viewHeight={5.2}>
       {/* Bench */}
       <Box at={[0, 0.1, 0.3]} size={[6.0, 0.2, 1.9]} color={dark} />
       {/* Hanging hook + manifold body */}

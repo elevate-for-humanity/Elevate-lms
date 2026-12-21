@@ -1,5 +1,6 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 import {repairDashboardReceipt} from '@/lib/devstudio/repair-dashboard';
+import {evaluateRepairCompletion} from '@/lib/ai/runtime/completion-evidence.mjs';
 
 const h=vi.hoisted(()=>({auth:{id:'owner',error:null as any},reads:[] as any[],taskError:null as any}));
 const repairId='11111111-1111-4111-8111-111111111111';
@@ -35,11 +36,27 @@ it('a status and SHA alone cannot advertise verified production',()=>{
  expect(repairDashboardReceipt({...repair(),status:'verified',release_sha:'a'.repeat(40)},task(),'owner').verifiedLive).toBe(false);
 });
 it('requires original course acceptance as well as test/deployment/runtime evidence',()=>{
- const sha='a'.repeat(40);
- const row={...repair(),status:'verified',release_sha:sha,verification:{tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-11-14T01:00:00Z',acceptedReleaseSha:sha,
-  runtimeOrigins:['https://admin.elevateforhumanity.org','https://app.elevateforhumanity.org','https://www.elevateforhumanity.org'].map(origin=>({origin,commit:sha,verified:true}))}};
+ const sha='a'.repeat(40);const src='b'.repeat(40);
+ // The certified reader now requires the complete receipt on the record:
+ // protected-merge/PR binding, exact-commit CI, native web deployment
+ // evidence, the browser/accessibility acceptance receipts, and the
+ // gate-sealed completion evidence.
+ const verification:any={tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-11-14T01:00:00Z',acceptedReleaseSha:sha,
+  runtimeOrigins:['https://admin.elevateforhumanity.org','https://app.elevateforhumanity.org','https://www.elevateforhumanity.org'].map(origin=>({origin,commit:sha,verified:true})),
+  pullRequest:{number:3210,headSha:src},
+  protectedMergeResult:{merged:true,mergeCommitSha:sha,headSha:src,prNumber:3210},
+  ciEvidence:{runId:48061261511,sha,workflow:'ci.yml',conclusion:'success'},
+  webDeploymentEvidence:{sha,parentRunId:23,productionJobIds:[1,2,3,4,5],
+   components:['admin','lms','marketing'].map((component,index)=>({component,jobIds:[1,2,3,4].map(n=>10*index+n)}))},
+  releaseAcceptance:[
+   {workflow:'e2e-desktop-chrome.yml',sha,runId:24,attempt:1,jobIds:[1,2,3,4,5,6,7,8]},
+   {workflow:'accessibility-monitor.yml',sha,runId:25,attempt:1,jobIds:[9]}]};
+ const row={...repair(),status:'verified',release_sha:sha,candidate:{branch:{sha:src}},verification};
  expect(repairDashboardReceipt(row,task(),'owner').verifiedLive).toBe(false);
- const verified={...row,verification:{...row.verification,courseExecution:{state:'passed'}}};
+ const passed={...verification,courseExecution:{state:'passed'}};
+ const gate=evaluateRepairCompletion({...row,verification:passed},passed,sha);
+ expect(gate.complete).toBe(true);
+ const verified={...row,verification:{...passed,completionEvidence:gate.evidence}};
  expect(repairDashboardReceipt(verified,task(),'owner').verifiedLive).toBe(true);
  expect(repairDashboardReceipt({...verified,verification:{...verified.verification,acceptedReleaseSha:undefined}},task(),'owner').verifiedLive).toBe(false);
  expect(repairDashboardReceipt({...verified,verification:{...verified.verification,runtimeOrigins:verified.verification.runtimeOrigins.slice(0,2)}},task(),'owner').verifiedLive).toBe(false);

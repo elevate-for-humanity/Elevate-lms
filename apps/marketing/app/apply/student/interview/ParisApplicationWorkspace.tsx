@@ -80,38 +80,76 @@ function transferHours(value: string | undefined) {
   return Number.isFinite(parsed) ? Math.max(0, parsed) : 0;
 }
 
+const resumeUnavailable = 'Unable to resume the application interview. Please use the standard application.';
+
+// AbortController is supported on older WebKit versions that lack the static
+// AbortSignal.timeout helper. Bound both the request and response-body read;
+// always clear the timer once the operation settles.
+async function withInterviewDeadline<T>(
+  timeoutMs: number,
+  read: (signal: AbortSignal) => Promise<T>,
+): Promise<T> {
+  const controller = new AbortController();
+  const timer = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await read(controller.signal);
+  } finally {
+    clearTimeout(timer);
+  }
+}
+
+async function resumeInterview() {
+  try {
+    return await withInterviewDeadline(15000, async (signal) => {
+      const response = await fetch('/api/paris/application-interview', {
+        cache: 'no-store',
+        signal,
+      });
+      if (!response.ok) throw new Error(resumeUnavailable);
+      return await response.json();
+    });
+  } catch {
+    // Transport failure, timeout, or an unreadable response is not proof that
+    // a previous interview does not exist. Keep the standard intake available
+    // and never display a browser-specific exception in place of recovery.
+    throw new Error(resumeUnavailable);
+  }
+}
+
 async function requestInterview(
   body: Record<string, unknown>,
   options?: { retryTransportOnce?: boolean },
 ): Promise<InterviewResponse> {
-  // Only a thrown fetch (network drop / abort before any response) may be
-  // retried, and only where the caller opts in: an HTTP error response is a
-  // server decision and throws below without a second attempt.
-  let response: Response;
-  try {
-    response = await fetch('/api/paris/application-interview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(30000),
-      body: JSON.stringify(body),
-    });
-  } catch (error) {
-    if (!options?.retryTransportOnce) throw error;
-    response = await fetch('/api/paris/application-interview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      cache: 'no-store',
-      signal: AbortSignal.timeout(30000),
-      body: JSON.stringify(body),
-    });
-  }
-  const data = await response.json().catch(() => null);
-  const session = interviewSession.safeParse(data);
-  if (!response.ok || !session.success) {
-    throw new Error(typeof data?.error === 'string' ? data.error : 'PARIS could not continue the interview.');
-  }
-  return session.data;
+  return withInterviewDeadline(30000, async (signal) => {
+    // Only a thrown fetch (network drop / abort before any response) may be
+    // retried, and only where the caller opts in: an HTTP error response is a
+    // server decision and throws below without a second attempt.
+    let response: Response;
+    try {
+      response = await fetch('/api/paris/application-interview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        signal,
+        body: JSON.stringify(body),
+      });
+    } catch (error) {
+      if (!options?.retryTransportOnce) throw error;
+      response = await fetch('/api/paris/application-interview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        signal,
+        body: JSON.stringify(body),
+      });
+    }
+    const data = await response.json().catch(() => null);
+    const session = interviewSession.safeParse(data);
+    if (!response.ok || !session.success) {
+      throw new Error(typeof data?.error === 'string' ? data.error : 'PARIS could not continue the interview.');
+    }
+    return session.data;
+  });
 }
 
 export default function ParisApplicationWorkspace({
@@ -219,30 +257,17 @@ export default function ParisApplicationWorkspace({
     let alive = true;
     (async () => {
       try {
-        // The resume GET is idempotent. A transient abort/network failure
-        // (slow first compile of the interview route, a dev-server
-        // restart) is not evidence the service is unavailable, so retry
-        // it once before giving up. An HTTP error response still throws
-        // below without starting a replacement session.
-        let resume: Response;
-        try {
-          resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-        } catch {
-          resume = await fetch('/api/paris/application-interview', { cache: 'no-store', signal: AbortSignal.timeout(15000) });
-        }
-        if (!resume.ok) {
-          // A failed resume is not evidence that a saved interview is absent.
-          // Do not start a replacement session when the service is unavailable.
-          throw new Error('Unable to resume the application interview. Please use the standard application.');
-        }
-        const resumed = await resume.json();
+        // resumeInterview throws resumeUnavailable on any failure — a
+        // failed resume is not evidence that a saved interview is absent,
+        // so no replacement session is started when the service is down.
+        const resumed = await resumeInterview();
         const session = interviewSession.safeParse(resumed);
         if (session.success) {
           if (alive) setSession(session.data);
           return;
         }
         if (resumed?.ok !== false || resumed.error !== noResumableInterview) {
-          throw new Error('Unable to resume the application interview. Please use the standard application.');
+          throw new Error(resumeUnavailable);
         }
         // Only the successful no-session response permits a new interview.
         if (!alive) return;

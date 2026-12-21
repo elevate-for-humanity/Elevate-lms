@@ -2,7 +2,7 @@ import {withWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
 import {describeParisPhaseFailure} from '@/lib/devstudio/paris-phase-error.mjs';
 import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
 import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness';
-import {authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
+import {readParisRepairWorker,authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
 import {prepareParisRepair,publishParisRepair,reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge} from '@/lib/ai/runtime/code-repair';
 export const runtime='nodejs';
@@ -35,13 +35,20 @@ export async function POST(request:NextRequest){
    const token=request.headers.get('x-paris-github-token');
    return token?await withWorkflowGitHubToken(token,diagnostic):await diagnostic();
   }
+  if (['tick','dispatch-failure','prepare','publish','failure'].includes(body.phase)) {
+   const worker = await readParisRepairWorker(authorization);
+   const execution = ['prepare','publish','failure'].includes(body.phase);
+   if (!worker || (execution && (worker.event !== 'workflow_dispatch' || worker.runId !== body.runId))) {
+    return NextResponse.json({error:'Signed repair workflow identity required.'},{status:403});
+   }
+  }
   if(body.phase==='dispatch-failure'){
    // Only the signed workflow monitor can report an unconfirmed dispatch.
    // No attempt counters are reset, and no replacement dispatch is issued.
    const token=request.headers.get('x-paris-github-token');
    if(!token)return NextResponse.json({error:'Temporary workflow authorization required.'},{status:400});
    if((typeof body.repairId!=='string'||!repairIdPattern.test(body.repairId)))return NextResponse.json({error:'Repair ID required'},{status:400});
-   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await reportParisDispatchFailure(body.repairId)));
+   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await reportParisDispatchFailure(body.repairId,body.revision)));
   }
   if(body.phase==='tick'){
    const token=request.headers.get('x-paris-github-token');

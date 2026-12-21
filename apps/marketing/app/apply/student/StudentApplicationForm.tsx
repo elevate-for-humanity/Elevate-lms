@@ -118,7 +118,7 @@ const FALLBACK_PROGRAMS = [
   { value: 'hvac-technician', label: 'HVAC Technician' },
   { value: 'cdl-training', label: 'CDL Training (Class A/B)' },
   { value: 'barber-apprenticeship', label: 'Barber Apprenticeship' },
-  { value: 'cosmetology-apprenticeship', label: 'Hair Stylist Apprenticeship' },
+  { value: 'cosmetology-apprenticeship', label: 'Cosmetology' },
   { value: 'esthetician-apprenticeship', label: 'Esthetician Apprenticeship' },
   { value: 'nail-technician-apprenticeship', label: 'Nail Technician Apprenticeship' },
   { value: 'phlebotomy', label: 'Phlebotomy Technician' },

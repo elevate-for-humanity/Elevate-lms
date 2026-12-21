@@ -13,7 +13,7 @@ import { UNIFIED_ROLES, ROLE_AGENT, withCanonicalAgentIdentity, type UnifiedRole
 import type { MemoryScope } from './shared-memory';
 import { assertScope } from './shared-memory';
 
-export type ContributionStatus = 'contributed' | 'seam-pending' | 'failed';
+export type ContributionStatus = 'contributed' | 'seam-pending' | 'pending' | 'failed';
 
 export interface RoleContribution {
   role: UnifiedRole;

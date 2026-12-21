@@ -22,12 +22,13 @@ const PINS: Record<string, Vec> = {
   collar: [-0.55, 3.35, 0.6],
 };
 
-export default function RefrigerantCylinderScene({ selected, onSelect }: HvacSceneProps) {
+export default function RefrigerantCylinderScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D refrigerant cylinder" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={4.2} viewHeight={5.4}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={4.2} viewHeight={5.4}>
       {/* Floor pad */}
       <Box at={[0, 0.05, 0]} size={[2.6, 0.1, 2.0]} color={dark} />
       <group>

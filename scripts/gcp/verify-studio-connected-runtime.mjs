@@ -77,17 +77,22 @@ export async function verifyStudioConnectedRuntime({run=google,request=fetch,ori
  // Public subdomain is its own Google edge route (VM backend), separate from
  // Cloud Run: Ready revision does not prove browser.elevateforhumanity.org.
  // Name exact status (403 vs 503 are different faults).
- let publicStatus=0,publicReady=false;
+ let publicStatus=0,publicReady=false,publicCommit=null;
  try{
   const publicResponse=await request('https://browser.elevateforhumanity.org/health',{redirect:'error',cache:'no-store',signal:AbortSignal.timeout(20000)});
   publicStatus=publicResponse.status;
   const publicBody=await publicResponse.json().catch(()=>null);
-  publicReady=publicResponse.ok&&publicBody?.ready===true;
+  publicCommit=shaPattern.test(publicBody?.commit??'')?publicBody.commit:null;
+  publicReady=publicResponse.ok&&publicBody?.service==='studio-browser'&&publicBody.ready===true&&
+   publicBody.providerAuthStorage?.persistent===true&&Boolean(publicCommit);
  }catch{publicReady=false;}
  if(!publicReady)throw Error('STUDIO_PUBLIC_BROWSER_UNHEALTHY_'+(publicStatus||'UNREACHABLE'));
  const foundation=await json(url,'/foundation-test',{method:'POST',headers:{'x-studio-browser-secret':key}});
  if(foundation.passed!==true||foundation.commit!==health.commit||!Array.isArray(foundation.checks)||!foundation.checks.length||foundation.checks.some(c=>c.passed!==true))throw Error('STUDIO_CONNECTED_BROWSER_FOUNDATION_FAILED');
- return {passed:true,origin:origin?{runId:origin.runId,runAttempt:origin.runAttempt,commit:origin.sha,imageDigest:origin.imageDigest,verified:true}:null,browserRevision:browser.revision.metadata.name,browserCommit:health.commit,adminRevision:admin.revision.metadata.name,adminBinding:true,sharedKeyMatches:true,persistentWorkspace:true,anonymousWorkspaceDenied:true,authorizedWorkspace:true,publicBrowserReady:true,checks:foundation.checks.map(c=>({name:c.name,passed:c.passed}))};
+ return {passed:true,origin:origin?{runId:origin.runId,runAttempt:origin.runAttempt,commit:origin.sha,imageDigest:origin.imageDigest,verified:true}:null,browserRevision:browser.revision.metadata.name,browserCommit:health.commit,adminRevision:admin.revision.metadata.name,adminBinding:true,sharedKeyMatches:true,persistentWorkspace:true,anonymousWorkspaceDenied:true,authorizedWorkspace:true,publicBrowserReady:true,publicBrowserStatus:publicStatus,publicBrowserCommit:publicCommit,checks:foundation.checks.map(c=>({name:c.name,passed:c.passed}))};
+}
+export function studioConnectedFailureCode(error){
+ return /^STUDIO_[A-Z0-9_]+$/.test(error?.message??'')?error.message:'STUDIO_CONNECTED_RUNTIME_VERIFICATION_FAILED';
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
  const exact=process.argv.includes('--require-exact-source');
@@ -102,7 +107,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href) {
  };
  source().then(origin=>verifyStudioConnectedRuntime({origin}))
   .then(r=>console.log(JSON.stringify(r))).catch(error=>{
-   console.error(/^STUDIO_[A-Z_]+$/.test(error?.message??'')?error.message:
-    'STUDIO_CONNECTED_RUNTIME_VERIFICATION_FAILED');process.exitCode=1;
+   console.error(studioConnectedFailureCode(error));process.exitCode=1;
   });
 }
+

@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
 import { deliverImplementationInvoice } from '@/lib/billing/deliver-implementation-invoice';
 import { nextInvoiceDate, type BillingCadence } from '@/lib/billing/schedule';
+import { apprenticeInvoiceAmount } from '@/lib/billing/tuition-final-installment';
 import { recordDunningEvent, SUBSCRIPTION_FULFILLMENT_TYPES } from '@/lib/billing/dunning';
 import { logger } from '@/lib/logger';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -60,7 +61,8 @@ export async function generateDueBillingInvoices(
       if (tuitionBalance !== undefined && (!Number.isSafeInteger(tuitionBalance) || tuitionBalance <= 0))
         throw new Error('The remaining tuition balance must be reconciled before another invoice is issued.');
       const capped = Number.isSafeInteger(tuitionBalance) && tuitionBalance > 0;
-      const amountCents = capped ? Math.min(schedule.amount_cents, tuitionBalance) : schedule.amount_cents;
+      const installment = apprenticeInvoiceAmount(schedule);
+      const amountCents = capped ? Math.min(installment, tuitionBalance) : installment;
       const invoice = await createInvoice({
         idempotencyKey: `schedule:${schedule.id}:${schedule.next_invoice_date}`,
         billingScheduleId: schedule.id,

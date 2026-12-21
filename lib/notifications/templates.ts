@@ -36,7 +36,8 @@ export type TemplateKey =
   | 'compliance_expiring'
   | 'program_approved'
   | 'program_rejected'
-  | 'portal_completion_reminder';
+  | 'portal_completion_reminder'
+  | 'holder_weekly_digest';
 
 const BRAND_COLOR = '#7c3aed';
 const SUPPORT_EMAIL = PLATFORM_DEFAULTS.supportEmail;
@@ -72,6 +73,21 @@ function button(text: string, url: string): string {
 
 export function getTemplate(key: TemplateKey, data: Record<string, any>): EmailTemplate {
   switch (key) {
+    case 'holder_weekly_digest': {
+      // Body is rendered by lib/program-holder/weekly-digest.ts (pure,
+      // HTML-escaped there) and carried in template_data so the outbox
+      // row is self-contained for the queue processor.
+      const studentsUrl =
+        data.students_url || 'https://app.elevateforhumanity.org/program-holder/students';
+      return {
+        subject: data.subject || 'Weekly progress: lessons not completed by your students',
+        html: baseTemplate(`
+          ${data.digest_html || '<p>Your weekly student progress digest is ready in your portal.</p>'}
+          ${button('View Students in Your Portal →', studentsUrl)}
+        `),
+        text: `${data.digest_text || 'Your weekly student progress digest is ready in your portal.'}\n\nView your students: ${studentsUrl}`,
+      };
+    }
     case 'portal_completion_reminder': {
       const portalUrl = data.portal_url || `${PLATFORM_DEFAULTS.siteUrl}/login`;
       const action = data.next_action || 'complete the remaining portal requirements';

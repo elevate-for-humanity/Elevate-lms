@@ -22,12 +22,13 @@ const PINS: Record<string, Vec> = {
   'access-valve': [0.35, 0.45, 1.0],
 };
 
-export default function SmallApplianceScene({ selected, onSelect }: HvacSceneProps) {
+export default function SmallApplianceScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D small appliance, back view" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={4.6} viewHeight={5.6}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={4.6} viewHeight={5.6}>
       {/* Cabinet shell, back panel removed */}
       <Box at={[0, 2.15, -0.55]} size={[2.1, 4.3, 0.1]} color={dark} />
       {[-1.0, 1.0].map((x) => (

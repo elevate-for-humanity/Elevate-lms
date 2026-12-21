@@ -24,12 +24,13 @@ const PINS: Record<string, Vec> = {
   'element-bank': [-0.95, 2.75, 0.95],
 };
 
-export default function AirHandlerScene({ selected, onSelect }: HvacSceneProps) {
+export default function AirHandlerScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D air handler" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={4.6} viewHeight={5.6}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={4.6} viewHeight={5.6}>
       {/* Cabinet frame */}
       <Box at={[0, 2.1, -0.75]} size={[2.2, 4.1, 0.09]} color={c('cabinet', dark)} />
       {[-1.05, 1.05].map((x) => (

@@ -12,7 +12,9 @@ import LessonResources from '@/components/lms/LessonResources';
 import { sanitizeLessonHtml } from '@/lib/security/sanitize-html';
 import { lessonActivityView, requestedLessonActivity } from '@/lib/lms/lesson-activity-view';
 import HvacCourseSimulation from '@/components/lms/HvacCourseSimulation';
+import Hvac3dLab from '@/components/lms/Hvac3dLab';
 import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
+import { getHvac3dLabDefinition } from '@/lib/lms/hvac-3d-lab';
 import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
 import AITeachingPlayer, { type TeachingSlide } from '@/components/lms/AITeachingPlayer';
 import { getInstructorForCourse } from '@/lib/ai-instructors';
@@ -336,6 +338,7 @@ export default async function LessonPage({
   if (!lesson) notFound();
   const hasHvacSimulation =
     course.id === HVAC_COURSE_ID && !!getHvacSimulationDefinition(lesson.id);
+  const hasHvac3dLab = course.id === HVAC_COURSE_ID && !!getHvac3dLabDefinition(lesson.id);
 
   const [{ data: orderedLessons }, { data: moduleRow }, { data: lessonVisual }] = await Promise.all(
     [
@@ -580,6 +583,14 @@ export default async function LessonPage({
                     Open this lesson’s interactive simulation
                   </a>
                 ) : null}
+                {hasHvac3dLab && !preview.active ? (
+                  <a
+                    href="#hvac-3d-lab"
+                    className="mt-3 inline-flex min-h-11 items-center rounded-xl bg-cyan-800 px-5 py-3 text-base font-bold text-white focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-cyan-800"
+                  >
+                    Open this lesson’s hands-on 3D lab
+                  </a>
+                ) : null}
                 {handsOnClockOnly ? (
                   <p className="mt-3 rounded-xl bg-amber-50 p-4 font-bold text-amber-950">
                     Use the timeclock only for supervised hands-on training. Online theory and
@@ -637,6 +648,9 @@ export default async function LessonPage({
                 )}
                 {hasHvacSimulation && !preview.active ? (
                   <HvacCourseSimulation key={lesson.id} courseId={course.id} lessonId={lesson.id} />
+                ) : null}
+                {hasHvac3dLab && !preview.active ? (
+                  <Hvac3dLab key={`3d-${lesson.id}`} courseId={course.id} lessonId={lesson.id} />
                 ) : null}
                 {workbookUnavailable && (
                   <p role="status" className="rounded-xl border border-amber-400 bg-amber-50 p-4">

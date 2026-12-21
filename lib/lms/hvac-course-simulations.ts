@@ -3262,6 +3262,9 @@ export function applyHvacSimulationAction(
     return next;
   }
 
+  if (action.type !== 'choose')
+    throw new HvacSimulationActionError('That action belongs to the 3D lab, not the panel simulation.');
+
   if (action.stageId !== currentStage.id)
     throw new HvacSimulationActionError('This decision is not the current simulation stage');
   const selected = currentStage.options.find((option) => option.id === action.optionId);

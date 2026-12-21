@@ -20,3 +20,5 @@ Podcast episode URLs, verified credential images, approved testimonials, client 
 ## Verification
 
 Unit and route checks cover the shared premium marker, isolation from other customer templates, publication rejection of an incomplete scaffold, retention of editable drafts, original résumé bytes and destinations, as well as existing credit, ownership and import boundaries. Publication retains the existing atomic backup/snapshot workflow.
+
+Release verification also exposed an existing native Node JSON import failure in the shared HVAC contract: desktop E2E discovery stopped before running any cases. The contract now declares the required JSON import attribute. A native Node subprocess regression covers that loading boundary; desktop discovery now lists all 479 cases in 33 files without the import failure. Course data and chapter mappings are unchanged.

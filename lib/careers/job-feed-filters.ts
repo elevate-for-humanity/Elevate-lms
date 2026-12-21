@@ -43,7 +43,7 @@ export function readJobFeedFilters(params: { location?: QueryValue; experience?:
 // Reject wildcard or unrelated syntax before building the location pattern.
 export function normalizeJobLocation(value: string): string {
   const trimmed = value.slice(0, 80).trim().replace(/\s+/g, ' ');
-  return /\p{L}/u.test(trimmed) && /^[\p{L}\p{N} ,.'’\-]+$/u.test(trimmed) ? trimmed : '';
+  return /\p{L}/u.test(trimmed) && /^[\p{L}\p{N} ,.'’-]+$/u.test(trimmed) ? trimmed : '';
 }
 
 const normalize = (value?: string | null) =>

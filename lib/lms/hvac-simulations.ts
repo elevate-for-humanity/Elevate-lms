@@ -121,6 +121,13 @@ export const hvacLessonSimulations = {
           'Access ports on the refrigerant lines for connecting gauge manifolds. Used to measure pressures, charge or recover refrigerant, and perform vacuum tests. Common problems: missing caps causing slow leaks, damaged Schrader valve cores, cross-threaded fittings.',
         position: [0.45, 0.45, 0] as [number, number, number],
       },
+      {
+        id: 'disconnect',
+        label: 'Disconnect Switch',
+        description:
+          'The service disconnect on the wall beside the condenser. Opening it isolates line voltage from the unit so component work can begin. Lock it out before opening the electrical compartment.',
+        position: [0.95, 0.6, 0.25] as [number, number, number],
+      },
     ],
     requiredHotspotIds: [
       'compressor',
@@ -130,6 +137,7 @@ export const hvacLessonSimulations = {
       'condenser-coil',
       'refrigerant-lines',
       'service-valves',
+      'disconnect',
     ],
   },
 } as const;

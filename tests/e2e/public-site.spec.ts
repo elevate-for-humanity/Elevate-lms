@@ -666,7 +666,7 @@ test.describe('application entry audit', () => {
           page.getByRole('link', { name: 'Start Enrollment', exact: true }),
         ).toHaveAttribute(
           'href',
-          '/apply/student/interview?program=barber-apprenticeship&intent=enrollment',
+          '/enroll/barber-apprenticeship',
         );
         await hostApplication.click();
         await expect(page).toHaveURL(/\/partners\/host-shop\/apply\?program=barber$/);
@@ -697,7 +697,7 @@ test.describe('application entry audit', () => {
     const enrollment = page.getByRole('link', { name: 'Start Enrollment' });
     await expect(enrollment).toHaveAttribute(
       'href',
-      '/apply/student/interview?program=barber-apprenticeship&intent=enrollment',
+      '/enroll/barber-apprenticeship',
     );
     await enrollment.click();
     await expect(page).toHaveURL(/\/enroll\/barber-apprenticeship(?:\?|$)/, { timeout: 30_000 });

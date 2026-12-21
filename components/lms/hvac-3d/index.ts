@@ -5,6 +5,14 @@
  * lib/lms/hvac-3d-scene-manifest.ts.
  */
 export { default as HvacSceneShell, type HvacSceneProps, type HvacScenePin } from './HvacSceneShell';
+export {
+  adaptHvacScene,
+  adaptHvacEquipmentScene,
+  renderHvac3dScene,
+  toHvacSceneProps,
+  HVAC_3D_SCENE_RENDERERS,
+  type Hvac3dSceneRenderer,
+} from './Hvac3dSceneAdapter';
 export { default as AirHandlerScene } from './AirHandlerScene';
 export { default as ElectricalBenchScene } from './ElectricalBenchScene';
 export { default as ManifoldGaugeSetScene } from './ManifoldGaugeSetScene';

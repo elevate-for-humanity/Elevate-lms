@@ -1,4 +1,4 @@
-import { cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ParisApplicationWorkspace from '@/apps/marketing/app/apply/student/interview/ParisApplicationWorkspace';
 
@@ -18,6 +18,7 @@ afterEach(() => {
   cleanup();
   vi.unstubAllGlobals();
   vi.restoreAllMocks();
+  vi.useRealTimers();
 });
 describe('application document session lifecycle', () => {
   it('waits for interview initialization before mounting document requests', async () => {
@@ -138,4 +139,63 @@ it.each([
   expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
     'href', '/apply/student/form?intent=inquiry',
   );
+});
+
+it.each([
+  ['transport error', () => Promise.reject(new TypeError('Load failed'))],
+  ['unreadable body', async () => ({
+    ok: true,
+    json: async () => { throw new SyntaxError('Unexpected end of JSON input'); },
+  })],
+])('preserves the existing interview and intake fallback after a resume %s', async (_name, reply) => {
+  const fetch = vi.fn(reply);
+  vi.stubGlobal('fetch', fetch);
+  render(<ParisApplicationWorkspace programs={[]} initialProgram="barber-apprenticeship" />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
+  expect(fetch).toHaveBeenCalledTimes(1);
+  expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
+    'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry',
+  );
+  expect(screen.queryByRole('region', { name: 'Session document panel' })).not.toBeInTheDocument();
+});
+
+it('can resume and start only after a confirmed absence even without AbortSignal.timeout', async () => {
+  vi.stubGlobal('AbortSignal', {});
+  const fetch = vi.fn()
+    .mockResolvedValueOnce({
+      ok: true,
+      json: async () => ({ ok: false, error: 'No resumable application interview found' }),
+    })
+    .mockResolvedValueOnce({
+      ok: false,
+      json: async () => ({ error: 'Unable to initialize interview' }),
+    });
+  vi.stubGlobal('fetch', fetch);
+  render(<ParisApplicationWorkspace programs={[]} />);
+  expect(await screen.findByRole('alert')).toHaveTextContent('Unable to initialize interview');
+  expect(fetch).toHaveBeenCalledTimes(2);
+  expect(fetch.mock.calls[0][1].signal.aborted).toBe(false);
+  expect(fetch.mock.calls[1][1]).toEqual(expect.objectContaining({
+    method: 'POST',
+    signal: expect.objectContaining({ aborted: false }),
+    body: JSON.stringify({ action: 'start', locale: 'en' }),
+  }));
+});
+
+it('aborts an unread response body at the resume deadline without starting a replacement', async () => {
+  vi.useFakeTimers();
+  const fetch = vi.fn(async (_url: string, init: RequestInit) => ({
+    ok: true,
+    json: () => new Promise((_resolve, reject) => {
+      init.signal?.addEventListener('abort', () => reject(new DOMException('Aborted', 'AbortError')), { once: true });
+    }),
+  }));
+  vi.stubGlobal('fetch', fetch);
+  render(<ParisApplicationWorkspace programs={[]} />);
+  await act(async () => { await vi.advanceTimersByTimeAsync(0); });
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await act(async () => { await vi.advanceTimersByTimeAsync(15000); });
+  expect(fetch.mock.calls[0][1].signal?.aborted).toBe(true);
+  expect(screen.getByRole('alert')).toHaveTextContent('Unable to resume the application interview');
+  expect(fetch).toHaveBeenCalledTimes(1);
 });

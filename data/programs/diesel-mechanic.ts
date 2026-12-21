@@ -32,14 +32,14 @@ export const DIESEL_MECHANIC: ProgramSchema = {
     {
       name: 'OSHA 10-Hour Construction Safety',
       issuer: 'U.S. Department of Labor',
-      description: 'Construction safety certification covering hazard recognition.',
+      description: 'Construction safety training covering hazard recognition; successful completion earns a course completion card.',
       validity: 'Recommended renewal every 5 years',
     },
     {
       name: 'ASE Medium/Heavy Truck Exam Prep',
-      issuer: 'ASE (National Institute for Automotive Service Excellence)',
-      description: 'Preparation for ASE T-series certification exams.',
-      validity: 'Exam eligibility after qualifying work experience',
+      issuer: 'Elevate for Humanity (exam preparation)',
+      description: 'Preparation for professional ASE (National Institute for Automotive Service Excellence) T-series exams. Course completion does not award ASE certification.',
+      validity: 'Professional certification requires passing exams and qualifying work experience',
     },
     {
       name: 'CPR/AED/First Aid',
@@ -200,7 +200,7 @@ export const DIESEL_MECHANIC: ProgramSchema = {
     {
       title: 'Safety & Certification',
       topics: [
-        'OSHA 10-Hour certification',
+        'OSHA 10-Hour Construction safety training',
         'Shop safety procedures',
         'Hazardous materials handling',
         'ASE exam preparation',
@@ -326,7 +326,7 @@ export const DIESEL_MECHANIC: ProgramSchema = {
   ],
   pricingIncludes: [
     '240 instructional hours',
-    'OSHA 10-Hour certification',
+    'OSHA 10-Hour Construction course completion card',
     'ASE exam prep materials',
     'CPR/First Aid certification',
     'All tools and PPE',
@@ -344,7 +344,12 @@ export const DIESEL_MECHANIC: ProgramSchema = {
     {
       question: 'What is ASE certification?',
       answer:
-        'ASE is the industry-standard certification for mechanics. This program prepares you for the ASE Medium/Heavy Truck exams. You can sit for the exams after gaining qualifying work experience.',
+        'This program prepares you for professional ASE Medium/Heavy Truck T-series exams. Professional certification requires passing the applicable exams and meeting ASE work-experience requirements. ASE Entry-Level testing is a separate assessment pathway; contact Elevate to confirm current subjects, candidate requirements, availability and fees. Course completion does not automatically award either ASE credential.',
+    },
+    {
+      question: 'How much hands-on training does the program include?',
+      answer:
+        'Each learner completes 160 supervised hands-on hours within the 240-hour, 12-week program. The remaining allocation is 40 hours of online instruction, 20 hours of exam preparation, and 20 hours of career preparation and placement support. Practical training requires documented attendance and skills assessments; the training site and schedule are confirmed before practical training begins.',
     },
     {
       question: 'Is this program WIOA-funded?',

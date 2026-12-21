@@ -136,11 +136,14 @@ jobs:
     outputs:
       studio_required: ${{ steps.studio_plan.outputs.required }}
       studio_approved_sha: ${{ steps.studio_plan.outputs.approved_sha }}
+      studio_public_route_required: ${{ steps.studio_plan.outputs.public_route_required }}
       course_required: ${{ steps.course_plan.outputs.required }}
       course_approved_sha: ${{ steps.course_plan.outputs.approved_sha }}
     steps:
       - uses: actions/checkout@v4
         with: { fetch-depth: 0, persist-credentials: false }
+      - uses: actions/setup-node@v6
+        with: { node-version: '22' }
       - run: node --test scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-marketing-reader.test.mjs
       - name: Wait for required CI on this exact commit
         id: ci
@@ -165,7 +168,7 @@ jobs:
         with: { skip_install: true }
       - name: Verify runner-supplied Google SDK compatibility
         run: node scripts/gcp/verify-sdk.mjs
-      - name: Decide whether Studio Browser sources differ from the serving revision
+      - name: Plan Studio runtime changes and public route verification
         id: studio_plan
         if: steps.ci.outputs.ready == 'true'
         env:
@@ -220,6 +223,20 @@ jobs:
     with:
       requested_sha: ${{ needs.release.outputs.studio_approved_sha }}
       candidate_only: false
+    secrets: inherit
+
+  studio-public-route:
+    # A public edge fault must not replace a healthy browser with live work.
+    # Runtime changes verify their edge inside the mutually exclusive child.
+    needs: [schema, release]
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && vars.GOOGLE_RELEASE_HOLD == 'false' && needs.release.outputs.studio_required == 'false' && needs.release.outputs.studio_approved_sha == github.sha
+    uses: ./.github/workflows/repair-google-studio-public-route.yml
+    permissions:
+      contents: read
+      actions: read
+      id-token: write
+    with:
+      requested_sha: ${{ needs.release.outputs.studio_approved_sha }}
     secrets: inherit
 
 
@@ -392,14 +409,14 @@ jobs:
     secrets: inherit
 
   independent-cutover:
-    needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser, holder-receipt-protections]
+    needs: [admin, marketing, marketing-acceptance, lms, store, release, studio-browser, studio-public-route, holder-receipt-protections]
     if: >-
       ${{ always() && !cancelled() && github.event_name == 'workflow_dispatch' &&
           github.ref == 'refs/heads/main' && needs.admin.result == 'success' &&
           needs.marketing.result == 'success' && needs.marketing-acceptance.result == 'success' && needs.lms.result == 'success' &&
           needs.store.result == 'success' && needs.release.result == 'success' && needs.holder-receipt-protections.result == 'success' &&
-          ((needs.release.outputs.studio_required == 'true' && needs.studio-browser.result == 'success') ||
-           (needs.release.outputs.studio_required == 'false' && needs.studio-browser.result == 'skipped')) }}
+          ((needs.release.outputs.studio_required == 'true' && needs.studio-browser.result == 'success' && needs.studio-public-route.result == 'skipped') ||
+           (needs.release.outputs.studio_required == 'false' && needs.studio-browser.result == 'skipped' && needs.studio-public-route.result == 'success')) }}
     uses: ./.github/workflows/verify-google-cutover.yml
     permissions:
       contents: read
@@ -416,7 +433,7 @@ jobs:
     # A dispatch that landed on a different revision cannot have claimed
     # the lock. Keep cleanup on matching revisions even after a failed claim
     # response, since the lock may already exist. The script checks ownership.
-    needs: [schema-admission, schema, release, course, course-source-compatible, studio-browser, admin, marketing, lms, store, marketing-acceptance, marketing-reader, holder-writer-rollback, holder-receipt-protections, independent-cutover]
+    needs: [schema-admission, schema, release, course, course-source-compatible, studio-browser, studio-public-route, admin, marketing, lms, store, marketing-acceptance, marketing-reader, holder-writer-rollback, holder-receipt-protections, independent-cutover]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' && inputs.requested_sha == github.sha }}
     runs-on: ubuntu-24.04
     timeout-minutes: 5

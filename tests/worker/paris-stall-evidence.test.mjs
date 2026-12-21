@@ -15,10 +15,13 @@ const source=readFileSync(new URL('../../lib/ai/runtime/code-repair.ts',import.m
 const start=source.indexOf('async function requeueTimedOutRepair(');
 const end=source.indexOf('// The claim is authoritative',start);
 const compiled=stripTypeScriptTypes(source.slice(start,end));
+const guardStart=source.indexOf('function executionGuard(');
+const guardEnd=source.indexOf('\n}',guardStart)+2;
+const executionGuard=new Function(stripTypeScriptTypes(source.slice(guardStart,guardEnd))+';return executionGuard;')();
 function harness(gh){
  let writes=0;
  const db={from(){return {update(){writes++;return this;},eq(){return this;},select(){return this;},async maybeSingle(){return {data:{id:repair.id},error:null};}}}};
- const run=new Function('hasDurableMainCIObservation','inFlightRepairTimedOut','gh','stalledRepairDisposition','readStalledRepairRunEvidence',compiled+';return requeueTimedOutRepair;')(()=>false,inFlightRepairTimedOut,gh,stalledRepairDisposition,readStalledRepairRunEvidence);
+ const run=new Function('hasDurableMainCIObservation','inFlightRepairTimedOut','gh','stalledRepairDisposition','readStalledRepairRunEvidence','executionGuard',compiled+';return requeueTimedOutRepair;')(()=>false,inFlightRepairTimedOut,gh,stalledRepairDisposition,readStalledRepairRunEvidence,executionGuard);
  return {run:(r=repair)=>run(db,r),writes:()=>writes};
 }
 test('a second deployment page with an active run is discovered and never authorizes a generic recovery write',async()=>{
@@ -28,10 +31,10 @@ test('a second deployment page with an active run is discovered and never author
  assert.equal(stalledRepairDisposition(released,runs).action,'wait');
  const h=harness(gh);assert.equal(await h.run(released),false);assert.equal(h.writes(),0);
 });
-test('a terminal pre-release run authorizes exactly one guarded recovery update, but a terminal release never does',async()=>{
+test('a terminal pre-release run authorizes exactly one guarded escalation update for a worker-owned repair, but a terminal release never does',async()=>{
  const gh=async path=>path.endsWith('/7')?done(7):{total_count:1,workflow_runs:[done(9)]};
  const h=harness(gh);
- assert.equal(await h.run(),'recovered');assert.equal(h.writes(),1);
+ assert.equal(await h.run(),'escalated');assert.equal(h.writes(),1);
  const runs=await readStalledRepairRunEvidence(released,gh);
  assert.equal(runs.length,2);assert.equal(stalledRepairDisposition(released,runs).action,'wait');
  const releaseHarness=harness(gh);assert.equal(await releaseHarness.run(released),false);assert.equal(releaseHarness.writes(),0);
@@ -104,7 +107,7 @@ test('an unreadable stalled repair cannot abort later rows or fall through to an
  assert.deepEqual(await sweep({data:[first,second]},null,(_,row)=>h.run(row),calls),['qa-first']);
  assert.deepEqual(calls,[]);
  assert.equal(first.status,'patching');
- assert.equal(second.status,'queued');
+ assert.equal(second.status,'blocked');
  assert.equal(h.writes(),1);
 });
 test('raw evidence reader retains explicit errors and does not silently return empty inventory',async()=>{
@@ -118,7 +121,7 @@ test('stale ledger snapshots cannot recover or escalate even when timestamps mat
   return {data:revision&&revision[1]!==10?null:{id:repair.id},error:null};
  }}}};
  const gh=async path=>path.endsWith('/7')?done(7):{total_count:1,workflow_runs:[done(9)]};
- const run=new Function('hasDurableMainCIObservation','inFlightRepairTimedOut','gh','stalledRepairDisposition','readStalledRepairRunEvidence',compiled+';return requeueTimedOutRepair;')(()=>false,inFlightRepairTimedOut,gh,stalledRepairDisposition,readStalledRepairRunEvidence);
+ const run=new Function('hasDurableMainCIObservation','inFlightRepairTimedOut','gh','stalledRepairDisposition','readStalledRepairRunEvidence','executionGuard',compiled+';return requeueTimedOutRepair;')(()=>false,inFlightRepairTimedOut,gh,stalledRepairDisposition,readStalledRepairRunEvidence,executionGuard);
  for(const attempt_count of [1,3]){
   writes.length=0;
   assert.equal(await run(db,{...repair,attempt_count}),'deferred');

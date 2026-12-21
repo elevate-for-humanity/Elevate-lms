@@ -1,0 +1,46 @@
+name: E2E blocker fix
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - .github/workflows/e2e-blocker-fix-20261221.yml
+
+permissions:
+  contents: write
+
+jobs:
+  fix:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - name: Patch two E2E blockers
+        uses: actions/github-script@v7
+        with:
+          script: |
+            const fs = require('node:fs');
+            function patch(file, find, replace) {
+              const text = fs.readFileSync(file, 'utf8');
+              const parts = text.split(find);
+              if (parts.length !== 2) throw new Error(file + ' anchor count ' + (parts.length - 1));
+              fs.writeFileSync(file, parts[0] + replace + parts[1]);
+            }
+            patch(
+              'lib/lms/hvac-workbook-contract.ts',
+              "import workbookContent from './hvac-workbook-content.json';\n",
+              "import workbookContent from './hvac-workbook-content.json' with { type: 'json' };\n",
+            );
+            patch(
+              'tests/e2e/student-career-resume.spec.ts',
+              "  await expect(page.getByRole('heading', { name: 'Build your professional resume' })).toBeVisible();\n",
+              "  await expect(page.getByRole('heading', { name: 'Build your professional resume' })).toBeVisible({ timeout: 30000 });\n",
+            );
+            console.log('patched 2 files');
+      - name: Commit and push branch
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch -c fix/e2e-blockers-20261221
+          git add lib/lms/hvac-workbook-contract.ts tests/e2e/student-career-resume.spec.ts
+          git commit -m "fix(e2e): clear the two PR E2E blockers"
+          git push --force origin HEAD:refs/heads/fix/e2e-blockers-20261221

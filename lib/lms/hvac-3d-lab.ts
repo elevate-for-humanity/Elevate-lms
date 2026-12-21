@@ -93,6 +93,23 @@ export type Hvac3dLabState = {
 
 const condenser = hvacLessonSimulations['hvac-module-1'];
 
+/**
+ * The pilot lab teaches exactly seven components, in this order. The shared
+ * module-1 simulation also carries the service disconnect (added for the
+ * Tier-2 task example's isolation task), but the disconnect is not one of
+ * this lab's identify prompts — pin the lab's set here so additions to the
+ * shared scene data do not silently expand the lab.
+ */
+const HVAC_3D_LAB_IDENTIFY_ORDER = [
+  'compressor',
+  'fan-motor',
+  'capacitor',
+  'contactor',
+  'condenser-coil',
+  'refrigerant-lines',
+  'service-valves',
+] as const;
+
 export const HVAC_3D_LAB_DEFINITIONS: readonly Hvac3dLabDefinition[] = [
   {
     id: 'hvac-3d:condenser-lab:v1',
@@ -104,13 +121,17 @@ export const HVAC_3D_LAB_DEFINITIONS: readonly Hvac3dLabDefinition[] = [
     objective:
       'Identify the seven condenser components on the 3D unit, connect the manifold hoses to the correct service valves, and test the run capacitor against its nameplate rating.',
     modelPath: condenser.modelPath,
-    hotspots: condenser.hotspots.map((hotspot) => ({
-      id: hotspot.id,
-      label: hotspot.label,
-      description: hotspot.description,
-      position: [...hotspot.position] as [number, number, number],
-    })),
-    promptOrder: [...condenser.requiredHotspotIds],
+    hotspots: condenser.hotspots
+      .filter((hotspot) =>
+        (HVAC_3D_LAB_IDENTIFY_ORDER as readonly string[]).includes(hotspot.id),
+      )
+      .map((hotspot) => ({
+        id: hotspot.id,
+        label: hotspot.label,
+        description: hotspot.description,
+        position: [...hotspot.position] as [number, number, number],
+      })),
+    promptOrder: [...HVAC_3D_LAB_IDENTIFY_ORDER],
     valves: [
       {
         id: 'suction-service-valve',

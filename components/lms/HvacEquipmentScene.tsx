@@ -8,7 +8,19 @@ import * as THREE from 'three';
 type System = 'split' | 'furnace' | 'heatPump';
 type Vec = [number, number, number];
 type Part = [string, string, Vec];
-type Props = { system: System; selected: string | null; onSelect: (key: string) => void };
+type Props = {
+  system: System;
+  selected: string | null;
+  onSelect: (key: string) => void;
+  /** Tier-2 framework wiring: a pin click also reports a part interaction. */
+  onPartInteract?: (key: string) => void;
+  /** Parts already identified in the exercise — pins render emerald. */
+  identifiedPartIds?: string[];
+  /** Parts with a tool attached — pins render violet with a badge dot. */
+  attachedPartIds?: string[];
+  /** Disables pin interaction while a save is in flight. */
+  disabled?: boolean;
+};
 
 const steel = '#97afc0', dark = '#23384a', nickel = '#d9e9f1', copper = '#ed884b';
 const teal = '#018488', brass = '#f6b94d', black = '#13232e', gold = '#ffbb35';
@@ -115,13 +127,13 @@ function Cabinet({ furnace, active }: { furnace: boolean; active: string | null 
   );
 }
 
-function IndoorCoil() {
+function IndoorCoil({ active }: { active: string | null }) {
   return <>
     <Box at={[0, 4.18, -0.03]} size={[1.82, 0.42, 1.32]} color={steel} />
     <Box at={[0, 4.38, -0.03]} size={[1.89, 0.06, 1.38]} color={nickel} />
     <Box at={[0, 4.42, -0.03]} size={[1.68, 0.04, 1.17]} color={dark} />
     {[-1, 1].map(sign => <group key={sign} position={[0.43 * sign, 2.95, 0]} rotation={[0, 0, sign * 0.42]}>
-      <Box at={[0, 0, 0]} size={[0.23, 1.75, 1.3]} color={teal} />
+      <Box at={[0, 0, 0]} size={[0.23, 1.75, 1.3]} color={active === 'evaporator-coil' ? gold : teal} />
       <Bank size={[0.31, 0.025, 1.36]} color={steel}
         transforms={marks(29).map(i => [[0, -0.85 + i * 0.06, 0]])} />
       {marks(6).map(i => {
@@ -129,12 +141,12 @@ function IndoorCoil() {
         return <Pipe key={i} points={[[0, y, 0.64], [0, y, 0.77], [0, y + 0.08, 0.81], [0, y + 0.16, 0.77], [0, y + 0.16, 0.64]]} />;
       })}
     </group>)}
-    <Box at={[0, 2.09, 0.05]} size={[1.9, 0.12, 1.51]} color={teal} />
+    <Box at={[0, 2.09, 0.05]} size={[1.9, 0.12, 1.51]} color={active === 'drain-pan' ? gold : teal} />
     <Pipe points={[[-0.85, 2.12, 0.66], [-0.47, 2.21, 0.82], [0.47, 2.21, 0.82], [0.85, 2.12, 0.66]]} />
   </>;
 }
 
-function Fan() {
+function Fan({ active }: { active: string | null }) {
   return <group position={[0, 2.98, 0]}>
     <Drum at={[0, 0, 0]} r={1.12} h={0.03} color={black} />
     {marks(5).map(i => <group key={i} rotation={[0, 2 * Math.PI * i / 5, 0]}>
@@ -142,7 +154,7 @@ function Fan() {
         <sphereGeometry args={[1, 20, 8]} /><meshStandardMaterial color={steel} />
       </mesh>
     </group>)}
-    <Drum at={[0, 0.1, 0]} r={0.22} h={0.16} color={nickel} />
+    <Drum at={[0, 0.1, 0]} r={0.22} h={0.16} color={active === 'fan-motor' ? gold : nickel} />
     {marks(7).map(i => <Ring key={i} at={[0, 0.185, 0]} r={0.24 + i * 0.143}
       tube={0.017} color={i === 6 ? nickel : dark} rot={face} />)}
     <Bank size={[2.17, 0.032, 0.03]} color={dark}
@@ -155,7 +167,7 @@ function Outdoor({ pump, active }: { pump: boolean; active: string | null }) {
   return <group>
     <Box at={[0, 0.095, 0]} size={[3.12, 0.18, 2.72]} color="#576d80" round={0.05} />
     <Box at={[0, 2.86, 0]} size={[2.96, 0.2, 2.58]} color={frame} round={0.06} />
-    <Fan />
+    <Fan active={active} />
     <Box at={[0, 1.46, -1.17]} size={[2.84, 2.55, 0.11]} color={teal} />
     <Box at={[1.36, 1.46, 0]} size={[0.1, 2.56, 2.35]} color="#165968" />
     <Bank size={[0.085, 0.037, 2.34]} color={steel}
@@ -171,9 +183,9 @@ function Outdoor({ pump, active }: { pump: boolean; active: string | null }) {
     {[-1.36, 1.36].map(x => <Box key={x} at={[x, 1.47, 1.21]} size={[0.12, 2.64, 0.11]} color={frame} />)}
     <Box at={[-1.35, 1.47, -1.13]} size={[0.12, 2.64, 0.19]} color={frame} />
     <Drum at={[-0.11, 0.29, 0.36]} r={0.54} h={0.17} color={steel} />
-    <Drum at={[-0.11, 1.03, 0.36]} r={0.465} h={1.37} color={black} />
+    <Drum at={[-0.11, 1.03, 0.36]} r={0.465} h={1.37} color={active === 'compressor' ? gold : black} />
     <mesh position={[-0.11, 1.7, 0.36]} scale={[0.46, 0.22, 0.46]}>
-      <sphereGeometry args={[1, 24, 10]} /><meshStandardMaterial color={black} />
+      <sphereGeometry args={[1, 24, 10]} /><meshStandardMaterial color={active === 'compressor' ? gold : black} />
     </mesh>
     <Ring at={[-0.11, 1.64, 0.36]} r={0.47} tube={0.035} rot={face} color={dark} />
     <Box at={[-0.11, 1.12, 0.822]} size={[0.38, 0.27, 0.025]} color={nickel} />
@@ -211,15 +223,21 @@ function Furnace({ active }: { active: string | null }) {
     <Drum at={[-0.49, 4.22, -0.13]} r={0.29} h={0.56} color={steel} />
     <Drum at={[-0.49, 4.49, -0.13]} r={0.33} h={0.09} color={nickel} />
     <Drum at={[-0.49, 4.54, -0.13]} r={0.25} h={0.01} color={black} />
-    <Box at={[0.16, 3.04, -0.58]} size={[2.07, 1.61, 0.22]} color="#475a68" />
+    <Box at={[0.16, 3.04, -0.58]} size={[2.07, 1.61, 0.22]} color={active === 'heat-exchanger' ? gold : '#475a68'} />
     {marks(4).map(i => <group key={i} position={[-0.71 + i * 0.49, 0, 0]}>
-      <Pipe r={0.132} color={nickel}
+      <Pipe r={0.132} color={active === 'heat-exchanger' ? gold : nickel}
         points={[[0, 2.42, 0.1], [0, 2.45, -0.17], [0, 3.57, -0.2], [0, 3.64, -0.53]]} />
-      <Drum at={[0, 2.42, 0.24]} rot={face} r={0.176} h={0.37} color={steel} />
+      <Drum at={[0, 2.42, 0.24]} rot={face} r={0.176} h={0.37} color={active === 'burners' ? gold : steel} />
       <Drum at={[0, 2.42, 0.46]} rot={face} r={0.128} h={0.09} color={black} />
       <Ring at={[0, 2.42, 0.51]} r={0.126} tube={0.019} color={brass} />
     </group>)}
-    <Box at={[0, 2.15, 0.53]} size={[2.15, 0.17, 0.17]} color={black} />
+    <Box at={[0, 2.15, 0.53]} size={[2.15, 0.17, 0.17]} color={active === 'gas-rail' ? gold : black} />
+    <group position={[-1.24, 2.15, 0.53]}>
+      <Box at={[0, 0, 0]} size={[0.36, 0.32, 0.3]} color={active === 'gas-valve' ? gold : brass} round={0.04} />
+      <Drum at={[0, 0.24, 0]} r={0.11} h={0.12} color={dark} />
+      <Box at={[0, 0.02, 0.19]} size={[0.16, 0.16, 0.06]} color={nickel} />
+      <Pipe r={0.055} color={steel} points={[[-0.55, 0, 0], [-0.2, 0, 0]]} />
+    </group>
     <group position={[-0.47, 3.24, 0.33]}>
       <Drum at={[0, 0.48, -0.19]} r={0.21} h={0.6} color={dark} />
       <Drum at={[0, 0, 0]} rot={face} r={0.5} h={0.36} color={active === 'inducer' ? gold : dark} />
@@ -252,6 +270,10 @@ const furnacePoints: Part[] = [
   ['board', 'Control board', [0.96, 1.28, 0.92]],
   ['inducer', 'Draft inducer', [-0.86, 3.46, 0.88]],
   ['sensor', 'Flame sensor', [0.99, 2.59, 0.75]],
+  ['burners', 'Burners', [0.02, 2.3, 0.9]],
+  ['heat-exchanger', 'Heat exchanger', [-0.45, 3.3, 0.6]],
+  ['gas-valve', 'Gas valve', [-1.32, 2.2, 0.85]],
+  ['gas-rail', 'Gas manifold rail', [0.6, 2.05, 0.85]],
 ];
 
 function points(system: System): Part[] {
@@ -263,10 +285,14 @@ function points(system: System): Part[] {
       ['valve', 'Reversing valve', [1.12, 2.48, 1.31]],
     ['ports', 'Service ports', [0.72, 0.48, 1.47]],
     ['coil', 'Outdoor coil', [2.52, 1.53, 1.37]],
+    ['compressor', 'Compressor', [1.33, 1.1, 1.0]],
+    ['fan-motor', 'Fan motor', [1.44, 3.2, 0.8]],
+    ['evaporator-coil', 'Evaporator A-coil', [-1.78, 3.3, 1.0]],
+    ['drain-pan', 'Drain pan', [-1.1, 2.0, 1.05]],
   ];
 }
 
-function Assembly({ system, selected, onSelect }: Props) {
+function Assembly({ system, selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: Props) {
   const furnace = system === 'furnace';
   const { camera, size, invalidate, gl } = useThree();
   const orbit = useRef<ComponentRef<typeof OrbitControls>>(null);
@@ -310,25 +336,47 @@ function Assembly({ system, selected, onSelect }: Props) {
         <circleGeometry args={[1, 64]} /><meshBasicMaterial color="#091c2b" />
       </mesh>
       {furnace ? <Furnace active={selected} /> : <>
-        <group position={[-1.78, 0, 0]}><Cabinet furnace={false} active={selected} /><IndoorCoil /></group>
+        <group position={[-1.78, 0, 0]}><Cabinet furnace={false} active={selected} /><IndoorCoil active={selected} /></group>
         <group position={[1.44, 0, 0]}><Outdoor active={selected} pump={system === 'heatPump'} /></group>
         {[-0.16, 0.06].map((z, i) =>
           <Pipe key={z} r={i ? 0.053 : 0.092} color={i ? copper : '#41526b'}
             points={[[-0.78, 2.37 + z, z], [-0.52, 2.33 + z, z], [-0.37, 2.13 + z, z], [-0.37, 0.76, z], [-0.25, 0.52, z], [0.23, 0.54, z], [0.39 + i * 0.34, 0.61, 0.9]]} />)}
       </>}
-      {points(system).map(([key, label, position], i) => (
-        <Html key={key} position={position} center zIndexRange={[8, 1]}>
-          <button type="button" title={label} aria-label={`Inspect ${label.toLowerCase()}`}
-            aria-pressed={selected === key} onClick={() => onSelect(key)}
-            style={{
-              width: 36, height: 36, padding: 0, borderRadius: '50%', border: '2px solid white',
-              font: 'bold 16px system-ui', cursor: 'pointer', touchAction: 'manipulation',
-              color: selected === key ? '#152535' : 'white',
-              background: selected === key ? gold : '#036080',
-              boxShadow: selected === key ? '0 0 0 5px #ffbb3566' : '0 1px 6px 2px #00182999',
-            }}>{i + 1}</button>
-        </Html>
-      ))}
+      {points(system).map(([key, label, position], i) => {
+        const isSelected = selected === key;
+        const identified = identifiedPartIds?.includes(key) ?? false;
+        const attached = attachedPartIds?.includes(key) ?? false;
+        const background = isSelected ? gold : identified ? '#12805c' : attached ? '#6d4bd8' : '#036080';
+        const boxShadow = isSelected
+          ? '0 0 0 5px #ffbb3566'
+          : attached
+            ? '0 0 0 4px #6d4bd866, 0 1px 6px 2px #00182999'
+            : identified
+              ? '0 0 0 4px #12805c55, 0 1px 6px 2px #00182999'
+              : '0 1px 6px 2px #00182999';
+        const title = `${label}${identified ? ' (identified)' : ''}${attached ? ' (tool attached)' : ''}`;
+        return (
+          <Html key={key} position={position} center zIndexRange={[8, 1]}>
+            <button type="button" title={title} aria-label={`Inspect ${label.toLowerCase()}`}
+              data-part-id={key}
+              data-identified={identified || undefined} data-attached={attached || undefined}
+              aria-pressed={isSelected} disabled={disabled}
+              onClick={() => { onSelect(key); onPartInteract?.(key); }}
+              style={{
+                position: 'relative',
+                width: 36, height: 36, padding: 0, borderRadius: '50%', border: '2px solid white',
+                font: 'bold 16px system-ui', cursor: 'pointer', touchAction: 'manipulation',
+                color: isSelected ? '#152535' : 'white',
+                background, boxShadow,
+              }}>{i + 1}{attached && (
+                <span aria-hidden="true" style={{
+                  position: 'absolute', top: -5, right: -5, width: 13, height: 13,
+                  borderRadius: '50%', background: '#6d4bd8', border: '2px solid white',
+                }} />
+              )}</button>
+          </Html>
+        );
+      })}
     </group>
     <OrbitControls ref={orbit} makeDefault enablePan={false} enableDamping={false}
       minAzimuthAngle={-1.04} maxAzimuthAngle={1.04} minPolarAngle={0.61} maxPolarAngle={1.62}

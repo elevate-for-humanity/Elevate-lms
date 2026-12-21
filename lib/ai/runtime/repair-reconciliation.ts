@@ -46,7 +46,7 @@ export async function reconcileRecoveredRepairs(db: any, events: any[]) {
   const rows: any[] = [];
   for (let page = 0; ; page++) {
     if (page >= 10) throw Error('PARIS_REPAIR_RECONCILIATION_SCAN_LIMIT');
-    const result = await db.from('paris_code_repairs').select('id,status,goal,fingerprint,source_job_id,updated_at,created_at,error_code,verification,attempt_count,workflow_run_id,candidate')
+    const result = await db.from('paris_code_repairs').select('id,ledger_revision,status,goal,fingerprint,source_job_id,updated_at,created_at,error_code,verification,attempt_count,workflow_run_id,candidate')
       .in('status', ['queued', 'blocked']).order('created_at', { ascending: true }).order('id', { ascending: true })
       .range(page * 200, page * 200 + 199);
     if (result.error) throw result.error;
@@ -75,7 +75,7 @@ export async function reconcileRecoveredRepairs(db: any, events: any[]) {
     if (sourceEvidence && repair.verification?.sourceCompletion?.sourceJobId !== repair.source_job_id) {
       // Evidence only: do not touch status, error, attempts, candidate, history,
       // or release SHA. Other workers can still complete/publish this course.
-      const saved = await db.from('paris_code_repairs').update({
+      const saved = await db.from('paris_code_repairs').update({transition_guard:{id:repair.id,revision:repair.ledger_revision,from:repair.status,run:repair.workflow_run_id??null,kind:'monitor'},
         verification:{...repair.verification,sourceCompletion:sourceEvidence},
         updated_at:new Date().toISOString(),
       }).eq('id',repair.id).eq('status',repair.status)
@@ -87,7 +87,7 @@ export async function reconcileRecoveredRepairs(db: any, events: any[]) {
     }
     const evidence = recoveredIncident(repair, events);
     if (!evidence || repair.verification?.reconciliation?.replay === false) continue;
-    const result = await db.from('paris_code_repairs').update({status:'blocked',
+    const result = await db.from('paris_code_repairs').update({transition_guard:{id:repair.id,revision:repair.ledger_revision,from:repair.status,run:repair.workflow_run_id??null,kind:'monitor'},status:'blocked',
       ...(repair.status === 'queued' ? {error_code:'SOURCE_INCIDENT_RECOVERED'} : {}),
       verification:{...repair.verification,reconciliation:evidence},updated_at:new Date().toISOString()})
       .eq('id',repair.id).eq('status',repair.status).eq('updated_at',repair.updated_at).select('id').maybeSingle();

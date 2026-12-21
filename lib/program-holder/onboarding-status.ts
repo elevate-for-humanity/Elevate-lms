@@ -136,11 +136,16 @@ export async function getProgramHolderOnboardingStatus(
     };
   }
 
-  // Check approval status and program type
+  // Check approval status and program type. The user_id fallback must be
+  // duplicate-tolerant (order + limit(1)): a duplicate program_holders row
+  // for the same user_id makes a bare .maybeSingle() error and swallow the
+  // holder entirely, reading an approved holder as unapproved.
   const { data: programHolder } = await supabase
     .from('program_holders')
     .select('id, status, approved_at, mou_type, mou_status, mou_holder_signed_at, features')
     .eq(profile?.program_holder_id ? 'id' : 'user_id', profile?.program_holder_id || currentUserId)
+    .order('id', { ascending: true })
+    .limit(1)
     .maybeSingle();
 
   const isApproved = isApprovedProgramHolderStatus(programHolder?.status, programHolder?.approved_at);
@@ -169,10 +174,17 @@ export async function getProgramHolderOnboardingStatus(
     };
   }
 
-  // Check MOU signed. 'countersigned' is the legacy value the admin
-  // countersign page wrote before it was aligned to 'fully_executed';
-  // records already stamped with it are signed and must read as signed.
-  const mouSigned = Boolean(programHolder && holderHasSignedMou(programHolder)) && ['signed','fully_executed','countersigned'].includes(String(programHolder.mou_status || 'signed'));
+  // Check MOU signed. holderHasSignedMou is the single source of truth:
+  // it reads mou_holder_signed_at, the timestamp the signing action
+  // stamps. This surface previously ANDed that with an allowlist of
+  // mou_status values ('signed' | 'fully_executed' | 'countersigned'),
+  // so any writer that left mou_status at another value (e.g. a pending
+  // or legacy workflow state) while the holder's signature timestamp was
+  // set read the holder as unsigned forever — the two signals could
+  // permanently contradict each other. mou_status tracks workflow state
+  // (countersign progress), not whether the holder signed; a non-null
+  // mou_holder_signed_at must never read as unsigned here.
+  const mouSigned = Boolean(programHolder && holderHasSignedMou(programHolder));
   const mouSignedAt = programHolder?.mou_holder_signed_at || null;
 
   if (!mouSigned) {
@@ -236,12 +248,19 @@ export async function getProgramHolderOnboardingStatus(
     };
   }
 
-  // Check rights acknowledged
+  // Check rights acknowledged. Duplicate-tolerant read, same pattern as
+  // the handbook check above: duplicate 'rights' rows (possible while
+  // the table had no unique constraint on (user_id, document_type))
+  // make a bare .maybeSingle() error, and destructuring only `data`
+  // swallowed that error into rightsAcknowledged = false forever — the
+  // holder signed and was asked to sign again in a loop.
   const { data: rightsAck } = await supabase
     .from('program_holder_acknowledgements')
     .select('id, acknowledged_at')
     .eq('user_id', currentUserId)
     .eq('document_type', 'rights')
+    .order('acknowledged_at', { ascending: false })
+    .limit(1)
     .maybeSingle();
 
   const rightsAcknowledged = !!rightsAck;

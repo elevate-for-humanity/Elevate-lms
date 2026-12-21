@@ -23,12 +23,13 @@ const PINS: Record<string, Vec> = {
   piston: [1.95, 0.95, 0.8],
 };
 
-export default function TxvCutawayScene({ selected, onSelect }: HvacSceneProps) {
+export default function TxvCutawayScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D TXV cutaway" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={6.2} viewHeight={4.8}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={6.2} viewHeight={4.8}>
       {/* Mounting plate */}
       <Box at={[0.2, 0.12, 0]} size={[5.4, 0.24, 1.7]} color={dark} />
       {/* Valve body, front quarter removed */}

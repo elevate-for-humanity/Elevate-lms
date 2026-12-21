@@ -1,6 +1,6 @@
 'use client';
 
-import { useState } from 'react';
+import { useState, type FormEvent } from 'react';
 import { useRouter } from 'next/navigation';
 import { recordMeriMovement, type MovementInput } from './actions';
 
@@ -17,7 +17,7 @@ export default function MovementForm({ items }: { items: ItemOption[] }) {
   const [message, setMessage] = useState('');
   const [error, setError] = useState('');
 
-  async function submit(event: React.FormEvent) {
+  async function submit(event: FormEvent) {
     event.preventDefault();
     setBusy(true);
     setMessage('');

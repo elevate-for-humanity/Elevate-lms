@@ -60,7 +60,7 @@ export default async function MeriInventoryPage() {
   const live = !pnlResult.error;
   const pnl = (live ? (pnlResult.data ?? []) : []) as PnlRow[];
   const movements = (live && !movementsResult.error ? (movementsResult.data ?? []) : []) as MovementRow[];
-  const nameById = new Map(pnl.map((row) => [row.item_id, row.name]));
+  const nameById = new Map<string, string>(pnl.map((row) => [row.item_id, row.name] as [string, string]));
 
   const totals = pnl.reduce(
     (acc, row) => ({

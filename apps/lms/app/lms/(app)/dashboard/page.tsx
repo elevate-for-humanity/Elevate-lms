@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 import { selectProgramCardEnrollments } from '@/lib/learner/onboarding-enrollment';
 import { resolveAssignedLearnerHome } from '@/lib/portal/assigned-learner-home';
 import { loadCourseActivity } from '@/lib/learner/course-activity';
@@ -47,7 +48,6 @@ import { requireRole } from '@/lib/auth/require-role';
 import { logger } from '@/lib/logger';
 import { NotificationBell } from '@/components/lms/NotificationBell';
 import { GlobalSearch } from '@/components/lms/GlobalSearch';
-import WorkOneChecklistSection from '@/components/workone/WorkOneChecklist';
 import { getProgramCardImage } from '@/lib/images/programImages';
 import { loadLearnerWorkspace } from '@/lib/learner/workspace';
 import { selectHeroEnrollment } from '@/lib/learner/hero-course';
@@ -95,15 +95,6 @@ type LessonRow = {
 function paidStatus(status: string | null | undefined) {
   const value = String(status ?? '').toLowerCase();
   return value === 'completed' || value === 'succeeded' || value === 'paid';
-}
-
-function isBlockedExternalTraining(course: {
-  partner_name?: string | null;
-  external_url?: string | null;
-}) {
-  const provider = String(course.partner_name || '').toLowerCase();
-  const url = String(course.external_url || '').toLowerCase();
-  return provider.includes('coursera') || url.includes('coursera.org');
 }
 
 export default async function StudentDashboard() {
@@ -222,7 +213,6 @@ export default async function StudentDashboard() {
     certificationsRes,
     earnedCredentialsRes,
     reportedCredentialsRes,
-    workoneAppRes,
     quizAttemptsRes,
     paymentLogsRes,
     externalCoursesRes,
@@ -240,14 +230,6 @@ export default async function StudentDashboard() {
       .select('id, credential_name, issue_date, verification_status')
       .eq('student_id', subjectId)
       .order('issue_date', { ascending: false }),
-    supabase
-      .from('applications')
-      .select('id, status, requested_funding_source')
-      .eq('user_id', subjectId)
-      .eq('status', 'pending_workone')
-      .order('created_at', { ascending: false })
-      .limit(1)
-      .maybeSingle(),
     loadRecentQuizAttempts(supabase, subjectId),
     showBilling
       ? supabase
@@ -316,12 +298,9 @@ export default async function StudentDashboard() {
       verification_status: row.verification_status,
     })),
   ];
-  const personalCourseAccess = personalCourseAccessRes.data ?? [];
+  const personalCourseAccess = (personalCourseAccessRes.data ?? []).filter(course => !isBlockedExternalTraining(course));
   const recentQuizAttempts = quizAttemptsRes.data ?? [];
   const recentPayments = paymentLogsRes.data ?? [];
-  const workoneApp = workoneAppRes.data;
-  const isPendingWorkone = Boolean(workoneApp);
-
   const courseIds = Array.from(
     new Set(
       courseEnrollments
@@ -664,8 +643,8 @@ export default async function StudentDashboard() {
                 Choose your next training step
               </h1>
               <p className="mt-3 max-w-2xl font-medium leading-7 text-slate-100">
-                You do not currently have an active course enrollment. Review your programs,
-                application status, and funding options before starting training.
+                You do not currently have an active course enrollment. Review your programs
+                and application status before starting training.
               </p>
               <div className="mt-6 flex flex-wrap gap-3">
                 <Link
@@ -831,12 +810,10 @@ export default async function StudentDashboard() {
             More: programs, meetings, progress, and career tools
           </summary>
           <div className="mt-4 space-y-6">
-            {isPendingWorkone && (
-              <WorkOneChecklistSection
-                pendingWorkone={isPendingWorkone}
-                fundingSource={workoneApp?.requested_funding_source ?? undefined}
-              />
-            )}
+            {/* No funding checklist on the student dashboard (owner
+                directive, Dec 14, 2026): funding paperwork and WorkOne
+                funding steps are handled between Elevate and the funder,
+                never assigned to the student here. */}
 
             {videoMeetings.length > 0 ? (
               <section className="overflow-hidden rounded-2xl border border-indigo-200 bg-indigo-50 p-5 shadow-sm sm:p-6">

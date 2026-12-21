@@ -13,16 +13,10 @@ const migration = readFileSync(
   'supabase/migrations/20261213180000_ai_tasks_insert_drain_trigger.sql',
   'utf8',
 );
-// Slice the queue-processors job alone (it ends where the manual
-// agent-queue-drain section begins) and the manual job alone.
-const queueProcessors = workflow
-  .split('queue-processors:\n')[1]
-  ?.split('\n  # ── Manual only: agent queue drain')[0];
+const queueProcessors = workflow.split('queue-processors:\n')[1]?.split('  # ── Daily 8 AM')[0];
 assert.ok(queueProcessors, 'Queue processors job must exist');
-const manualDrainJob = workflow
-  .split('\n  agent-queue-drain:\n')[1]
-  ?.split('  # ── Daily 8 AM')[0];
-assert.ok(manualDrainJob, 'Manual agent-queue-drain job must exist');
+const selected = workflow.split('  selected-agent-drain:\n')[1]?.split('  queue-processors:\n')[0];
+assert.ok(selected, 'Selected agent drain job must exist');
 
 test('agent queue drain route is a GET route that fails closed without the cron secret', () => {
   assert.match(route, /export const GET = withRuntime\(_GET\)/);
@@ -51,13 +45,16 @@ test('queue processors no longer invoke the agent queue drain — the queue does
   assert.match(queueProcessors, /github\.event\.schedule == '\*\/5 \* \* \* \*'/);
 });
 
-test('agent-queue-drain remains a manual workflow_dispatch job that fires the drain by hand', () => {
+test('selected agent dispatch runs only the agents and verifies the receipt', () => {
   assert.match(workflow, /- agent-queue-drain/);
-  assert.match(manualDrainJob, /github\.event_name == 'workflow_dispatch' && github\.event\.inputs\.job == 'agent-queue-drain'/);
-  assert.match(manualDrainJob, /-X GET "\$ADMIN_URL\/api\/cron\/agent-queue-drain"/);
-  assert.match(manualDrainJob, /-H "Authorization: Bearer \$CRON_SECRET"/);
-  // Manual means manual: the job carries no schedule trigger.
-  assert.doesNotMatch(manualDrainJob, /event_name == 'schedule'/);
+  assert.doesNotMatch(queueProcessors, /github\.event\.inputs\.job == 'agent-queue-drain'/);
+  assert.match(selected, /github\.event\.inputs\.job == 'agent-queue-drain'/);
+  assert.deepEqual(selected.match(/\/api\/cron\/[a-z-]+/g), ['/api/cron/agent-queue-drain']);
+  // Manual means manual: the by-hand job carries no schedule trigger.
+  assert.doesNotMatch(selected, /event_name == 'schedule'/);
+  assert.match(selected, /test "\$status" = 200/);
+  assert.match(selected, /\.success == true/);
+  assert.match(selected, /\.unified\.claimed == \.unified\.completed/);
 });
 
 test('the in-process event trigger fires the shared runner and coalesces concurrent fires', () => {

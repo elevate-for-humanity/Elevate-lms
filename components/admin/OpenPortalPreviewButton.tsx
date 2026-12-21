@@ -42,6 +42,8 @@ export function OpenPortalPreviewButton({
       const form = document.createElement('form');
       form.method = 'POST';
       form.action = result.preview_url;
+      form.target = '_blank';
+      form.rel = 'noopener noreferrer';
       const handoff = document.createElement('input');
       handoff.type = 'hidden';
       handoff.name = 'handoff';

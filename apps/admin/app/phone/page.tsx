@@ -34,6 +34,8 @@ import {
   systemVoicemailGreetingSlot,
 } from '@/lib/phone/voicemail-greeting';
 import { derivePhoneDevicePresence } from '@/lib/phone/availability';
+import { evaluateForwardingGateStatus } from '@/lib/phone/forwarding-gate-status';
+import { ADMIN_FORWARDING_NUMBER } from '@/lib/phone/forwarding-policy';
 import { meetingReadinessStatus, summarizePhoneReadiness } from '@/lib/phone/readiness';
 import {
   CapabilityGuide,
@@ -127,7 +129,7 @@ export default async function PhonePage() {
         db
           .from('communication_extensions')
           .select(
-            'id,profile_id,extension,display_name,department,enabled,workspace:communication_workspaces!inner(phone_system_id)',
+            'id,profile_id,extension,display_name,department,enabled,admin_external_fallback,external_fallback_number,ring_mode,workspace:communication_workspaces!inner(phone_system_id)',
           )
           .eq('workspace.phone_system_id', systemId)
           .order('extension'),
@@ -318,6 +320,29 @@ export default async function PhonePage() {
         .eq('user_id', auth.profile.id)
         .maybeSingle()
     : { data: null };
+  // Cell-forwarding gate state (read-only surfacing — this changes no
+  // enforcement). The gate is fail-closed at three layers (UI/API policy,
+  // DB trigger, PBX configure script), and a blocked gate used to look
+  // identical to a working one. Evaluate it from the rows already loaded
+  // above so the page names the failing condition instead.
+  const adminExtensionRow = system?.admin_extension
+    ? extensions.find((entry: any) => entry.extension === system.admin_extension)
+    : undefined;
+  const forwardingGate = evaluateForwardingGateStatus({
+    system: system
+      ? {
+          tenant_id: system.tenant_id ?? null,
+          admin_extension: system.admin_extension ?? null,
+          status: system.status ?? null,
+        }
+      : null,
+    adminExtension: adminExtensionRow ?? null,
+    roles: auth.effectiveRoles,
+  });
+  // Live PBX verification for the same forwarding route, when the
+  // readiness probe ran: a saved "on" is only proven once the configure
+  // run reads the live dialplan back.
+  const forwardingProbe = liveReadiness?.checks.find((check) => check.id === 'forwarding');
 
   return (
     <main className="space-y-6 bg-slate-50 p-4 sm:p-6">
@@ -433,6 +458,63 @@ export default async function PhonePage() {
           </p>
         </div>
       </div>
+      <section
+        aria-label="Cell forwarding"
+        className={`rounded-xl border p-4 text-sm ${forwardingGate.state === 'on' ? 'border-emerald-200 bg-emerald-50 text-emerald-950' : forwardingGate.state === 'blocked' ? 'border-rose-200 bg-rose-50 text-rose-950' : forwardingGate.state === 'off' ? 'border-amber-200 bg-amber-50 text-amber-950' : 'border-slate-200 bg-slate-50 text-slate-950'}`}
+      >
+        <div className="flex items-center gap-2 font-black">
+          <PhoneForwarded className="h-4 w-4" />
+          Cell forwarding: {forwardingGate.summary}
+        </div>
+        <p className="mt-1">
+          When forwarding is on, a caller who reaches the operator is offered the cell phone
+          after the PWA stops ringing. When it is off or blocked, calls go to voicemail instead.
+        </p>
+        {forwardingGate.reasons.length ? (
+          <ul className="mt-2 list-disc space-y-1 pl-5">
+            {forwardingGate.reasons.map((reason) => (
+              <li key={reason}>{reason}</li>
+            ))}
+          </ul>
+        ) : null}
+        <dl className="mt-3 grid gap-x-6 gap-y-1 sm:grid-cols-2">
+          <div className="flex gap-2">
+            <dt className="font-bold">Admin extension:</dt>
+            <dd>{forwardingGate.values.adminExtension ?? 'Not set'}</dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="font-bold">Forwarding switch:</dt>
+            <dd>
+              {forwardingGate.values.forwardingEnabled === true
+                ? 'On'
+                : forwardingGate.values.forwardingEnabled === false
+                  ? 'Off'
+                  : 'Not set'}
+            </dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="font-bold">Forwarding number:</dt>
+            <dd>
+              {forwardingGate.values.forwardingNumber
+                ? formatUsPhone(forwardingGate.values.forwardingNumber)
+                : 'Not set'}
+              {forwardingGate.values.forwardingNumber &&
+              forwardingGate.values.forwardingNumber !== ADMIN_FORWARDING_NUMBER ? (
+                <span> (approved number is {formatUsPhone(ADMIN_FORWARDING_NUMBER)})</span>
+              ) : null}
+            </dd>
+          </div>
+          <div className="flex gap-2">
+            <dt className="font-bold">Ring mode:</dt>
+            <dd>{forwardingGate.values.ringMode ?? 'Not set'}</dd>
+          </div>
+        </dl>
+        {forwardingProbe ? (
+          <p className="mt-2">
+            <b>Live PBX check:</b> {forwardingProbe.detail}
+          </p>
+        ) : null}
+      </section>
       <Link
         href="/phone/dial-pad"
         className="inline-flex min-h-12 items-center rounded-xl bg-blue-700 px-5 font-black text-white"
@@ -442,6 +524,12 @@ export default async function PhonePage() {
       <CapabilityGuide />
       <PhoneSetupForms
         settings={settings}
+        applyState={{
+          status: system?.apply_status ?? 'never_applied',
+          appliedAt: system?.applied_at ?? null,
+          appliedRevision: system?.applied_revision ?? null,
+          error: system?.apply_error ?? null,
+        }}
         extensionGreetings={extensionGreetings}
         destinations={destinations.map((item: any) => ({
           id: item.id,
@@ -528,39 +616,65 @@ export default async function PhonePage() {
           )}
         </div>
         <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
-          <h2 className="font-black">PWA call routes</h2>
+          <h2 className="font-black">PWA call routes (one row per destination)</h2>
           {destinations.length ? (
             <ul className="mt-3 divide-y divide-slate-100">
-              {destinations.map((item: any) => (
-                <li
-                  key={item.id}
-                  className="grid gap-3 py-3 text-sm md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
-                >
-                  <span>
-                    <b>{item.name}</b>
-                    {item.department ? (
-                      <span className="ml-2 text-xs text-slate-500">{item.department}</span>
-                    ) : null}
-                    <br />
-                    <span className="text-slate-600">
-                      {item.destination_type === 'webrtc'
-                        ? `PWA extension ${extensions.find((extension: any) => extension.id === item.extension_id)?.extension ?? 'unassigned'}`
-                        : item.destination_type === 'phone'
-                          ? `Main Office fallback · ${formatUsPhone(item.destination)}`
-                          : 'PARIS / voicemail route'}{' '}
-                      · rings {item.ring_seconds}s
+              {destinations.map((item: any) => {
+                // One row per phone_destinations row, not per extension: two
+                // destination rows can point at the same extension, so render
+                // the person's name with the extension to make that visible
+                // as "same person twice" rather than "two extensions".
+                const routeExtension =
+                  item.destination_type === 'webrtc' && item.extension_id
+                    ? extensions.find((entry: any) => entry.id === item.extension_id)
+                    : undefined;
+                // Enabling a paused webrtc route while another enabled route
+                // already rings the same extension would violate the
+                // one-enabled-destination-per-extension index, so the Enable
+                // button is disabled instead of offering a doomed action.
+                const anotherEnabledRouteForExtension =
+                  item.destination_type === 'webrtc' &&
+                  item.extension_id &&
+                  !item.enabled &&
+                  destinations.some(
+                    (other: any) =>
+                      other.id !== item.id &&
+                      other.destination_type === 'webrtc' &&
+                      other.extension_id === item.extension_id &&
+                      other.enabled,
+                  );
+                return (
+                  <li
+                    key={item.id}
+                    className="grid gap-3 py-3 text-sm md:grid-cols-[minmax(0,1fr)_auto] md:items-center"
+                  >
+                    <span>
+                      <b>{item.name}</b>
+                      {item.department ? (
+                        <span className="ml-2 text-xs text-slate-500">{item.department}</span>
+                      ) : null}
+                      <br />
+                      <span className="text-slate-600">
+                        {item.destination_type === 'webrtc'
+                          ? routeExtension
+                            ? `PWA extension ${routeExtension.extension} — ${routeExtension.display_name || routeExtension.department || 'unassigned'}`
+                            : 'PWA extension unassigned'
+                          : item.destination_type === 'phone'
+                            ? `Main Office fallback · ${formatUsPhone(item.destination)}`
+                            : 'PARIS / voicemail route'}{' '}
+                        · rings {item.ring_seconds}s
+                      </span>
                     </span>
-                  </span>
-                  <DestinationControls
-                    id={item.id}
-                    enabled={item.enabled}
-                    isDefault={system?.default_destination_id === item.id}
-                    extension={
-                      extensions.find((entry: any) => entry.id === item.extension_id)?.extension
-                    }
-                  />
-                </li>
-              ))}
+                    <DestinationControls
+                      id={item.id}
+                      enabled={item.enabled}
+                      isDefault={system?.default_destination_id === item.id}
+                      extension={routeExtension?.extension}
+                      enableBlocked={anotherEnabledRouteForExtension}
+                    />
+                  </li>
+                );
+              })}
             </ul>
           ) : (
             <p className="mt-3 text-sm text-slate-600">
@@ -577,14 +691,30 @@ export default async function PhonePage() {
         </div>
         {menuOptions.length ? (
           <div className="mt-4 grid gap-3 md:grid-cols-2 lg:grid-cols-3">
-            {menuOptions.map((item: any) => (
-              <div key={item.id} className="rounded-xl border border-slate-200 p-4">
-                <p className="font-black">
-                  Press or say {item.digit}: {item.label}
-                </p>
-                <p className="mt-1 text-sm text-slate-600">
-                  Rings {item.destination?.name ?? 'unassigned'}
-                </p>
+            {menuOptions.map((item: any) => {
+              // Digit 0 is the operator menu digit, not a person: it resolves
+              // to the admin extension. Resolve the destination row to its
+              // extension the same way the PWA-routes section does, so the
+              // link reads explicitly, e.g. "Press or say 0 — Operator →
+              // rings Elizabeth Greene (ext. 100)".
+              const routeDestination = destinations.find(
+                (dest: any) => dest.id === item.destination_id,
+              );
+              const routeExtension =
+                routeDestination?.destination_type === 'webrtc' &&
+                routeDestination.extension_id
+                  ? extensions.find((entry: any) => entry.id === routeDestination.extension_id)
+                  : undefined;
+              const routeTarget = routeExtension
+                ? `${routeExtension.display_name || routeExtension.department || `Extension ${routeExtension.extension}`} (ext. ${routeExtension.extension})`
+                : item.destination?.name ?? 'unassigned';
+              return (
+                <div key={item.id} className="rounded-xl border border-slate-200 p-4">
+                  <p className="font-black">
+                    Press or say {item.digit}
+                    {Number(item.digit) === 0 ? ' — Operator' : `: ${item.label}`}
+                  </p>
+                  <p className="mt-1 text-sm text-slate-600">Rings {routeTarget}</p>
                 {item.spoken_keywords?.length ? (
                   <p className="mt-2 text-xs text-slate-500">
                     Keywords: {item.spoken_keywords.join(', ')}
@@ -596,8 +726,9 @@ export default async function PhonePage() {
                     Remove route
                   </button>
                 </form>
-              </div>
-            ))}
+                </div>
+              );
+            })}
           </div>
         ) : (
           <p className="mt-3 text-sm text-slate-600">No menu routes configured yet.</p>

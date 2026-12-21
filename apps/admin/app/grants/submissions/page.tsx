@@ -260,24 +260,9 @@ export default async function GrantSubmissionsPage() {
           <div className="mt-8 bg-white rounded-xl shadow-sm p-6">
             <h2 className="text-lg font-semibold text-black mb-4">Export Options</h2>
             <div className="flex gap-4">
-              <button
-                className="bg-brand-green-600 text-white px-6 py-3 rounded-lg hover:bg-brand-green-700 font-semibold"
-                aria-label="Action button"
-              >
-                <BarChart className="w-5 h-5 inline-block" /> Export to Excel
-              </button>
-              <button
-                className="bg-brand-orange-600 text-white px-6 py-3 rounded-lg hover:bg-brand-orange-700 font-semibold"
-                aria-label="Action button"
-              >
-                📄 Export to PDF
-              </button>
-              <button
-                className="bg-brand-blue-600 text-white px-6 py-3 rounded-lg hover:bg-brand-blue-700 font-semibold"
-                aria-label="Action button"
-              >
-                <Mail className="w-5 h-5 inline-block" /> Email Report
-              </button>
+              <a href="/api/export?type=grant_submissions&format=xlsx" className="bg-brand-green-600 text-white px-6 py-3 rounded-lg hover:bg-brand-green-700 font-semibold"><BarChart className="w-5 h-5 inline-block" /> Export to Excel</a>
+              <a href="/api/export?type=grant_submissions&format=pdf" className="bg-brand-orange-600 text-white px-6 py-3 rounded-lg hover:bg-brand-orange-700 font-semibold">📄 Export to PDF</a>
+              <a href="mailto:?subject=Grant%20submissions%20report&body=Download%20the%20current%20report%20from%20the%20Admin%20grant%20submissions%20page%20(Export%20to%20PDF%2FExcel)." className="bg-brand-blue-600 text-white px-6 py-3 rounded-lg hover:bg-brand-blue-700 font-semibold"><Mail className="w-5 h-5 inline-block" /> Email Report</a>
             </div>
           </div>
         )}

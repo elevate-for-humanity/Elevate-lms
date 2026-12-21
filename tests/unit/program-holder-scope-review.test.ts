@@ -10,7 +10,7 @@ const state = vi.hoisted(() => ({
   denied: 0,
   failing: '',
   beforeUpdate: null as null | (() => void),
-  createUser: vi.fn(), generateLink: vi.fn(), sendEmail: vi.fn(), contractor: vi.fn(), notify: vi.fn(),
+  listUsers: vi.fn(), createUser: vi.fn(), generateLink: vi.fn(), sendEmail: vi.fn(), contractor: vi.fn(), notify: vi.fn(),
 }));
 
 const applicationId = '11111111-1111-4111-8111-111111111111';
@@ -22,7 +22,7 @@ function database() {
   return {
     auth: { admin: {
       createUser: state.createUser, generateLink: state.generateLink,
-      listUsers: async () => ({ data: { users: [] }, error: null }),
+      listUsers: state.listUsers,
     } },
     from(table: string) {
       const filters: Array<[string, unknown]> = [];
@@ -136,6 +136,8 @@ function expectNoProvisioning() {
 beforeEach(() => {
   vi.clearAllMocks();
   state.tables = { program_holder_applications: [pendingApplication()], application_intake: [boundIntake()], programs: [{ ...program }] };
+  state.tables.tenants = [{ slug: 'elevate-for-humanity', id: 'primary-tenant' }];
+  state.listUsers.mockResolvedValue({ data: { users: [] }, error: null });
   state.queries = []; state.writes = []; state.denied = 0; state.failing = ''; state.beforeUpdate = null;
   state.actor = { id: 'reviewer-1', email: 'reviewer@fixture.test', role: 'admin' };
   state.createUser.mockResolvedValue({ data: { user: { id: 'fixture-user' } }, error: null });
@@ -179,6 +181,7 @@ describe('program-holder scope decision', () => {
     expect(application.data.requested_program_slugs).toEqual([]);
     expect(application.data.provisioned_program_slugs).toEqual([program.slug]);
     expect(state.createUser).toHaveBeenCalledTimes(1);
+    expect(state.tables.profiles[0]).toMatchObject({ tenant_id: 'primary-tenant', id: 'fixture-user' });
     expect(state.sendEmail).toHaveBeenCalledTimes(1);
   });
 
@@ -344,5 +347,60 @@ describe('program-holder scope decision', () => {
     state.tables.program_holder_applications[0].data = { requested_program_slugs: [program.slug] };
     expect((await approve(approveRequest(), context)).status).toBe(200);
     expect(state.tables.program_holder_programs[0]).toMatchObject({ program_id: programId, program_slug: program.slug });
+  });
+
+  it('stops before account creation if a new holder has no resolvable tenant', async () => {
+    state.tables.application_intake = [];
+    state.tables.tenants = [];
+    state.tables.program_holder_applications[0].data = { requested_program_slugs: [program.slug] };
+    expect((await approve(approveRequest(), context)).status).toBe(500);
+    expectNoProvisioning();
+  });
+
+  it('approves an isolated holder once without sending a notification or starting contractor setup', async () => {
+    vi.stubEnv('SUPABASE_URL', 'https://isdgjcdabhxxozarmxta.supabase.co');
+    try {
+      state.tables.tenants = [{ slug: 'elevate-lms-qa', id: 'isolated-tenant' }];
+      state.tables.application_intake = [];
+      const application = state.tables.program_holder_applications[0];
+      application.email = 'holder@qa.invalid';
+      application.data = { requested_program_slugs: [program.slug] };
+      const response = await approve(approveRequest(), context);
+      expect(response.status).toBe(200);
+      expect(await response.json()).toMatchObject({ success: true, emailStatus: 'suppressed' });
+      expect(state.tables.profiles[0]).toMatchObject({ tenant_id: 'isolated-tenant' });
+      const writes = state.writes.length;
+      expect((await approve(approveRequest(), context)).status).toBe(409);
+      expect(state.writes).toHaveLength(writes);
+      expect(state.createUser).toHaveBeenCalledTimes(1);
+      expect(state.generateLink).not.toHaveBeenCalled();
+      expect(state.sendEmail).not.toHaveBeenCalled();
+      expect(state.contractor).not.toHaveBeenCalled();
+    } finally {
+      vi.unstubAllEnvs();
+    }
+  });
+
+  it('rejects an existing profile linked to a different holder before writing', async () => {
+    state.tables.application_intake = [];
+    const application = state.tables.program_holder_applications[0];
+    application.data = { requested_program_slugs: [program.slug] };
+    state.tables.profiles = [{ id: 'other-user', email: application.email, program_holder_id: 'other-holder' }];
+    expect((await approve(approveRequest(), context)).status).toBe(409);
+    expectNoProvisioning();
+  });
+
+  it('reuses a partial Auth identity on a later page and preserves the assigned tenant', async () => {
+    state.tables.application_intake = [];
+    const application = state.tables.program_holder_applications[0];
+    application.data = { requested_program_slugs: [program.slug] };
+    application.tenant_id = 'assigned-tenant';
+    state.listUsers
+      .mockResolvedValueOnce({ data: { users: Array(1000).fill({ email: 'other@example.test' }) } })
+      .mockResolvedValueOnce({ data: { users: [{ email: application.email, id: 'prior-account' }] } });
+    expect((await approve(approveRequest(), context)).status).toBe(200);
+    expect(state.listUsers).toHaveBeenLastCalledWith({ page: 2, perPage: 1000 });
+    expect(state.createUser).not.toHaveBeenCalled();
+    expect(state.tables.profiles[0]).toMatchObject({ tenant_id: 'assigned-tenant', id: 'prior-account' });
   });
 });

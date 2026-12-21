@@ -19,6 +19,10 @@ import {
   type LearningObject,
 } from '@/lib/course-factory/learning-objects';
 import {
+  rotateKnowledgeChecks,
+  rotateOptionOrder,
+} from '@/lib/course-factory/knowledge-check-rotation';
+import {
   evaluateManufacturingSimulation,
   parseManufacturingSimulation,
   publicManufacturingSimulation,
@@ -280,17 +284,10 @@ export async function POST(request: NextRequest) {
       return privateJson({ error: 'Interaction does not belong to this lesson' }, { status: 400 });
     }
 
-    const scored = scoreAttempt(
-      interactionType,
-      responses,
-      interactionId === `${lesson.slug}-reassessment`
-        ? { ...experience, knowledgeChecks: experience.reassessment }
-        : experience,
-    );
-    if (!scored) {
-      return privateJson({ error: 'Interaction is not configured for scoring' }, { status: 409 });
-    }
-
+    // The learner answered the rotated presentation served by GET for this
+    // attempt count, so scoring must apply the identical rotation before
+    // comparing responses — otherwise a retake's answers would be graded
+    // against the canonical order the learner never saw.
     const { data: current } = await db
       .from('interaction_progress')
       .select('attempts')
@@ -298,6 +295,40 @@ export async function POST(request: NextRequest) {
       .eq('lesson_id', lessonId)
       .eq('interaction_id', interactionId)
       .maybeSingle();
+    const attemptsSoFar = Number(current?.attempts ?? 0);
+
+    let scoringExperience = experience;
+    if (interactionType === 'knowledge-check') {
+      const source =
+        interactionId === `${lesson.slug}-reassessment`
+          ? { ...experience, knowledgeChecks: experience.reassessment }
+          : experience;
+      scoringExperience = {
+        ...source,
+        knowledgeChecks: rotateKnowledgeChecks(
+          Array.isArray(source.knowledgeChecks) ? source.knowledgeChecks : [],
+          attemptsSoFar,
+          interactionId,
+        ),
+      };
+    } else if (interactionType === 'scenario' || interactionType === 'case-study') {
+      const activityKey = interactionType === 'case-study' ? 'caseStudy' : 'scenario';
+      const activity = experience[activityKey];
+      if (activity && Array.isArray(activity.options)) {
+        scoringExperience = {
+          ...experience,
+          [activityKey]: {
+            ...activity,
+            options: rotateOptionOrder(activity.options, attemptsSoFar, interactionId),
+          },
+        };
+      }
+    }
+
+    const scored = scoreAttempt(interactionType, responses, scoringExperience);
+    if (!scored) {
+      return privateJson({ error: 'Interaction is not configured for scoring' }, { status: 409 });
+    }
 
     const now = new Date().toISOString();
     const row = {
@@ -310,7 +341,7 @@ export async function POST(request: NextRequest) {
       answers: responses,
       score: scored.score,
       completed: scored.completed,
-      attempts: Number(current?.attempts ?? 0) + 1,
+      attempts: attemptsSoFar + 1,
       weak_objectives: scored.weakObjectives,
       feedback: scored.feedback,
       completed_at: scored.completed ? now : null,
@@ -634,16 +665,27 @@ function experienceToInteractions(
     interaction.score = scored?.score;
     interaction.attempts = Number(saved?.attempts ?? 0);
   }
+  // Presentations rotate deterministically by the attempts already recorded
+  // for each interaction, so a retake never serves the identical question and
+  // option sequence. POST applies the same rotation before scoring.
   if (Array.isArray(experience.knowledgeChecks) && experience.knowledgeChecks.length > 0) {
     add('kc', 'knowledge-check', 'Knowledge Check', {
-      questions: experience.knowledgeChecks,
+      questions: rotateKnowledgeChecks(
+        experience.knowledgeChecks,
+        stateFor(`${slug}-kc`, rows).attempts,
+        `${slug}-kc`,
+      ),
       passingScore: experience.remediation?.passingScore ?? 80,
       remediation: experience.remediation ?? null,
     });
   }
   if (Array.isArray(experience.reassessment) && experience.reassessment.length)
     add('reassessment', 'knowledge-check', 'Reassessment', {
-      questions: experience.reassessment,
+      questions: rotateKnowledgeChecks(
+        experience.reassessment,
+        stateFor(`${slug}-reassessment`, rows).attempts,
+        `${slug}-reassessment`,
+      ),
       passingScore: experience.remediation?.passingScore ?? 80,
       remediation: experience.remediation ?? null,
     });
@@ -651,7 +693,16 @@ function experienceToInteractions(
     'scenario',
     'scenario',
     experience.scenario?.title ?? 'Workplace Scenario',
-    experience.scenario,
+    experience.scenario && Array.isArray(experience.scenario.options)
+      ? {
+          ...experience.scenario,
+          options: rotateOptionOrder(
+            experience.scenario.options,
+            stateFor(`${slug}-scenario`, rows).attempts,
+            `${slug}-scenario`,
+          ),
+        }
+      : experience.scenario,
     'checkpoint',
   );
   add('hotspots', 'click-to-reveal', 'Interactive Diagram', experience.hotspots);
@@ -661,7 +712,16 @@ function experienceToInteractions(
     'case',
     'case-study',
     experience.caseStudy?.title ?? 'Case Study',
-    experience.caseStudy,
+    experience.caseStudy && Array.isArray(experience.caseStudy.options)
+      ? {
+          ...experience.caseStudy,
+          options: rotateOptionOrder(
+            experience.caseStudy.options,
+            stateFor(`${slug}-case`, rows).attempts,
+            `${slug}-case`,
+          ),
+        }
+      : experience.caseStudy,
     'checkpoint',
   );
   add(

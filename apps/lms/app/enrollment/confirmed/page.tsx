@@ -4,6 +4,7 @@ import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { useSafeSearchParams } from '@/hooks/useSafeSearchParams';
 import { createClient } from '@/lib/supabase/client';
+import { hasExplicitLmsGrant } from '@/lib/enrollment/explicit-lms-grant';
 import { Calendar, Building2, Award, ArrowRight } from 'lucide-react';
 import Link from 'next/link';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
@@ -27,10 +28,13 @@ function EnrollmentConfirmedContent() {
   const searchParams = useSafeSearchParams();
   const [enrollment, setEnrollment] = useState<EnrollmentData | null>(null);
   const [loading, setLoading] = useState(true);
+  const [pendingAccess, setPendingAccess] = useState(false);
   const [confirming, setConfirming] = useState(false);
 
   useEffect(() => {
     async function fetchEnrollment() {
+      setPendingAccess(false);
+      setLoading(true);
       const supabase = createClient();
 
       const {
@@ -50,8 +54,9 @@ function EnrollmentConfirmedContent() {
           id,
           enrollment_state,
           enrollment_confirmed_at,
-          programs(title),
-          training_programs(name)
+          status, access_status, access_granted_at,
+          paused_at, revoked_at, suspended_at, cancelled_at, refunded_at,
+          programs:program_id(title)
         `,
         )
         .eq('user_id', user.id);
@@ -73,7 +78,15 @@ function EnrollmentConfirmedContent() {
       const state = normalizeEnrollmentState(data.enrollment_state) ?? data.enrollment_state;
 
       if (hasLmsAccess(state)) {
-        router.push('/lms/dashboard');
+        if (hasExplicitLmsGrant({
+          status: data.status, enrollmentState: state, accessGrantedAt: data.access_granted_at,
+          accessStatus: data.access_status,
+          accessHeld: Boolean(data.paused_at || data.revoked_at || data.suspended_at || data.cancelled_at || data.refunded_at),
+        })) router.push('/lms/dashboard');
+        else {
+          setPendingAccess(true);
+          setLoading(false);
+        }
         return;
       }
 
@@ -90,7 +103,7 @@ function EnrollmentConfirmedContent() {
 
       setEnrollment({
         id: data.id,
-        program_name: (data.programs as { title?: string } | null)?.title || (data.training_programs as { name?: string } | null)?.name || 'Your Program',
+        program_name: (data.programs as { title?: string } | null)?.title || 'Your Program',
         enrollment_state: state,
         enrollment_confirmed_at: data.enrollment_confirmed_at,
       });
@@ -108,6 +121,11 @@ function EnrollmentConfirmedContent() {
     );
   }
 
+  if (pendingAccess) return (
+    <div role="status" className="mx-auto max-w-lg p-6">
+      Course access is not active for this enrollment. Contact your program coordinator for help.
+    </div>
+  );
   if (!enrollment) return null;
 
   const normalizedState = normalizeEnrollmentState(enrollment.enrollment_state);

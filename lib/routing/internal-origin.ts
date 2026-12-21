@@ -56,3 +56,20 @@ export function sanitizePublicOrigin(
     return fallback;
   }
 }
+
+/** An explicitly configured loopback service is reachable in isolated Next dev
+ * runs. Never infer this exception from a request or forwarded host, and never
+ * allow a wildcard bind address or a production runtime to use it. */
+export function configuredServiceOrigin(value: string | null | undefined, fallback: string): string {
+  if (process.env.NODE_ENV === 'development' && value) {
+    try {
+      const url = new URL(value);
+      if (['http:', 'https:'].includes(url.protocol) &&
+          ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+          !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash) {
+        return url.origin;
+      }
+    } catch { /* Invalid configuration uses the public fallback. */ }
+  }
+  return sanitizePublicOrigin(value, fallback);
+}

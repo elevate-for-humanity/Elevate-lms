@@ -127,6 +127,30 @@ describe('public assistance around the HVAC film', () => {
     expect(dock?.contains(screen.getByRole('button', { name: 'Open PARIS Career Assistant' }))).toBe(true);
   });
 
+  it('restores a native jump lost during hydration while retaining the visitor’s focus', async () => {
+    const host = document.createElement('main');
+    host.innerHTML = renderToString(<HvacProgramFilm />);
+    document.body.append(host);
+    const section = host.querySelector<HTMLElement>('#hvac-program-film')!;
+    section.scrollIntoView = vi.fn();
+    const initialUrl = window.location.href;
+    window.history.replaceState({}, '', '#hvac-program-film');
+    section.focus();
+    window.history.replaceState({ marker: 'router' }, '', location.pathname);
+    const root = hydrateRoot(host, <HvacProgramFilm />);
+    try {
+      await act(async () => {});
+      expect(window.location.hash).toBe('#hvac-program-film');
+      expect(window.history.state).toEqual({ marker: 'router' });
+      expect(section.scrollIntoView).toHaveBeenCalledTimes(1);
+      expect(document.activeElement).toBe(section);
+    } finally {
+      await act(async () => root.unmount());
+      host.remove();
+      window.history.replaceState({}, '', initialUrl);
+    }
+  });
+
   it('does not mutate server-rendered program-film HTML before hydration or replace the native player', async () => {
     vi.useRealTimers();
     const host = document.createElement('main');

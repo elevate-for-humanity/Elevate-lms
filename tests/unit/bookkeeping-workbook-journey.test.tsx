@@ -97,7 +97,7 @@ it('waits for a confirmed saved review, then lets the learner choose Next chapte
     />,
   );
   expect(screen.getByRole('button', { name: 'Next chapter', exact: true })).toBeDisabled();
-  for (let step = 0; step < 5; step++) {
+  for (let step = 0; step < 6; step++) {
     fireEvent.click(screen.getByRole('button', { name: 'Next', exact: true }));
     await waitFor(() =>
       expect(screen.getByRole('progressbar', { name: 'Section screens' })).toHaveAttribute(

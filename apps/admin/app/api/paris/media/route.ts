@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
+import { aiGenerateImage, aiEditImage } from '@/lib/ai/ai-service';
 
 const PEXELS_API_KEY = process.env.PEXELS_API_KEY;
 
@@ -91,17 +92,38 @@ export async function POST(request: NextRequest) {
     const { action } = body;
 
     if (action === 'generate') {
-      return NextResponse.json(
-        { success: false, action: 'generate', error: 'Image generation is not configured' },
-        { status: 501 },
-      );
+      const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+      if (!prompt) return NextResponse.json({ success: false, error: 'prompt is required' }, { status: 400 });
+      try {
+        const images = await aiGenerateImage({ prompt, size: body.size ?? '1024x1024' });
+        return NextResponse.json({ success: true, action: 'generate', images });
+      } catch {
+        return NextResponse.json(
+          { success: false, action: 'generate', error: 'Image generation provider is unavailable or not configured' },
+          { status: 502 },
+        );
+      }
     }
 
     if (action === 'edit') {
-      return NextResponse.json(
-        { success: false, action: 'edit', error: 'Image editing is not configured' },
-        { status: 501 },
-      );
+      const prompt = typeof body.prompt === 'string' ? body.prompt.trim() : '';
+      const image = typeof body.image === 'string' ? body.image : '';
+      if (!prompt || !image) {
+        return NextResponse.json({ success: false, error: 'prompt and image (data URL or base64) are required' }, { status: 400 });
+      }
+      const match = image.match(/^data:([^;]+);base64,(.*)$/s);
+      const mime = match?.[1] ?? 'image/png';
+      const bytes = Buffer.from(match?.[2] ?? image, 'base64');
+      if (!bytes.length) return NextResponse.json({ success: false, error: 'image could not be decoded' }, { status: 400 });
+      try {
+        const images = await aiEditImage({ bytes, mime, prompt });
+        return NextResponse.json({ success: true, action: 'edit', images });
+      } catch {
+        return NextResponse.json(
+          { success: false, action: 'edit', error: 'Image editing provider is unavailable or not configured' },
+          { status: 502 },
+        );
+      }
     }
 
     return NextResponse.json({ 

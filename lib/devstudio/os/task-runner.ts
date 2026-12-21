@@ -781,6 +781,20 @@ export async function runTaskExecution(
       if (artifactPresent) {
         const { getSecret } = await import('@/lib/secrets');
         const zoraSecret = (await getSecret('ZORA_VERIFICATION_SECRET').catch(() => undefined))?.trim();
+        if (!zoraSecret) {
+          // ZORA alarm: never skip verification silently again.
+          const { checkZoraSecret } = await import('@/lib/ai/zora-alarm');
+          await checkZoraSecret(db as never).catch(() => undefined);
+          await appendTaskLog(
+            db,
+            taskId,
+            'ZORA_VERIFICATION_SECRET_MISSING: ZORA compliance verdict skipped because the signing secret is not provisioned. Alarm recorded.',
+            'warn',
+            recordStep?.id,
+            runtime.tenantId ?? task.tenant_id,
+            actorId,
+          );
+        }
         if (zoraSecret) {
           const verdict = verifyProducedOutput({
             taskId,

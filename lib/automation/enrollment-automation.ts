@@ -1,3 +1,4 @@
+import { deliverInternalEmail, escapeMailValue } from '@/lib/email/send-internal';
 import 'server-only';
 import { logger } from '@/lib/logger';
 
@@ -118,23 +119,16 @@ export async function sendInactivityReminders() {
     const firstName = student.full_name?.split(' ')[0] ?? 'there';
 
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_SITE_URL}/api/email/send`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-internal-secret': process.env.CRON_SECRET ?? '',
-        },
-        body: JSON.stringify({
+      await deliverInternalEmail({
           to: student.email,
           subject: `We miss you in ${student.program_name}!`,
           html: `
             <h2>Come Back and Continue Learning!</h2>
-            <p>Hi ${firstName},</p>
-            <p>We noticed you haven't been active in <strong>${student.program_name}</strong> for ${student.inactive_days} days.</p>
+            <p>Hi ${escapeMailValue(firstName)},</p>
+            <p>We noticed you haven't been active in <strong>${escapeMailValue(student.program_name)}</strong> for ${student.inactive_days} days.</p>
             <p><a href="${process.env.NEXT_PUBLIC_SITE_URL}/lms">Continue Learning →</a></p>
           `,
-        }),
-      });
+        });
       sent++;
     } catch (error) {
       logger.error(`Failed to send inactivity reminder to ${student.email}:`, error);
@@ -196,24 +190,17 @@ export async function sendCompletionNudges() {
     const firstName = profile.full_name?.split(' ')[0] ?? 'there';
 
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_SITE_URL}/api/email/send`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-internal-secret': process.env.CRON_SECRET ?? '',
-        },
-        body: JSON.stringify({
+      await deliverInternalEmail({
           to: profile.email,
           subject: `You're almost done with ${program.name}!`,
           html: `
             <h2>You're So Close!</h2>
-            <p>Hi ${firstName},</p>
-            <p>You're ${pct}% complete with <strong>${program.name}</strong>.</p>
+            <p>Hi ${escapeMailValue(firstName)},</p>
+            <p>You're ${pct}% complete with <strong>${escapeMailValue(program.name)}</strong>.</p>
             <p>Just a little more to go and you'll earn your certificate.</p>
             <p><a href="${process.env.NEXT_PUBLIC_SITE_URL}/lms">Finish Strong →</a></p>
           `,
-        }),
-      });
+        });
       sent++;
     } catch (error) {
       logger.error(`Failed to send completion nudge to ${profile.email}:`, error);

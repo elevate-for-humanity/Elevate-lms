@@ -31,9 +31,15 @@ function StatusBadge({ status }: { status: string }) {
   );
 }
 
-export default async function CaseFilesListPage() {
+export default async function CaseFilesListPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string }> }) {
   await requireStaffPortalAccess();
-  const cases = await loadCaseFileSummaries({ limit: 50 });
+  const { q, status } = await searchParams;
+  const allCases = await loadCaseFileSummaries({ limit: 200 });
+  const cases = allCases.filter((c: any) => {
+    const matchesQ = !q || JSON.stringify(c).toLowerCase().includes(q.toLowerCase());
+    const matchesStatus = !status || c.status === status;
+    return matchesQ && matchesStatus;
+  });
 
   const formatDate = (date: string) => {
     return new Date(date).toLocaleDateString('en-US', {
@@ -58,20 +64,29 @@ export default async function CaseFilesListPage() {
       <div className="max-w-6xl mx-auto px-4 py-8">
         {/* Search & Filter Bar */}
         <div className="bg-white rounded-xl border border-slate-200 p-4 mb-6">
-          <div className="flex flex-col sm:flex-row gap-4">
+          <form method="get" className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
               <input
                 type="text"
+                name="q"
+                defaultValue={q ?? ''}
                 placeholder="Search by name, email, or case number..."
                 className="w-full pl-10 pr-4 py-2 border border-slate-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-blue-500"
               />
             </div>
-            <button className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-lg hover:bg-white">
+            <select name="status" defaultValue={status ?? ''} className="px-3 py-2 border border-slate-200 rounded-lg">
+              <option value="">All status</option>
+              <option value="active">Active</option>
+              <option value="pending">Pending</option>
+              <option value="closed">Closed</option>
+              <option value="archived">Archived</option>
+            </select>
+            <button type="submit" className="flex items-center gap-2 px-4 py-2 border border-slate-200 rounded-lg hover:bg-white">
               <Filter className="w-4 h-4" />
-              Filters
+              Apply Filters
             </button>
-          </div>
+          </form>
         </div>
 
         {/* Stats */}

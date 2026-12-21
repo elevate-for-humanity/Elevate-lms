@@ -71,10 +71,10 @@ export default async function RightsResponsibilitiesPage() {
       </div>
       <div className="mt-6 flex flex-wrap gap-3">
         <Link
-          href="/program-holder/documents"
+          href="/program-holder/documents#acknowledgements"
           className="rounded-xl bg-blue-700 px-5 py-3 text-sm font-black text-white"
         >
-          Sign acknowledgements
+          Review acknowledgements
         </Link>
         <Link href="/program-holder/agreements" className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-black text-slate-900">
           Review your assigned agreements

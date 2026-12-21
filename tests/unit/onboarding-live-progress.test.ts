@@ -10,9 +10,11 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
  * derived fields), and the marketing orientation completion writes its
  * evidence before its mirrors.
  *
- * Directive 2: a learner with verified state funding (WIOA/WRG/WorkOne/
- * JRI + funding_verified=true) never has to confirm a funding source;
- * self-pay keeps its confirmation.
+ * Directive 2 (superseded Dec 14, 2026): funding used to be an onboarding
+ * step a learner could satisfy by confirmation or by verified state
+ * funding. The Dec 14, 2026 owner directive removes funding from learner
+ * onboarding entirely — it is a staff/agency back-office matter, never a
+ * student step, requirement, or gate. See the "no funding step" block.
  */
 
 // ---------------------------------------------------------------------------
@@ -74,69 +76,31 @@ function makeDb(config: {
 }
 
 // ---------------------------------------------------------------------------
-// Funding step resolution (Directive 2, pure)
+// No funding step exists (owner directive, Dec 14, 2026): funding paperwork
+// and funding verification are a staff/agency back-office matter. They are
+// never a learner onboarding step, never required from the student, and
+// never gate access or progress. The funding-step resolvers that used to
+// live in step-state were removed with the step.
 // ---------------------------------------------------------------------------
 
-import {
-  hasVerifiedStateFunding,
-  isStateFundedSource,
-  resolveFundingStep,
-} from '@/lib/onboarding/step-state';
+import * as stepState from '@/lib/onboarding/step-state';
 
-describe('funding step resolution', () => {
-  it('verified WIOA enrollment satisfies the step with no learner confirmation', () => {
-    const state = resolveFundingStep({
-      profileFundingConfirmed: false,
-      enrollmentFundingSource: 'wioa',
-      enrollmentFundingVerified: true,
-    });
-    expect(state.complete).toBe(true);
-    expect(state.satisfiedByVerifiedFunding).toBe(true);
+describe('no funding step in learner onboarding', () => {
+  it('step-state exposes no funding-step machinery', () => {
+    expect(stepState).not.toHaveProperty('resolveFundingStep');
+    expect(stepState).not.toHaveProperty('hasVerifiedStateFunding');
+    expect(stepState).not.toHaveProperty('isStateFundedSource');
   });
 
-  it.each(['WRG', 'workone_indy', 'JRI', 'WIOA - WorkOne'])(
-    'verified state-funded spelling %s satisfies the step',
-    (source) => {
-      expect(
-        hasVerifiedStateFunding({ fundingSource: source, fundingVerified: true }),
-      ).toBe(true);
-    },
-  );
-
-  it('state-funded but NOT verified does not satisfy the step', () => {
-    const state = resolveFundingStep({
-      profileFundingConfirmed: false,
-      enrollmentFundingSource: 'wioa',
-      enrollmentFundingVerified: false,
-    });
-    expect(state.complete).toBe(false);
-    expect(state.satisfiedByVerifiedFunding).toBe(false);
-  });
-
-  it('self-pay keeps its confirmation requirement even when an enrollment flag says verified', () => {
-    const state = resolveFundingStep({
-      profileFundingConfirmed: false,
-      enrollmentFundingSource: 'self_pay',
-      enrollmentFundingVerified: true,
-    });
-    expect(state.complete).toBe(false);
-    expect(state.satisfiedByVerifiedFunding).toBe(false);
-  });
-
-  it('a learner confirmation still completes the step on any path', () => {
-    const state = resolveFundingStep({
-      profileFundingConfirmed: true,
-      enrollmentFundingSource: 'self_pay',
-      enrollmentFundingVerified: false,
-    });
-    expect(state.complete).toBe(true);
-    expect(state.satisfiedByVerifiedFunding).toBe(false);
-  });
-
-  it('isStateFundedSource rejects lookalikes', () => {
-    expect(isStateFundedSource('employer')).toBe(false);
-    expect(isStateFundedSource(null)).toBe(false);
-    expect(isStateFundedSource('')).toBe(false);
+  it('the canonical onboarding steps contain no funding step', () => {
+    expect(stepState.LEARNER_ONBOARDING_STEPS).not.toContain('funding');
+    expect(stepState.LEARNER_ONBOARDING_STEPS).toEqual([
+      'profile',
+      'agreements',
+      'handbook',
+      'documents',
+      'orientation',
+    ]);
   });
 });
 

@@ -10,6 +10,11 @@ type Assignment = Pick<NormalizedEnrollment, 'source_table' | 'course_id' | 'sta
   created_at?: string;
   updated_at?: string | null;
   course_inferred?: boolean | null;
+  progress?: number | null;
+  activity_lessons_touched?: number | null;
+  activity_lessons_completed?: number | null;
+  last_activity_at?: string | null;
+  course_ready?: boolean;
 };
 
 function asHeroLike(row: Assignment): HeroEnrollmentLike {
@@ -22,6 +27,11 @@ function asHeroLike(row: Assignment): HeroEnrollmentLike {
     updated_at: row.updated_at ?? null,
     course_inferred: row.course_inferred ?? null,
     assignment_kind: row.assignment_kind ?? null,
+    progress: row.progress ?? null,
+    activity_lessons_touched: row.activity_lessons_touched ?? null,
+    activity_lessons_completed: row.activity_lessons_completed ?? null,
+    last_activity_at: row.last_activity_at ?? null,
+    course_ready: row.course_ready,
   };
 }
 
@@ -32,7 +42,8 @@ export function selectTrainingEnrollment<T extends Assignment>(enrollments: read
   // whichever active row the caller happened to list first, so the chosen
   // course could change with the input order. Candidates now go through
   // the shared hero ordering — partner delivery first, an enrolled course
-  // before a program-inferred one, most recent activity, id tiebreak.
+  // before a program-inferred one, the learner's real course activity
+  // within a tier, then enrollment recency, id tiebreak.
   const active = primary.filter(row =>
     Boolean(row.course_id) && ['active', 'enrolled', 'in_progress'].includes(row.status.toLowerCase()),
   );

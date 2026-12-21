@@ -1,3 +1,4 @@
+import { deliverInternalEmail } from '@/lib/email/send-internal';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { auditLog } from '@/lib/auditLog';
@@ -176,26 +177,7 @@ export async function provisionTenant(
 
     // Send welcome email with credentials
     try {
-      await fetch(`${process.env.NEXT_PUBLIC_SITE_URL}/api/email/send`, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-          'x-internal-secret': process.env.CRON_SECRET ?? '',
-        },
-        body: JSON.stringify({
-          to: email,
-          subject: 'Your Elevate Platform is Ready',
-          template: 'tenant-provisioned',
-          data: {
-            organizationName: orgName,
-            email,
-            temporaryPassword,
-            loginUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/login`,
-            adminUrl: `${process.env.NEXT_PUBLIC_SITE_URL}/admin`,
-            needsPasswordReset: !!temporaryPassword,
-          },
-        }),
-      });
+      await deliverInternalEmail({ to: email, subject: 'Your Elevate platform is ready', text: 'Your account is ready. Sign in or request a password reset at https://www.elevateforhumanity.org/login' });
     } catch (emailError) {
       logger.error('Failed to send provisioning email', emailError as Error);
       // Don't fail provisioning if email fails

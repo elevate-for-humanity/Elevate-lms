@@ -270,6 +270,44 @@ export function instructionalQualityFailures(input: InstructionalQualityInput): 
     if (!hasKnowledgeCheck)
       failures.push('instruction must include an application-based knowledge check');
   }
+  // Content checks: a scene-type label is not teaching. Verify the teaching
+  // in the dialogue itself, so a read-aloud script cannot pass by positional
+  // labeling. Scenes without dialogue keep the label-only behavior above —
+  // other render paths do not always carry narration per scene.
+  const scenesWithDialogue = input.storyboard.scenes.filter(
+    (scene) => typeof scene.dialogue === 'string' && scene.dialogue.trim().length > 0,
+  );
+  const workedExampleContentFails = scenesWithDialogue.some((scene) => {
+    if (scene.sceneType !== 'worked_example' && scene.sceneType !== 'field_scenario')
+      return false;
+    const dialogue = scene.dialogue ?? '';
+    const hasConcreteValue = /(\d|\$|%|\bpercent\b)/i.test(dialogue);
+    const hasExampleLanguage =
+      /for example|suppose|let's say|step (one|1|two|2)|first,|next,|then,|gives us|equals|total/i.test(
+        dialogue,
+      );
+    return !(hasConcreteValue && hasExampleLanguage);
+  });
+  if (workedExampleContentFails)
+    failures.push('worked example scene does not actually work an example in its narration');
+  const knowledgeCheckContentFails = scenesWithDialogue.some((scene) => {
+    if (scene.sceneType !== 'knowledge_check') return false;
+    const dialogue = scene.dialogue ?? '';
+    const asksQuestion =
+      dialogue.includes('?') ||
+      /(^|[.!]\s*)(what|why|how|which|when|where|who|can you|do you|would you|should you)\b/i.test(
+        dialogue.trim(),
+      );
+    return !asksQuestion;
+  });
+  if (knowledgeCheckContentFails)
+    failures.push('knowledge check scene does not ask the learner a question in its narration');
+  const guidedPracticeContentFails = scenesWithDialogue.some((scene) => {
+    if (scene.sceneType !== 'guided_practice') return false;
+    return !/step|your turn|try|follow along|work through/i.test(scene.dialogue ?? '');
+  });
+  if (guidedPracticeContentFails)
+    failures.push('guided practice scene does not walk the learner through the steps');
   if (practicalBeautyLesson && demonstrationScenes < 1) {
     failures.push(
       'practical beauty instruction must include a sourced close-up demonstration scene',

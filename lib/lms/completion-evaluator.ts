@@ -11,6 +11,7 @@ import 'server-only';
  */
 
 import { createAuditedAdminClient } from '@/lib/supabase/admin';
+import { partnerModuleEvidence } from './partner-module-evidence';
 import { logger } from '@/lib/logger';
 import { checkCourseCompletion } from '@/lib/course-completion';
 import { checkApprenticeshipEligibility } from '@/lib/hours/get-approved-hours';
@@ -128,6 +129,7 @@ async function evaluateApprenticeshipEvidence(
     min_ojl_hours: minOjl,
     min_rti_hours: minRti,
     slug: opts.programSlug,
+    enrollmentId: opts.enrollmentId,
   });
   if (!apprenticeship.eligible) missing.push(...apprenticeship.blockingReasons);
 
@@ -216,13 +218,13 @@ export async function checkProgramReadiness(
 
   const { data: enrollment, error: enrollmentError } = await db
     .from('program_enrollments')
-    .select('id,program_id,course_id,user_id,student_id,status,agreement_signed,host_shop_id')
+    .select('id,program_id,course_id,user_id,student_id,status,agreement_signed,host_shop_id,revoked_at,cancelled_at,suspended_at,refunded_at')
     .eq('id', programEnrollmentId)
     .eq('program_id', programId)
     .maybeSingle();
   if (enrollmentError) throw enrollmentError;
   if (!enrollment) throw new Error('Program enrollment not found');
-  if (enrollment.user_id !== userId && enrollment.student_id !== userId) {
+  if ((enrollment.user_id ?? enrollment.student_id) !== userId) {
     throw new Error('Program enrollment does not belong to learner');
   }
 
@@ -240,6 +242,14 @@ export async function checkProgramReadiness(
   const requiredCourseIds = await getRequiredCourseIds(programId, enrollment.course_id);
   const missingRequirements: string[] = [];
   const evidence: Record<string, unknown> = {};
+
+  if (enrollment.revoked_at || enrollment.cancelled_at || enrollment.suspended_at || enrollment.refunded_at ||
+      ['cancelled','withdrawn','revoked','suspended','refunded','rejected'].includes(enrollment.status)) {
+    missingRequirements.push('An active enrollment is required');
+  }
+  const partnerModules = await partnerModuleEvidence(db, userId, [programId, ...requiredCourseIds]);
+  evidence.partnerModules = partnerModules;
+  if (partnerModules.pending_modules.length) missingRequirements.push('Required partner modules not approved');
 
   if (!requiredCourseIds.length && !isApprenticeship) {
     missingRequirements.push('Program has no required course configured');
@@ -459,7 +469,7 @@ export async function completeProgramEnrollment(
   }
 
   const completedAt = issued.certificate.completion_date || new Date().toISOString();
-  const { error: completionUpdateError } = await db
+  const { data: savedEnrollment, error: completionUpdateError } = await db
     .from('program_enrollments')
     .update({
       status: 'completed',
@@ -469,8 +479,12 @@ export async function completeProgramEnrollment(
       updated_at: completedAt,
     })
     .eq('id', programEnrollmentId)
-    .eq('program_id', programId);
+    .eq('program_id', programId)
+    .or(`user_id.eq.${userId},and(user_id.is.null,student_id.eq.${userId})`)
+    .is('revoked_at',null).is('cancelled_at',null).is('suspended_at',null).is('refunded_at',null)
+    .select('id,status').maybeSingle();
   if (completionUpdateError) throw completionUpdateError;
+  if (savedEnrollment?.status !== 'completed') throw new Error('Enrollment completion was not persisted');
 
   let pdfUrl: string | null = null;
   try {

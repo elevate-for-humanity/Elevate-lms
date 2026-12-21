@@ -85,12 +85,12 @@ const faqs = [
   {
     question: 'Can I access courses on my phone?',
     answer:
-      'Yes! Our platform is fully mobile-responsive. You can access all courses through your mobile browser or download our app.',
+      'Yes. The portal works in your phone browser, and you can add it to your home screen like an app.',
   },
   {
     question: 'How long do I have access to a course?',
     answer:
-      'Most courses provide lifetime access once enrolled. Some certification courses have specific completion deadlines noted in the course description.',
+      'Access depends on your program and funding. Your course page shows any completion deadline that applies to you.',
   },
   {
     question: 'What if I fail a quiz?',
@@ -104,7 +104,26 @@ const faqs = [
   },
 ];
 
-export default async function HelpPage() {
+export default async function HelpPage({
+  searchParams,
+}: {
+  searchParams?: Promise<{ q?: string }>;
+}) {
+  const query = ((await searchParams)?.q ?? '').trim().toLowerCase();
+  const visibleCategories = query
+    ? helpCategories
+        .map((category) => ({
+          ...category,
+          links: category.links.filter((link) => link.label.toLowerCase().includes(query)),
+        }))
+        .filter((category) => category.links.length > 0)
+    : helpCategories;
+  const visibleFaqs = query
+    ? faqs.filter(
+        (faq) =>
+          faq.question.toLowerCase().includes(query) || faq.answer.toLowerCase().includes(query),
+      )
+    : faqs;
   const supabase = await createClient();
 
   const verifiedSession = await getVerifiedUser(supabase);
@@ -137,14 +156,27 @@ export default async function HelpPage() {
           </p>
 
           {/* Search */}
-          <div className="max-w-xl mx-auto relative">
+          <form method="get" action="/lms/help" className="max-w-xl mx-auto relative">
             <Search className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-700" />
             <input
-              type="text"
+              type="search"
+              name="q"
+              defaultValue={query}
               placeholder="Search for help articles..."
-              className="w-full pl-12 pr-4 py-4 rounded-xl text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-blue-300"
+              aria-label="Search help articles"
+              className="w-full pl-12 pr-28 py-4 rounded-xl text-slate-900 placeholder-slate-500 focus:outline-none focus:ring-2 focus:ring-brand-blue-300"
             />
-          </div>
+            <button type="submit" className="absolute right-2 top-1/2 -translate-y-1/2 rounded-lg bg-brand-blue-700 px-4 py-2 font-semibold text-white hover:bg-brand-blue-800">
+              Search
+            </button>
+          </form>
+          {query && visibleCategories.length === 0 && visibleFaqs.length === 0 && (
+            <p className="mt-4 text-brand-blue-100">
+              No help topics match “{query}”.{' '}
+              <Link href="/lms/help" className="underline">Show all topics</Link> or{' '}
+              <Link href="/lms/support" className="underline">contact Support</Link>.
+            </p>
+          )}
         </div>
       </section>
 
@@ -153,7 +185,7 @@ export default async function HelpPage() {
         <div className="max-w-6xl mx-auto px-4">
           <div className="grid md:grid-cols-3 gap-6">
             <a
-              href="/lms/support"
+              href={`tel:${PLATFORM_DEFAULTS.supportPhone.replace(/[^+0-9]/g, '')}`}
               className="flex items-center gap-4 p-4 rounded-xl hover:bg-white transition-colors"
             >
               <div className="w-12 h-12 bg-brand-green-100 rounded-xl flex items-center justify-center">
@@ -165,7 +197,7 @@ export default async function HelpPage() {
               </div>
             </a>
             <a
-              href="/contact"
+              href="https://www.elevateforhumanity.org/contact"
               className="flex items-center gap-4 p-4 rounded-xl hover:bg-white transition-colors"
             >
               <div className="w-12 h-12 bg-brand-blue-100 rounded-xl flex items-center justify-center">
@@ -197,7 +229,7 @@ export default async function HelpPage() {
         <div className="max-w-6xl mx-auto px-4">
           <h2 className="text-2xl font-bold text-slate-900 mb-8">Browse Help Topics</h2>
           <div className="grid md:grid-cols-2 gap-8">
-            {helpCategories.map((category, index) => (
+            {visibleCategories.map((category, index) => (
               <div key={index} className="bg-white rounded-xl p-6 shadow-sm border">
                 <div className="flex items-start gap-4 mb-4">
                   <div className="w-12 h-12 bg-brand-blue-100 rounded-xl flex items-center justify-center flex-shrink-0">
@@ -234,7 +266,7 @@ export default async function HelpPage() {
             Frequently Asked Questions
           </h2>
           <div className="space-y-4">
-            {faqs.map((faq, index) => (
+            {visibleFaqs.map((faq, index) => (
               <details key={index} className="group bg-white rounded-xl">
                 <summary className="flex items-center justify-between p-6 cursor-pointer list-none">
                   <span className="font-semibold text-slate-900">{faq.question}</span>
@@ -256,7 +288,7 @@ export default async function HelpPage() {
           </p>
           <div className="flex flex-wrap gap-4 justify-center">
             <Link
-              href="/contact"
+              href="https://www.elevateforhumanity.org/contact"
               className="inline-flex items-center gap-2 bg-brand-blue-600 hover:bg-brand-blue-700 text-white px-8 py-4 rounded-lg font-semibold transition-colors"
             >
               Contact Support

@@ -10,11 +10,19 @@ import { withBuildMemoryDefaults } from '../../scripts/build-memory-policy.mjs';
 const require = createRequire(import.meta.url);
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
+// Trace fonts in the real package directory. Creating node_modules/pdfkit
+// as a directory in standalone collides with pnpm's link in the runner.
+const pdfFonts = path.relative(__dirname, path.dirname(require.resolve('pdfkit')))
+  .split(path.sep).join('/') + '/data/*.afm';
 
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   output: 'standalone',
   outputFileTracingRoot: path.join(__dirname, '../..'),
+  outputFileTracingIncludes: {
+    '/api/workone/handoff': [pdfFonts],
+    '/apply/success': [pdfFonts],
+  },
   poweredByHeader: false,
   reactStrictMode: true,
   generateBuildId: async () => {
@@ -101,6 +109,7 @@ const nextConfig = {
   // these packages makes webpack inspect require-in-the-middle's intentional
   // dynamic require calls and emits noisy critical-dependency warnings.
   serverExternalPackages: [
+    'pdfkit',
     '@lmnr-ai/lmnr',
     '@sentry/nextjs',
     '@sentry/node',
@@ -198,6 +207,16 @@ const nextConfig = {
     // Keep Next-managed cache unless the bounded builder opts out to avoid
     // retaining/serializing a second graph in memory-constrained containers.
     if (process.env.DISABLE_WEBPACK_FILESYSTEM_CACHE === '1') config.cache = false;
+    // Browser suites compile dozens of cold marketing routes in one dev
+    // process (public-site shard). Marketing was the only app retaining
+    // webpack's filesystem cache in dev — Admin disables cache in dev and
+    // LMS bounds it to one memory generation — so its heap grew
+    // monotonically toward Next's 80%-of-ceiling restart threshold and
+    // cycled mid-shard. Mirror LMS in CI dev only; production cache and
+    // local dev are unchanged.
+    if (dev && process.env.CI && process.env.DISABLE_WEBPACK_FILESYSTEM_CACHE !== '1') {
+      config.cache = { type: 'memory', maxGenerations: 1 };
+    }
     if (!isServer) {
       config.resolve.fallback = {
         ...(config.resolve.fallback ?? {}),

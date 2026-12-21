@@ -21,6 +21,48 @@ export default function DeploymentsClient() {
   const [error, setError] = useState<string | null>(null);
   const [warnings, setWarnings] = useState<string[]>([]);
 
+  const [actionMessage, setActionMessage] = useState<string | null>(null);
+
+  async function verifyNow() {
+    setActionMessage('Verifying open deployments against the live services…');
+    try {
+      const res = await fetch('/api/admin/dev-studio/deployments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'verify' }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(json?.error || 'Verification failed');
+      setActionMessage('Verification complete — statuses below reflect live evidence.');
+    } catch (e: unknown) {
+      setActionMessage(e instanceof Error ? e.message : 'Verification failed');
+    }
+    await fetchDeployments();
+  }
+
+  async function rollback(service: string) {
+    const confirmation = window.prompt(
+      `Roll ${service} back to its previous verified deployment? Type CONFIRM DEPLOY to proceed.`,
+    );
+    if (!confirmation) return;
+    setActionMessage(`Dispatching ${service} rollback…`);
+    try {
+      const res = await fetch('/api/admin/dev-studio/deployments', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'rollback', service, confirmation }),
+      });
+      const json = await res.json().catch(() => null);
+      if (!res.ok) throw new Error(json?.error || 'Rollback failed');
+      setActionMessage(
+        `Rollback dispatched for ${service}. It counts as rolled back only when the live version verifies.`,
+      );
+    } catch (e: unknown) {
+      setActionMessage(e instanceof Error ? e.message : 'Rollback failed');
+    }
+    await fetchDeployments();
+  }
+
   async function fetchDeployments() {
     setLoading(true);
     try {
@@ -90,13 +132,27 @@ export default function DeploymentsClient() {
       <div className="max-w-5xl mx-auto px-6 py-10">
         <div className="flex items-center justify-between mb-8">
           <p className="text-sm text-slate-500">{deployments.length} deployments — newest first</p>
-          <button
-            onClick={fetchDeployments}
-            className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-sm"
-          >
-            <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
-          </button>
+          <span className="inline-flex flex-wrap gap-2">
+            <button
+              onClick={verifyNow}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-sm"
+            >
+              <CheckCircle className="h-4 w-4" /> Verify live
+            </button>
+            <button
+              onClick={fetchDeployments}
+              className="inline-flex items-center gap-2 rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700 hover:bg-slate-50 transition shadow-sm"
+            >
+              <RefreshCw className={`h-4 w-4 ${loading ? 'animate-spin' : ''}`} /> Refresh
+            </button>
+          </span>
         </div>
+
+        {actionMessage && (
+          <div className="rounded-xl border border-blue-200 bg-blue-50 px-5 py-4 text-sm text-blue-800 mb-6">
+            {actionMessage}
+          </div>
+        )}
 
         {warnings.length > 0 && (
           <div className="rounded-xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-800 mb-6">
@@ -140,6 +196,14 @@ export default function DeploymentsClient() {
                       )}
                     </div>
                   </div>
+                  {d.status === 'success' && (
+                    <button
+                      onClick={() => rollback(d.service)}
+                      className="mt-3 inline-flex min-h-9 items-center rounded-full border border-slate-200 px-3 py-1.5 text-xs font-semibold text-slate-700 hover:bg-slate-50"
+                    >
+                      Roll back {d.service} to previous verified
+                    </button>
+                  )}
                   <div className="flex items-center gap-3 text-[10px] text-slate-400 mt-3">
                     <span>{new Date(d.started_at).toLocaleString()}</span>
                     {d.completed_at && (

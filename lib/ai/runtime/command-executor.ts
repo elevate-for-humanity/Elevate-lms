@@ -94,7 +94,13 @@ export async function executeAICommand(
 ): Promise<AICommandExecutionResult> {
   const started = Date.now();
   try {
-    const result = await executeCombinedCommand(command, {...context, agent: studioCapability ?? 'PARIS', agentLabel:'PARIS'});
+    // Identity: each lane executes as itself. Only an explicit studio
+    // capability override or a genuinely unset agent defaults to PARIS
+    // (PARIS=unblock/repair, ELLIE=curriculum, LIZZY=logistics,
+    // ZORA=compliance). Previously every caller was rewritten to PARIS,
+    // so per-agent tool allowlists/audit never bound ELLIE/LIZZY/ZORA.
+    const agent = studioCapability ?? context.agent ?? 'PARIS';
+    const result = await executeCombinedCommand(command, {...context, agent, agentLabel: context.agentLabel ?? agent});
     await recordParisObservation({kind:'command',operation:result.tool ?? 'ai.advisory',status:result.status,
       actorId:context.actorId,correlationId:context.correlationId,durationMs:Date.now()-started,
       provider:result.provider,error:result.status === 'approval_required' ? 'approval required' : result.message});
@@ -113,7 +119,7 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
       executed: false,
       status: 'blocked',
       dispatchDisposition: 'rejected_before_dispatch',
-      message: 'PARIS cannot execute this invoice operation: no registered invoice action is available. No invoice was changed or sent.',
+      message: `${context.agentLabel ?? context.agent} cannot execute this invoice operation: no registered invoice action is available. No invoice was changed or sent.`,
       traceId: context.correlationId ?? null,
     };
   }
@@ -126,7 +132,7 @@ async function executeCombinedCommand(command: string, context: AICommandExecuti
       executed: false,
       status: 'blocked',
       dispatchDisposition: 'rejected_before_dispatch',
-      message: 'PARIS has no registered write action for this request. No work was performed.',
+      message: `${context.agentLabel ?? context.agent} has no registered write action for this request. No work was performed.`,
       traceId: context.correlationId ?? null,
     };
   }

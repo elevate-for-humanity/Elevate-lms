@@ -66,8 +66,10 @@ function extractObjectLiteral(source, constName) {
 // The learner gate (lib/learner/approved-paid-admission.mjs) is the
 // admission authority for the apprentice/learner surfaces. These tests
 // prove the production-disposable enrollment shape passes it, and that
-// each half of the shape is load-bearing: waived alone (no approval) and
-// voucher funding alone (no approval) both fail.
+// for non-state-funded rows each half of the shape is load-bearing:
+// waived alone (no approval) fails. State-funded (voucher) rows are the
+// exception by owner rule (Dec 14, 2026): funding is back-office only, so
+// a voucher row passes on its funding source without a manual approval.
 const baseRow = {
   status: 'active',
   access_status: 'active',
@@ -135,14 +137,16 @@ test('gate: voucher-funded enrollment with approval passes (documented alternati
   assert.equal(isApprovedPaidEnrollment(row), true);
 });
 
-test('gate: voucher-funded enrollment without approval does NOT pass', () => {
+test('gate: voucher-funded enrollment without approval passes (funding is not an access gate)', () => {
   const row = {
     ...baseRow,
     payment_status: 'waived',
     funding_source: 'wioa',
     funding_verified: true,
   };
-  assert.equal(isApprovedPaidEnrollment(row), false);
+  assert.equal(isApprovedPaidEnrollment(row), true);
+  // Funding verification is likewise not an admission condition.
+  assert.equal(isApprovedPaidEnrollment({ ...row, funding_verified: false }), true);
 });
 
 test('gate: QA apprenticeship enrollment (paid + verified self-pay) still passes', () => {

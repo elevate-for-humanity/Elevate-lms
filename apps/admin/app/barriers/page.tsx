@@ -3,6 +3,7 @@ import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import Link from 'next/link';
 import { LearningBarrierAnalyzer } from '@/components/admin/LearningBarrierAnalyzer';
+import ShellActionButton from '@/components/admin/ShellActionButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -58,13 +59,10 @@ export default async function BarriersPage() {
               <h1 className="text-3xl font-bold text-slate-900">Barriers Management</h1>
               <p className="text-slate-700 mt-2">Track and resolve participant barriers to success</p>
             </div>
-            <button disabled aria-describedby="barrier-create-unavailable" className="cursor-not-allowed rounded-lg bg-slate-200 px-4 py-2 text-slate-600">Add Barrier</button>
+            <ShellActionButton action="barrier-create" prompts={[{ key: 'type', label: 'Barrier type (Transportation, Childcare, Housing, Education, Health, Legal)', required: true }, { key: 'description', label: 'Description' }, { key: 'participantId', label: 'Participant profile ID (optional UUID)' }]} className="rounded-lg bg-brand-blue-600 px-4 py-2 text-white hover:bg-brand-blue-700">Add Barrier</ShellActionButton>
           </div>
         </div>
 
-        <p id="barrier-create-unavailable" role="status" className="mb-4 text-sm text-amber-900">
-          Adding a barrier is unavailable from this page because no record-creation workflow is connected. Existing barrier records remain visible below.
-        </p>
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           {[
             ['Total Barriers', totalBarriers || 0, 'Documented barriers'],
@@ -91,7 +89,7 @@ export default async function BarriersPage() {
           <div className="divide-y">
             {barriers && barriers.length > 0 ? barriers.map((barrier: any) => (
               <div key={barrier.id} className="p-4 flex items-center justify-between hover:bg-slate-50">
-                <div><p className="font-medium text-slate-900">{barrier.type || 'Unknown'}</p><p className="text-sm text-slate-700">{barrier.description || 'No description'}</p></div>
+                <div><p className="font-medium text-slate-900">{barrier.barrier_type || barrier.type || 'Unknown'}</p><p className="text-sm text-slate-700">{barrier.description || 'No description'}</p></div>
                 <span className={`px-3 py-1 rounded-full text-sm font-medium ${barrier.status === 'resolved' ? 'bg-brand-green-100 text-brand-green-800' : barrier.status === 'active' ? 'bg-brand-orange-100 text-brand-orange-800' : 'bg-slate-100 text-slate-900'}`}>{barrier.status || 'pending'}</span>
               </div>
             )) : <div className="p-8 text-center text-slate-700">No barriers documented yet</div>}

@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { isStaffVerifiedExamEvidence } from '@/lib/credentials/upload-verification';
 import { JOB_READY_MODULES } from './job-ready';
+import { resumeHasContent } from './resume-import';
 
 export async function loadCareerPlan(db: SupabaseClient, userId: string) {
   const [issued, earned, uploads, verified, resumes, jri] = await Promise.all([
@@ -55,7 +56,7 @@ export async function loadCareerPlan(db: SupabaseClient, userId: string) {
     credentialUnavailable: [issued, earned, uploads, verified].some((result) =>
       Boolean(result.error),
     ),
-    resumeSaved: !resumes.error && Boolean(resumes.data?.[0]?.resume_data),
+    resumeSaved: !resumes.error && resumeHasContent(resumes.data?.[0]?.resume_data),
     resumeUnavailable: Boolean(resumes.error),
     jriUnavailable: Boolean(jri.error),
     jri: jri.data ?? [],

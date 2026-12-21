@@ -80,21 +80,11 @@ export default function BillingPage() {
   }, []);
 
   const handleManageBilling = async () => {
-    if (!license?.stripeCustomerId) {
-      alert('No billing account found. Please contact support.');
-      return;
-    }
-
     setIsLoading(true);
     try {
-      const response = await fetch('/api/license/portal', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ customerId: license.stripeCustomerId }),
-      });
-
+      const response = await fetch('/api/billing/portal', { method:'POST' });
       const data = await response.json();
-      if (data.url) {
+      if (response.ok && data.url === '/account/payment-methods') {
         window.location.href = data.url;
       } else {
         alert('Failed to open billing portal');
@@ -296,7 +286,7 @@ export default function BillingPage() {
             </div>
             <button
               onClick={handleManageBilling}
-              disabled={isLoading || !license.stripeCustomerId}
+              disabled={isLoading}
               className="text-brand-blue-600 font-medium hover:underline disabled:opacity-50"
             >
               Change Plan
@@ -327,7 +317,7 @@ export default function BillingPage() {
                 </div>
                 <div>
                   <p className="font-medium text-slate-900">Payment method on file</p>
-                  <p className="text-sm text-slate-700">Managed via Stripe</p>
+                  <p className="text-sm text-slate-700">Historical billing profile</p>
                 </div>
               </div>
               <button
@@ -345,11 +335,11 @@ export default function BillingPage() {
         <div className="bg-white rounded-xl shadow-sm p-6">
           <h2 className="text-lg font-bold text-slate-900 mb-2">Billing Portal</h2>
           <p className="text-slate-700 mb-4">
-            View invoices, update payment methods, change plans, or cancel your subscription.
+            Manage your payment methods.
           </p>
           <button
             onClick={handleManageBilling}
-            disabled={isLoading || !license.stripeCustomerId}
+            disabled={isLoading}
             className="inline-flex items-center gap-2 bg-slate-900 text-white px-6 py-3 rounded-lg font-bold hover:bg-slate-800 transition-colors disabled:opacity-50"
           >
             {isLoading ? (
@@ -361,7 +351,7 @@ export default function BillingPage() {
               </>
             )}
           </button>
-          <p className="text-xs text-slate-700 mt-3">Opens Stripe's secure billing portal</p>
+          <p className="text-xs text-slate-700 mt-3">Opens account payment methods</p>
         </div>
 
         {/* Back Link */}

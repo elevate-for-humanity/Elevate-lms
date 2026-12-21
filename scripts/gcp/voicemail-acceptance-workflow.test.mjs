@@ -80,3 +80,13 @@ test('Ubuntu decoder preparation reuses a working binary and fails closed on ins
   } finally {rmSync(dir,{recursive:true,force:true});}
  }
 });
+
+test('voicemail configuration grants Speech to the Cloud Run runtime identities, not only the PBX VM',()=>{
+ const workflow=load(readFileSync('.github/workflows/configure-owned-voicemail.yml','utf8'));
+ const step=workflow.jobs.configure.steps.find(s=>s.name==='Grant Speech to the Admin and LMS runtime identities that transcribe voicemail');
+ assert.ok(step,'runtime Speech IAM step is required');
+ assert.match(step.run,/elevate-admin-runtime/);
+ assert.match(step.run,/elevate-lms-runtime/);
+ assert.match(step.run,/roles\/speech\.client/);
+ assert.match(step.run,/roles\/serviceusage\.serviceUsageConsumer/);
+});

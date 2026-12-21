@@ -18,12 +18,12 @@ it('recovers an existing Auth account beyond the first page when its profile is 
  const upsert = vi.fn().mockResolvedValue({ error: null });
  const listUsers = vi.fn().mockImplementation(async ({ page }: { page: number }) => ({ data: { users: page === 1 ? Array.from({ length: 1000 }, (_, i) => ({ id: `other-${i}`, email: `other-${i}@example.com` })) : [{ id: 'existing-auth-user', email: 'owner@example.com' }] }, error: null }));
  const createUser = vi.fn();
- const db = { auth: { admin: { listUsers, createUser } }, from: () => {
-  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: null, error: null }), insert, upsert };
+ const db = { auth: { admin: { listUsers, createUser } }, from: (table: string) => {
+  const query = { select: () => query, eq: () => query, maybeSingle: async () => ({ data: table === 'tenants' ? { id: 'primary-tenant' } : null, error: null }), insert, upsert };
   return query;
  } } as unknown as SupabaseClient;
  const result = await ensureHostShopOwnerAccess({ db, partnerId: 'shop-id', email: 'owner@example.com', contactName: 'Owner' });
  expect(result.userId).toBe('existing-auth-user');
  expect(listUsers).toHaveBeenCalledTimes(2); expect(createUser).not.toHaveBeenCalled();
- expect(insert).toHaveBeenCalledWith(expect.objectContaining({ id: 'existing-auth-user', role: 'partner' }));
+ expect(insert).toHaveBeenCalledWith(expect.objectContaining({ id: 'existing-auth-user', role: 'partner', tenant_id: 'primary-tenant' }));
 });

@@ -206,10 +206,14 @@ describe('Admin Dashboard and Studio surface contract', () => {
     expect(tasks).toContain('w-full min-w-0 flex-1 overflow-hidden');
   });
 
-  it('does not advertise the unconnected Live Canvas without its feature flag', () => {
+  it('does not advertise the removed Live Canvas or CFD shells', () => {
+    // Shell audit S1/S2: no executor exists for either surface, so both were
+    // removed rather than kept as honest-but-dead UI.
     const registry = source('lib/devstudio/workspace-registry.ts');
-    expect(registry).toContain("route: '/studio/canvas'");
-    expect(registry).toContain("featureFlag: 'LIVE_CANVAS_ENABLED'");
+    expect(registry).not.toContain("route: '/studio/canvas'");
+    expect(registry).not.toContain("route: '/studio/cfd'");
+    expect(registry).not.toContain('LIVE_CANVAS_ENABLED');
+    expect(registry).not.toContain('CFD_ENABLED');
   });
 
   it('keeps live preview and isolated browser inspection beside Admin AI', () => {

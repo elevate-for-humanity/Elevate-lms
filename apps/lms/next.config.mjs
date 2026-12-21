@@ -143,6 +143,7 @@ const nextConfig = {
       { source: '/partner/dashboard', destination: '/host-shop/dashboard', permanent: false },
       // Resolve aliases before a streamed parent layout can mount and then
       // replace the document. Canonical destinations retain their auth gates.
+      { source: '/program-holder/login', destination: '/program-holder/dashboard', permanent: false },
       { source: '/program-holder/portal/students', destination: '/program-holder/students', permanent: false },
       { source: '/program-holder/portal/reports', destination: '/program-holder/reports', permanent: false },
       { source: '/program-holder/portal/page', destination: '/program-holder/dashboard', permanent: false },
@@ -163,6 +164,11 @@ const nextConfig = {
     if (!isServer) {
       config.plugins = config.plugins || [];
       config.plugins.push(new webpack.ProvidePlugin({ Buffer: ['buffer', 'Buffer'], buffer: 'buffer' }));
+    }
+    // The CI dev server visits many different workspaces in one process.
+    // Evict unused webpack generations instead of retaining every cold route.
+    if (dev && process.env.CI) {
+      config.cache = { type: 'memory', maxGenerations: 1 };
     }
     if (!dev) config.cache = false;
     return config;

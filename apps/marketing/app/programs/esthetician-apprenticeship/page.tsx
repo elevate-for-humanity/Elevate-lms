@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { loadProgramForPage } from '@/lib/programs/load-program-page';
 
 import { BeautyEnrollmentPromotion } from '@/components/promotions/BeautyEnrollmentPromotion';
@@ -126,7 +127,11 @@ export default async function EstheticianApprenticeshipPage() {
             programLabel={program.title}
           />
         }
-        visualContent={<HostShopPlacementGuide programSlug="esthetician-apprenticeship" />}
+        visualContent={
+          <Suspense fallback={<p role="status">Loading approved host shops…</p>}>
+            <HostShopPlacementGuide programSlug="esthetician-apprenticeship" />
+          </Suspense>
+        }
         featuredContent={
           <>
             <ApprenticeshipExperienceGuide

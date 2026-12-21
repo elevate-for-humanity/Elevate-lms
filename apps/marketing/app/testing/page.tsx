@@ -1,5 +1,6 @@
 import TestingPolicies from '@/components/testing/TestingPolicies';
 import TestingBooking from '@/components/testing/TestingBooking';
+import AseEntryLevelInformation from '@/components/testing/AseEntryLevelInformation';
 import { PublicEditorialHero } from '@/components/marketing/PublicEditorialHero';
 export const revalidate = 300;
 
@@ -253,6 +254,8 @@ export default async function TestingPage({
           </div>
         </div>
       </section>
+
+      <AseEntryLevelInformation />
 
       <TestingBooking searchParams={searchParams} />
 

@@ -3,6 +3,7 @@ import { NextRequest } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { deriveInterviewTriggers, PARIS_SECTIONS } from '@/lib/tax-software/paris-interview';
+import { interviewProgress, validateInterviewAnswers } from '@/lib/tax-software/workspace';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -35,6 +36,7 @@ export async function GET(req: NextRequest) {
   return taxJson({
     taxReturn: { ...data, return_json: publicJson },
     session: data.return_json?.interview ?? null,
+    progress: interviewProgress(data.return_json?.interview?.answers ?? {}),
     w2: w2 ?? [],
   });
 }
@@ -49,14 +51,12 @@ export async function POST(req: NextRequest) {
   const user = verifiedSession.user;
   if (!user) return taxJson({ error: 'Unauthorized' }, { status: 401 });
   const b = await req.json().catch(() => null);
-  if (
-    !b ||
-    typeof b.returnId !== 'string' ||
-    !b.answers ||
-    typeof b.answers !== 'object' ||
-    Array.isArray(b.answers)
-  )
+  if (!b || typeof b.returnId !== 'string')
     return taxJson({ error: 'Return and answers are required' }, { status: 400 });
+  // Only known interview questions with yes/no answers may be persisted:
+  // these answers drive forms, pricing triggers and calculation inputs.
+  const validated = validateInterviewAnswers(b.answers);
+  if ('error' in validated) return taxJson({ error: validated.error }, { status: 400 });
   const { data: r, error: readError } = await s
     .from('tax_returns')
     .select('id,return_json,updated_at')
@@ -67,8 +67,8 @@ export async function POST(req: NextRequest) {
   if (readError) return taxJson({ error: 'Unable to load return' }, { status: 500 });
   if (!r) return taxJson({ error: 'Return not found' }, { status: 404 });
   const session = {
-    answers: b.answers,
-    activeTriggers: deriveInterviewTriggers(b.answers),
+    answers: validated.answers,
+    activeTriggers: deriveInterviewTriggers(validated.answers),
     completedSections: (Array.isArray(b.completedSections) ? b.completedSections : []).filter(
       (v: any) => PARIS_SECTIONS.includes(v),
     ),
@@ -89,5 +89,5 @@ export async function POST(req: NextRequest) {
   if (error) return taxJson({ error: 'Unable to save interview' }, { status: 500 });
   if (!data)
     return taxJson({ error: 'The return changed. Reload before saving.' }, { status: 409 });
-  return taxJson({ success: true, session });
+  return taxJson({ success: true, session, progress: interviewProgress(validated.answers) });
 }

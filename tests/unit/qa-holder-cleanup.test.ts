@@ -1,3 +1,4 @@
+import { verifyRetiredAuth } from '../../scripts/qa/verify-retired-auth.mjs';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import ts from 'typescript';
@@ -248,6 +249,7 @@ function harness(runId = defaultRunId, isProductionDisposable = false) {
   const run = () =>
     runInNewContext(`(async () => { ${mustHelper}\n${cleanup}\n await cleanup(); })()`, {
       db,
+      verifyRetiredAuth,
       parseLearnerHolderReceipt,
       verifyLearnerHolderReceipt,
       statePath: 'private-state',
@@ -465,8 +467,10 @@ describe('run-owned Program Holder fixture cleanup', () => {
 
   it('can retry after a partial Auth cleanup failure without replaying deleted resources', async () => {
     const f = harness();
+    const ownerIds = f.tables.profiles.map(profile=>profile.id);
     f.errors['auth:delete'] = 'temporary auth outage';
     await expect(f.run()).rejects.toThrow('temporary auth outage');
+    expect(f.tables.profiles.map(profile=>profile.id)).toEqual(ownerIds);
     delete f.errors['auth:delete'];
     await f.run();
     expect(f.tables.profiles).toEqual([]);

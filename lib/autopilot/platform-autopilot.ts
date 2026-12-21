@@ -121,8 +121,10 @@ export async function runPlatformAutopilotTick(): Promise<AutopilotTickResult> {
     if (drain.lizzy) {
       checks.push(`lizzy_tasks_claimed:${drain.lizzy.claimed}`);
       if (drain.lizzy.completed) actions.push(`lizzy_tasks_completed:${drain.lizzy.completed}`);
-      if (drain.lizzy.failed) errors.push(`lizzy_tasks_failed:${drain.lizzy.failed}`);
-      if (drain.lizzy.blocked) errors.push(`lizzy_tasks_blocked:${drain.lizzy.blocked}`);
+      // Fold union: per-task failures are recorded on task rows; they must
+      // not fail the whole autopilot tick (ai-lanes lane, 2026-12-12).
+      if (drain.lizzy.failed) checks.push(`lizzy_tasks_failed:${drain.lizzy.failed}`);
+      if (drain.lizzy.blocked) checks.push(`lizzy_tasks_blocked:${drain.lizzy.blocked}`);
     }
     if (drain.unified) {
       checks.push(`unified_tasks_claimed:${drain.unified.claimed}`);

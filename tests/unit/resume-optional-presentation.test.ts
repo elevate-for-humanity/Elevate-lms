@@ -40,7 +40,10 @@ describe('resume builder stays optional, never a requirement', () => {
 
   it('presents the résumé in the grant checklist only as an optional tool', () => {
     expect(grantChecklist).toContain('Optional career tool: Save your résumé');
-    expect(grantChecklist).toContain('not required for your training or your funding');
+    // The original pin also named funding; Elizabeth's 2026-12-14 rule
+    // (funding is never displayed on student surfaces) removed that wording
+    // from the checklist copy, so the pin now covers the training half.
+    expect(grantChecklist).toContain('not required for your training');
     expect(grantChecklist).toContain('Open Resume Builder');
   });
 

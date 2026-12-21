@@ -85,6 +85,19 @@ legacy, partner or separately hosted curriculum exists.
 Existing HVAC renderer/access work is in PR #3443. Do not duplicate that repair
 or treat its source tests as live student acceptance.
 
+Hosted full-suite validation on initial head `97e1c9a` found two failures among
+13,184 tests: a beauty split-preview regression and the existing HVAC delayed
+task-reset race. The beauty and new bookkeeping models must use the shared
+LearningPreview target so controls stay in the instruction panel while the
+interactive model stays in the preview panel. The existing workspace contract
+test must use a supported authored chapter and preserve panel/state assertions.
+Reuse the exact atomic task reset from PR #3443 head
+`3b2f0ac35c224f7319996150a6975c20a7bde403`; the resulting
+`Hvac3dTaskPlayer.tsx` blob is `f9d608cc9d3c55510003f68427a421518515b0f6`.
+This keeps the established repair provenance rather than inventing a competing
+HVAC implementation. All old-head passing tests remain old-head evidence until
+the corrected head passes its own checks.
+
 ## Validation record
 
 Record final test counts, check results, PR and runtime evidence in the final

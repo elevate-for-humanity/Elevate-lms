@@ -2,6 +2,7 @@
 
 import { lazy, Suspense, useId, useRef, useState } from 'react';
 import { ErrorBoundary } from '@/components/ErrorBoundary';
+import { LearningPreview } from '@/components/lms/LearningWorkspace';
 import {
   businessWorkbookPractice,
   checkBusinessWorkbookPractice,
@@ -72,27 +73,60 @@ function TransferPractice({
       >
         {show3D ? 'Close accounting model' : 'Explore accounting model in 3D'}
       </button>
-      {show3D && (
-        <ErrorBoundary
-          fallback={
-            <p role="status">
-              The 3D view could not load. Continue with the transfer controls below.
-            </p>
-          }
+      <LearningPreview>
+        <section
+          className="space-y-3 rounded-xl border border-slate-300 bg-white p-4"
+          aria-label="Accounting transfer preview"
         >
-          <Suspense fallback={<p role="status">Loading accounting model…</p>}>
-            <BusinessStation3D
-              sourceLabel={task.sourceLabel}
-              targetLabel={task.targetLabel}
-              maxUnits={task.maxUnits}
-              movedUnits={moved}
-              unitLabel={task.unitLabel}
-              disabled={saving}
-              onMove={changeTransfer}
-            />
-          </Suspense>
-        </ErrorBoundary>
-      )}
+          <h5 className="font-bold">{task.title} — live transfer model</h5>
+          <p>Each block represents {task.unitLabel}. These are fictional practice values.</p>
+          <dl className="grid gap-3 sm:grid-cols-2">
+            <div>
+              <dt>{task.sourceLabel} blocks remaining</dt>
+              <dd>
+                <output aria-label="Source blocks remaining" className="text-xl font-bold">
+                  {task.maxUnits - moved}
+                </output>
+              </dd>
+            </div>
+            <div>
+              <dt>{task.targetLabel} blocks transferred</dt>
+              <dd>
+                <output aria-label="Destination blocks transferred" className="text-xl font-bold">
+                  {moved}
+                </output>
+              </dd>
+            </div>
+          </dl>
+          {show3D ? (
+            <ErrorBoundary
+              fallback={
+                <p role="status">
+                  The 3D view could not load. Continue with the transfer controls in Instructions
+                  &amp; activities.
+                </p>
+              }
+            >
+              <Suspense fallback={<p role="status">Loading accounting model…</p>}>
+                <BusinessStation3D
+                  sourceLabel={task.sourceLabel}
+                  targetLabel={task.targetLabel}
+                  maxUnits={task.maxUnits}
+                  movedUnits={moved}
+                  unitLabel={task.unitLabel}
+                  disabled={saving}
+                  onMove={changeTransfer}
+                />
+              </Suspense>
+            </ErrorBoundary>
+          ) : (
+            <p>
+              Open the accounting model from the activity controls to explore this transfer in 3D.
+              The task controls work with or without 3D.
+            </p>
+          )}
+        </section>
+      </LearningPreview>
       <div className="rounded-lg border border-slate-400 bg-white p-4">
         <p role="status" aria-live="polite">
           {task.sourceLabel}: {task.maxUnits - moved} blocks. {task.targetLabel}: {moved} blocks.

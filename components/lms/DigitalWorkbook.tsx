@@ -102,9 +102,13 @@ export function SectionEditor({
   // mark a chapter reviewed just because a virtual exercise was attempted.
   async function recordPracticeAttempt(record: string): Promise<boolean> {
     if (!editorReady || readOnly || moving) return false;
+    setLinkMessage('');
     const previous = draft.answers.practice3;
     const next = appendBusinessRetailAttempt(previous, record);
-    if (next === null) return false;
+    if (next === null) {
+      setLinkMessage('The practice summary could not be added. Practice 3 has a 6,000-character limit. Keep your work and shorten the existing response or summary before retrying.');
+      return false;
+    }
     if (next !== previous) {
       edit({ answers: { ...draft.answers, practice3: next }, reviewed: false });
       onReviewSaved?.(section.id, false);

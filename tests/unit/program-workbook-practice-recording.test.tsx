@@ -210,4 +210,5 @@ it('refuses overflow without truncating a full existing response', async () => {
   fireEvent.click(await openPractice());
   await waitFor(() => expect(practice.results).toEqual([false]));
   expect(fetcher).not.toHaveBeenCalled();
+  expect(screen.getByText(/Practice 3 has a 6,000-character limit/)).toBeInTheDocument();
 });

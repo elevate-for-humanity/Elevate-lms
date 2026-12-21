@@ -224,8 +224,6 @@ export function Hvac3dTaskPlayer({ courseId, lessonId, simulationId, renderScene
     const next = data?.simulation.task?.id ?? null;
     if (currentTask.current && next && next !== currentTask.current) {
       taskHeading.current?.focus();
-      setSelectedPartId(null);
-      setReadingInput('');
     }
     currentTask.current = next;
   }, [data?.simulation.task?.id]);
@@ -266,6 +264,12 @@ export function Hvac3dTaskPlayer({ courseId, lessonId, simulationId, renderScene
           'The server returned an incomplete result. Reload saved progress or retry this save.',
         );
       pending.current = null;
+      // Clear task-specific controls in the same render as the confirmed next task.
+      // A passive effect can otherwise erase a learner's first selection after transition.
+      if (data?.simulation.task?.id !== payload.simulation.task?.id) {
+        setSelectedPartId(null);
+        setReadingInput('');
+      }
       setData(payload);
       setSaveMessage('Progress saved to your course.');
     } catch (caught) {

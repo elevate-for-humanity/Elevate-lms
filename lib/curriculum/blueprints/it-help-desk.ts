@@ -5,6 +5,7 @@
  * SOC: 15-1232.00 — Computer User Support Specialists
  */
 import type { CredentialBlueprint } from './types';
+import { certiportCodesForProgram } from '../../partners/certiport-exam-policy';
 
 export const itHelpDeskBlueprint: CredentialBlueprint = {
   id: 'it-help-desk-v1',
@@ -15,7 +16,7 @@ export const itHelpDeskBlueprint: CredentialBlueprint = {
   // CompTIA A+ is delivered by Pearson VUE (not Certiport).
   // These ITS stackable credentials are Certiport-delivered and align with
   // the networking and security modules in this program.
-  certiportExamCodes: ['ITS-NETWORKING', 'ITS-CYBERSECURITY'],
+  certiportExamCodes: certiportCodesForProgram('it-help-desk'),
   externalCourses: [
     {
       title: 'Microsoft Azure Fundamentals (AZ-900)',

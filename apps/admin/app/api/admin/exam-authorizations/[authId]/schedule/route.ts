@@ -1,4 +1,5 @@
 // pre-auth-registry: exempt - authenticated testing-center operation; apiRequireTestingCenter runs before the privileged exam_scheduling insert.
+import { loadCredentialExamEligibility } from '@/lib/testing/enrollment-exam-loader';
 import { NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { apiRequireTestingCenter } from '@/lib/admin/guards';
@@ -22,12 +23,17 @@ export async function POST(request: Request, { params }: { params: Promise<{ aut
   const db = await requireAdminClient();
   const { data: existing, error: fetchErr } = await db
     .from('exam_authorizations')
-    .select('id, status, user_id, program_id')
+    .select('id, status, user_id, program_id, enrollment_id, credential_id')
     .eq('id', authId)
     .maybeSingle();
   if (fetchErr || !existing) return safeError('Authorization not found', 404);
   if (!['authorized', 'pending', 'fee_charged'].includes(existing.status)) {
     return safeError(`Cannot schedule: status is '${existing.status}'`, 409);
+  }
+
+  const eligibility = await loadCredentialExamEligibility(db, existing);
+  if (eligibility.ok === false) {
+    return safeError(`Exam enrollment verification failed: ${eligibility.reason}`, eligibility.status);
   }
 
   const { error: schedErr } = await db.from('exam_scheduling').insert({

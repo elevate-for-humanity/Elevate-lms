@@ -136,6 +136,9 @@ jobs:
       - name: Course preview identity isolation regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/worker/course-preview-identity.test.mjs
+      - name: Enrollment exam and voucher compatibility regressions
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: node --import tsx --test lib/testing/enrollment-exam-validation.test.mjs lib/testing/voucher-selection-policy.test.mjs
       - name: Student funding and permission regression tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-
@@ -146,6 +149,7 @@ jobs:
           tests/unit/career-onboarding-route.test.ts
           tests/unit/program-holder-workspace-contract.test.ts
           tests/unit/voucher-remittance-evidence.test.ts
+          tests/unit/enrollment-exam-boundaries.test.ts
           tests/unit/student-enrollment-identity.test.ts
           tests/unit/epa-testing-readiness-route.test.ts
           --environment node

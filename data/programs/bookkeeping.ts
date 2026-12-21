@@ -36,7 +36,7 @@ export const BOOKKEEPING: ProgramSchema = {
     {
       name: 'Intuit Certified Bookkeeping Professional',
       issuer: 'Intuit / Certiport',
-      description: 'Industry certification validating professional bookkeeping knowledge and QuickBooks proficiency.',
+      description: 'Industry certification validating foundational bookkeeping and accounting knowledge.',
       validity: 'Lifetime (version-specific)',
     },
     {

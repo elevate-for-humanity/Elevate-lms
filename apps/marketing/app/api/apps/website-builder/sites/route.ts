@@ -12,6 +12,7 @@ import type { TenantSiteConfig } from '@/lib/tenant/site-types';
 import { getWebsiteBuilderAccess } from '@/lib/apps/website-builder-access';
 import { buildLicensedAssetProjectPolicy } from '@/lib/media/licensed-asset-policy';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { applyWebsiteDesign } from '@/lib/website-builder/design-choices';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -113,7 +114,7 @@ export async function POST(request: NextRequest) {
   const fallback = buildDefaultSiteConfig({ organizationName: siteName, contactEmail: user.email || undefined });
   const backdropErrors = [...validateHeroBackdropFields(body.siteConfig), ...validateFooterContactFields(body.siteConfig), ...validateFooterPresentationFields(body.siteConfig)];
   if (backdropErrors.length) return NextResponse.json({ error: 'Invalid website presentation configuration.', validation: { valid: false, errors: backdropErrors } }, { status: 422 });
-  const normalizedConfig = normalizeProvidedConfig(body.siteConfig, fallback);
+  const normalizedConfig = applyWebsiteDesign(normalizeProvidedConfig(body.siteConfig, fallback), body.siteConfig?.meta?.designPreferences);
   const config = markWebsiteDraftAuthored(ensureComposableSiteConfig({
     ...normalizedConfig,
     meta: {

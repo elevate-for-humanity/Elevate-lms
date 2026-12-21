@@ -68,7 +68,7 @@ async function loadTrainingRows(
  * fetched for both enrollment id columns and deduped per lesson by the
  * pure builder.
  */
-async function loadHolderStudentLessonDetails(
+export async function loadHolderStudentLessonDetails(
   db: any,
   enrolledRoster: any[],
   programIds: string[],

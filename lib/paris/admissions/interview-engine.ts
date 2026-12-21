@@ -193,21 +193,6 @@ const TEXT = {
 } as const;
 
 const CRITICAL_FIELDS = new Set<ApplicationInterviewField>([
-  'firstName',
-  'lastName',
-  'dateOfBirth',
-  'email',
-  'phone',
-  'address',
-  'city',
-  'state',
-  'zipCode',
-  'program',
-  'fundingSource',
-  'transferHours',
-  'idType',
-  'idState',
-  'idExpiration',
   'applicationCertification',
 ]);
 

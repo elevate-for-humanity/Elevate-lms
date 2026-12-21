@@ -43,7 +43,7 @@ export default function BarberApplyIndexPage() {
           </p>
           <h1 className="mt-2 text-3xl font-black sm:text-4xl">Choose the correct Barber application</h1>
           <p className="mt-3 max-w-3xl text-base leading-7 text-slate-700">
-            Future apprentices can submit a free inquiry or complete the paid enrollment application. Barbershops use the universal Host
+            Future apprentices can submit a free inquiry or start enrollment. Barbershops use the universal Host
             Site compliance application with business licensing, insurance, workers&apos;
             compensation, supervisor-license, EIN/W-9, and worksite verification.
           </p>
@@ -61,8 +61,8 @@ export default function BarberApplyIndexPage() {
         <ApplicationCard
           image="/images/pages/barber-apprentice-learning.webp"
           title="Enrollment Application"
-          description="Review payment and BNPL choices, complete verified checkout, then apply with PARIS or the standard form."
-          href="/apply/student/interview?program=barber-apprenticeship&intent=enrollment"
+          description="Choose employer sponsorship for Admissions review or self-pay to review deposit and tuition options."
+          href="/enroll/barber-apprenticeship"
           cta="Start Enrollment"
         />
         <ApplicationCard

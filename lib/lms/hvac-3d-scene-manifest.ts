@@ -9,10 +9,12 @@
  * contract without a renderer.
  *
  * Existing systems (split / furnace / heatPump) live in
- * components/lms/HvacEquipmentScene.tsx and are registered here as-is with
- * their current part ids. The legacy GLB condenser lab
- * (components/lms/HVACSimulation.tsx) is an external-model path and is NOT
- * part of this library.
+ * components/lms/HvacEquipmentScene.tsx and are registered here with their
+ * part ids. The legacy GLB condenser lab (components/lms/HVACSimulation.tsx)
+ * is an external-model path; it is registered here as the existing scene
+ * 'condenser-glb' so Tier-2 framework definitions can bind to its part
+ * contract, but its geometry stays in the GLB viewer and it is not one of
+ * the code-built library scenes.
  */
 
 export type Hvac3DPart = {
@@ -56,6 +58,10 @@ export const HVAC_3D_SCENES: Record<string, Hvac3DScene> = {
       part('contactor', 'Contactor'),
       part('ports', 'Service ports'),
       part('coil', 'Outdoor coil'),
+      part('compressor', 'Compressor'),
+      part('fan-motor', 'Fan motor'),
+      part('evaporator-coil', 'Evaporator A-coil'),
+      part('drain-pan', 'Drain pan'),
     ],
   },
   heatPump: {
@@ -68,6 +74,10 @@ export const HVAC_3D_SCENES: Record<string, Hvac3DScene> = {
       part('valve', 'Reversing valve'),
       part('ports', 'Service ports'),
       part('coil', 'Outdoor coil'),
+      part('compressor', 'Compressor'),
+      part('fan-motor', 'Fan motor'),
+      part('evaporator-coil', 'Evaporator A-coil'),
+      part('drain-pan', 'Drain pan'),
     ],
   },
   furnace: {
@@ -80,6 +90,25 @@ export const HVAC_3D_SCENES: Record<string, Hvac3DScene> = {
       part('board', 'Control board'),
       part('inducer', 'Draft inducer'),
       part('sensor', 'Flame sensor'),
+      part('burners', 'Burners'),
+      part('heat-exchanger', 'Heat exchanger'),
+      part('gas-valve', 'Gas valve'),
+      part('gas-rail', 'Gas manifold rail'),
+    ],
+  },
+  'condenser-glb': {
+    sceneId: 'condenser-glb',
+    component: 'HVACSimulation',
+    source: 'existing',
+    parts: [
+      part('compressor', 'Compressor'),
+      part('fan-motor', 'Fan Motor'),
+      part('capacitor', 'Capacitor'),
+      part('contactor', 'Contactor'),
+      part('condenser-coil', 'Condenser Coil'),
+      part('refrigerant-lines', 'Refrigerant Lines'),
+      part('service-valves', 'Service Valves'),
+      part('disconnect', 'Disconnect Switch'),
     ],
   },
 
@@ -299,9 +328,9 @@ export const HVAC_3D_CHAPTER_SCENES: Hvac3DChapterScenes[] = [
     chapter: 2,
     lessonId: 'a80053bb-03c2-4533-a3b8-60c3b92ceaeb',
     simulationId: 'hvac-sim:chapter-02:v1',
-    scenes: ['split', 'compressor-cutaway', 'txv-cutaway', 'manifold-gauge-set'],
+    scenes: ['split', 'compressor-cutaway', 'txv-cutaway', 'manifold-gauge-set', 'condenser-glb'],
     primaryScene: 'split',
-    note: 'System tracing on the split system; compressor and metering-device cutaways plus the manifold set cover the tool and component work.',
+    note: 'System tracing on the split system; compressor and metering-device cutaways plus the manifold set cover the tool and component work. The Tier-2 framework worked example (lib/lms/hvac-3d-task-examples.ts) targets the condenser-glb scene, whose registered parts include the service disconnect.',
   },
   {
     chapter: 3,

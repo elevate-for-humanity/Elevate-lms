@@ -2,6 +2,8 @@ import 'server-only';
 
 import workbook from '@/lib/lms/hvac-workbook-content.json';
 import { subcooling, superheat } from '@/lib/lms/hvac-system-model';
+import { findHvacChapterForLesson } from '@/lib/lms/hvac-workbook-contract';
+import type { HvacLessonIdentity } from '@/lib/lms/hvac-workbook-contract';
 import type { HVAC_PRACTICAL_SOURCE_ALLOCATION } from '@/lib/lms/hvac-practical-plan';
 import type {
   HvacSimulationAction,
@@ -2407,6 +2409,21 @@ export function getHvacSimulationDefinition(
   return HVAC_SIMULATION_DEFINITIONS.find((definition) => definition.lessonId === lessonId);
 }
 
+/**
+ * Resolve a simulation for a live course_lessons row. The canonical chapter
+ * lesson_id UUIDs were never written to live lesson rows, so the bare-UUID
+ * lookup above matches nothing in production. Resolve by the chapter the
+ * live row actually identifies — canonical id, chapter title, or consolidated
+ * slug — via findHvacChapterForLesson.
+ */
+export function getHvacSimulationDefinitionForLesson(
+  lesson: HvacLessonIdentity,
+): HvacSimulationDefinition | undefined {
+  const chapter = findHvacChapterForLesson(lesson);
+  if (!chapter) return undefined;
+  return HVAC_SIMULATION_DEFINITIONS.find((definition) => definition.chapter === chapter.number);
+}
+
 /** Exact topic coverage for the supplied outline; these links award no hours. */
 export const HVAC_SIMULATION_SOURCE_TOPIC_COVERAGE = {
   interplay_online: {
@@ -3313,6 +3330,14 @@ export function replayHvacSimulation(
 export function buildHvacSimulationView(
   definition: HvacSimulationDefinition,
   state: HvacSimulationState,
+  /**
+   * The live course_lessons id the learner opened. The definition's
+   * lessonId is the canonical chapter UUID, which live rows never carry;
+   * the client validates the response against the lesson it requested, so
+   * the view must report the live id. Defaults to the definition id for
+   * callers that already work with canonical ids.
+   */
+  lessonId: string = definition.lessonId,
 ): HvacSimulationView {
   const currentStage = definition.stages[state.stageIndex];
   const finished = state.stageIndex === definition.stages.length;
@@ -3320,7 +3345,7 @@ export function buildHvacSimulationView(
   return {
     id: definition.id,
     version: definition.version,
-    lessonId: definition.lessonId,
+    lessonId,
     chapter: definition.chapter,
     title: definition.title,
     scenario: definition.scenario,

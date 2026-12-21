@@ -17,6 +17,8 @@ interface EngagementReelSectionProps {
  * The reel plays inline in a true 9:16 frame (the source is 1080x1920, so
  * object-contain fills the frame exactly - no crop, no letterbox, no
  * distortion), with its social caption and hashtag block printed beneath it.
+ *
+ * Batch: the five Dec 20, 2026 engagement reels, one per program page.
  */
 export default function EngagementReelSection({
   heading,

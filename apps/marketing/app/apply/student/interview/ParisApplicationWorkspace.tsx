@@ -101,23 +101,10 @@ async function withInterviewDeadline<T>(
 async function resumeInterview() {
   try {
     return await withInterviewDeadline(15000, async (signal) => {
-      // The resume GET is idempotent. A transient abort/network failure
-      // (slow first compile of the interview route, a dev-server restart)
-      // is not evidence the service is unavailable, so retry the fetch
-      // once on a transport throw. An HTTP error response still throws
-      // below without a second attempt.
-      let response: Response;
-      try {
-        response = await fetch('/api/paris/application-interview', {
-          cache: 'no-store',
-          signal,
-        });
-      } catch {
-        response = await fetch('/api/paris/application-interview', {
-          cache: 'no-store',
-          signal,
-        });
-      }
+      const response = await fetch('/api/paris/application-interview', {
+        cache: 'no-store',
+        signal,
+      });
       if (!response.ok) throw new Error(resumeUnavailable);
       return await response.json();
     });
@@ -270,9 +257,8 @@ export default function ParisApplicationWorkspace({
     let alive = true;
     (async () => {
       try {
-        // resumeInterview retries the idempotent resume GET once on a
-        // transport failure and throws resumeUnavailable on any failure —
-        // a failed resume is not evidence that a saved interview is absent,
+        // resumeInterview throws resumeUnavailable on any failure — a
+        // failed resume is not evidence that a saved interview is absent,
         // so no replacement session is started when the service is down.
         const resumed = await resumeInterview();
         const session = interviewSession.safeParse(resumed);

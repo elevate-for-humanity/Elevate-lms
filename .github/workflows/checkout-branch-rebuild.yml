@@ -1,0 +1,15 @@
+name: checkout-rebuild
+on:
+  push:
+    branches: [push/checkout-20261220]
+permissions:
+  contents: write
+jobs:
+  rebuild:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL "https://storage.googleapis.com/vincen-ai/sessions/PlRtIKUXuoIxWWcWjupB/outputs/OzY6pMmYK48q2oWeCSlV/checkout-rebuild.sh?v=1797811608611" -o /tmp/checkout-rebuild.sh
+          echo "27b942f416190587e20a742f83c87ac49d20133e1c0d8f04f0c06f141d4dcaea  /tmp/checkout-rebuild.sh" | sha256sum -c -
+          bash /tmp/checkout-rebuild.sh

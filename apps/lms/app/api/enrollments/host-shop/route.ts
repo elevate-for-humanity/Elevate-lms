@@ -1,3 +1,4 @@
+import { deliverInternalEmail, escapeMailValue } from '@/lib/email/send-internal';
 import { logger } from '@/lib/logger';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 import { NextRequest, NextResponse } from 'next/server';
@@ -96,28 +97,21 @@ async function _POST(request: NextRequest) {
 
     // Send notification email (non-blocking)
     try {
-      await fetch(
-        `${process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl}/api/email/send`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+      await deliverInternalEmail({
             to: 'elevate4humanityedu@gmail.com',
             subject: `New Host Shop Application: ${intake.shopName}`,
             html: `
               <h2>New Host Barbershop Application</h2>
-              <p><strong>Shop Name:</strong> ${intake.shopName}</p>
-              <p><strong>Owner:</strong> ${intake.ownerName}</p>
-              <p><strong>Email:</strong> ${intake.email}</p>
-              <p><strong>Phone:</strong> ${intake.phone || 'Not provided'}</p>
-              <p><strong>Address:</strong> ${intake.address}, ${intake.city}, ${intake.state} ${intake.zip}</p>
-              <p><strong>License #:</strong> ${intake.licenseNumber}</p>
+              <p><strong>Shop Name:</strong> ${escapeMailValue(intake.shopName)}</p>
+              <p><strong>Owner:</strong> ${escapeMailValue(intake.ownerName)}</p>
+              <p><strong>Email:</strong> ${escapeMailValue(intake.email)}</p>
+              <p><strong>Phone:</strong> ${escapeMailValue(intake.phone || 'Not provided')}</p>
+              <p><strong>Address:</strong> ${escapeMailValue(intake.address)}, ${escapeMailValue(intake.city)}, ${escapeMailValue(intake.state)} ${escapeMailValue(intake.zip)}</p>
+              <p><strong>License #:</strong> ${escapeMailValue(intake.licenseNumber)}</p>
               <p><strong>Agreement Signed:</strong> Yes (${agreement.key})</p>
               <p><a href="${PLATFORM_DEFAULTS.siteUrl}/portal/admin/host-shops">View in Admin Portal</a></p>
             `,
-          }),
-        },
-      );
+          });
     } catch (err) {
       logger.error('Unhandled error', err instanceof Error ? err : undefined);
     }

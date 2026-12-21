@@ -19,7 +19,7 @@ export function ProgramProgressCard({
   progressPercent,
   status,
 }: ProgramProgressCardProps) {
-  const href = `/lms/program/${programSlug || programCode || programId}`;
+  const href = '/lms/courses';
   const isActive = status === 'active' || status === 'confirmed';
   const isComplete = status === 'completed';
 

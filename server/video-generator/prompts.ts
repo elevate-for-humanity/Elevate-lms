@@ -16,8 +16,10 @@ HARD RULES:
 - AI may create original scripts, narration, diagrams, scenarios, and storyboards. It must never imply that generated or stock imagery demonstrates an exact regulated hand technique.
 - Tag every scene with assetRequirement. Use stock_context only for environment/context, generated_diagram for explanatory graphics, and original_capture or licensed_demonstration for procedure_step and critical_closeup scenes.
 - Build one memorable teaching model for the lesson. Give it a short name, a plain-language map, a memory anchor, one misconception to correct, and a transfer question.
-- For an eight-scene lesson use this instructional sequence: problem_hook, mental_model, system_diagram, equipment_closeup or field_scenario, worked_example, common_mistake or safety_warning, memory_recap, knowledge_check.
-- A knowledge_check must ask the learner to apply the model to a new situation; it must not merely repeat a definition.
+- For an eight-scene lesson use this instructional sequence: problem_hook, mental_model, system_diagram, equipment_closeup or field_scenario, worked_example, common_mistake or safety_warning, guided_practice, memory_recap, knowledge_check. When the scene count must stay at eight, merge the recap into the guided_practice or knowledge_check scene rather than dropping guided practice.
+- A guided_practice scene must teach, not just assign: its narration walks the learner through the practice steps one at a time, in order, and hands off to the learner's own attempt (for example: "Now you try step one: …", then step two, and so on). Never replace the walkthrough with a bare instruction to go and practice.
+- A worked_example scene must actually work the example in its narration: name the concrete values, show each step, and state the result. Do not merely announce that an example exists.
+- A knowledge_check must ask the learner to apply the model to a new situation; it must not merely repeat a definition. Its narration must contain an actual question for the learner to answer.
 - Use deterministic diagrams for invisible systems, pressure/temperature relationships, refrigerant flow, electrical paths, or regulatory decision rules.`;
 
 export function buildSceneGenerationUserPrompt(opts: {
@@ -50,7 +52,7 @@ export function buildSceneGenerationUserPrompt(opts: {
     ? opts.profile.introductionArc.map((item, index) => `Scene ${index + 1}: ${item}`).join('\n')
     : isProcedure
       ? `Create ${sceneCount} scenes covering service setup; sanitation/PPE check; numbered procedure steps; critical close-ups; correct-versus-incorrect technique; quality check; cleanup/aftercare; learner evidence capture. The plan is both a full demonstration and a source for one microvideo per numbered procedure step.`
-      : `Create ${sceneCount} scenes in this arc: problem hook; memorable mental model; exact system diagram; equipment close-up or field scenario; worked example; common mistake or safety warning; memory recap; application-based knowledge check.`;
+      : `Create ${sceneCount} scenes in this arc: problem hook; memorable mental model; exact system diagram; equipment close-up or field scenario; worked example (worked step by step with concrete values in the narration); common mistake or safety warning; guided practice (narration walks the learner through the practice steps one at a time and hands off to the learner's own attempt — e.g. "now you try step one…"); memory recap; application-based knowledge check (narration asks the learner an actual question). If the scene count forces a merge, combine the memory recap with the guided practice or knowledge check scene instead of dropping guided practice.`;
 
   return `Create an original ${opts.profile.label} instructional video plan.
 

@@ -163,6 +163,15 @@ describe('compiled lesson storyboards (authored purpose vocabulary)', () => {
     ]);
     const check = storyboard.scenes.find((scene) => scene.sceneType === 'knowledge_check');
     expect(check?.id).toBe('welding-04-scene-5');
+    const question = WELDING_SCENE_DATA.scenes[4]!.onScreenText[1]!;
+    expect(check?.subject).toBe(question);
+    expect(check?.requiredVisualEvidence).toContain(question);
+    expect(check?.dialogue).toBe(WELDING_SCENE_DATA.scenes[4]!.narration);
+    expect(storyboard.scenes[1]?.action).toContain('Two kinds of power source');
+    expect(storyboard.scenes[1]?.environment).toBe(WELDING_SCENE_DATA.scenes[1]!.visualDirection);
+    expect(storyboard.scenes[3]?.shotSize).toBe('close-up');
+    expect(storyboard.scenes[3]?.action).toContain('close-up');
+    expect(storyboard.scenes[3]?.action).toContain('Setting the working variables');
   });
 
   it('passes controlled review for a real compiled lesson storyboard', () => {

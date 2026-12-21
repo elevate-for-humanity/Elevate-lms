@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { load } from 'js-yaml';
 import { describe, expect, it } from 'vitest';
 import { hasAnyRole } from '@/lib/rbac/role-matrix';
 import { hostShopMatchSummary } from '@/lib/partners/host-shop-match-projection';
@@ -177,8 +178,9 @@ describe('Host Shop E2E identity isolation', () => {
     for (const device of ['desktop-chrome', 'tablet-chrome', 'android-chrome', 'iphone-webkit']) {
       expect(desktop).toContain('--project=' + device);
     }
-    const geometry = desktop.indexOf('Authenticated Host Shop desktop, tablet and mobile geometry');
-    const fullSuite = desktop.indexOf('Run all cases in this desktop-chrome shard');
+    const { steps } = load(desktop) as { steps: Array<{ name?: string }> };
+    const geometry = steps.findIndex(step => step.name === 'Authenticated Host Shop desktop, tablet and mobile geometry');
+    const fullSuite = steps.findIndex(step => step.name === 'Run all cases in this desktop-chrome shard');
     expect(geometry).toBeGreaterThanOrEqual(0);
     expect(fullSuite).toBeGreaterThan(geometry);
   });

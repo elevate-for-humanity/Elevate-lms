@@ -32,6 +32,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const requestedItem = product || course;
   const licenseInquiry = params.topic === 'platform-licensing';
   const deliveryInquiry = params.topic === 'store-delivery';
+  const boothRentalInquiry = params.topic === 'booth-rental';
   const program = !requestedItem && !licenseInquiry && typeof params.program === 'string'
     ? getStaticProgram(params.program)
     : undefined;
@@ -49,6 +50,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const defaultSubject = courseBuilderMessage ? 'course-builder'
     : licenseInquiry ? 'platform-licensing'
     : deliveryInquiry ? 'store-delivery'
+    : boothRentalInquiry ? 'booth-rental'
     : isApprenticeshipInquiry ? 'apprenticeship'
     : course ? 'enrollment'
     : requestedItem ? 'other'
@@ -58,7 +60,9 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
   const emtInquiry = isEmtInquiryOnly(params.program);
   const defaultMessage = emtInquiry
     ? 'I would like an update on future EMT training, the training provider and certification requirements.'
-    : courseBuilderMessage ?? (licenseInquiry
+    : courseBuilderMessage ?? (boothRentalInquiry
+    ? 'I would like information about booth rental or workspace availability, rates, and requirements for licensed beauty professionals.'
+    : licenseInquiry
     ? `Please confirm the license terms, deployment scope, delivery schedule and final pricing for ${licenseProduct ? titleFromSlug(licenseProduct) : 'an Elevate platform license'}.`
     : isApprenticeshipInquiry
     ? `I would like information about ${PROGRAM_LABELS[apprenticeship] ?? 'apprenticeship opportunities'}${location ? ` near ${location}` : ' in Indiana'}.`
@@ -181,6 +185,7 @@ export default async function ContactPage({ searchParams }: ContactPageProps) {
                       <option value="apprenticeship">Apprenticeship Opportunities</option>
                       <option value="employer-partnership">Employer Partnership Inquiry</option>
                       <option value="host-shop">Host Shop / Training Site</option>
+                      <option value="booth-rental">Booth Rental / Workspace</option>
                       <option value="job-placement">Job Placement Services</option>
                       <option value="technical">Technical Support</option>
                       <option value="course-builder">Course Builder Plans & Credits</option>

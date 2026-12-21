@@ -36,3 +36,9 @@ it('waits for a same-amount checkout revision to reconcile before recording paym
   await refreshOwnedProgramPayment(db, { ...row, fulfillment_payload: { ...row.fulfillment_payload, checkout_revision_marker: state.invoice.PrivateNote } }, 'u');
   expect(state.writes[1]).toMatchObject({ table: 'billing_fulfillment_jobs' });
 });
+
+it('rejects a missing provider revision when a specific local revision is required', async () => {
+  const revised = { ...row, fulfillment_payload: { ...row.fulfillment_payload, checkout_revision_marker: 'checkout-revision=' + 'a'.repeat(64) } };
+  await expect(refreshOwnedProgramPayment(db, revised, 'u')).rejects.toThrow('does not match');
+  expect(state.writes).toEqual([]);
+});

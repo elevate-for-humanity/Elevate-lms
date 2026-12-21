@@ -20,36 +20,38 @@ export interface AutomationRunResult {
 }
 
 // ── Email dispatch ────────────────────────────────────────────────────────────
-// Sends via the existing /api/email/send internal route.
-// Falls back to logging if email is not configured.
-async function dispatchEmail(config: {
-  template: string;
-  to_role?: string;
-  reference_id: string;
-  reference_table: string;
-}): Promise<{ ok: boolean; detail: string }> {
-  try {
-    const res = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL ?? ''}/api/email/send`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-internal-key': process.env.INTERNAL_API_KEY ?? '',
-      },
-      body: JSON.stringify({
-        template: config.template,
-        to_role: config.to_role,
-        reference_id: config.reference_id,
-        reference_table: config.reference_table,
-      }),
-    });
-    if (res.ok) return { ok: true, detail: `email sent: ${config.template}` };
-    const body = await res.text();
-    return { ok: false, detail: `email failed ${res.status}: ${body}` };
-  } catch (err: any) {
-    // Email not configured — log the intent instead of crashing
-    logger.warn('[run-automations] email dispatch unavailable, logging intent', { config });
-    return { ok: true, detail: `email logged (dispatch unavailable): ${config.template}` };
+import { sendInternalEmail } from '@/lib/email/send-internal';
+
+async function dispatchEmail(db: SupabaseClient, config: {
+  template: string; reference_id: string; reference_table: string;
+}): Promise<{ok:boolean;detail:string}> {
+  const {template, reference_id:id, reference_table:source} = config;
+  let recipient: string | undefined;
+  let subject = '';
+  let text = '';
+  if (template === 'stale_lead_reminder' && source === 'leads') {
+    const lead = await db.from('leads').select('assigned_to').eq('id',id).maybeSingle();
+    if (lead.data?.assigned_to) {
+      const staff = await db.from('profiles').select('email').eq('id',lead.data.assigned_to).maybeSingle();
+      recipient = staff.data?.email;
+    }
+    subject = 'Lead follow-up due';
+    text = 'Please review your assigned leads in the Elevate staff portal.';
+  } else if (template === 'enrollment_pending_nudge' && source === 'applications') {
+    const applicant = await db.from('applications').select('email').eq('id',id)
+      .in('status',['pending','submitted','in_review']).maybeSingle();
+    recipient = applicant.data?.email;
+    subject = 'Your application is under review';
+    text = 'Sign in to your Elevate account to check whether any information is outstanding.';
+  } else if (template === 'learner_reengagement' && source === 'profiles') {
+    const profile = await db.from('profiles').select('email').eq('id',id).maybeSingle();
+    recipient = profile.data?.email;
+    subject = 'Continue your training';
+    text = 'Return to your course at https://app.elevateforhumanity.org/learner/dashboard';
   }
+  if (!recipient) return {ok:false,detail:'No verified automation recipient or matching template'};
+  const receipt = await sendInternalEmail({to:recipient,subject,text});
+  return {ok:receipt.ok,detail:receipt.ok ? 'Provider accepted message' : 'Delivery unconfirmed'};
 }
 
 // ── Escalation ────────────────────────────────────────────────────────────────
@@ -145,15 +147,16 @@ export async function runAutomations(db: SupabaseClient): Promise<AutomationRunR
   for (const action of actions ?? []) {
     result.processed++;
 
-    // Mark as processing
-    await db
+    const claim = await db
       .from('automation_action_queue')
       .update({
         status: 'processing',
         started_at: new Date().toISOString(),
         attempts: (action.attempts ?? 0) + 1,
       })
-      .eq('id', action.id);
+      .eq('id', action.id).eq('status','pending').select('id').maybeSingle();
+    if (claim.error) { result.errors.push('Action claim failed'); result.failed++; continue; }
+    if (!claim.data) { result.skipped++; continue; }
 
     let outcome: 'success' | 'failure' | 'skipped' = 'skipped';
     let detail = '';
@@ -162,7 +165,7 @@ export async function runAutomations(db: SupabaseClient): Promise<AutomationRunR
       const cfg = action.action_config ?? {};
 
       if (action.action_type === 'send_email') {
-        const r = await dispatchEmail({
+        const r = await dispatchEmail(db, {
           ...cfg,
           reference_id: action.reference_id,
           reference_table: action.reference_table,

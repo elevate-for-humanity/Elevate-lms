@@ -1,4 +1,5 @@
 import 'server-only';
+import { logger } from '@/lib/logger';
 import { loadQuickBooksConfig, quickBooksRequest } from '@/lib/integrations/quickbooks-client';
 import { normalizeQuickBooksInvoiceStatus, quickBooksRevisionMatches } from './quickbooks-webhook';
 
@@ -20,10 +21,13 @@ export async function refreshOwnedProgramPayment(db: any, row: any, userId: stri
       !(Number(row.total_cents) > 0)) throw new Error('The provider invoice does not match the checkout.');
   if (normalizeQuickBooksInvoiceStatus(invoice) !== 'paid') return;
   const paidAt = new Date().toISOString();
-  const saved = await db.from('billing_invoices').update({ status: 'paid', paid_at: paidAt,
+  const mutation = db.from('billing_invoices').update({ status: 'paid', paid_at: paidAt,
     provider_payload: invoice, updated_at: paidAt }).eq('id', row.id)
+    .eq('provider', 'quickbooks').eq('provider_invoice_id', row.provider_invoice_id)
+    .eq('fulfillment_type', 'program_enrollment')
     .eq('customer_external_key', `user:${userId}`).eq('total_cents', row.total_cents).in('status', ['open', 'past_due'])
-    .select('id').maybeSingle();
+    .eq('updated_at', row.updated_at);
+  const saved = await mutation.select('id').maybeSingle();
   if (saved.error || !saved.data) throw new Error('Confirmed payment could not be saved. Refresh payment verification.');
   // The same durable fulfillment contract is used by the signed webhook.
   const queued = await db.from('billing_fulfillment_jobs').upsert({
@@ -38,7 +42,10 @@ export async function refreshOwnedProgramPayment(db: any, row: any, userId: stri
   // must not hide the confirmed payment from the learner.
   try {
     const { processBillingFulfillmentJobs } = await import('./handlers/process-billing-fulfillment');
-    await processBillingFulfillmentJobs(db);
-  } catch { /* fulfillment stays queued for the cron sweeper */ }
+    const result = await processBillingFulfillmentJobs(db, 1, [row.id]);
+    if (result.error || result.failed) logger.warn('[payment-refresh] delivery requires reconciliation', { ...result });
+  } catch (cause) {
+    logger.error('[payment-refresh] inline fulfillment failed', cause, { invoiceId: row.id });
+  }
 }
 

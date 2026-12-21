@@ -10,15 +10,43 @@ const money = (value: unknown) =>
 export default async function AdminBillingInvoicesPage() {
   await requireRole(['admin']);
   const db = await requireAdminClient();
-  const { data: current, error: currentError } = await db
-    .from('billing_invoices')
-    .select('id,provider,invoice_number,customer_external_key,customer_email,total_cents,status,due_at,paid_at,payment_url,created_at')
-    .order('created_at', { ascending: false }).limit(500);
-  const invoices = (current || []).map((row:any)=>({ ...row, user_id: row.customer_email || row.customer_external_key, total:Number(row.total_cents)/100, due_date:row.due_at }));
-  const open = invoices.filter((row) =>
-    ['pending', 'open', 'unpaid', 'overdue', 'past_due'].includes(String(row.status).toLowerCase()),
-  );
-  const outstanding = open.reduce((sum, row) => sum + Number(row.total ?? row.amount ?? 0), 0);
+  const invoices: Array<{
+    id: string; provider: string; invoice_number: string | null; customer_email: string | null;
+    customer_external_key: string; status: string; due_at: string | null; payment_url: string | null;
+    paid_at: string | null; total_cents: number; provider_balance: unknown;
+  }> = [];
+  const seen = new Set<string>();
+  let expected: number | null = null;
+  let currentError = false;
+  const pageSize = 500;
+  do {
+    const start = invoices.length;
+    const { data, error, count } = await db.from('billing_invoices')
+      .select('id,provider,invoice_number,customer_external_key,customer_email,total_cents,status,due_at,paid_at,payment_url,created_at,provider_balance:provider_payload->Balance', {count:'exact'})
+      .order('created_at', {ascending:false}).order('id', {ascending:true})
+      .range(start, start + pageSize - 1);
+    if (error || count == null || !data || (expected !== null && count !== expected) ||
+        data.length !== Math.min(pageSize, count - start)) {
+      currentError = true;
+      break;
+    }
+    expected = count;
+    for (const row of data) {
+      if (!row.id || seen.has(row.id)) { currentError = true; break; }
+      seen.add(row.id);
+      invoices.push(row);
+    }
+  } while (!currentError && invoices.length < expected);
+  if (currentError) invoices.length = 0;
+  const open = invoices.filter(row => ['pending', 'open', 'unpaid', 'overdue', 'past_due'].includes(row.status.toLowerCase()));
+  const outstandingCents = open.reduce((sum, row) => {
+    const value = row.provider_balance;
+    const cents = row.provider === 'quickbooks'
+      ? typeof value === 'number' ? Math.round(value * 100) : NaN
+      : Number(row.total_cents);
+    return Number.isSafeInteger(cents) && cents >= 0 && cents <= row.total_cents ? sum + cents : NaN;
+  }, 0);
+  const unavailable = currentError || !Number.isSafeInteger(outstandingCents);
   return (
     <div className="space-y-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
@@ -32,17 +60,17 @@ export default async function AdminBillingInvoicesPage() {
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
         <div className="rounded-xl border bg-white p-5">
-          <p className="text-xs text-slate-500">Outstanding</p>
-          <p className="text-2xl font-bold">{money(outstanding)}</p>
+          <p className="text-xs text-slate-500">Outstanding (last recorded balance)</p>
+          <p className="text-2xl font-bold">{unavailable ? 'Unavailable' : money(outstandingCents / 100)}</p>
         </div>
         <div className="rounded-xl border bg-white p-5">
           <p className="text-xs text-slate-500">Open invoices</p>
-          <p className="text-2xl font-bold">{open.length}</p>
+          <p className="text-2xl font-bold">{currentError ? 'Unavailable' : open.length}</p>
         </div>
       </div>
-      {currentError ? (
-        <p className="rounded-xl border border-amber-200 bg-amber-50 p-4">
-          Some invoice history could not be loaded.
+      {unavailable ? (
+        <p role="alert" className="rounded-xl border border-amber-200 bg-amber-50 p-4">
+          Invoice totals are unavailable because the billing records could not be reconciled.
         </p>
       ) : null}
       <div className="overflow-x-auto rounded-xl border bg-white">
@@ -76,10 +104,10 @@ export default async function AdminBillingInvoicesPage() {
                   )}
                 </td>
                 <td className="px-4 py-3 capitalize">{row.provider}</td>
-                <td className="px-4 py-3 text-xs">{row.user_id || 'Unassigned'}</td>
+                <td className="px-4 py-3 text-xs">{row.customer_email || row.customer_external_key || 'Unassigned'}</td>
                 <td className="px-4 py-3 capitalize">{row.status}</td>
-                <td className="px-4 py-3">{row.due_date || '—'}</td>
-                <td className="px-4 py-3 text-right font-bold">{money(row.total ?? row.amount)}</td>
+                <td className="px-4 py-3">{row.due_at || '—'}</td>
+                <td className="px-4 py-3 text-right font-bold">{money(row.total_cents / 100)}</td>
                 <td className="px-4 py-3 text-right">
                   {row.payment_url &&
                   ['pending', 'open', 'unpaid', 'overdue', 'past_due'].includes(

@@ -4,20 +4,27 @@ import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
 import Link from 'next/link';
 import { FileText, Search, Plus, Filter, AlertCircle } from 'lucide-react';
+import ShellActionButton from '@/components/admin/ShellActionButton';
 
 export const metadata: Metadata = {
   title: 'Cases | Workforce | Admin | Elevate For Humanity',
 };
 
-export default async function CasesPage() {
+export default async function CasesPage({ searchParams }: { searchParams: Promise<{ q?: string; status?: string; priority?: string }> }) {
   await requireRole(['admin', 'super_admin', 'staff']);
   const db = await createClient();
+  const { q, status, priority } = await searchParams;
 
-  const { data: cases } = await db
+  let query = db
     .from('workforce_board_cases')
     .select('*')
     .order('created_at', { ascending: false })
     .limit(50);
+  if (status) query = query.eq('status', status);
+  if (priority) query = query.eq('priority', priority);
+  const safeQ = q?.replace(/[%_,()]/g, ' ').trim();
+  if (safeQ) query = query.or(`subject.ilike.%${safeQ}%,participant_name.ilike.%${safeQ}%`);
+  const { data: cases } = await query;
 
   return (
     <div className="p-6">
@@ -26,41 +33,52 @@ export default async function CasesPage() {
           <h1 className="text-3xl font-bold">Workforce Cases</h1>
           <p className="text-gray-600 mt-1">Manage participant cases and issues</p>
         </div>
-        <button className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2">
+        <ShellActionButton
+          action="workforce-case-create"
+          prompts={[
+            { key: 'subject', label: 'Case subject', required: true },
+            { key: 'participantName', label: 'Participant name (optional)' },
+            { key: 'priority', label: 'Priority: low, medium, or high', initial: 'medium' },
+          ]}
+          className="bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700 flex items-center gap-2"
+        >
           <Plus className="w-4 h-4" />
           New Case
-        </button>
+        </ShellActionButton>
       </div>
 
       {/* Filters */}
       <div className="bg-white rounded-lg border p-4 mb-6">
-        <div className="flex flex-col md:flex-row gap-4">
+        <form method="get" className="flex flex-col md:flex-row gap-4">
           <div className="flex-1">
             <div className="relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-gray-400" />
               <input
                 type="text"
+                name="q"
+                defaultValue={q ?? ''}
                 placeholder="Search cases..."
                 className="w-full pl-10 pr-4 py-2 border rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500"
               />
             </div>
           </div>
           <div className="flex gap-2">
-            <select className="border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select name="status" defaultValue={status ?? ''} className="border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
               <option value="">All Status</option>
               <option value="open">Open</option>
               <option value="in_progress">In Progress</option>
               <option value="resolved">Resolved</option>
               <option value="closed">Closed</option>
             </select>
-            <select className="border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
+            <select name="priority" defaultValue={priority ?? ''} className="border rounded-lg px-3 py-2 focus:outline-none focus:ring-2 focus:ring-blue-500">
               <option value="">All Priority</option>
               <option value="high">High</option>
               <option value="medium">Medium</option>
               <option value="low">Low</option>
             </select>
+            <button type="submit" className="border rounded-lg px-3 py-2 hover:bg-gray-50">Apply</button>
           </div>
-        </div>
+        </form>
       </div>
 
       {/* Cases List */}

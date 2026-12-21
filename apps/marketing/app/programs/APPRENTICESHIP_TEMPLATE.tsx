@@ -8,7 +8,6 @@ import {
   Clock,
   DollarSign,
   MapPin,
-  CheckCircle,
   Users,
   Award,
   TrendingUp,
@@ -20,6 +19,8 @@ import {
   Shield,
   Calendar,
   Building2,
+  Scissors,
+  Sparkles,
 } from 'lucide-react';
 
 export const metadata: Metadata = {
@@ -166,7 +167,7 @@ export default function ApprenticeshipPage() {
 
               <div className="space-y-6">
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center flex-shrink-0">
+                  <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center flex-shrink-0">
                     <DollarSign className="w-6 h-6 text-slate-900" />
                   </div>
                   <div>
@@ -179,7 +180,7 @@ export default function ApprenticeshipPage() {
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center flex-shrink-0">
+                  <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center flex-shrink-0">
                     <Users className="w-6 h-6 text-slate-900" />
                   </div>
                   <div>
@@ -192,7 +193,7 @@ export default function ApprenticeshipPage() {
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center flex-shrink-0">
+                  <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center flex-shrink-0">
                     <Shield className="w-6 h-6 text-slate-900" />
                   </div>
                   <div>
@@ -205,7 +206,7 @@ export default function ApprenticeshipPage() {
                 </div>
 
                 <div className="flex items-start gap-4">
-                  <div className="w-12 h-12 bg-white rounded-2xl flex items-center justify-center flex-shrink-0">
+                  <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center flex-shrink-0">
                     <Briefcase className="w-6 h-6 text-slate-900" />
                   </div>
                   <div>
@@ -220,31 +221,31 @@ export default function ApprenticeshipPage() {
             </div>
 
             <div className="relative">
-              <div className="bg-white rounded-3xl p-12 text-slate-900">
+              <div className="bg-white border border-slate-200 rounded-3xl p-12 text-slate-900">
                 <h3 className="text-3xl font-bold mb-8">Program Details</h3>
 
                 <div className="space-y-6">
-                  <div className="border-b border-white/10 pb-6">
+                  <div className="border-b border-slate-200 pb-6">
                     <div className="text-black text-sm mb-2">Duration</div>
                     <div className="text-2xl font-bold">15-24 Months</div>
                   </div>
 
-                  <div className="border-b border-white/10 pb-6">
+                  <div className="border-b border-slate-200 pb-6">
                     <div className="text-black text-sm mb-2">Training Hours</div>
                     <div className="text-2xl font-bold">2,000 Hours</div>
                   </div>
 
-                  <div className="border-b border-white/10 pb-6">
+                  <div className="border-b border-slate-200 pb-6">
                     <div className="text-black text-sm mb-2">Hourly Pay</div>
                     <div className="text-2xl font-bold">$12-15/Hour</div>
                   </div>
 
-                  <div className="border-b border-white/10 pb-6">
+                  <div className="border-b border-slate-200 pb-6">
                     <div className="text-black text-sm mb-2">Format</div>
                     <div className="text-2xl font-bold">In-Person</div>
                   </div>
 
-                  <div className="border-b border-white/10 pb-6">
+                  <div className="border-b border-slate-200 pb-6">
                     <div className="text-black text-sm mb-2">Certification</div>
                     <div className="text-2xl font-bold">Indiana Barber License</div>
                   </div>
@@ -273,82 +274,76 @@ export default function ApprenticeshipPage() {
           </div>
 
           <div className="grid md:grid-cols-3 gap-8">
-            <div className="bg-white rounded-3xl p-8 hover:shadow-xl transition">
-              <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mb-6">
-                <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-slate-900 font-bold text-lg">
-                  ✓
-                </span>
+            <div className="bg-white border border-slate-200 rounded-3xl p-8 hover:shadow-xl transition">
+              <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-6">
+                <Scissors className="w-8 h-8 text-slate-900" />
               </div>
               <h3 className="text-2xl font-bold text-black mb-4">Classic Cuts</h3>
               <ul className="space-y-3 text-black">
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Clipper techniques
                 </li>
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Scissor over comb
                 </li>
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Fades and tapers
                 </li>
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Traditional styles
                 </li>
               </ul>
             </div>
 
-            <div className="bg-white rounded-3xl p-8 hover:shadow-xl transition">
-              <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mb-6">
-                <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-slate-900 font-bold text-lg">
-                  ✓
-                </span>
+            <div className="bg-white border border-slate-200 rounded-3xl p-8 hover:shadow-xl transition">
+              <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-6">
+                <Sparkles className="w-8 h-8 text-slate-900" />
               </div>
               <h3 className="text-2xl font-bold text-black mb-4">Grooming Services</h3>
               <ul className="space-y-3 text-black">
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Beard shaping
                 </li>
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Straight razor shaves
                 </li>
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Hot towel treatments
                 </li>
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Facial grooming
                 </li>
               </ul>
             </div>
 
-            <div className="bg-white rounded-3xl p-8 hover:shadow-xl transition">
-              <div className="w-16 h-16 bg-white rounded-2xl flex items-center justify-center mb-6">
-                <span className="w-8 h-8 rounded-full bg-white/20 flex items-center justify-center text-slate-900 font-bold text-lg">
-                  ✓
-                </span>
+            <div className="bg-white border border-slate-200 rounded-3xl p-8 hover:shadow-xl transition">
+              <div className="w-16 h-16 bg-slate-100 rounded-2xl flex items-center justify-center mb-6">
+                <Briefcase className="w-8 h-8 text-slate-900" />
               </div>
               <h3 className="text-2xl font-bold text-black mb-4">Business Skills</h3>
               <ul className="space-y-3 text-black">
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Client consultation
                 </li>
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Shop management
                 </li>
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Marketing yourself
                 </li>
                 <li className="flex items-center gap-2">
-                  <div className="w-1.5 h-1.5 bg-white rounded-full"></div>
+                  <div className="w-1.5 h-1.5 bg-slate-900 rounded-full"></div>
                   Building clientele
                 </li>
               </ul>
@@ -361,23 +356,23 @@ export default function ApprenticeshipPage() {
       <section className="py-24 border-t">
         <div className="max-w-7xl mx-auto px-6">
           <div className="text-center mb-20">
-            <h2 className="text-5xl md:text-6xl font-black mb-6">Success Stories</h2>
-            <p className="text-xl text-white">Real apprentices, real success</p>
+            <h2 className="text-5xl md:text-6xl font-black text-black mb-6">Success Stories</h2>
+            <p className="text-xl text-black">Real apprentices, real success</p>
           </div>
 
           <div className="grid md:grid-cols-2 gap-8">
-            <div className="bg-white/5 backdrop-blur-sm rounded-3xl p-8 border border-white/10">
+            <div className="bg-white rounded-3xl p-8 border border-slate-200">
               <div className="flex gap-1 mb-6">
                 {[...Array(5)].map((_, i) => (
                   <Star key={i} className="w-5 h-5 fill-yellow-400 text-yellow-400" />
                 ))}
               </div>
-              <p className="text-xl text-white mb-8 leading-relaxed">
+              <p className="text-xl text-black mb-8 leading-relaxed">
                 "Best decision I ever made. I'm earning money while learning from the best. Already
                 building my own client base and I'm only 6 months in."
               </p>
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-white rounded-full"></div>
+                <div className="w-16 h-16 bg-slate-200 rounded-full"></div>
                 <div>
                   <div className="font-bold text-lg">James W.</div>
                   <div className="text-black">Apprentice, 6 months</div>
@@ -385,18 +380,18 @@ export default function ApprenticeshipPage() {
               </div>
             </div>
 
-            <div className="bg-white/5 backdrop-blur-sm rounded-3xl p-8 border border-white/10">
+            <div className="bg-white rounded-3xl p-8 border border-slate-200">
               <div className="flex gap-1 mb-6">
                 {[...Array(5)].map((_, i) => (
                   <Star key={i} className="w-5 h-5 fill-yellow-400 text-yellow-400" />
                 ))}
               </div>
-              <p className="text-xl text-white mb-8 leading-relaxed">
+              <p className="text-xl text-black mb-8 leading-relaxed">
                 "Graduated last month and already opened my own chair. The hands-on experience and
                 connections I made were invaluable. No debt, just skills."
               </p>
               <div className="flex items-center gap-4">
-                <div className="w-16 h-16 bg-white rounded-full"></div>
+                <div className="w-16 h-16 bg-slate-200 rounded-full"></div>
                 <div>
                   <div className="font-bold text-lg">DeAndre Williams</div>
                   <div className="text-black">Licensed Barber, Graduate 2024</div>
@@ -410,7 +405,7 @@ export default function ApprenticeshipPage() {
       {/* Final CTA */}
       <section className="py-24 bg-gradient-to-br from-brand-orange-600 to-brand-orange-700 text-slate-900">
         <div className="max-w-4xl mx-auto px-6 text-center">
-          <h2 className="text-5xl md:text-6xl font-black mb-6">Start Earning While You Learn</h2>
+          <h2 className="text-5xl md:text-6xl font-black text-white mb-6">Start Earning While You Learn</h2>
           <p className="text-2xl mb-12 text-white">
             No experience required. No tuition for eligible participants. Just your commitment to
             mastering the craft.

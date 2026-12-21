@@ -3,6 +3,7 @@ on:
   pull_request:
     paths:
       - 'lib/lms/business-retail-workbook*'
+      - 'lib/lms/immersive-lab*'
       - 'components/lms/BusinessRetailWorkbookLab.tsx'
       - 'components/lms/DigitalWorkbook.tsx'
       - 'tests/unit/business-retail-workbook.test.tsx'
@@ -11,6 +12,7 @@ on:
     branches: [main]
     paths:
       - 'lib/lms/business-retail-workbook*'
+      - 'lib/lms/immersive-lab*'
       - '.github/workflows/business-retail-workbook.yml'
 permissions:
   contents: read
@@ -22,4 +24,4 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v6
         with: {node-version: 24}
-      - run: node --test lib/lms/business-retail-workbook.test.mjs
+      - run: node --test lib/lms/business-retail-workbook.test.mjs lib/lms/immersive-lab.test.mjs

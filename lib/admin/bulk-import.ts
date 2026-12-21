@@ -273,6 +273,19 @@ export async function importUsers(users: BulkImportUser[]): Promise<ImportResult
           funding_source: user.fundingSource,
           status: 'active',
         });
+
+        // Automatic Job Ready Indy participant registration for imported
+        // enrollments — no-op unless the row is JRI-funded, idempotent,
+        // and fail-safe (never blocks the import). Mirrors the hook in the
+        // canonical enrollment service.
+        const { ensureJriParticipantRegistration } = await import('@/lib/enrollment/jri-participant');
+        await ensureJriParticipantRegistration(supabase, {
+          userId: authUser.user.id,
+          programId: user.programId,
+          fundingSource: user.fundingSource,
+          enrollmentStatus: 'active',
+          enrolledAt: user.startDate ? new Date(user.startDate).toISOString() : null,
+        });
       }
 
       createdUsers.push(user.email);

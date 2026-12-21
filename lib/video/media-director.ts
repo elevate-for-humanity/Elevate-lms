@@ -40,6 +40,7 @@ export type InstructionalSceneType =
   | 'equipment_closeup'
   | 'worked_example'
   | 'field_scenario'
+  | 'guided_practice'
   | 'common_mistake'
   | 'safety_warning'
   | 'memory_recap'
@@ -261,7 +262,9 @@ function transitionValue(value: unknown): Transition {
  * to the learner ("Your turn… use the lesson evidence before choosing") and
  * is backed by the timeline's required question event. Translate the
  * authored vocabulary so compiled lessons keep the meaning their author
- * gave them instead of falling through to positional guesses.
+ * gave them instead of falling through to positional guesses. An authored
+ * `guided_practice` purpose keeps its own scene type (a narrated walkthrough
+ * of the practice steps) and is not collapsed into the knowledge check.
  */
 const PURPOSE_SCENE_TYPES: Record<string, InstructionalSceneType> = {
   introduction: 'problem_hook',
@@ -269,6 +272,7 @@ const PURPOSE_SCENE_TYPES: Record<string, InstructionalSceneType> = {
   diagram: 'system_diagram',
   demonstration: 'worked_example',
   practice: 'knowledge_check',
+  guided_practice: 'guided_practice',
   summary: 'memory_recap',
 };
 
@@ -285,6 +289,7 @@ function sceneTypeValue(
     'equipment_closeup',
     'worked_example',
     'field_scenario',
+    'guided_practice',
     'common_mistake',
     'safety_warning',
     'memory_recap',
@@ -414,18 +419,50 @@ export function directMedia(input: MediaDirectorInput): MediaStoryboard {
           ? requestedSourceVideoUrl
           : undefined;
       if (sourceVideoUrl) usedSourceVideoUrls.add(sourceVideoUrl);
+      // Course Factory stores the visual brief and slide text separately.
+      // Keep the individual scene's teaching points ahead of the lesson-wide prompt.
+      const lines = scene.purpose && Array.isArray(scene.onScreenText)
+        ? scene.onScreenText.map((line) => stringValue(line)).filter(Boolean)
+        : [];
+      const sceneType = sceneTypeValue(
+        scene.scene_type ?? scene.sceneType,
+        scene.purpose,
+        index,
+        sourceScenes.length,
+      );
+      const equipmentDemo =
+        sceneType === 'worked_example' &&
+        scene.purpose === 'demonstration' &&
+        scene.visualType === 'equipment-image';
+      const section = equipmentDemo && Array.isArray(scene.sourceReferences)
+        ? scene.sourceReferences
+            .map((source) => stringValue(source))
+            .filter((source) => source.startsWith('Authored section: '))
+            .map((source) => source.slice('Authored section: '.length))
+            .join('. ')
+        : '';
+      const shotSize = shotSizeValue(
+        scene.shot_size ?? scene.shotSize ?? (section ? 'close-up' : undefined),
+      );
+      const visualFocus = section
+        ? `${shotSize} worked example: ${input.title}. ${section}`
+        : lines.join('. ');
       const action = stringValue(
         scene.action,
         stringValue(
           scene.visual_prompt ?? scene.visualPrompt,
-          stringValue(raw.visual_prompt ?? raw.visualPrompt, input.script),
+          visualFocus ||
+            stringValue(scene.visualDirection, stringValue(raw.visual_prompt ?? raw.visualPrompt, input.script)),
         ),
       );
-      const subject = stringValue(scene.subject, input.title);
+      // Remotion displays the subject as the knowledge-check heading.
+      const question =
+        sceneType === 'knowledge_check' && scene.purpose === 'practice' ? lines[1] : undefined;
+      const subject = stringValue(scene.subject, question || input.title);
       const environment = stringValue(
         scene.environment,
         stringValue(
-          scene.visual_prompt ?? scene.visualPrompt,
+          scene.visual_prompt ?? scene.visualPrompt ?? scene.visualDirection,
           stringValue(
             raw.visual_prompt,
             stringValue(raw.environment, 'professional real-world environment'),
@@ -484,7 +521,7 @@ export function directMedia(input: MediaDirectorInput): MediaStoryboard {
         environment,
         action,
         visualStyle,
-        shotSize: shotSizeValue(scene.shot_size ?? scene.shotSize),
+        shotSize,
         cameraMove: cameraValue(scene.camera_move ?? scene.cameraMove),
         lighting,
         dialogue: stringValue(scene.dialogue, stringValue(scene.narration)) || undefined,
@@ -512,12 +549,7 @@ export function directMedia(input: MediaDirectorInput): MediaStoryboard {
         requiredVisualEvidence:
           stringValue(scene.required_visual_evidence ?? scene.requiredVisualEvidence, action) ||
           undefined,
-        sceneType: sceneTypeValue(
-          scene.scene_type ?? scene.sceneType,
-          scene.purpose,
-          index,
-          sourceScenes.length,
-        ),
+        sceneType,
         memoryAnchor:
           stringValue(
             scene.memory_anchor ?? scene.memoryAnchor,
@@ -586,4 +618,3 @@ export function scenePrompt(scene: MediaScene, characters: MediaCharacterReferen
     .filter(Boolean)
     .join('. ');
 }
-

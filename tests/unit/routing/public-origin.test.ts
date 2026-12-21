@@ -13,10 +13,11 @@
  */
 import { readFileSync } from 'node:fs';
 import path from 'node:path';
-import { describe, expect, it } from 'vitest';
+import { describe, expect, it, vi } from 'vitest';
 import {
   isInternalOrigin,
   sanitizePublicOrigin,
+  configuredServiceOrigin,
 } from '@/lib/routing/internal-origin';
 import { getPublicOrigin, publicUrl } from '@/lib/routing/public-origin';
 import { CANONICAL_LMS_ORIGIN, resolveLmsHost } from '@/lib/routing/lms-host';
@@ -159,5 +160,27 @@ describe('source contract: observed surfaces use the shared derivation', () => {
       const src = read(rel);
       expect(src, rel).not.toMatch(/new URL\([^)]*request\.url\)/);
     }
+  });
+});
+
+describe('explicit isolated development service origins', () => {
+  it('retains configured loopback destinations without trusting arbitrary request hosts', () => {
+    vi.stubEnv('NODE_ENV', 'development');
+    try {
+      const local = 'http://localhost:3002';
+      expect(configuredServiceOrigin('http://localhost:3000', STORE_ORIGIN)).toBe('http://localhost:3000');
+      expect(publicUrl(new Request(local + '/workbooks/hvac'), '/login', local).origin).toBe(local);
+      expect(getPublicOrigin(new Request('http://localhost:9999/'), local)).toBe(local);
+      expect(configuredServiceOrigin('http://0.0.0.0:3000', STORE_ORIGIN)).toBe(STORE_ORIGIN);
+      expect(getPublicOrigin(internalRequest(), STORE_ORIGIN)).toBe(STORE_ORIGIN);
+    } finally { vi.unstubAllEnvs(); }
+  });
+  it('does not permit the development exception in production', () => {
+    vi.stubEnv('NODE_ENV', 'production');
+    try {
+      expect(configuredServiceOrigin('http://localhost:3002', STORE_ORIGIN)).toBe(STORE_ORIGIN);
+      expect(publicUrl(new Request('http://localhost:3002/workbooks/hvac'), '/login', 'http://localhost:3002').origin)
+        .toBe('https://www.elevateforhumanity.org');
+    } finally { vi.unstubAllEnvs(); }
   });
 });

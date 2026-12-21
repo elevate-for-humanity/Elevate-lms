@@ -136,6 +136,18 @@ def identity_upgrade(previous):
         if network.version != 4 or network.prefixlen != 32 or not network.network_address.is_private or network.network_address.is_loopback or network.network_address.is_link_local:
             raise ValueError('existing_carrier_configuration_requires_review')
     transport['local_net'] = ['127.0.0.0/8']
+    # Agreed TLS trust store: the hashed system CA directory is the only CA
+    # setting for the Twilio transport. The Nov 24 live fix wrote
+    # ca_list_file, which stalls handshakes in this Asterisk image, so repair
+    # that exact bundle path to ca_list_path instead of refusing the re-stage.
+    # Any other CA file, or a ca_list_path pointing elsewhere, still requires
+    # review.
+    ca_file = transport.pop('ca_list_file', None)
+    if ca_file not in (None, ['/etc/ssl/certs/ca-certificates.crt']):
+        raise ValueError('existing_carrier_configuration_requires_review')
+    if transport.get('ca_list_path') not in (None, ['/etc/ssl/certs']):
+        raise ValueError('existing_carrier_configuration_requires_review')
+    transport['ca_list_path'] = ['/etc/ssl/certs']
     if actual != expected:
         raise ValueError('existing_carrier_configuration_requires_review')
     # Keep routing, AOR, transport, certificate paths and NAT byte-for-byte.
@@ -148,7 +160,38 @@ def identity_upgrade(previous):
         body = re.sub(r'^callerid=.*$', lambda _: replacement, body, flags=re.M)
         if not re.search(r'^trust_id_inbound=yes$', body, re.M):
             body = body.rstrip() + '\n' + replacement + '\n'
-    return previous[:match.start(2)] + body + previous[match.end(2):]
+    return repair_transport_ca(previous[:match.start(2)] + body + previous[match.end(2):])
+
+
+def repair_transport_ca(text):
+    """Converge the Twilio transport on the agreed CA setting.
+
+    The hashed system CA directory (ca_list_path=/etc/ssl/certs) is the only
+    CA setting for the Twilio transport: ca_list_file stalls TLS handshakes
+    after ClientHello in this Asterisk image. Repair the known Nov 24 bundle
+    path (ca_list_file=/etc/ssl/certs/ca-certificates.crt) to ca_list_path in
+    place, drop any ca_list_file line when the agreed ca_list_path is already
+    present, and append ca_list_path only when neither setting is present.
+    Any other CA file or path is refused by identity_upgrade before this runs.
+    Other sections are left byte-for-byte untouched.
+    """
+    pattern = r'(?ms)(^\[elevate-twilio-tls\]\s*\n)(.*?)(?=^\[|\Z)'
+    match = re.search(pattern, text)
+    if not match:
+        raise ValueError('existing_carrier_configuration_requires_review')
+    body = match[2]
+    ca_path = re.search(r'^\s*ca_list_path\s*=\s*(.+?)\s*$', body, re.M)
+    if ca_path and ca_path[1] != '/etc/ssl/certs':
+        raise ValueError('existing_carrier_configuration_requires_review')
+    if ca_path:
+        body = re.sub(r'^\s*ca_list_file\s*=.*\n?', '', body, flags=re.M)
+    elif re.search(r'^\s*ca_list_file\s*=\s*/etc/ssl/certs/ca-certificates\.crt\s*$', body, re.M):
+        body = re.sub(r'^\s*ca_list_file\s*=.*$', 'ca_list_path=/etc/ssl/certs', body, flags=re.M)
+    elif re.search(r'^\s*ca_list_file\s*=', body, re.M):
+        raise ValueError('existing_carrier_configuration_requires_review')
+    else:
+        body = body.rstrip() + '\nca_list_path=/etc/ssl/certs\n'
+    return text[:match.start(2)] + body + text[match.end(2):]
 
 
 def run(args, required=True):

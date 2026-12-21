@@ -98,12 +98,13 @@ export default function EligibilityPreQualifier() {
     } else {
       setTimeout(() => {
         setComplete(true);
-        // Submit eligibility answers to WIOA application API (non-blocking)
-        fetch('/api/applications/wioa', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ answers: newAnswers, source: 'eligibility_qualifier' }),
-        }).catch(() => {}); // fail silently — submission is non-critical
+        // This quiz is a self-assessment only: it collects no name or
+        // contact details, so there is nothing to submit. It previously
+        // POSTed the answers to /api/applications/wioa, which requires
+        // identity fields and rejected every call with a 400 the widget
+        // swallowed — answers were silently discarded while the result
+        // screen implied a funding match had been recorded. The result
+        // screen's "Start Your Application" CTA is the real next step.
       }, 300);
     }
   };

@@ -7,6 +7,7 @@ import {
 } from '@/lib/apprenticeship/document-checklist';
 import {
   isWorkforceAgencyFunding,
+  loadLearnerDocumentScope,
   resolveLearnerDocumentScope,
 } from '@/lib/billing/learner-billing-requirement';
 
@@ -225,4 +226,81 @@ it('offers applicable grant paperwork during onboarding and excludes a withdrawn
   );
   expect(types).toEqual([{ document_type: 'income_verification', is_required: true }]);
   expect(resolveLearnerDocumentScope([{ ...enrollment, enrollment_state: 'withdrawn' }]).fundingDocumentsApply).toBe(false);
+});
+
+describe('loadLearnerDocumentScope transient read recovery', () => {
+  const wioaRow = {
+    id: 'enr-1', status: 'active', enrollment_state: 'active',
+    funding_source: 'wioa', funding_pathway: null,
+    program_slug: 'barber-apprenticeship', total_program_fee: 4980,
+    balance_remaining: 4380, amount_paid: 600, amount_paid_cents: null,
+  };
+  const abortError = { message: 'AbortError: This operation was aborted', code: '' };
+
+  function scopeDb(results: Array<{ data: unknown; error: unknown }>) {
+    const queries: Array<{ orExpression?: string; eqArgs?: unknown[] }> = [];
+    const db = {
+      from(table: string) {
+        expect(table).toBe('program_enrollments');
+        const result = results[queries.length];
+        const record: { orExpression?: string; eqArgs?: unknown[] } = {};
+        queries.push(record);
+        const query: any = {
+          select: () => query,
+          or: (expression: string) => { record.orExpression = expression; return query; },
+          order: () => query,
+          eq: (key: string, value: unknown) => {
+            record.eqArgs = [key, value];
+            return Promise.resolve(result);
+          },
+          then: (resolve: any, reject: any) => Promise.resolve(result).then(resolve, reject),
+        };
+        return query;
+      },
+    };
+    return { db, queries };
+  }
+
+  it('retries an aborted scope read with the identical user/enrollment scope', async () => {
+    const { db, queries } = scopeDb([
+      { data: null, error: abortError },
+      { data: [wioaRow], error: null },
+    ]);
+    const scope = await loadLearnerDocumentScope(db, 'user-1', { enrollmentId: 'enr-1' });
+    expect(scope.fundingDocumentsApply).toBe(true);
+    expect(queries).toHaveLength(2);
+    for (const query of queries) {
+      expect(query.orExpression).toBe('user_id.eq.user-1,student_id.eq.user-1');
+      expect(query.eqArgs).toEqual(['id', 'enr-1']);
+    }
+  });
+
+  it('does not retry a database error', async () => {
+    const { db, queries } = scopeDb([
+      { data: null, error: { message: 'column program_enrollments.funding_source does not exist', code: '42703' } },
+    ]);
+    await expect(loadLearnerDocumentScope(db, 'user-1', { enrollmentId: 'enr-1' }))
+      .rejects.toThrow('Could not load learner document scope');
+    expect(queries).toHaveLength(1);
+  });
+
+  it('does not retry while the read circuit is open', async () => {
+    const { db, queries } = scopeDb([
+      { data: null, error: { message: 'Circuit "supabase" is open. Retry after 15s.', code: '' } },
+    ]);
+    await expect(loadLearnerDocumentScope(db, 'user-1', { enrollmentId: 'enr-1' }))
+      .rejects.toThrow('Could not load learner document scope');
+    expect(queries).toHaveLength(1);
+  });
+
+  it('fails closed after exhausting transient retries instead of defaulting the scope', async () => {
+    const { db, queries } = scopeDb([
+      { data: null, error: abortError },
+      { data: null, error: abortError },
+      { data: null, error: abortError },
+    ]);
+    await expect(loadLearnerDocumentScope(db, 'user-1', { enrollmentId: 'enr-1' }))
+      .rejects.toThrow('Could not load learner document scope: AbortError');
+    expect(queries).toHaveLength(3);
+  });
 });

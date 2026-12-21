@@ -10,6 +10,18 @@ const longInstruction = Array.from({ length: 190 }, (_, index) =>
 
 function storyboard(closeUp = true): MediaStoryboard {
   const sceneTypes = ['worked_example', 'memory_recap', 'knowledge_check', 'safety_warning'] as const;
+  // Dialogues must actually teach: the worked example works an example (a
+  // concrete value plus step language) and the knowledge check asks a real
+  // question. The previous fixture repeated a keyword string in every scene,
+  // which is exactly the read-aloud pattern the content checks now reject.
+  const dialogues: Record<(typeof sceneTypes)[number], string> = {
+    worked_example:
+      'For example, suppose you mix 2 ounces of disinfectant for sanitation. First, disinfect tools, then wait until the total contact time equals 10 minutes for the sanitation procedure.',
+    memory_recap: 'Use sanitation and disinfection to disinfect tools safely in step 2.',
+    knowledge_check:
+      'What sanitation step should you use to disinfect tools safely? Use sanitation and disinfection to disinfect tools before the next client.',
+    safety_warning: 'Use sanitation and disinfection to disinfect tools safely in step 4.',
+  };
   return {
     version: '1.0', title: 'Sanitation and Disinfection', objective: 'Apply sanitation and disinfection',
     aspectRatio: '16:9', width: 1280, height: 720, fps: 30, characters: [], promptHash: 'test',
@@ -17,7 +29,7 @@ function storyboard(closeUp = true): MediaStoryboard {
       id: `scene-${index + 1}`, order: index + 1, durationSeconds: 8, operation: 'textToVideo', subject: 'Sanitation',
       environment: 'salon', action: 'Disinfect tools', visualStyle: 'educational', sceneType,
       shotSize: closeUp ? 'close-up' : 'wide', cameraMove: 'locked', lighting: 'bright', transition: 'cut',
-      characterIds: [], dialogue: `Use sanitation and disinfection to disinfect tools safely in step ${index + 1}.`,
+      characterIds: [], dialogue: dialogues[sceneType],
       requiredVisualEvidence: 'Hands disinfect tools using sanitation procedure',
     })),
   };
@@ -141,7 +153,15 @@ describe('instructional quality gate', () => {
       id: `scene-${index + 1}`,
       order: index + 1,
       action: 'Trace refrigerant through the refrigeration cycle components',
-      dialogue: `Trace refrigerant through the refrigeration cycle components safely in applied example ${index + 1}.`,
+      // Teaching dialogues: the worked example works an example with a
+      // concrete value, and the knowledge check asks a question — the
+      // content checks require both, not just the scene-type labels.
+      dialogue:
+        sceneType === 'worked_example'
+          ? 'For example, trace refrigerant through the refrigeration cycle components: first, the compressor raises the pressure to 200 psi, then the condenser releases heat, and that gives us the total cycle.'
+          : sceneType === 'knowledge_check'
+            ? 'What happens to refrigerant as you trace refrigerant through the refrigeration cycle components? Trace the refrigerant path through each component and explain the change.'
+            : `Trace refrigerant through the refrigeration cycle components safely in applied example ${index + 1}.`,
       requiredVisualEvidence: 'Refrigerant path through refrigeration cycle components',
       sceneType: sceneType as NonNullable<typeof complete.scenes[0]['sceneType']>,
     }));
@@ -149,6 +169,112 @@ describe('instructional quality gate', () => {
       courseTitle: 'HVAC EPA 608 Preparation', lessonTitle: 'EPA 608 Refrigeration Cycle',
       script, instructor: { id: 'marcus-johnson', title: 'HVAC Instructor', specialty: 'HVAC' }, storyboard: complete,
     }).failures).toEqual([]);
+  });
+});
+
+describe('instructional quality gate — teaching in the dialogue', () => {
+  it('fails a read-aloud script whose labeled worked example never works an example', () => {
+    const board = storyboard();
+    board.scenes = board.scenes.map((scene) =>
+      scene.sceneType === 'worked_example'
+        ? {
+            ...scene,
+            dialogue:
+              'Use sanitation and disinfection to disinfect tools safely because sanitation and disinfection protect every client in the salon.',
+          }
+        : scene,
+    );
+    const result = instructionalQualityFailures({
+      courseTitle: 'Cosmetology Apprenticeship', lessonTitle: 'Sanitation and Disinfection',
+      script: longInstruction, instructor, storyboard: board,
+    });
+    expect(result.failures).toContain(
+      'worked example scene does not actually work an example in its narration',
+    );
+  });
+
+  it('passes when the worked example works an example and the check asks a question', () => {
+    const result = instructionalQualityFailures({
+      courseTitle: 'Cosmetology Apprenticeship', lessonTitle: 'Sanitation and Disinfection',
+      script: longInstruction, instructor, storyboard: storyboard(),
+    });
+    expect(
+      result.failures.some((failure) => failure.includes('does not actually work an example')),
+    ).toBe(false);
+    expect(
+      result.failures.some((failure) => failure.includes('does not ask the learner a question')),
+    ).toBe(false);
+  });
+
+  it('fails a knowledge check scene whose narration asks no question', () => {
+    const board = storyboard();
+    board.scenes = board.scenes.map((scene) =>
+      scene.sceneType === 'knowledge_check'
+        ? {
+            ...scene,
+            dialogue:
+              'Use sanitation and disinfection to disinfect tools safely before every client service in the salon.',
+          }
+        : scene,
+    );
+    const result = instructionalQualityFailures({
+      courseTitle: 'Cosmetology Apprenticeship', lessonTitle: 'Sanitation and Disinfection',
+      script: longInstruction, instructor, storyboard: board,
+    });
+    expect(result.failures).toContain(
+      'knowledge check scene does not ask the learner a question in its narration',
+    );
+  });
+
+  it('fails a guided practice scene with no walkthrough language, and passes one that walks the steps', () => {
+    const withGuided = (dialogue: string) => {
+      const board = storyboard();
+      board.scenes = [
+        ...board.scenes,
+        {
+          ...board.scenes[0]!,
+          id: 'scene-guided',
+          order: board.scenes.length + 1,
+          sceneType: 'guided_practice' as const,
+          dialogue,
+        },
+      ];
+      return board;
+    };
+    const failing = instructionalQualityFailures({
+      courseTitle: 'Cosmetology Apprenticeship', lessonTitle: 'Sanitation and Disinfection',
+      script: longInstruction, instructor,
+      storyboard: withGuided('Use sanitation and disinfection to disinfect tools safely in the salon.'),
+    });
+    expect(failing.failures).toContain(
+      'guided practice scene does not walk the learner through the steps',
+    );
+    const passing = instructionalQualityFailures({
+      courseTitle: 'Cosmetology Apprenticeship', lessonTitle: 'Sanitation and Disinfection',
+      script: longInstruction, instructor,
+      storyboard: withGuided(
+        'Follow along and disinfect tools with me step by step. Your turn: try the sanitation procedure on the next set of tools.',
+      ),
+    });
+    expect(
+      passing.failures.some((failure) => failure.includes('guided practice scene')),
+    ).toBe(false);
+  });
+
+  it('does not apply content checks to scenes without dialogue', () => {
+    const board = storyboard();
+    board.scenes = board.scenes.map((scene) => ({ ...scene, dialogue: undefined }));
+    const result = instructionalQualityFailures({
+      courseTitle: 'Cosmetology Apprenticeship', lessonTitle: 'Sanitation and Disinfection',
+      script: longInstruction, instructor, storyboard: board,
+    });
+    expect(
+      result.failures.some(
+        (failure) =>
+          failure.includes('does not actually work an example') ||
+          failure.includes('does not ask the learner a question'),
+      ),
+    ).toBe(false);
   });
 });
 

@@ -44,6 +44,14 @@ describe('Supersonic professional inquiry delivery', () => {
     );
     expect(r.headers.get('Cache-Control')).toBe('private, no-store');
   });
+  it('accepts a free preparation inquiry through the same office queue', async () => {
+    const r = await POST(req({ service: 'free-preparation', message: 'Please contact me about a free simple return.' }));
+    expect(r.status).toBe(201);
+    expect(await r.json()).toMatchObject({ ok: true, reference: 'request-reference' });
+    expect(m.insert).toHaveBeenCalledWith(expect.objectContaining({
+      payload: expect.objectContaining({ service: 'free-preparation', kind: 'professional_inquiry' }),
+    }));
+  });
   it('never claims success when persistence fails', async () => {
     m.single.mockResolvedValue({ data: null, error: { code: '42501' } });
     const r = await POST(req());

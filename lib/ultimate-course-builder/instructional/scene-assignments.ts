@@ -116,8 +116,21 @@ export function buildSceneAssignments(scenes: any[], assets: any[], configured: 
         let reason = '';
         let method = '';
         let visualEvidence: ReturnType<typeof reviewedSceneEvidence> = null;
+        // A sampled still, a shared segment ID, or an observation of one
+        // spoken step cannot attest an entire practical demonstration.
+        if (physicalScene(scene) && !options.allowInspectedMotionExcerpts && !explicit) return [];
         if (explicit) {
           if (asset.id !== explicit.assetId) return [];
+          if (physicalScene(scene) || explicit.contentSha256) {
+            if (!explicit.reviewedBy || !(Date.parse(explicit.reviewedAt) <= Date.now()) ||
+                explicit.visualRequirement !== scene.visualRequirement?.trim() ||
+                !/^[a-f0-9]{64}$/i.test(explicit.contentSha256 ?? '') ||
+                explicit.contentSha256 !== asset.content_sha256 ||
+                !explicit.providerItemId || explicit.providerItemId !== asset.provider_item_id ||
+                !String(asset.mime_type ?? '').startsWith('video/') ||
+                asset.visual_observation?.method !== 'sampled-frame-inspection' ||
+                asset.visual_observation.contentSha256 !== asset.content_sha256) return [];
+          }
           reason = explicit.relevanceReason ?? asset.relevance_reason ?? '';
           method = 'lesson-scoped';
         } else if (asset.scene_id === scene.id && asset.relevance_reason) {

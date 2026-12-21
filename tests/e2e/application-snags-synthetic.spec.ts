@@ -1,4 +1,4 @@
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { test, expect, type Browser, type Page } from '@playwright/test';
 import { createClient } from '@supabase/supabase-js';
 import { appOrigin, peerOrigin } from './helpers/app-origins';
@@ -25,9 +25,7 @@ import {
  *   manual review (`pending_review`); the owner rule is documents
  *   auto-approve when present, so the requirements-verified assertion
  *   fails until learner uploads auto-approve like apprentice uploads do.
- * - Host-shop approval/linkage: there is no admin approve route for
- *   host_shop_applications in this base; approval must arrive via the
- *   auto-approval/projection path and link a user, or this fails.
+ * - Host-shop approval requires an authenticated staff decision on the submitted evidence.
  * - Fresh apprentice enrollment needs a payment/funding decision, so the
  *   enrolled leg (placement, documents, clock) uses the disposable
  *   provisioned apprentice identity, exactly like
@@ -113,6 +111,8 @@ const isMissingColumn = (error: any) =>
 
 /** Tables swept by owner email / user id during cleanup + residue check. */
 const EMAIL_SWEEPS: Array<[string, string]> = [
+  ['workone_survey_responses', 'applicant_email'],
+  ['documents', 'metadata->>normalized_email'],
   ['applications', 'email'],
   ['program_enrollments', 'email'],
   ['host_shop_applications', 'contact_email'],
@@ -154,7 +154,7 @@ class QaSubject {
   readonly email: string;
   userIds = new Set<string>();
   private rows: QaCleanupRow[] = [];
-  private storage: Array<{ bucket: string; path: string }> = [];
+  private documentOwners = new Set<string>();
 
   constructor(email: string) {
     this.email = assertQaCleanupSubject(email);
@@ -164,12 +164,19 @@ class QaSubject {
     if (id) this.rows.push({ table, id, ownerEmail: ownerEmail ?? null, registeredById: true });
   }
 
-  registerStorage(bucket: string, path: string | null | undefined) {
-    if (path) this.storage.push({ bucket, path });
+  registerApprenticeDocument(id: string, userId: string) {
+    this.register('documents', id);
+    this.documentOwners.add(userId);
   }
 
-  private async sweep(client: Db): Promise<QaCleanupRow[]> {
-    const found: QaCleanupRow[] = [...this.rows];
+  private async sweep(client: Db, verifyPlan?: QaCleanupRow[]): Promise<QaCleanupRow[]> {
+    // A registered ID is evidence of creation, not evidence it survived deletion.
+    const found: QaCleanupRow[] = verifyPlan ? [] : [...this.rows];
+    for (const row of verifyPlan ?? []) {
+      const { data, error } = await client.from(row.table).select('id').eq('id', row.id).maybeSingle();
+      if (error) throw new Error(`Cleanup verification ${row.table}/${row.id} failed: ${error.message}`);
+      if (data) found.push(row);
+    }
     const collect = async (table: string, column: string, value: string, ownerEmail: string | null) => {
       const { data, error } = await client.from(table).select('id').eq(column, value).limit(50);
       if (error) {
@@ -209,6 +216,13 @@ class QaSubject {
     await childOf('program_holders', 'program_holder_programs', 'program_holder_id');
     await childOf('program_holders', 'program_holder_students', 'program_holder_id');
     await childOf('partners', 'partner_users', 'partner_id');
+    await childOf('partners', 'partner_documents', 'partner_id');
+    await childOf('partners', 'partner_program_access', 'partner_id');
+    await childOf('partners', 'host_shop_partnerships', 'partner_id');
+    for (const application of found.filter(row => row.table === 'host_shop_applications')) {
+      await collect('review_queue', 'subject_id', application.id, null);
+      await collect('staff_notifications', 'metadata->>application_id', application.id, null);
+    }
     await childOf('shops', 'shop_staff', 'shop_id');
     await childOf('shops', 'shop_supervisors', 'shop_id');
     return found;
@@ -216,30 +230,86 @@ class QaSubject {
 
   /** Delete storage + rows (FK order) + Auth users, then assert zero residue. */
   async cleanup(client: Db) {
-    // Capture document storage paths before rows disappear.
-    for (const table of ['documents', 'program_holder_documents']) {
-      const query = client.from(table).select('id,storage_path,file_path,file_url,storage_bucket');
-      const scoped = this.userIds.size
-        ? query.in('user_id', [...this.userIds])
-        : query.eq('id', '00000000-0000-0000-0000-000000000000');
-      const { data, error } = await scoped.limit(50);
-      if (!error) {
-        for (const row of data ?? []) {
-          const path = row.storage_path || row.file_path || row.file_url;
-          if (typeof path === 'string' && path && !/^https?:\/\//.test(path)) {
-            this.registerStorage(row.storage_bucket || 'documents', path);
-          }
+    // Approval can fail after Auth creation but before any profile or
+    // application contains the user ID. Match only this run's exact address.
+    if (!this.userIds.size) {
+      const perPage = 100;
+      for (let page = 1; ; page++) {
+        const { data, error } = await client.auth.admin.listUsers({ page, perPage });
+        if (error) throw new Error('Could not check isolated Auth for a partial account');
+        const users: { id: string; email?: string }[] = data.users;
+        const match = users.find(user => user.email?.toLowerCase() === this.email);
+        if (match) {
+          this.userIds.add(match.id);
+          break;
         }
-      } else if (!isMissingTable(error) && !/column .* does not exist/i.test(error.message)) {
-        throw new Error(`Cleanup storage sweep ${table} failed: ${error.message}`);
+        if (data.users.length < perPage) break;
       }
     }
-    for (const { bucket, path } of this.storage) {
-      const { error } = await client.storage.from(bucket).remove([path]);
-      if (error) throw new Error(`Cleanup storage ${bucket}/${path} failed: ${error.message}`);
+    for (const userId of this.userIds) {
+      const auth = await client.auth.admin.getUserById(userId);
+      if (auth.error || auth.data.user?.email?.toLowerCase() !== this.email) {
+        throw new Error('Cleanup identity did not match the synthetic subject');
+      }
+    }
+    const plan = planQaCleanup(await this.sweep(client), this.email);
+    const ids = (table: string) => plan.filter(row => row.table === table).map(row => row.id);
+    const storage = new Set<string>();
+    // Host intake stores its five uploads in license_info, outside documents.
+    // Match both the owner and the exact generated object name before removal.
+    if (ids('host_shop_applications').length) {
+      const { data, error } = await client.from('host_shop_applications')
+        .select('license_info').in('id', ids('host_shop_applications')).eq('email', this.email);
+      if (error) throw new Error(`Host document lookup failed: ${error.message}`);
+      const suffix = '-' + this.email.replace(/[^a-z0-9]/gi, '_') + '.png';
+      for (const { license_info: info } of data ?? []) {
+        for (const path of [info.shopLicenseDocument, info.liabilityInsuranceDocument,
+          info.supervisor?.licenseDocument, info.workersCompDocument, info.einDocument]) {
+          if (typeof path !== 'string' || !path.endsWith(suffix) ||
+              !/^host-shop-(license|insurance-coi|supervisor-license|workers-comp|ein)-documents\/\d+(?:-[a-f0-9]{8}(?:-[a-f0-9]{4}){3}-[a-f0-9]{12})?$/.test(path.slice(0, -suffix.length))) {
+            throw new Error('Refusing to remove an unverified host-shop upload');
+          }
+          storage.add(path);
+        }
+      }
+    }
+    // Staged ID photos exist before Auth provisioning. Resolve storage from
+    // the exact cleanup plan and independently require a subject-owned path.
+    for (const table of ['documents', 'program_holder_documents']) {
+      const documentIds = ids(table);
+      if (!documentIds.length) continue;
+      const fields = table === 'documents' ? 'storage_path,file_path,metadata' : 'file_url,storage_bucket';
+      const { data, error } = await client.from(table).select(fields).in('id', documentIds)
+        .overrideTypes<Array<{
+          storage_path?: string | null;
+          file_path?: string | null;
+          metadata?: { storage_path?: string; program_slug?: string } | null;
+          file_url?: string | null;
+          storage_bucket?: string | null;
+        }>, { merge: false }>();
+      if (error) throw new Error(`Cleanup storage sweep ${table} failed: ${error.message}`);
+      for (const row of data ?? []) {
+        const path = row.storage_path || row.file_path || row.metadata?.storage_path || row.file_url;
+        if (!path) continue;
+        const key = createHash('sha256').update(this.email + '|' + row.metadata?.program_slug).digest('hex').slice(0, 24);
+        const allowed = [
+          ...[...this.userIds, ...this.documentOwners].map(id => id + '/'),
+          ...ids('program_holders').map(id => 'program-holders/' + id + '/'),
+          ...ids('applications').map(id => 'applications/' + id + '/identity/'),
+          'pending-applications/' + key + '/identity/',
+        ];
+        if (typeof path !== 'string' || path.includes('..') || !allowed.some(prefix => path.startsWith(prefix)) ||
+            (row.storage_bucket && row.storage_bucket !== 'documents')) {
+          throw new Error('Refusing storage cleanup outside the synthetic subject');
+        }
+        storage.add(path);
+      }
+    }
+    if (storage.size) {
+      const { error } = await client.storage.from('documents').remove([...storage]);
+      if (error) throw new Error(`Cleanup storage failed: ${error.message}`);
     }
 
-    const plan = planQaCleanup(await this.sweep(client), this.email);
     for (const row of plan) {
       const { error } = await client.from(row.table).delete().eq('id', row.id);
       if (error && !isMissingTable(error)) {
@@ -247,7 +317,8 @@ class QaSubject {
       }
     }
     for (const userId of this.userIds) {
-      const { data } = await client.auth.admin.getUserById(userId);
+      const { data, error: authError } = await client.auth.admin.getUserById(userId);
+      if (authError && authError.status !== 404) throw authError;
       const authEmail = data?.user?.email?.toLowerCase();
       if (authEmail && authEmail !== this.email) {
         throw new Error(`Refusing to delete Auth user ${userId}: email is not the QA subject`);
@@ -255,9 +326,11 @@ class QaSubject {
       if (data?.user) {
         const { error } = await client.auth.admin.deleteUser(userId);
         if (error) throw new Error(`Cleanup Auth delete ${userId} failed: ${error.message}`);
+        const after = await client.auth.admin.getUserById(userId);
+        if (after.data.user || after.error?.status !== 404) throw new Error('Auth cleanup could not be verified');
       }
     }
-    const residue = planQaCleanup(await this.sweep(client), this.email);
+    const residue = planQaCleanup(await this.sweep(client, plan), this.email);
     expect(
       residue,
       `Zero-residue cleanup failed for ${this.email}: ${residue.map((r) => `${r.table}/${r.id}`).join(', ')}`,
@@ -309,7 +382,7 @@ async function submitStudentApplication(
   page: Page,
   email: string,
   program: string,
-  funding: string,
+  funding: 'wioa' | 'wrg' | 'not_sure',
 ): Promise<{ id: string; status: string }> {
   await page.goto(`${MARKETING}/apply/student/form?intent=inquiry`);
   await page.getByRole('textbox', { name: 'First Name', exact: true }).fill('Synthetic');
@@ -326,7 +399,8 @@ async function submitStudentApplication(
   await page.getByLabel(/Program of Interest/).selectOption(program);
   await next.click();
   await page.getByLabel(/How do you plan to pay/).selectOption(funding);
-  if (funding === 'wioa' || funding === 'wrg') {
+  const requiresWorkOne = funding === 'wioa' || funding === 'wrg';
+  if (requiresWorkOne) {
     await page.getByLabel('WorkOne Status', { exact: true }).selectOption('approved');
     await page
       .getByRole('checkbox', { name: /I have scheduled the WorkOne intake/ })
@@ -351,13 +425,20 @@ async function submitStudentApplication(
   await next.click();
   await expect(page.getByRole('heading', { name: 'Review and certify' })).toBeVisible();
   await page.getByRole('checkbox', { name: /I certify that the information provided is accurate/ }).check();
-  const submission = page.waitForResponse(
-    (response) =>
-      new URL(response.url()).pathname === '/api/applications' &&
-      response.request().method() === 'POST',
-  );
-  await page.getByRole('button', { name: 'Submit Intake Application' }).click();
-  const receipt = await submission;
+  const submit = page.getByRole('button', {
+    name: requiresWorkOne ? 'Submit Application for Review' : 'Submit Intake Application',
+    exact: true,
+  });
+  await expect(submit).toBeVisible();
+  await expect(submit).toBeEnabled();
+  const [receipt] = await Promise.all([
+    page.waitForResponse(
+      (response) =>
+        new URL(response.url()).pathname === '/api/applications' &&
+        response.request().method() === 'POST',
+    ),
+    submit.click(),
+  ]);
   const result = await receipt.json().catch(() => ({}));
   expect(
     receipt.ok(),
@@ -368,7 +449,8 @@ async function submitStudentApplication(
 }
 
 test.describe('Application snags synthetic acceptance', () => {
-  test.describe.configure({ timeout: 300_000, mode: 'serial' });
+  // Independent subjects must all report results even if an earlier role fails.
+  test.describe.configure({ timeout: 300_000, mode: 'default' });
 
   test('learner: apply → enroll → document auto-approve → requirements verified → orientation → own dashboard only', async ({
     page,
@@ -382,6 +464,12 @@ test.describe('Application snags synthetic acceptance', () => {
       const application = await submitStudentApplication(page, subject.email, 'hvac-technician', 'wioa');
       subject.register('applications', application.id, subject.email);
 
+      expect(application.status).toBe('pending_admin_review');
+      const packet = await page.request.post(`${MARKETING}/api/workone/handoff`, {
+        data: { reference: application.id },
+      });
+      expect(packet.status(), 'WorkOne program sheet preparation failed').toBe(200);
+      expect(await packet.json()).toMatchObject({ required: true, packetPrepared: true, sent: false });
       const admin = await adminPage(browser);
       const confirm = await admin.request.post(
         `${ADMIN}/api/admin/applications/${application.id}/confirm-workone`,
@@ -389,25 +477,31 @@ test.describe('Application snags synthetic acceptance', () => {
       );
       expect(confirm.ok(), `WorkOne confirm failed HTTP ${confirm.status()}: ${await confirm.text()}`).toBe(true);
       const approve = await admin.request.post(
-        `${ADMIN}/api/admin/applications/${application.id}/approve-and-grant`,
+        `${ADMIN}/api/admin/applications/${application.id}/approve`,
         { data: {}, failOnStatusCode: false },
       );
       const approveBody = await approve.json().catch(() => ({}));
       expect(
-        approve.ok() && ['enrolled', 'already_processed'].includes(approveBody.status),
-        `Approve-and-grant did not enroll the synthetic learner: HTTP ${approve.status()} ${JSON.stringify(approveBody)}`,
+        approve.ok(),
+        `Admin approval failed: HTTP ${approve.status()} ${approveBody.error ?? ''}`,
       ).toBe(true);
 
       const password = await claimSubjectAccount(client, subject);
       const userId = [...subject.userIds][0];
       const { data: enrollments, error: enrollmentError } = await client
         .from('program_enrollments')
-        .select('id,user_id,email,status,program_slug')
+        .select('id,user_id,email,status,program_slug,enrollment_state,funding_verified,access_granted_at')
         .eq('user_id', userId);
       expect(enrollmentError).toBeFalsy();
       expect(enrollments?.length, 'Learner must have exactly their own enrollment').toBe(1);
       const enrollment = enrollments![0];
+      expect(approveBody).toMatchObject({ user_id: userId, enrollment_id: enrollment.id });
       subject.register('program_enrollments', enrollment.id, subject.email);
+      expect(enrollment).toMatchObject({
+        enrollment_state: 'pending_funding_verification',
+        funding_verified: false,
+        access_granted_at: null,
+      });
 
       const learner = await (await browser.newContext()).newPage();
       await login(learner, LMS, subject.email, password);
@@ -465,6 +559,26 @@ test.describe('Application snags synthetic acceptance', () => {
         .maybeSingle();
       expect(progress?.orientation_completed, 'Orientation did not persist').toBe(true);
 
+      // Only the exact disposable application gets the distinct staff decision.
+      // The real admission gate must reject access before verification.
+      await learner.goto(`${LMS}/lms/dashboard`, { waitUntil: 'domcontentloaded' });
+      await expect(learner).toHaveURL(/\/lms\/access-pending(?:[/?#]|$)/);
+      await admin.goto(`${ADMIN}/funding-verification`, { waitUntil: 'domcontentloaded' });
+      const row = admin.getByRole('row').filter({
+        has: admin.getByText(subject.email, { exact: true }),
+      });
+      await expect(row).toHaveCount(1);
+      await row.getByRole('button', { name: 'Verify', exact: true }).click();
+      await expect.poll(async () => {
+        const { data, error } = await client.from('program_enrollments')
+          .select('funding_verified,approved_by,approved_at,access_status,access_granted_at')
+          .eq('id', enrollment.id).eq('user_id', userId).single();
+        if (error) throw error;
+        return data;
+      }, { timeout: 30_000 }).toMatchObject({
+        funding_verified: true, approved_by: expect.any(String), approved_at: expect.any(String),
+        access_status: 'active', access_granted_at: expect.any(String),
+      });
       await learner.goto(`${LMS}/lms/dashboard`, { waitUntil: 'domcontentloaded' });
       await expect(learner.getByText('My Dashboard', { exact: true }).first()).toBeVisible({
         timeout: 60_000,
@@ -495,7 +609,6 @@ test.describe('Application snags synthetic acceptance', () => {
     const subject = new QaSubject(freshEmail('apprentice'));
     assertIsolated(subject.email);
     const client = db();
-    let shiftId: string | null = null;
     try {
       // Fresh public application leg (barber apprenticeship).
       const application = await submitStudentApplication(
@@ -515,7 +628,7 @@ test.describe('Application snags synthetic acceptance', () => {
       expect(profile?.id, 'Provisioned apprentice profile missing').toBeTruthy();
       const { data: placements } = await client
         .from('apprentice_placements')
-        .select('id,student_id,status')
+        .select('id,student_id,status,shop_id')
         .eq('student_id', profile.id)
         .eq('status', 'active');
       expect(placements?.length, 'Provisioned apprentice has no active placement').toBeGreaterThan(0);
@@ -550,10 +663,7 @@ test.describe('Application snags synthetic acceptance', () => {
         expect(upload.ok(), `Apprentice document upload HTTP ${upload.status()}`).toBe(true);
         expect(uploaded.document?.status, 'Apprentice document was not auto-approved').toBe('approved');
         // Registered for deletion: only the row this run created.
-        subject.register('documents', uploaded.document.id);
-        if (uploaded.document.storage_path) {
-          subject.registerStorage('documents', uploaded.document.storage_path);
-        }
+        subject.registerApprenticeDocument(uploaded.document.id, profile.id);
       }
 
       // Clock in/out at the assigned site (context provisions/returns it).
@@ -562,45 +672,47 @@ test.describe('Application snags synthetic acceptance', () => {
       });
       expect(contextResponse.status(), 'Timeclock context failed').toBe(200);
       const context = await contextResponse.json();
-      const site = context.sites?.[0] || context.allowedSites?.[0];
+      expect(context.userId).toBe(profile.id);
+      const site = context.allowedSites?.find((candidate: { shopId: string }) =>
+        placements?.some(placement => placement.shop_id === candidate.shopId),
+      );
       expect(site?.id, 'No assigned timeclock site for the placed apprentice').toBeTruthy();
-      const clock = (action: string) =>
+      expect(context.canClock, context.configurationMessage ?? 'Clock unavailable').toBe(true);
+      const clock = (action: 'clock_in' | 'clock_out', entryId?: string) =>
         apprentice.request.post(`${LMS}/api/timeclock/action`, {
-          data: { action, site_id: site.id, latitude: site.lat, longitude: site.lng },
+          data: { action, site_id: site.id, lat: site.lat, lng: site.lng, progress_entry_id: entryId },
           failOnStatusCode: false,
         });
       const clockIn = await clock('clock_in');
       expect(clockIn.ok(), `Clock-in HTTP ${clockIn.status()}: ${await clockIn.text()}`).toBe(true);
-      const afterIn = await (await apprentice.request.get(`${LMS}/api/timeclock/context`)).json();
-      shiftId = afterIn.activeShift?.id || afterIn.currentShift?.id || null;
+      const shiftId = (await clockIn.json()).progress_entry_id;
       expect(shiftId, 'Clock-in created no active shift').toBeTruthy();
-      subject.register('progress_entries', shiftId);
-      const clockOut = await clock('clock_out');
+      // The provisioned apprentice owns this shift, not the public applicant.
+      // Its fixture teardown verifies and removes the exact run's clock data.
+      const afterIn = await (await apprentice.request.get(`${LMS}/api/timeclock/context`)).json();
+      expect(afterIn.activeShift).toMatchObject({ entryId: shiftId, siteId: site.id });
+      const clockOut = await clock('clock_out', shiftId);
       expect(clockOut.ok(), `Clock-out HTTP ${clockOut.status()}: ${await clockOut.text()}`).toBe(true);
+      const afterOut = await (await apprentice.request.get(`${LMS}/api/timeclock/context`)).json();
+      expect(afterOut.activeShift).toBeNull();
+      expect(afterOut.recentShifts).toContainEqual(expect.objectContaining({
+        id: shiftId, site_id: site.id, clock_out_at: expect.any(String),
+      }));
     } finally {
       await subject.cleanup(client);
     }
   });
 
-  test('host shop: apply → approve → user linked → dashboard', async ({ page, browser, request }) => {
-    const hostEmail = process.env.E2E_HOST_SHOP_EMAIL || '';
-    const hostPassword = process.env.E2E_HOST_SHOP_PASSWORD || '';
-    if (
-      skipLoudly(
-        'host shop',
-        missingSecrets({ E2E_HOST_SHOP_EMAIL: hostEmail, E2E_HOST_SHOP_PASSWORD: hostPassword }),
-      )
-    )
-      return;
+  test('host shop: apply → approve → user linked → dashboard', async ({ browser, request }) => {
+    if (skipLoudly('host shop', missingSecrets({}))) return;
     const subject = new QaSubject(freshEmail('host-shop'));
     assertIsolated(subject.email);
     const client = db();
     const businessName = `[QA E2E] Synthetic Host Shop ${RUN_ID}-${randomUUID().slice(0, 8)}`;
     try {
-      const fileData = `data:image/png;base64,${PNG.toString('base64')}`;
-      const apply = await request.post(`${MARKETING}/api/host-shop/apply`, {
-        data: {
-          businessName,
+      const file = (name: string) => ({ name, mimeType: 'image/png', buffer: PNG });
+      const apply = await request.post(`${MARKETING}/api/host-shop/apply-multipart`, {
+        multipart: {
           legalBusinessName: businessName,
           ownerName: 'Synthetic Owner',
           contactName: 'Synthetic Owner',
@@ -621,22 +733,16 @@ test.describe('Application snags synthetic acceptance', () => {
           hasInsurance: 'yes',
           signerName: 'Synthetic Owner',
           signerTitle: 'Owner',
-          programs: ['barber-apprenticeship'],
+          programs: 'barber',
           industryType: 'barbershop',
-          shopLicenseFileData: fileData,
-          shopLicenseFileName: 'shop-license.png',
-          insuranceFileData: fileData,
-          insuranceFileName: 'insurance.png',
-          supervisorLicenseFileData: fileData,
-          supervisorLicenseFileName: 'supervisor-license.png',
-          workersCompFileData: fileData,
-          workersCompFileName: 'workers-comp.png',
-          einFileData: fileData,
-          einFileName: 'ein.png',
-          signatureAcknowledged: true,
-          mouAcknowledged: true,
-          consentAcknowledged: true,
-          source: 'qa-synthetic-acceptance',
+          shopLicense: file('shop-license.png'),
+          insurance: file('insurance.png'),
+          supervisorLicense: file('supervisor-license.png'),
+          workersComp: file('workers-comp.png'),
+          ein: file('ein.png'),
+          signatureAcknowledged: 'yes',
+          mouAcknowledged: 'yes',
+          consentAcknowledged: 'yes',
         },
         failOnStatusCode: false,
       });
@@ -644,29 +750,58 @@ test.describe('Application snags synthetic acceptance', () => {
       expect(apply.ok(), `Host-shop apply HTTP ${apply.status()}: ${applied.error || ''}`).toBe(true);
       subject.register('host_shop_applications', applied.applicationId, subject.email);
 
-      // Approval + user linkage must arrive via the platform path (there is
-      // no admin approve route for host_shop_applications in this base).
-      let partner: any = null;
-      await expect
-        .poll(
-          async () => {
-            const { data } = await client
-              .from('partners')
-              .select('id,contact_email,status,approval_status')
-              .eq('contact_email', subject.email)
-              .maybeSingle();
-            partner = data;
-            return data?.approval_status || data?.status || null;
-          },
-          {
-            timeout: 60_000,
-            message:
-              'Host-shop application was never approved/projected to a partner record ' +
-              '(approved_pending_user class snag)',
-          },
-        )
-        .toBe('approved');
+      expect(applied).toMatchObject({ portalProvisioned: true, notificationStatus: 'suppressed' });
+      const { data: partner } = await client.from('partners')
+        .select('id,approval_status,verification_status').eq('contact_email', subject.email)
+        .eq('partner_application_id', applied.applicationId).single();
+      expect(partner).toMatchObject({
+        id: applied.partnerId, approval_status: 'pending', verification_status: 'ready_for_review',
+      });
+      if (!partner) throw new Error('Missing provisional Host Shop');
       subject.register('partners', partner.id, subject.email);
+      const { data: queue } = await client.from('review_queue').select('id')
+        .eq('subject_id', applied.applicationId).eq('queue_type', 'host_shop_review').eq('status', 'open').single();
+      if (!queue) throw new Error('Missing open review for this Host Shop');
+      const url = `${ADMIN}/api/admin/review-queue/host-shop`;
+      const data = { queue_item_id: queue.id, action: 'approve', evidence_checked: true };
+      const denied = await request.post(url, { data, maxRedirects: 0 });
+      expect([401, 403]).toContain(denied.status());
+      const admin = await adminPage(browser);
+      const unchecked = await admin.request.post(url, { data: { ...data, evidence_checked: false } });
+      expect(unchecked.status()).toBe(400);
+      const pending = await client.from('review_queue').select('status,resolved_by').eq('id', queue.id).single();
+      expect(pending.error).toBeNull();
+      expect(pending.data).toEqual({ status: 'open', resolved_by: null });
+      const approve = await admin.request.post(url, { data });
+      const decision = await approve.json().catch(() => ({}));
+      expect(approve.ok(), `Host Shop review HTTP ${approve.status()}: ${decision.error || ''}`).toBe(true);
+      expect(decision.applicationId).toBe(applied.applicationId);
+      const { data: reviewer } = await client.from('profiles').select('id').eq('email', ADMIN_EMAIL).single();
+      if (!reviewer) throw new Error('Missing QA staff profile');
+      const { data: reviewed } = await client.from('host_shop_applications').select('status,approved_by')
+        .eq('id', applied.applicationId).single();
+      expect(reviewed).toEqual({ status: 'approved', approved_by: reviewer.id });
+      const { data: resolved } = await client.from('review_queue').select('status,resolved_by').eq('id', queue.id).single();
+      expect(resolved).toEqual({ status: 'resolved', resolved_by: reviewer.id });
+      const { data: approved } = await client.from('partners').select('approval_status,account_status,approved_by')
+        .eq('id', partner.id).single();
+      expect(approved).toEqual({ approval_status: 'approved', account_status: 'active', approved_by: reviewer.id });
+      async function decisionRows() {
+        const results = await Promise.all([
+          client.from('review_queue').select('id,status,resolved_by,resolved_at,updated_at').eq('subject_id', applied.applicationId).single(),
+          client.from('host_shop_applications').select('id,status,approved_by,approved_at,updated_at').eq('id', applied.applicationId).single(),
+          client.from('partners').select('id,account_status,approval_status,approved_by,approved_at,updated_at').eq('partner_application_id', applied.applicationId).single(),
+          client.from('host_shop_partnerships').select('id,status,updated_at').eq('application_id', applied.applicationId).single(),
+        ]);
+        for (const result of results) expect(result.error).toBeNull();
+        return results.map(result => result.data);
+      }
+      const beforeRetry = await decisionRows();
+      const retry = await admin.request.post(url, { data });
+      expect(retry.status()).toBe(200);
+      expect(await retry.json()).toEqual(decision);
+      expect(await decisionRows()).toEqual(beforeRetry);
+      const hostPassword = await claimSubjectAccount(client, subject);
       const { data: links } = await client
         .from('partner_users')
         .select('id,partner_id,user_id,status')
@@ -677,16 +812,16 @@ test.describe('Application snags synthetic acceptance', () => {
       ).toBeGreaterThan(0);
       for (const link of links ?? []) {
         subject.register('partner_users', link.id);
-        if (link.user_id) subject.userIds.add(link.user_id);
+        expect(subject.userIds.has(link.user_id)).toBe(true);
+        expect(link.status).toBe('active');
       }
 
       // Dashboard leg: disposable provisioned host-shop identity.
       const host = await (await browser.newContext()).newPage();
-      await login(host, LMS, hostEmail, hostPassword);
+      await login(host, LMS, subject.email, hostPassword);
       await host.goto(`${LMS}/host-shop/dashboard`, { waitUntil: 'domcontentloaded' });
       expect(host.url(), 'Host-shop dashboard redirected away').toContain('/host-shop/dashboard');
-      await expect(host.locator('body')).toContainText(/host shop/i);
-      void page;
+      await expect(host.locator('body')).toContainText(businessName);
     } finally {
       await subject.cleanup(client);
     }
@@ -743,16 +878,43 @@ test.describe('Application snags synthetic acceptance', () => {
         `${ADMIN}/api/program-holder/applications/${application.id}/approve`,
         { data: {}, failOnStatusCode: false },
       );
-      expect(approve.ok(), `Holder approve HTTP ${approve.status()}: ${await approve.text()}`).toBe(true);
+      const receipt = await approve.json().catch(() => ({}));
+      expect(approve.ok(), `Holder approve HTTP ${approve.status()}: ${receipt.error || ''}`).toBe(true);
+      expect(receipt).toMatchObject({
+        success: true, applicationId: application.id, emailStatus: 'suppressed',
+        mouSigned: false, quickbooksContractor: { linked: false },
+      });
 
       const password = await claimSubjectAccount(client, subject);
-      const { data: holder } = await client
+      expect(subject.userIds.has(receipt.userId)).toBe(true);
+      const { data: holder, error: holderError } = await client
         .from('program_holders')
-        .select('id,contact_email,status,mou_signed,mou_status')
+        .select('id,user_id,contact_email,status,mou_signed,mou_status,primary_program_id')
         .eq('contact_email', subject.email)
-        .maybeSingle();
-      expect(holder?.id, 'Approval created no program_holders row').toBeTruthy();
+        .single();
+      expect(holderError).toBeNull();
+      expect(holder).toMatchObject({
+        id: receipt.programHolderId, user_id: receipt.userId,
+        status: 'approved_pending_mou', mou_signed: false, mou_status: 'pending_signature',
+      });
       subject.register('program_holders', holder.id, subject.email);
+      const [approved, profile, assignment, program] = await Promise.all([
+        client.from('program_holder_applications').select('status,user_id').eq('id', application.id).single(),
+        client.from('profiles').select('tenant_id,program_holder_id,role').eq('id', receipt.userId).single(),
+        client.from('program_holder_programs').select('program_id,program_slug,status,is_primary')
+          .eq('program_holder_id', holder.id).single(),
+        client.from('programs').select('id,tenant_id').eq('slug', 'hvac-technician').single(),
+      ]);
+      for (const result of [approved, profile, assignment, program]) expect(result.error).toBeNull();
+      expect(approved.data).toMatchObject({ status: 'approved', user_id: receipt.userId });
+      expect(program.data?.tenant_id).toBeTruthy();
+      expect(profile.data).toMatchObject({
+        role: 'program_holder', program_holder_id: holder.id, tenant_id: program.data?.tenant_id,
+      });
+      expect(assignment.data).toMatchObject({
+        program_slug: 'hvac-technician', program_id: program.data?.id, status: 'active', is_primary: true,
+      });
+      expect(holder.primary_program_id).toBe(program.data?.id);
 
       const holderPage = await (await browser.newContext()).newPage();
       await login(holderPage, LMS, subject.email, password);
@@ -791,7 +953,12 @@ test.describe('Application snags synthetic acceptance', () => {
       });
       const uploaded = await upload.json().catch(() => ({}));
       expect(upload.ok(), `Holder document upload HTTP ${upload.status()}: ${uploaded.error || ''}`).toBe(true);
+      expect(uploaded.document?.id).toBeTruthy();
       subject.register('program_holder_documents', uploaded.document?.id);
+      const document = await client.from('program_holder_documents').select('user_id,document_type')
+        .eq('id', uploaded.document.id).single();
+      expect(document.error).toBeNull();
+      expect(document.data).toMatchObject({ user_id: receipt.userId, document_type: 'government_id' });
 
       await holderPage.goto(`${LMS}/program-holder/dashboard`, { waitUntil: 'domcontentloaded' });
       expect(holderPage.url()).toContain('/program-holder/dashboard');
@@ -800,10 +967,11 @@ test.describe('Application snags synthetic acceptance', () => {
 
       // Own students only: every enrollment assigned to this fresh holder
       // (expected: none) must belong to the QA subject, never a real student.
-      const { data: assigned } = await client
+      const { data: assigned, error: assignedError } = await client
         .from('program_enrollments')
         .select('id,email,program_holder_id')
         .eq('program_holder_id', holder.id);
+      expect(assignedError).toBeNull();
       for (const row of assigned ?? []) {
         expect(row.email?.toLowerCase()).toBe(subject.email);
       }

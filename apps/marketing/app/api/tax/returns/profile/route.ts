@@ -5,6 +5,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { taxPrivateProfileSchema } from '@/lib/tax-software/security/profile-schema';
 import { getSecrets } from '@/lib/secrets';
 import { sealTaxPrivateFields } from '@/lib/tax-software/security/encryption';
+import { withTrackerState } from '@/lib/tax-software/workspace';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -66,11 +67,17 @@ export async function POST(req: NextRequest) {
   const { data: saved, error: writeError } = await s
     .from('tax_returns')
     .update({
-      return_json: {
-        ...r.return_json,
-        privateFieldsEncrypted: encrypted,
-        privateProfileComplete: true,
-      },
+      // Signature authorization recorded against the current calculation
+      // digest: tracker advances to "signed" (completion path next).
+      return_json: withTrackerState(
+        {
+          ...r.return_json,
+          privateFieldsEncrypted: encrypted,
+          privateProfileComplete: true,
+        },
+        'signed',
+        'system',
+      ),
       updated_at: new Date().toISOString(),
     })
     .eq('id', r.id)

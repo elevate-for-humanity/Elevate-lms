@@ -121,9 +121,9 @@ export default async function SettingsPage() {
               <div className="w-20 h-20 bg-brand-blue-500 rounded-full flex items-center justify-center text-white text-2xl font-bold">
                 {profile?.full_name?.[0]?.toUpperCase() || user.email?.[0]?.toUpperCase() || 'U'}
               </div>
-              <button className="absolute bottom-0 right-0 w-8 h-8 bg-brand-blue-600 text-white rounded-full flex items-center justify-center hover:bg-brand-blue-700 transition">
+              <Link href="/lms/settings/profile" aria-label="Change profile photo" className="absolute bottom-0 right-0 w-8 h-8 bg-brand-blue-600 text-white rounded-full flex items-center justify-center hover:bg-brand-blue-700 transition">
                 <Camera className="w-4 h-4" />
-              </button>
+              </Link>
             </div>
             <div className="flex-1">
               <h2 className="text-xl font-bold text-slate-900">
@@ -251,7 +251,7 @@ export default async function SettingsPage() {
             </Link>{' '}
             or{' '}
             <Link
-              href="/contact"
+              href="https://www.elevateforhumanity.org/contact"
               className="text-brand-blue-600 font-medium hover:text-brand-blue-700"
             >
               Contact Us

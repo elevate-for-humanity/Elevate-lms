@@ -125,7 +125,10 @@ export default async function PaymentsPage() {
             ? 'completed'
             : (row.status ?? 'unknown'),
         description: title ? `Enrollment — ${title}` : 'Program Enrollment',
-        method: row.funding_source ?? null,
+        // The enrollment's funding source is a staff-side record and is
+        // never rendered to the learner (owner directive, Dec 14, 2026).
+        // Only the learner's own self-pay method is shown, as before.
+        method: row.funding_source === 'self_pay' ? 'self_pay' : null,
         billing_ref: null,
         date: row.enrolled_at,
       };

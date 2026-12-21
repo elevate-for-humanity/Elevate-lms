@@ -5,6 +5,12 @@ import { describe, expect, it } from 'vitest';
 const source = (path: string) => readFileSync(resolve(process.cwd(), path), 'utf8');
 
 describe('program-holder legacy redirect layout', () => {
+  it('resolves the holder login alias to the protected dashboard before sign-in', () => {
+    expect(source('apps/lms/next.config.mjs')).toContain(
+      "source: '/program-holder/login', destination: '/program-holder/dashboard'",
+    );
+  });
+
   it('retains authorization in the parent layout', () => {
     const parent = source('apps/lms/app/program-holder/layout.tsx');
     expect(parent).toContain('requireProgramHolder({ allowPendingApproval: true })');

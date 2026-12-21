@@ -1,18 +1,103 @@
-import { Page } from '@playwright/test';
+import { Page, type Response } from '@playwright/test';
 import { provisionedIdentity } from './e2e/helpers/qa-identity';
 
-export async function gotoWithRetry(page: Page, url: string, retries = 2): Promise<void> {
-  for (let i = 0; i <= retries; i++) {
+// A navigation failure a `next dev` memory-threshold restart can produce
+// (playwright.config.ts, DEV_SERVER_HEAP_MB): Next exits with code 77 past
+// 80% of its heap ceiling, the CLI relaunches it, and in-flight requests
+// die with ECONNRESET / ERR_CONNECTION_REFUSED while every route goes
+// cold. ("Target page...has been closed" is deliberately NOT on the
+// list: that is the test's own teardown, and retrying it fabricates
+// passes out of a dead context.) "Execution context was destroyed" is
+// the same restart event seen from
+// page.evaluate when the document is replaced mid-check. Mirrors the
+// restart handling already proven in tests/e2e/public-site.spec.ts,
+// course-builder.spec.ts and portal-responsive-design.spec.ts; specs
+// without it (homepage-mobile-curation, admin-portal, student-portal
+// login) failed shard 4 on the restart itself, before any assertion.
+export const RESTART_TRANSIENT_MESSAGE =
+  /ERR_ABORTED|ERR_FAILED|ERR_CONNECTION_(?:RESET|REFUSED|CLOSED)|ERR_EMPTY_RESPONSE|ERR_INCOMPLETE_CHUNKED_ENCODING|ERR_TIMED_OUT|ECONNRESET|ECONNREFUSED|socket hang up|Execution context was destroyed|(?:page\.goto|page\.waitForLoadState): Timeout \d+ms exceeded/i;
+
+export function isRestartTransient(error: unknown): boolean {
+  return RESTART_TRANSIENT_MESSAGE.test(
+    error instanceof Error ? error.message : String(error),
+  );
+}
+
+// Poll the cheap build-identity route, not the target page: compiling /
+// rendering a real route every 2s adds heap growth to a server that is
+// already restarting under memory pressure. Any non-5xx answer proves
+// the listener and Next are accepting requests again.
+export async function waitForServerReady(
+  page: Page,
+  origin: string | null,
+  timeoutMs = 60_000,
+): Promise<boolean> {
+  const deadline = Date.now() + timeoutMs;
+  while (Date.now() < deadline) {
     try {
-      await page.goto(url, {
-        waitUntil: 'domcontentloaded',
-        timeout: 45000,
-      });
-      await page.waitForLoadState('networkidle', { timeout: 30000 }).catch(() => {});
-      return;
+      const response = await page.request.get(
+        origin ? `${origin}/api/version` : '/api/version',
+        { maxRedirects: 5, timeout: 5_000 },
+      );
+      const ready = response.status() < 500;
+      await response.dispose();
+      if (ready) return true;
+    } catch {
+      // Server is down or still restarting; keep polling until deadline.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  return false;
+}
+
+function originOf(page: Page, url: string): string | null {
+  try {
+    return new URL(url, page.url()).origin;
+  } catch {
+    return null;
+  }
+}
+
+// Restart-tolerant navigation. Only a restart-transient failure earns a
+// retry, and only after the server demonstrably answers again; a real
+// navigation failure, or a server that never recovers, rethrows the
+// original error unchanged. Callers keep every assertion on the final
+// response/page, so nothing is weakened. (The previous version retried
+// any error after a blind 2s sleep and then waited for networkidle,
+// which both masked real failures and burned the test budget while the
+// server was still down.)
+export async function gotoWithRetry(
+  page: Page,
+  url: string,
+  retries = 2,
+): Promise<Response | null> {
+  for (let attempt = 0; ; attempt++) {
+    try {
+      return await page.goto(url, { waitUntil: 'domcontentloaded', timeout: 45_000 });
     } catch (error) {
-      if (i === retries) throw error;
-      await page.waitForTimeout(2000);
+      if (attempt >= retries || !isRestartTransient(error)) throw error;
+      if (!(await waitForServerReady(page, originOf(page, url)))) throw error;
+    }
+  }
+}
+
+// Re-run a whole check (which must start by navigating) when a dev-server
+// restart interrupts it mid-assertion — e.g. page.evaluate reporting
+// "Execution context was destroyed" after the document was replaced.
+// Assertions are identical on every attempt; a non-transient failure, or
+// a failure on the last attempt, propagates unchanged.
+export async function withRestartRetry<T>(
+  page: Page,
+  check: () => Promise<T>,
+  attempts = 3,
+): Promise<T> {
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await check();
+    } catch (error) {
+      if (attempt >= attempts || !isRestartTransient(error)) throw error;
+      const origin = originOf(page, page.url());
+      if (!(await waitForServerReady(page, origin))) throw error;
     }
   }
 }
@@ -38,8 +123,12 @@ export async function loginAsStudent(page: Page): Promise<boolean> {
   }
   const { email, password } = identity;
 
-  await page.goto('/login');
-  await page.waitForSelector('input[type="email"], input[name="email"]', { timeout: 10000 });
+  // A restart landing on the login navigation (connection refused while
+  // the LMS server relaunches) is a harness transient, not a login
+  // failure; gotoWithRetry waits the restart out. The selector budget
+  // covers the cold /login compile on the relaunched server.
+  await gotoWithRetry(page, '/login');
+  await page.waitForSelector('input[type="email"], input[name="email"]', { timeout: 30_000 });
 
   const emailInput = page.locator('input[type="email"], input[name="email"]').first();
   const passwordInput = page.locator('input[type="password"], input[name="password"]').first();
@@ -49,7 +138,7 @@ export async function loginAsStudent(page: Page): Promise<boolean> {
   await passwordInput.fill(password);
   await submitButton.click();
 
-  await page.waitForURL(/\/(lms|dashboard|home)/, { timeout: 15000 }).catch(() => {});
+  await page.waitForURL(/\/(lms|dashboard|home)/, { timeout: 30000 }).catch(() => {});
 
   return true;
 }

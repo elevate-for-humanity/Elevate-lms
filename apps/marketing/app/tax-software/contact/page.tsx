@@ -1,5 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
+import { FreePreparationOffers } from '../_components/FreePreparationOffers';
 import { InquiryForm } from './InquiryForm';
 import { TaxSiteShell, taxButton } from '../_components/TaxSiteShell';
 export const metadata: Metadata = {
@@ -83,29 +84,7 @@ export default function Contact() {
             details or tax documents; our team will explain the appropriate document process.
           </p>
         </section>
-        <section
-          id="free-preparation"
-          className="scroll-mt-6 bg-slate-50 px-6 py-14 sm:px-10 lg:px-14"
-        >
-          <h2 className="text-3xl font-bold">Free tax preparation options.</h2>
-          <p className="mt-4 max-w-xl leading-7 text-slate-600">
-            Starting your own return and base federal preparation in the software are free.
-            Additional schedules and state preparation may carry separate charges. If you want a
-            professional to prepare your return, ask our team about eligibility, covered returns and
-            appointments.
-          </p>
-          <div className="mt-6 flex flex-wrap gap-3">
-            <Link href="/tax-software/self-file" className={taxButton + ' bg-[#073ca2] text-white'}>
-              Start my own return →
-            </Link>
-            <Link
-              href="#request-help"
-              className={taxButton + ' border border-[#073ca2] text-[#073ca2]'}
-            >
-              Ask about free professional preparation →
-            </Link>
-          </div>
-        </section>
+        <FreePreparationOffers contact />
         <InquiryForm />
       </main>
     </TaxSiteShell>

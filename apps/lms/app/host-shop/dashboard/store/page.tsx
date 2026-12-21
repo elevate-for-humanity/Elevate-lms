@@ -24,7 +24,7 @@ export default async function HostShopStorePage() {
             {board.partner?.name || 'Host Shop'}
           </p>
           <h1 className="mt-2 text-3xl font-black text-slate-950">Host Shop Store</h1>
-          <p className="mt-2 text-slate-600">Find supplies and services for your shop.</p>
+          <p className="mt-2 text-slate-600">External Elevate store and service request links for your shop.</p>
         </div>
         <Link href="/host-shop/dashboard" className="rounded-xl border border-slate-300 bg-white px-4 py-2 text-sm font-bold text-slate-800 hover:bg-slate-50">
           Back to dashboard
@@ -36,7 +36,7 @@ export default async function HostShopStorePage() {
           <ShoppingBag className="h-6 w-6" />
         </div>
         <h2 className="mt-5 text-2xl font-black text-slate-950">Shop supplies and services</h2>
-        <p className="mt-3 text-slate-700">Browse the Elevate store or contact us about a service for your shop.</p>
+        <p className="mt-3 text-slate-700">These links open the public Elevate store and contact pages in this browser. Host-shop records stay in your dashboard.</p>
 
         <div className="mt-7 flex flex-wrap gap-3">
           <a
@@ -46,7 +46,7 @@ export default async function HostShopStorePage() {
             Open Elevate Store <ExternalLink className="h-4 w-4" />
           </a>
           <Link href="https://www.elevateforhumanity.org/contact" className="rounded-xl border border-slate-300 bg-white px-5 py-3 text-sm font-black text-slate-800 hover:bg-slate-50">
-            Request a host-shop service
+            Request a host-shop service <ExternalLink className="ml-1 inline h-4 w-4" />
           </Link>
         </div>
       </section>

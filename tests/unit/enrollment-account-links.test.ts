@@ -13,7 +13,7 @@ vi.mock('@/lib/utils/site-urls', () => ({ siteUrls: {
 import { enrollmentDashboardUrl, generateEnrollmentPasswordSetupLink } from '@/lib/enrollment/account-links';
 import { provisionAccount } from '@/lib/enrollment/provision-account';
 
-function fixture(existing = false, existingId = 'existing-learner') {
+function fixture(existing = false, existingId = 'existing-learner', tenant: string | null = 'program-tenant') {
   const generateLink = vi.fn().mockResolvedValue({
     data: { properties: { hashed_token: 'fixture-one-time-token', action_link: 'https://auth.example/verify#unsafe-fragment' } },
     error: null,
@@ -22,8 +22,10 @@ function fixture(existing = false, existingId = 'existing-learner') {
   const insert = vi.fn().mockResolvedValue({ error: null });
   const db = {
     auth: { admin: { generateLink, createUser } },
-    from: vi.fn(() => ({
-      select: () => ({ eq: () => ({ maybeSingle: async () => ({ data: existing ? { id: existingId } : null }) }) }),
+    from: vi.fn((table: string) => ({
+      select: () => ({ eq: () => ({ maybeSingle: async () => ({
+        data: table === 'programs' ? { tenant_id: tenant } : existing ? { id: existingId } : null,
+      }) }) }),
       insert,
     })),
   };
@@ -65,7 +67,15 @@ describe('enrollment password setup', () => {
     expect(result.userId).toBe('new-learner');
     expect(result.emailSent).toBe(false);
     expect(result.passwordSetupLink).toContain('/api/auth/recovery-callback?');
-    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ enrollment_status: 'pending' }));
+    expect(insert).toHaveBeenCalledWith(expect.objectContaining({ enrollment_status: 'pending', tenant_id: 'program-tenant' }));
+    expect(mocks.send).not.toHaveBeenCalled();
+  });
+
+  it('stops before creating an orphan Auth user if program ownership is missing', async () => {
+    const { db, createUser } = fixture(false, undefined, null);
+    const result = await provisionAccount({ db, email: 'learner@example.test', fullName: 'Test Learner', programName: 'Bookkeeping', programSlug: 'bookkeeping' });
+    expect(result.error).toBe('Program ownership unavailable');
+    expect(createUser).not.toHaveBeenCalled();
     expect(mocks.send).not.toHaveBeenCalled();
   });
 

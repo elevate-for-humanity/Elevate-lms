@@ -163,10 +163,10 @@ export function ProgramHolderDocumentUpload({
             {programOptions.map(program => <option key={program.id} value={program.id}>{program.title || program.name || 'Assigned program'}</option>)}
           </select>
         </label>
-        <label className="grid gap-1 text-sm font-bold">Syllabus / training-plan text (fill in here, or attach a readable PDF)
-          <textarea name="syllabusText" maxLength={250000} rows={5} className="rounded-xl border bg-white p-2" />
+        <label className="grid gap-1 text-sm font-bold">Weekly syllabus / training-plan text (fill in here, or attach one readable PDF)
+          <textarea name="syllabusText" maxLength={250000} rows={8} placeholder={'Week 1 — topics, objectives, assignments\nWeek 2 — topics, objectives, assignments\nWeek 3 — ...'} className="rounded-xl border bg-white p-2" />
         </label>
-        <p className="text-sm">Course Builder uses this syllabus to create secondary training for your assigned students. Your primary Elevate curriculum remains in place.</p>
+        <p className="text-sm">Upload ONE complete syllabus organized by week — Week 1, Week 2, Week 3, and so on. Do not upload it module by module or week by week as separate files. Course Builder builds the course to match your syllabus week for week for your assigned students. Your primary Elevate curriculum remains in place.</p>
       </div>}
       {materialsOnly && (
         <label className="mt-4 block text-sm font-bold">

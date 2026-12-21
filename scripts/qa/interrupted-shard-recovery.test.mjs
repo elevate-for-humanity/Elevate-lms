@@ -154,6 +154,16 @@ test('synthetic acceptance seals precisely its two provisioned groups without re
   assert.throws(() => sealReceipts(runId+'-'+attempt+'-arbitrary',{},secret),/Invalid browser shard owner/);
 });
 
+test('isolated synthetic dispatch can prove cleanup but never request privileged recovery', () => {
+  const isolated = {...source, path:'.github/workflows/application-snags-synthetic.yml',
+    event:'workflow_dispatch', head_branch:'stabilization/six-systems-20261213'};
+  const job = {...shard({apprenticeship:'success',learner:'success'}), name:'Per-role synthetic acceptance'};
+  assert.deepEqual(recoveryPlan(isolated,[job],{runId,attempt}),[]);
+  assert.throws(() => recoveryPlan(isolated,[],{runId,attempt}));
+  assert.throws(() => recoveryPlan(isolated,[{...job, steps:shard({}).steps}],{runId,attempt}));
+  assert.throws(() => recoveryPlan({...isolated,event:'schedule'},[job],{runId,attempt}));
+});
+
 test('trusted main synthetic acceptance recovery selects only incomplete owner-bound fixture groups', () => {
   const syntheticSource = {...source,path:'.github/workflows/application-snags-synthetic.yml',
     event:'schedule',head_branch:'main'};

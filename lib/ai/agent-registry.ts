@@ -62,13 +62,13 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     name: 'PARIS (Public Assistance, Recruitment & Intake System)',
     type: AIAgent.PARIS,
     capabilities: PARIS_CAPABILITIES,
-    endpoint: '/api/ai/agents/paris',
+    endpoint: null, // admin host: POST /api/paris/execute + paris-code-repair cron
     priority: 10,
     maxConcurrentTasks: PARIS_CAPABILITIES.maxConcurrentTasks,
     status: AgentStatus.ACTIVE,
     metadata: {
       description:
-        'Central coordinator for admissions, Studio operations, and supervised course production; uses the shared governed tool registry',
+        'PARIS = unblock/repair: intake guide + autonomous repair lane (gated proof)',
       keywords: ['interview', 'apply', 'program', 'eligibility', 'admission', 'paris'],
     },
   },
@@ -77,12 +77,12 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     name: 'ELLIE (Elevated Learning Intelligence Engine)',
     type: AIAgent.ELLIE,
     capabilities: ELLIE_CAPABILITIES,
-    endpoint: '/api/ai/agents/ellie',
+    endpoint: null, // admin /api/admin/ai-assistant, LMS /api/learner/ellie, ai_tasks drain
     priority: 8,
     maxConcurrentTasks: ELLIE_CAPABILITIES.maxConcurrentTasks,
     status: AgentStatus.ACTIVE,
     metadata: {
-      description: 'Student success coach, notifications, enrollment support, and course guidance',
+      description: 'ELLIE = curriculum: course/learner checks (at-risk, dropout, lesson pace) + student support',
       keywords: [
         'progress',
         'course',
@@ -100,12 +100,12 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     name: 'LIZZY (Logistics & Intelligent Operations)',
     type: AIAgent.LIZZY,
     capabilities: LIZZY_CAPABILITIES,
-    endpoint: '/api/ai/agents/lizzy',
+    endpoint: null, // ai_tasks drain via admin /api/cron/ai-lanes-drain
     priority: 6,
     maxConcurrentTasks: LIZZY_CAPABILITIES.maxConcurrentTasks,
     status: AgentStatus.ACTIVE,
     metadata: {
-      description: 'Production engine (PRODUCE): content and course production, operations automation, document processing, and queue management — executes LIZZY ai_tasks via lib/ai/lizzy/engine.ts',
+      description: 'LIZZY = logistics: operations/queue execution of LIZZY ai_tasks via lib/ai/lizzy/engine.ts',
       keywords: ['approve', 'review', 'admin', 'queue', 'document', 'process', 'operation'],
     },
   },
@@ -114,13 +114,13 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     name: 'ZORA (Zero-Override Regulatory Advisor)',
     type: AIAgent.ZORA,
     capabilities: ZORA_CAPABILITIES,
-    endpoint: '/api/ai/agents/zora',
+    endpoint: null, // verification library + ai_tasks drain (read-only)
     priority: 9,
     maxConcurrentTasks: ZORA_CAPABILITIES.maxConcurrentTasks,
     status: AgentStatus.ACTIVE,
     metadata: {
       description:
-        'Compliance monitoring, WIOA reporting, credential tracking, and regulatory audits',
+        'ZORA = compliance: signed verification verdicts + read-only compliance ai_tasks; alarms when signing secret missing',
       keywords: ['WIOA', 'DOL', 'compliance', 'credential', 'audit', 'certification', 'regulation'],
     },
   },
@@ -129,7 +129,7 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     name: 'ROUTER (Intent Router)',
     type: AIAgent.ROUTER,
     capabilities: ROUTER_CAPABILITIES,
-    endpoint: '/api/ai/router',
+    endpoint: null, // no router service exists; routing is in-process
     priority: 5,
     maxConcurrentTasks: ROUTER_CAPABILITIES.maxConcurrentTasks,
     status: AgentStatus.ACTIVE,
@@ -165,7 +165,9 @@ export class AgentRegistry {
     }
     this.agents.set(agent.type, { ...agent });
     this.agentTasks.set(agent.type, new Set());
-    this.lastHeartbeat.set(agent.type, Date.now());
+    // No fabricated heartbeat: health is unverified until a real
+    // execution calls updateHeartbeat().
+    this.lastHeartbeat.delete(agent.type);
   }
 
   /**
@@ -187,11 +189,16 @@ export class AgentRegistry {
    * Get only available (active) agents
    */
   getAvailableAgents(): AgentConfig[] {
-    return this.getAllAgents().filter(
-      (agent) =>
+    const now = Date.now();
+    return this.getAllAgents().filter((agent) => {
+      const heartbeat = this.lastHeartbeat.get(agent.type);
+      return (
         agent.status === AgentStatus.ACTIVE &&
-        this.getAgentLoad(agent.type) < agent.maxConcurrentTasks,
-    );
+        heartbeat !== undefined &&
+        now - heartbeat <= 5 * 60 * 1000 &&
+        this.getAgentLoad(agent.type) < agent.maxConcurrentTasks
+      );
+    });
   }
 
   /**
@@ -208,8 +215,7 @@ export class AgentRegistry {
     if (capableAgents.length === 0) {
       // Fall back to router if no specific agent can handle the intent
       const router = this.getAgent(AIAgent.ROUTER);
-      if (router?.status === AgentStatus.ACTIVE &&
-          this.getAgentLoad(router.type) < router.maxConcurrentTasks) {
+      if (router && this.getAvailableAgents().some((a) => a.type === AIAgent.ROUTER)) {
         return router;
       }
       throw new Error(`No agent available for intent: ${intent}`);
@@ -297,7 +303,7 @@ export class AgentRegistry {
       const loadPercentage = (activeTasks / agent.maxConcurrentTasks) * 100;
 
       health[agent.type] = {
-        status: agent.status,
+        status: this.lastHeartbeat.has(agent.type) ? agent.status : AgentStatus.UNVERIFIED,
         load: Math.round(loadPercentage * 100) / 100,
         tasks: activeTasks,
         lastHeartbeat: this.lastHeartbeat.get(agent.type),
@@ -327,7 +333,7 @@ export class AgentRegistry {
       const agentHealth = health[agent.type];
       totalTasks += agentHealth.tasks;
       totalLoad += agentHealth.load;
-      if (agent.status === AgentStatus.ACTIVE) {
+      if (agent.status === AgentStatus.ACTIVE && this.lastHeartbeat.has(agent.type)) {
         healthyAgents++;
       }
     });
@@ -369,8 +375,9 @@ export class AgentRegistry {
     const now = Date.now();
     const stale: AIAgent[] = [];
 
-    this.lastHeartbeat.forEach((heartbeat, type) => {
-      if (now - heartbeat > staleThreshold) {
+    this.agents.forEach((_agent, type) => {
+      const heartbeat = this.lastHeartbeat.get(type);
+      if (heartbeat === undefined || now - heartbeat > staleThreshold) {
         stale.push(type);
       }
     });

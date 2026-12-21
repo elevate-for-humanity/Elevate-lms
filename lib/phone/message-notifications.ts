@@ -99,7 +99,7 @@ async function notifyRecipient(
     tag: `phone-callback-${input.taskId}`,
     requireInteraction: input.urgency === 'urgent',
     vibrate: [200, 100, 200],
-  });
+  }, ['phone']);
     return { accepted: acceptedDeviceCount > 0, acceptedDeviceCount };
   });
 

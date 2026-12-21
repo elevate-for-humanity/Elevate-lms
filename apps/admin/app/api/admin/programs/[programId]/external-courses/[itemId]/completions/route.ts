@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 /**
  * /api/admin/programs/[programId]/external-courses/[itemId]/completions
  */
@@ -62,6 +63,12 @@ export async function POST(
   }
 
   const db = await requireAdminClient();
+  const lookup = await db.from('program_external_courses').select('*')
+    .eq('program_id', programId).eq('id', itemId).eq('is_active', true).maybeSingle();
+  if (lookup.error) return NextResponse.json({ error: 'Course lookup failed' }, { status: 503 });
+  if (!lookup.data || isBlockedExternalTraining(lookup.data)) {
+    return NextResponse.json({ error: 'Course not available for new completions' }, { status: 422 });
+  }
   const { data, error } = await db
     .from('program_external_completions')
     .upsert(
@@ -84,6 +91,7 @@ export async function POST(
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 
+  if (!data) return NextResponse.json({ error: 'Completion could not be confirmed' }, { status: 409 });
   logger.info('External training marked complete', {
     itemId,
     userId: parsed.data.user_id,

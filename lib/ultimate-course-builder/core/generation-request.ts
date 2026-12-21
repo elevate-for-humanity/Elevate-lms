@@ -2,6 +2,7 @@ import { assertCourseBuilderGenerationEnabled } from './generation-control';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { getBlueprintById, getBlueprintByProgramSlug } from '@/lib/curriculum/blueprints';
 import type { CredentialBlueprint } from '@/lib/curriculum/blueprints/types';
+import { isVehicleTraining } from '@/lib/programs/catalog-tuition';
 import { resolveCanonicalSlug } from '@/lib/programs/slug';
 import { startCanonicalCourse } from './start-course';
 import { validateSyllabusPlan, type SyllabusPlan } from '../authoring/syllabus-plan';
@@ -36,7 +37,7 @@ export async function requestCanonicalGeneration(db: SupabaseClient, input: Gene
     if (count !== undefined && (!Number.isInteger(count) || count < 1 || count > 100))
       throw new Error('INVALID_REQUESTED_CURRICULUM_SIZE');
   let slug = resolveCanonicalSlug(input.programSlug || input.blueprint?.programSlug || '');
-  const programId = input.programId;
+  let programId = input.programId;
   let programTitle: string | undefined;
   if (programId) {
     const program = await db.from('programs').select('id,slug,title').eq('id', programId).single();
@@ -56,6 +57,16 @@ export async function requestCanonicalGeneration(db: SupabaseClient, input: Gene
   const lessonDraft = input.buildScope === 'lesson';
   if (lessonDraft && (!blueprint || input.courseId))
     throw new Error('SINGLE_LESSON_DRAFT_REQUIRES_BLUEPRINT_AND_SEPARATE_COURSE');
+  // An older curriculum outline may carry a development slug. Resolve the
+  // existing program before choosing a course, including slug-only requests.
+  const trade = !lessonDraft && isVehicleTraining(slug);
+  if (trade && !programId) {
+    const owner = await db.from('programs').select('id,title').eq('slug', slug).single();
+    if (owner.error || !owner.data?.id) throw owner.error ?? new Error('PROGRAM_NOT_FOUND');
+    programId = owner.data.id;
+    programTitle = owner.data.title;
+  }
+  if (trade && !blueprint) blueprint = await getBlueprintByProgramSlug(slug) ?? undefined;
   let syllabusPlan = blueprint ? blueprintSourcePlan(blueprint) : undefined;
   const registered = isRegisteredProgramSlug(slug);
   if (syllabusPlan && !registered && !lessonDraft && (input.moduleCount || input.lessonsPerModule)) {
@@ -77,7 +88,7 @@ export async function requestCanonicalGeneration(db: SupabaseClient, input: Gene
   if (syllabusPlan && !validateSyllabusPlan(syllabusPlan)) throw new Error('SOURCE_BLUEPRINT_INCOMPLETE');
   if (!input.courseId && !slug) throw new Error('COURSE_ID_OR_PROGRAM_REQUIRED');
   let query = db.from('courses').select('id,title,slug,description,program_id,status');
-  query = input.courseId ? query.eq('id', input.courseId) : query.eq('slug', slug);
+  query = input.courseId ? query.eq('id', input.courseId) : trade ? query.eq('program_id', programId!) : query.eq('slug', slug);
   const existing = await query.maybeSingle();
   if (existing.error) throw existing.error;
   if (input.courseId && !existing.data) throw new Error('COURSE_NOT_FOUND');
@@ -88,7 +99,14 @@ export async function requestCanonicalGeneration(db: SupabaseClient, input: Gene
     if (blueprint && !lessonDraft && resolveCanonicalSlug(blueprint.programSlug) !== slug)
       throw new Error('BLUEPRINT_PROGRAM_IDENTITY_MISMATCH');
   }
-  const title = input.title || existing.data?.title || programTitle || blueprint?.title || blueprint?.credentialTitle;
+  if (!lessonDraft && !syllabusPlan && isVehicleTraining(slug)) {
+    const authored = await getBlueprintByProgramSlug(slug);
+    if (!authored) throw new Error('SOURCE_BLUEPRINT_INCOMPLETE');
+    syllabusPlan = blueprintSourcePlan(authored);
+    if (!validateSyllabusPlan(syllabusPlan)) throw new Error('SOURCE_BLUEPRINT_INCOMPLETE');
+    programTitle = authored.title;
+  }
+  const title = input.title || (isVehicleTraining(slug) && programTitle) || existing.data?.title || programTitle || blueprint?.title || blueprint?.credentialTitle;
   if (!title?.trim()) throw new Error('COURSE_TITLE_REQUIRED');
   if (input.dryRun) return { ok: true, dryRun: true, courseId: existing.data?.id, courseSlug: slug,
     authority: 'ultimate-course-builder', videosQueued: 0 };
@@ -108,6 +126,7 @@ export async function requestCanonicalGeneration(db: SupabaseClient, input: Gene
     }
   }
   if (!course) throw new Error('COURSE_IDENTITY_NOT_PERSISTED');
+  if (trade && course.program_id !== programId) throw new Error('COURSE_PROGRAM_IDENTITY_MISMATCH');
   const response = await startCanonicalCourse(db, {
     courseId: course.id, programSlug: slug || resolveCanonicalSlug(course.slug), title,
     topic: input.topic, audience: input.audience, state: input.state,

@@ -38,20 +38,10 @@ const REQUIRED_DOCUMENTS: DocRequirement[] = [
     required: true,
     acceptedFormats: 'JPG, PNG, or PDF (max 10MB)',
   },
-  {
-    type: 'income_proof',
-    title: 'Proof of Income (if applicable)',
-    description: 'Pay stub, W-2, tax return, unemployment notice, or other requested funding evidence.',
-    required: false,
-    acceptedFormats: 'JPG, PNG, or PDF (max 10MB)',
-  },
-  {
-    type: 'selective_service',
-    title: 'Selective Service Registration (when applicable)',
-    description: 'Upload confirmation when this documentation is required for your funding eligibility.',
-    required: false,
-    acceptedFormats: 'JPG, PNG, or PDF (max 10MB)',
-  },
+  // No funding-evidence uploads (owner directive, Dec 14, 2026): proof of
+  // income, selective-service-for-funding, and any other funding paperwork
+  // are handled between Elevate and the funder — never collected from the
+  // student here. Only identity/enrollment documents remain.
   {
     type: 'resume',
     title: 'Resume (Optional)',

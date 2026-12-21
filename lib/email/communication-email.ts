@@ -131,10 +131,15 @@ export function textToEmailHtml(value: unknown): string {
 export function selectPrimaryMailbox<T extends CommunicationMailboxSummary>(
   mailboxes: T[],
 ): T | null {
+  // The signed-in user's own individual mailbox is their personal inbox and
+  // must win over every role mailbox. A program_holder / host_shop /
+  // department mailbox is a role or team inbox, not the person's inbox: when
+  // it outranked the individual mailbox, the Email page opened by default on
+  // the (usually empty) program mailbox and the user's own mail looked missing.
   const priority: Record<CommunicationMailboxKind, number> = {
-    program_holder: 0,
-    host_shop: 1,
-    individual: 2,
+    individual: 0,
+    program_holder: 1,
+    host_shop: 2,
     department: 3,
   };
   return (

@@ -1,3 +1,4 @@
+import { verifyRetiredAuth } from './verify-retired-auth.mjs';
 import { createClient } from '@supabase/supabase-js';
 import { qaAuthInventoryFetch } from './qa-auth-inventory-pagination.mjs';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -506,12 +507,13 @@ async function cleanup() {
   if (program) await deleteOne(db.from('programs').delete().eq('id', program.id)
     .eq('slug', `${state.marker}-program`).eq('category', 'qa'), 'program');
   for (const identity of identities) {
-    if (identity.profile) await deleteOne(db.from('profiles').delete().eq('id', identity.fixture.id)
-      .eq('role', identity.profile.role).eq('email', identity.profile.email), `${identity.key} profile`);
     if (identity.active) {
       const { error } = await db.auth.admin.deleteUser(identity.fixture.id, true);
       if (error && !authMissing(error)) throw new Error(`QA cleanup soft-delete ${identity.key} Auth: ${error.message}`);
     }
+    await verifyRetiredAuth(db.auth.admin, identity.fixture.id);
+    if (identity.profile) await deleteOne(db.from('profiles').delete().eq('id', identity.fixture.id)
+      .eq('role', identity.profile.role).eq('email', identity.profile.email), `${identity.key} profile`);
   }
 
   for (const [table, id] of [

@@ -17,19 +17,45 @@ export function validateLmsReleaseIdentity(env) {
 
 export async function inspectExactMainCI({ sha, token, request = fetch }) {
   if (!shaPattern.test(sha || '') || !token?.trim()) throw new Error('LMS_RELEASE_CI_IDENTITY_REQUIRED');
-  async function api(path) {
-    const response = await request('https://api.github.com/repos/' + repository + '/' + path, {
-      method: 'GET',
-      redirect: 'error',
-      headers: {
-        Authorization: 'Bearer ' + token,
-        Accept: 'application/vnd.github+json',
-        'X-GitHub-Api-Version': '2022-11-28',
-      },
-      signal: AbortSignal.timeout(15000),
-    });
-    if (!response.ok) throw new Error('LMS_RELEASE_GITHUB_HTTP_' + response.status);
-    return response.json();
+  // Transient GitHub failures (429/5xx, network errors, timeouts) retry with
+  // bounded backoff; only the final failure surfaces, with its original error.
+  const retryDelaysMs = [1000, 3000, 9000];
+  async function api(path, attempt = 0) {
+    let response;
+    try {
+      response = await request('https://api.github.com/repos/' + repository + '/' + path, {
+        method: 'GET',
+        redirect: 'error',
+        headers: {
+          Authorization: 'Bearer ' + token,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+        signal: AbortSignal.timeout(15000),
+      });
+    } catch (error) {
+      if (attempt < retryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, retryDelaysMs[attempt]));
+        return api(path, attempt + 1);
+      }
+      throw error;
+    }
+    if (!response.ok) {
+      if ((response.status === 429 || response.status >= 500) && attempt < retryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, retryDelaysMs[attempt]));
+        return api(path, attempt + 1);
+      }
+      throw new Error('LMS_RELEASE_GITHUB_HTTP_' + response.status);
+    }
+    try {
+      return await response.json();
+    } catch (error) {
+      if (attempt < retryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, retryDelaysMs[attempt]));
+        return api(path, attempt + 1);
+      }
+      throw error;
+    }
   }
   const head = await api('git/ref/heads/main');
   // Main moving before admission means this candidate is superseded, not

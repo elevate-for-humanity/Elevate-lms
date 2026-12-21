@@ -17,6 +17,8 @@ function database(
     attached?: boolean;
     wrongEntitlement?: boolean;
     published?: boolean;
+    archived?: boolean;
+    metadata?: Record<string, unknown>;
   } = {},
 ) {
   const filters: Array<[string, string, unknown]> = [];
@@ -29,7 +31,7 @@ function database(
       provider: 'envato',
       provider_item_id: 'envato-item',
       license_document_url: options.licensed === false ? null : 'https://example.org/license.pdf',
-      metadata: {},
+      metadata: options.metadata ?? { courseId: 'course' },
     },
   };
   const rows: Record<string, any[]> = {
@@ -44,7 +46,7 @@ function database(
               entitlement_id: options.wrongEntitlement ? 'other-license' : 'license',
             },
           ],
-    ultimate_course_builds: [{ id: 'existing-build', status: options.published ? 'published' : 'running' }],
+    ultimate_course_builds: [{ id: 'existing-build', status: options.published ? 'published' : options.archived ? 'archived' : 'running' }],
   };
   const sign = vi
     .fn()
@@ -97,7 +99,8 @@ it('resumes existing builds for a licensed stored clip linked through its attach
   expect(filters).toContainEqual(['ultimate_course_builds', 'limit', 1]);
 });
 
-it.each([{ missing: true }, { licensed: false }, { attached: false }, { wrongEntitlement: true }])(
+it.each([{ missing: true }, { licensed: false }, { attached: false }, { wrongEntitlement: true },
+  { archived: true }, { metadata: {} }, { metadata: { courseId: 'another-course' } }])(
   'does not resume for missing storage, absent license evidence, unlinked intent, or a mismatched entitlement: %j',
   async (options) => {
     const { db } = database(options);
@@ -105,6 +108,16 @@ it.each([{ missing: true }, { licensed: false }, { attached: false }, { wrongEnt
     expect(enqueue).not.toHaveBeenCalled();
   },
 );
+
+it('checks the current private object for explicitly shared reference courses', async () => {
+  const { db, sign } = database({ metadata: {
+    courseId: 'source', referenceCourseIds: ['course'], storage_bucket: 'course_videos',
+    storage_path: 'licensed-library/current.mp4', mime_type: 'video/mp4',
+  } });
+  await resumeMediaDependency(db, 'course', ['lesson']);
+  expect(sign).toHaveBeenCalledWith('licensed-library/current.mp4', 60);
+  expect(enqueue).toHaveBeenCalledOnce();
+});
 
 it('does not resume from an empty intended lesson list', async () => {
   const { db, sign } = database();

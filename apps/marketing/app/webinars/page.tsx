@@ -1,133 +1,96 @@
 import { Metadata } from 'next';
 import Link from 'next/link';
-import { Play, Calendar, Users, Video, ArrowRight, Clock } from 'lucide-react';
+import { Calendar, Clock, Play, Video } from 'lucide-react';
+import { getWebinars } from '@/lib/marketing/public-content';
+import { RegisterForm } from '@/components/marketing/RegisterForm';
 
 export const metadata: Metadata = {
   title: 'Webinars | Elevate for Humanity',
   description: 'Join our free webinars to learn about workforce training, career pathways, and funding options.',
 };
 
-const upcomingWebinars = [
-  {
-    title: 'Navigating WIOA Funding for Your Career',
-    date: 'Every Tuesday at 2:00 PM ET',
-    duration: '45 minutes',
-    description: 'Learn how WIOA funding can cover your training costs and how to apply.',
-    topics: ['WIOA eligibility requirements', 'Application process', 'Covered programs'],
-  },
-  {
-    title: 'Career Pathways in Healthcare',
-    date: 'Every Wednesday at 11:00 AM ET',
-    duration: '60 minutes',
-    description: 'Explore the various healthcare careers and the training required for each.',
-    topics: ['Medical Assistant', 'Phlebotomy', 'Patient Care Tech'],
-  },
-  {
-    title: 'Apprenticeship vs. Traditional Training',
-    date: 'Every Thursday at 3:00 PM ET',
-    duration: '45 minutes',
-    description: 'Compare apprenticeship programs with traditional classroom training.',
-    topics: ['On-the-job learning', 'Salary during training', 'Credential outcomes'],
-  },
-];
+export const dynamic = 'force-dynamic';
 
-const pastWebinars = [
-  { title: 'Introduction to Elevate Programs', date: 'View Recording' },
-  { title: 'Funding Your Education with Pell Grants', date: 'View Recording' },
-  { title: 'Healthcare Career Expo Recap', date: 'View Recording' },
-  { title: 'Building Your Resume for Trade Jobs', date: 'View Recording' },
-];
-
-export default function Page() {
+// Shell audit M3 (2026-12-12): invented weekly webinars with dead Register
+// buttons replaced with public.webinars; registration writes a real
+// webinar_registrations row and emails confirmation.
+export default async function WebinarsPage() {
+  const { upcoming, past } = await getWebinars();
+  const recordings = past.filter((w) => w.recording_url);
   return (
-    <div className="min-h-screen bg-slate-50">
-      <section className="bg-gradient-to-br from-brand-blue-700 to-brand-blue-900 text-white py-20">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="flex items-center gap-4 mb-4">
-            <span className="bg-white/20 text-white px-4 py-1 rounded-full text-sm font-medium">Free Events</span>
-          </div>
-          <h1 className="text-4xl md:text-5xl font-bold mb-4">Webinars & Events</h1>
-          <p className="text-xl text-blue-100 max-w-2xl">Join our free webinars to learn about workforce training, career pathways, and funding options. No commitment required.</p>
+    <div className="min-h-screen bg-white">
+      <div className="bg-brand-blue-700 text-white py-14">
+        <div className="max-w-6xl mx-auto px-4 text-center">
+          <Video className="w-12 h-12 mx-auto mb-4 opacity-80" />
+          <h1 className="text-4xl font-bold mb-3">Free Webinars</h1>
+          <p className="text-lg text-white">Workforce training, career pathways, and funding — explained live.</p>
         </div>
-      </section>
-      
-      <section className="py-16">
-        <div className="max-w-7xl mx-auto px-4">
-          <div className="text-center mb-12">
-            <h2 className="text-3xl font-bold text-slate-900 mb-4">Upcoming Webinars</h2>
-            <p className="text-xl text-slate-600">Register for an upcoming session or watch past recordings</p>
-          </div>
-          
-          <div className="grid md:grid-cols-3 gap-8 mb-16">
-            {upcomingWebinars.map((webinar, i) => (
-              <div key={i} className="bg-white rounded-2xl overflow-hidden shadow-sm">
-                <div className="bg-brand-blue-600 p-6 text-white">
-                  <div className="flex items-center gap-2 mb-2">
-                    <Video className="w-5 h-5" />
-                    <span className="text-sm font-medium">Live Webinar</span>
-                  </div>
-                  <h3 className="text-xl font-bold">{webinar.title}</h3>
-                </div>
-                <div className="p-6">
-                  <div className="flex items-center gap-4 mb-4 text-sm text-slate-600">
-                    <div className="flex items-center gap-1">
-                      <Calendar className="w-4 h-4" />
-                      <span>{webinar.date}</span>
-                    </div>
-                    <div className="flex items-center gap-1">
-                      <Clock className="w-4 h-4" />
-                      <span>{webinar.duration}</span>
-                    </div>
-                  </div>
-                  <p className="text-slate-600 mb-4">{webinar.description}</p>
-                  <div className="space-y-2 mb-6">
-                    <p className="text-sm font-semibold text-slate-700">What you'll learn:</p>
-                    <ul className="space-y-1">
-                      {webinar.topics.map((topic, j) => (
-                        <li key={j} className="flex items-center gap-2 text-sm text-slate-600">
-                          <span className="w-1.5 h-1.5 bg-brand-blue-600 rounded-full" />
-                          {topic}
-                        </li>
-                      ))}
-                    </ul>
-                  </div>
-                  <button className="w-full bg-brand-blue-600 text-white font-bold py-3 px-6 rounded-lg hover:bg-brand-blue-700 transition-colors">
-                    Register Free
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
-          
-          <div className="bg-white rounded-2xl p-8 shadow-sm">
-            <h2 className="text-2xl font-bold text-slate-900 mb-6">Watch Past Webinars</h2>
-            <div className="grid md:grid-cols-2 gap-4">
-              {pastWebinars.map((webinar, i) => (
-                <div key={i} className="flex items-center justify-between p-4 bg-slate-50 rounded-lg hover:bg-slate-100 transition-colors">
-                  <div className="flex items-center gap-4">
-                    <div className="w-10 h-10 bg-brand-blue-100 rounded-full flex items-center justify-center">
-                      <Play className="w-5 h-5 text-brand-blue-600" />
-                    </div>
-                    <div>
-                      <h4 className="font-semibold text-slate-900">{webinar.title}</h4>
-                      <p className="text-sm text-slate-500">{webinar.date}</p>
-                    </div>
-                  </div>
-                  <ArrowRight className="w-5 h-5 text-slate-400" />
-                </div>
-              ))}
-            </div>
-          </div>
-          
-          <div className="bg-brand-blue-700 rounded-2xl p-8 md:p-12 text-white text-center mt-12">
-            <h2 className="text-2xl font-bold mb-4">Want to Host a Private Webinar?</h2>
-            <p className="text-blue-100 mb-6 max-w-2xl mx-auto">We can create custom webinars for your organization, workforce board, or community group.</p>
-            <Link href="/contact" className="inline-block bg-white text-brand-blue-700 font-bold py-3 px-8 rounded-lg hover:bg-blue-50 transition-colors">
-              Contact Us
+      </div>
+      <div className="max-w-6xl mx-auto px-4 py-12">
+        {upcoming.length === 0 ? (
+          <div className="mx-auto max-w-2xl rounded-xl border border-slate-200 bg-slate-50 p-10 text-center">
+            <h2 className="text-xl font-bold text-slate-900 mb-2">No webinars are scheduled right now</h2>
+            <p className="text-slate-600 mb-6">
+              Upcoming sessions are posted here as soon as dates are confirmed. You can also book a one-on-one
+              advising session.
+            </p>
+            <Link href="/advising" className="inline-flex rounded-lg bg-brand-blue-600 px-6 py-3 font-semibold text-white hover:bg-brand-blue-700">
+              Request advising
             </Link>
           </div>
-        </div>
-      </section>
+        ) : (
+          <div className="grid gap-6 md:grid-cols-2">
+            {upcoming.map((webinar) => (
+              <article key={webinar.id} className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                <h2 className="text-xl font-bold text-slate-900">{webinar.title}</h2>
+                {webinar.host_name && (
+                  <p className="mt-1 text-sm text-slate-600">
+                    Hosted by {webinar.host_name}{webinar.host_title ? `, ${webinar.host_title}` : ''}
+                  </p>
+                )}
+                <p className="mt-3 flex items-center gap-2 text-sm text-slate-700">
+                  <Calendar className="h-4 w-4" />
+                  {webinar.scheduled_at
+                    ? new Date(webinar.scheduled_at).toLocaleString('en-US', {
+                        weekday: 'long', month: 'long', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short',
+                      })
+                    : 'Date to be announced'}
+                </p>
+                {webinar.duration_minutes && (
+                  <p className="mt-1 flex items-center gap-2 text-sm text-slate-700">
+                    <Clock className="h-4 w-4" /> {webinar.duration_minutes} minutes
+                  </p>
+                )}
+                {webinar.description && <p className="mt-3 text-slate-600">{webinar.description}</p>}
+                <div className="mt-5">
+                  <RegisterForm endpoint="/api/webinars/register" idField="webinarId" id={webinar.id} label="Register free" />
+                </div>
+              </article>
+            ))}
+          </div>
+        )}
+        {recordings.length > 0 && (
+          <section className="mt-14">
+            <h2 className="text-2xl font-bold text-slate-900 mb-5">Past webinar recordings</h2>
+            <div className="grid gap-6 md:grid-cols-2 lg:grid-cols-3">
+              {recordings.map((webinar) => (
+                <article key={webinar.id} className="rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
+                  <h3 className="font-bold text-slate-900">{webinar.title}</h3>
+                  {webinar.scheduled_at && (
+                    <p className="mt-1 text-sm text-slate-500">
+                      {new Date(webinar.scheduled_at).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}
+                    </p>
+                  )}
+                  <a href={webinar.recording_url as string} target="_blank" rel="noreferrer"
+                    className="mt-4 inline-flex items-center gap-2 rounded-lg border border-slate-300 px-5 py-2.5 font-semibold text-slate-800 hover:bg-slate-50">
+                    <Play className="h-4 w-4" /> Watch recording
+                  </a>
+                </article>
+              ))}
+            </div>
+          </section>
+        )}
+      </div>
     </div>
   );
 }

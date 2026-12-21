@@ -4,6 +4,7 @@ import { requireRole } from '@/lib/auth/require-role';
 import Link from 'next/link';
 import { Ticket, AlertCircle, Clock } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
+import ShellActionButton from '@/components/admin/ShellActionButton';
 
 export const dynamic = 'force-dynamic';
 
@@ -15,7 +16,8 @@ export const metadata: Metadata = {
   description: 'Manage customer service tickets and protocols.',
 };
 
-export default async function CustomerServicePage() {
+export default async function CustomerServicePage({ searchParams }: { searchParams: Promise<{ ticket?: string }> }) {
+  const { ticket: ticketId } = await searchParams;
   const { user, profile } = await requireRole(['staff', 'admin', 'advisor']);
   const supabase = await createClient();
 
@@ -32,6 +34,7 @@ export default async function CustomerServicePage() {
     .order('priority', { ascending: false })
     .order('created_at', { ascending: true });
 
+  const selectedTicket = ticketId ? tickets?.find((t: any) => t.id === ticketId) : null;
   const openCount = tickets?.filter((t) => t.status === 'open').length || 0;
   const inProgressCount = tickets?.filter((t) => t.status === 'in_progress').length || 0;
 
@@ -66,6 +69,15 @@ export default async function CustomerServicePage() {
       </section>
 
       <div className="max-w-7xl mx-auto px-4 py-8">
+        {ticketId && (
+          <div className="mb-6 rounded-lg border border-blue-200 bg-blue-50 p-4 text-sm">
+            {selectedTicket ? (
+              <><p className="font-semibold">{selectedTicket.issue}</p>
+              <p className="mt-1">Status: {selectedTicket.status} · Priority: {selectedTicket.priority} · Student: {selectedTicket.student?.first_name} {selectedTicket.student?.last_name} ({selectedTicket.student?.email})</p>
+              {selectedTicket.description && <p className="mt-2 whitespace-pre-wrap">{selectedTicket.description}</p>}</>
+            ) : <p>That ticket is not in your open queue (it may be closed or assigned to someone else).</p>}
+          </div>
+        )}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
           <div className="bg-white rounded-lg shadow-sm border border-slate-200 p-6">
             <Ticket className="h-11 w-11 text-brand-blue-600 mb-2" />
@@ -128,12 +140,7 @@ export default async function CustomerServicePage() {
                       >
                         {ticket.status === 'open' ? 'Open' : 'In Progress'}
                       </span>
-                      <button
-                        className="text-sm text-brand-blue-600 hover:text-brand-blue-700 font-medium"
-                        aria-label="Action button"
-                      >
-                        View Details →
-                      </button>
+                      <span className="flex items-center gap-3"><Link href={`/staff-portal/customer-service?ticket=${ticket.id}`} className="text-sm text-brand-blue-600 hover:text-brand-blue-700 font-medium">View Details →</Link><ShellActionButton action="ticket-claim" payload={{ id: ticket.id }} className="text-sm text-slate-600 hover:underline">Claim</ShellActionButton></span>
                     </div>
                   </div>
                 ))}

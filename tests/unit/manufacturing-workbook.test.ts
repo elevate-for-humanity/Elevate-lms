@@ -145,6 +145,23 @@ describe('manufacturing lesson workbook integration', () => {
     });
     expect(f.rpcCalls()).toBe(1);
   });
+  it('returns to the linked book when two assigned programs share the same lesson', async () => {
+    const f = fixture();
+    f.records.courses = { program_id: 'other-program' };
+    f.records.digital_workbooks = [
+      f.records.digital_workbooks,
+      { ...f.records.digital_workbooks, id: 'other-book', program_id: 'other-program' },
+    ];
+    f.records.digital_workbook_sections = [
+      f.records.digital_workbook_sections,
+      { ...f.records.digital_workbook_sections, id: 'alternate', workbook_id: 'other-book' },
+    ];
+    const loaded = await loadLessonWorkbook(f.db, 'generic-course', 'lesson', 'learner', false, 'section');
+    expect(loaded?.workbook.id).toBe('workbook');
+    expect(loaded?.section.id).toBe('section');
+    expect(loaded?.additionalChapters).toEqual([]);
+    expect(f.rpcCalls()).toBe(1);
+  });
   it('rejects ambiguous books instead of selecting one in database order', async () => {
     const f = fixture();
     f.records.courses = { program_id: 'program' };

@@ -457,7 +457,7 @@ export const ADD_ON_MARKETPLACE: AddOnDefinition[] = [
 ];
 
 export function getBasePlan(id: string): BasePlanDefinition | null {
-  if (id in BASE_PLANS) return BASE_PLANS[id as BasePlanId];
+  if (Object.prototype.hasOwnProperty.call(BASE_PLANS, id)) return BASE_PLANS[id as BasePlanId];
   return null;
 }
 
@@ -472,6 +472,22 @@ export function priceCents(plan: BasePlanDefinition, interval: BillingInterval):
 
 export function addonPriceCents(addon: AddOnDefinition, interval: BillingInterval = 'monthly'): number {
   return Math.round(addon.priceMonthly * 100) * (interval === 'annual' ? 12 : 1);
+}
+
+/** The plan card and the invoice use the same amounts. Resolve add-ons from
+ * the catalog first. The server independently validates purchase eligibility. */
+export function platformQuote(
+  plan: BasePlanDefinition,
+  paidAddons: readonly AddOnDefinition[],
+  interval: BillingInterval,
+) {
+  const baseCents = priceCents(plan, interval);
+  const lines = paidAddons.map((addon) => ({
+    addon,
+    unitAmountCents: addonPriceCents(addon, interval),
+  }));
+  const totalCents = lines.reduce((sum, line) => sum + line.unitAmountCents, baseCents);
+  return { baseCents, lines, totalCents };
 }
 
 export function isAddonIncludedInPlan(addon: AddOnDefinition, plan: BasePlanDefinition): boolean {

@@ -135,14 +135,16 @@ export function isPushEndpoint(endpoint: unknown): boolean {
 
 /** Keep email identity when switching between Admin and LMS origins. */
 export function emailAlertUrl(notification: any, admin: boolean): string {
-  const base = admin ? 'https://admin.elevateforhumanity.org/phone/email'
+  // Canonical mail app is Elevate Mail (/mail, shell audit M1/M4); the old
+  // /phone/email copy is no longer where alerts land.
+  const base = admin ? 'https://admin.elevateforhumanity.org/mail'
     : 'https://app.elevateforhumanity.org/communications/email';
   const url = new URL(base);
   let original: URL | null = null;
   try {
     const candidate = new URL(notification.action_url);
     if (['https://app.elevateforhumanity.org', 'https://admin.elevateforhumanity.org'].includes(candidate.origin)
-      && ['/communications/email', '/phone/email'].includes(candidate.pathname)) original = candidate;
+      && ['/communications/email', '/phone/email', '/mail'].includes(candidate.pathname)) original = candidate;
   } catch { /* Legacy notifications may have no URL. */ }
   for (const [key, field] of [['mailboxId', 'mailbox_id'], ['threadId', 'thread_id']] as const) {
     const value = notification.metadata?.[field] || original?.searchParams.get(key);

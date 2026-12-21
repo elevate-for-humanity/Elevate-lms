@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 /**
  * lib/curriculum/blueprints/index.ts
  *
@@ -29,11 +30,6 @@ import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-pr
 
 let _registry: CredentialBlueprint[] | null = null;
 
-function isBlockedExternalCourse(course: { provider?: string; url?: string }) {
-  const provider = String(course.provider || '').toLowerCase();
-  const url = String(course.url || '').toLowerCase();
-  return provider.includes('coursera') || url.includes('coursera.org');
-}
 
 function attachRegisteredApprenticeshipConfig(blueprint: CredentialBlueprint): CredentialBlueprint {
   const contract = getRegisteredProgramStandard(blueprint.programSlug);
@@ -57,7 +53,7 @@ function attachRegisteredApprenticeshipConfig(blueprint: CredentialBlueprint): C
 function sanitizeBlueprint(blueprint: CredentialBlueprint): CredentialBlueprint {
   const registered = attachRegisteredApprenticeshipConfig(blueprint);
   if (!registered.externalCourses?.length) return registered;
-  const externalCourses = registered.externalCourses.filter((course) => !isBlockedExternalCourse(course));
+  const externalCourses = registered.externalCourses.filter((course) => !isBlockedExternalTraining(course));
   if (externalCourses.length === registered.externalCourses.length) return registered;
   return { ...registered, externalCourses };
 }
@@ -79,6 +75,7 @@ export async function getAllBlueprints(): Promise<CredentialBlueprint[]> {
     { entrepreneurshipBlueprint },
     { businessEntrepreneurshipBlueprint },
     { retailIndustryFundamentalsBlueprint },
+    { automotiveBlueprint, dieselBlueprint },
   ] = await Promise.all([
     import('./bookkeeping-quickbooks'),
     import('./barber-apprenticeship'),
@@ -94,6 +91,7 @@ export async function getAllBlueprints(): Promise<CredentialBlueprint[]> {
     import('./entrepreneurship'),
     import('./business-entrepreneurship'),
     import('./retail-industry-fundamentals'),
+    import('./vehicle-trades'),
   ]);
 
   const elevateEsbBlueprint: CredentialBlueprint = {
@@ -117,6 +115,7 @@ export async function getAllBlueprints(): Promise<CredentialBlueprint[]> {
     elevateEsbBlueprint,
     businessEntrepreneurshipBlueprint,
     retailIndustryFundamentalsBlueprint,
+    automotiveBlueprint, dieselBlueprint,
   ].map(sanitizeBlueprint);
 
   const explicitProgramSlugs = new Set(explicitBlueprints.map((bp) => bp.programSlug));

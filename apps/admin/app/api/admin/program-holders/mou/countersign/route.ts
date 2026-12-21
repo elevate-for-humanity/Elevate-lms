@@ -1,3 +1,4 @@
+import { deliverInternalEmail, escapeMailValue } from '@/lib/email/send-internal';
 import { NextRequest } from 'next/server';
 import { internalFetch } from '@/lib/api/internal-fetch';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -79,18 +80,14 @@ const _POST = withAuth(
     if (archiveEmail) {
       try {
         const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl;
-        await internalFetch(`${siteUrl}/api/email/send`, {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+        await deliverInternalEmail({
             to: archiveEmail,
             subject: `MOU Fully Executed: ${updated.name}`,
-            html: `<p>MOU for program holder <strong>${updated.name}</strong> has been fully executed.</p>
-              <p>Holder signed by: ${updated.mou_holder_name} on ${updated.mou_holder_signed_at}</p>
-              <p>Admin signed by: ${updated.mou_admin_name} on ${updated.mou_admin_signed_at}</p>
-              <p>Payout share: ${updated.payout_share}%</p>`,
-          }),
-        });
+            html: `<p>MOU for program holder <strong>${escapeMailValue(updated.name)}</strong> has been fully executed.</p>
+              <p>Holder signed by: ${escapeMailValue(updated.mou_holder_name)} on ${escapeMailValue(updated.mou_holder_signed_at)}</p>
+              <p>Admin signed by: ${escapeMailValue(updated.mou_admin_name)} on ${escapeMailValue(updated.mou_admin_signed_at)}</p>
+              <p>Payout share: ${escapeMailValue(updated.payout_share)}%</p>`,
+          });
       } catch (emailErr) {
         logger.error(
           'Failed to send MOU archive email:',

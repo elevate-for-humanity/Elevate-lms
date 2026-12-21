@@ -1,97 +1,56 @@
-# Enrollment-to-exam validation proposal — December 21, 2026
+# Enrollment-bound certification safeguards — December 21, 2026
 
-Status: DRAFT FOR ELIZABETH GREENE. Do not merge, enable auto-merge, deploy, apply migrations, purchase, assign or reassign vouchers under this proposal. Existing progress, completion, results, enrollment and voucher records are unchanged.
+Implementation in PR #3444. Production enforcement is NOT active. No vouchers were purchased, assigned or reassigned, and no production student data was changed.
 
-## Finding and limits of attribution
+## Defect and correction
 
-Original inspected base: `9001adea0b5a4fb071f80fdfb29dbc2d6a5b80dc`. Reconciled proposal base: `51182b93f5622f6308b0e9cd974b923294c79ef5` (PR #3402 changed only CI/E2E trigger/evidence files; no mapping overlap). Integration and bookkeeping blueprint independently listed `QB-ONLINE` / `QB-DESKTOP`, despite the blueprint's dual ICBP/QBOCU credential identity and published program description. The request endpoint accepted a catalog code and used the newest program enrollment without an enrollment/exam relationship check. Its schema fallback discarded course/program context. These are source defects; none establishes the cause of Crystal's external Certiport session or voucher incident.
+The original integration omitted ICBP, offered Desktop for bookkeeping, and accepted an exam without proving its relationship to the selected enrollment. Scheduling used separate writes. Family-level checkout did not verify each participant. These source defects do not establish the cause of an external Certiport session failure.
 
-Open PR search on December 21 found #3442 (timed ICBP readiness), not an existing mapping/selection repair. Its eight changed files do not overlap this proposal. Readiness and identity validation are separate requirements; passing a school assessment does not establish voucher ownership or exam entitlement. Recheck #3442 before release, especially any future course source-version change.
+Shared program targets now distinguish ICBP, QBOCU and version-specific ESB U.S. v.2. Historical QB-ONLINE reads resolve to QBOCU without rewriting records. New catalog entries do not invent cut scores. The active ICBP preparation course authorizes ICBP only; unpublished QuickBooks/MOS supplements do not establish eligibility.
 
-## Proposed code
+## Implemented boundaries
 
-| Component | Change | Preservation |
-| --- | --- | --- |
-| Shared Certiport policy | Bookkeeping targets `ICBP` and `QBOCU`; exact reviewed course evidence required | `QB-ONLINE` resolves to `QBOCU` in memory; historical stored values unchanged |
-| Bookkeeping, IT and entrepreneurship blueprints | Read shared target registry | Existing lesson identities, content, ordering and results unchanged |
-| Entrepreneurship | New targets use `ESB-V2-US`; generic `ESB` remains historical catalog identity | No automatic conversion of an unspecified legacy version |
-| Exam request POST | Require explicit enrollment ID; server loads owner, status, course and funding; validate BEFORE insert/notification | Existing open/voucher-assigned requests return 409 and are never overwritten |
-| Request schema errors | Return unavailable; remove context-dropping legacy insert fallback | No migration replay or loss of evidence |
-| All-provider scheduling POST | Compare authorization's enrollment/program/credential against exact server-owned program/course registry IDs before writes | Missing mappings deny new scheduling; existing results/assignments are untouched |
-| Voucher policy | Separate verified SKU/type/channel/country compatibility from enrollment entitlement | Pure policy only; no ordering or voucher mutation capability |
-| Existing CI preflight | Run the new policy tests and route boundaries within the existing job | No new workflow, deployment job, provider or paid purchase action |
-| Program copy | Describe ICBP as foundational bookkeeping/accounting, rather than proof of QuickBooks software proficiency | No new credential or training-hours claim |
+| Boundary | Enforcement |
+| --- | --- |
+| Student selection | Authenticated, confirmed identity; explicit owned enrollment; eligible status; exact published course, source version, program and canonical credential identity |
+| All-provider checkout | Each participant supplies a server-issued selection. Exact exam/version/language, reviewed exam-only product, country/channel, payer and amount must agree before invoice reservation or vendor calls |
+| Database callers | Real PostgreSQL triggers enforce invoice, booking, authorization, voucher and scheduling invariants; service-role calls cannot bypass the trigger checks |
+| Voucher recording | Correct recipient, issuer evidence, unused state and future expiration required. Existing codes/recipients cannot be replaced or reassigned |
+| Scheduling | One atomic RPC checks existing readiness authorization, enrollment and required assigned voucher, inserts the schedule and updates authorization; retries are idempotent |
+| Group booking | Verified per-student roster; duplicate students, mixed exams and organizer-only evidence rejected |
+| External candidates | Explicit reviewed external pathway only; an enrolled learner cannot omit enrollment to bypass entitlement |
+| Administration | Review controls in the existing testing-center workspace; evidence-backed, versioned catalog approvals, canonical identity history and append-only audit events |
 
-Eligibility is distinct from readiness, payment, proctor permissions and vendor session state. The proposed identity checks do not waive those gates.
+Catalog definitions and selection identities are immutable. Changing a course source version invalidates old eligibility until reviewed. Valid previously assigned vouchers and paid financial evidence are preserved when a product approval retires. Historical examination outcomes can still be recorded after withdrawal. The migration does not alter lessons, progress, enrollment status or examination results, and does not replay the historical lesson-reordering/deletion migration.
 
-## Official identity and voucher reconciliation
+## Evidence and remaining release gates
 
-All codes below are **Elevate identifiers**, not asserted vendor SKU numbers or Compass IDs. Vendor codes, versions, languages and account-specific exam-only SKUs must be read from the actual authorized catalog before purchase. No exam-only SKU has been approved by this work.
+Read-only production inspection found three active bookkeeping enrollments bound to the published ICBP preparation replacement course. Its source metadata supports a narrow ICBP binding. QuickBooks/MOS additions remain unreleased. The old course retains owner-withdrawal metadata. Credential registry and legacy credentials are different namespaces; the implementation uses credential_registry consistently.
 
-| Course/program target | Official title | Internal target | Evidence / treatment |
-| --- | --- | --- | --- |
-| ICBP preparation | Intuit Certified Bookkeeping Professional | `ICBP` | Bookkeeping principles; separate from QBO software exam [1][2] |
-| Published bookkeeping pathway's additional target | Intuit QuickBooks Online Certified User | `QBOCU` | Official acronym QBOCU; `QB-ONLINE` is an old Elevate alias [1][3] |
-| Desktop | Historical QuickBooks Desktop identity | `QB-DESKTOP` | Retain historical reads; remove from new bookkeeping selection. No claim about universal retirement is made |
-| Entrepreneurship | Entrepreneurship and Small Business (ESB) U.S. v.2 | `ESB-V2-US` | Version-specific; publisher documents retirement of original English/Spanish/French exams July 1, 2026 [6][7] |
-| IT help desk | Information Technology Specialist — Networking; Cybersecurity | `ITS-NETWORKING`, `ITS-CYBERSECURITY` | Existing targets retained; issuer's voucher supports multiple ITS titles, which does not authorize all of them for a learner [8] |
+The catalog supports every provider through explicit exact-course targets; it does not guess missing relationships for other programs. The existing program-credential/course associations require reconciliation before global activation. The admin review queue exposes these gaps.
 
-The publicly verified Intuit product at `/p/12008243` includes a retake, covers multiple Intuit titles, and is US/CATC-specific [4]. It is **not** an approved substitute for Elizabeth's exam-only institutional product. Certiport CATC vouchers cannot be redeemed at Pearson VUE testing centers or OnVUE [5]. An Intuit family voucher does not make ESB compatible with bookkeeping. Do not substitute a course, practice test, bundle, site license or retake add-on.
+Official ICBP and QBOCU are separate certifications [1–3]. Internal Elevate exam codes are not vendor SKUs or Compass examination identifiers. CATC, OnVUE and testing-center products must not be interchanged [5]. Public retail Intuit, ESB and ITS examples include retakes and are not authorization to substitute for an institutional exam-only voucher [4,6,8]. Institutional receipts confirm an exam-only Intuit product, but account inventory and the current catalog do not establish a universal version/language entitlement or approved student retail amount. No product or price is automatically seeded.
 
-Official pages disagree on an Intuit retake redemption period (Pearson page: 30 days; Certiport product page: 60 days) [1][4]. No universal retake period, new cut score, price or unverified institutional SKU is hardcoded. New ICBP/QBOCU catalog cut scores are unknown in this proposal; school percentages must not become vendor scaled scores.
+The migration installs with private enforcement_enabled=false. This deliberately preserves operation of the currently deployed applications during staged rollout. New proof issuance fails closed until activation. Activation is restricted to the database administrator, not the web service role.
 
-## Read-only production evidence
+Release sequence:
+1. Review the exact PR head and pass protected CI, all application builds and security checks.
+2. Reconcile the non-production schema with production dependencies using the established migration process. QA currently lacks the authorization/scheduling/request tables; do not fabricate parity by omitting those checks.
+3. Apply the additive migration in QA; approve exact published course/credential identities and institution-authorized exam-only products with evidence, prices, channels and expiry.
+4. Run authenticated acceptance for learner, cross-student denial, group payer, staff voucher evidence and concurrent scheduling. Use synthetic records and no live orders or assignments.
+5. Deploy the same verified application commit through the normal Google pipeline. Apply the additive production migration with enforcement disabled, reconcile approved catalog data, verify all application versions, then activate and repeat no-purchase acceptance.
+6. Preserve legacy valid invoices/assignments. If rollback is needed, disable new enforcement and restore the prior application release; retain the additive tables and audit history rather than deleting records.
 
-Production project selected by its verified name `elevate`; all SQL was SELECT-only, with no identity, progress or result writes.
+Until these gates pass, this PR must not be described as universal active protection or a verified live repair. Manual external vendor portal actions remain outside application enforcement and require the same human verification before any transaction.
 
-- `program_enrollments` has the expected ownership, status, program, course and funding columns. `lms_lessons` exposes `partner_exam_code` and `is_published`.
-- Three active bookkeeping enrollments all reference `5a72b6d1-6a05-4294-832b-0a836ac4a74d`: **Intuit Certified Bookkeeping Professional — Elevate Exam Preparation**. That course has zero published coded exam lessons. A lesson-only guard would block those learners.
-- Exact course metadata identifies `sourceVersion=icbp-elevate-rebuild-2026-10-31-v1`, official ICBP objective provenance and program `bd503ebf-d8e1-4c79-9efe-a72c001589b4`. The proposed narrow binding checks ID, program, published state, source version and absence of owner withdrawal. It permits ICBP only. It neither grants course access nor declares readiness.
-- Course metadata's December 15 QuickBooks/MOS supplements are marked `authoring source saved; video approval and learner release pending`. They must not authorize QBOCU/MOS exams for this ICBP-only enrollment.
-- The earlier course `2cffc43f-b90f-4c6d-a5d1-1fd2a5e14285` retains explicit owner-withdrawal metadata. It is not automatically restored or granted exam eligibility.
-- There are 31 program-credential associations and 35 training courses with a credential ID. The inspected associations have no exact simultaneous training-course/program/credential matches under the original direct join. Canonical course bridges must be reconciled before enabling broad scheduling enforcement; an empty match is not proof that a credential is inappropriate.
-- `program_credentials`, `training_courses.credential_id` and `exam_authorizations.credential_id` reference **credential_registry**, while `course_credentials.credential_id` references **credentials**. These namespaces must not be joined by guessed names or silently treated as interchangeable. The proposed scheduler compares registry IDs and allows training course `id` or its explicit `canonical_course_id` bridge, within the same program.
-- These Elevate tables currently contain zero exam authorizations and zero Certiport requests. This is not evidence that no external Certiport voucher or session exists. No portal inventory was changed or certified.
+## Validation
 
-The historical `20260503000023_fix_exam_codes_and_add_icbp.sql` changes lesson ordering, drops/recreates constraints and deletes a lesson. It is not a safe mapping-only repair and is not rerun or edited here.
-
-## Universal safeguard design and remaining implementation gates
-
-The code is a reviewable candidate, **not universal purchase/assignment enforcement**. The public testing checkout currently sells family-level labels; external Certiport purchasing and assignment are manual portal actions. This draft does not pretend a helper can control those external actions.
-
-| Boundary | Required authoritative evidence | Failure behavior |
-| --- | --- | --- |
-| Student exam selection | Verified session; explicit enrollment; unambiguous owner/status; exact course version; program + course credential/exam relationship | Reject missing/foreign/stale/unsupported bindings; never select newest enrollment |
-| Every provider's purchase | Same evidence plus exact issuer title/version/language, institution permissions, reviewed exam-only SKU and supported title/channel/country | No invoice or vendor order until all match; no guessed SKU or broad-family fallback |
-| Voucher assignment | Reload entitlement; vendor inventory proves correct recipient, unused/unexpired status, supported exact exam and intended channel | Deny mismatch; never rewrite/reassign an existing valid voucher automatically |
-| Scheduling | Exact authorization, enrollment, course and credential; existing readiness/payment/accommodation/proctor gates | Deny mismatch; retain completed work and existing result evidence |
-| Group booking | Verified participant roster and separate evidence for every enrolled learner | No family-only or organizer-only authorization |
-| External testing-only candidate | Explicit verified external-candidate pathway and exact requested exam; distinct from enrolled student entitlement | Cannot bypass student rules by omitting enrollment or changing email |
-| Database/service-role callers | Same invariant in the atomic write boundary, including direct API and worker paths | HTTP-only validation is insufficient |
-
-The proposed next implementation should use a single reviewed selection record binding student, enrollment, canonical course/version, provider and exact exam/version/language to a specific verified product. Program-course-credential relationships need a proper multi-credential binding; one `training_courses.credential_id` cannot represent a dual certification by itself. Reuse `credential_registry` and explicit canonical-course bridges; do not create a competing credential registry or guess cross-registry IDs.
-
-Before side effects, use a database transaction that locks the entitlement/selection and relevant voucher inventory, revalidates current mappings and status, records an audit decision and enqueues the existing billing/provider operation with a stable idempotency key. Schedule insertion and authorization status must be atomic (the existing route's two writes are not). Vendor calls cannot be made atomic with Postgres: use the existing outbox/idempotency machinery, store the vendor response, reconcile uncertain outcomes before any retry, and do not double-order. Revalidate again at assignment/scheduling; an earlier approval is not permanent permission.
-
-Restrict mutations to authorized server paths and enforce equivalent database invariants against direct writes. Use versioned, future-effective catalog changes; do not retroactively alter historical evidence. Existing valid voucher assignments remain unchanged and may be recognized idempotently only for their original learner and exact exam. Unknown/contradictory historic rows go to a read-only exception report, not a cancellation or reassignment job. Existing external portal actions require a reviewed operational checklist until a vendor-supported enforcement interface is available.
-
-### Release blockers (do not approve a production release yet)
-
-1. Reconcile every active certification program's exact course/credential/version mappings and canonical bridges with published instruction; do not copy the public program's entire list onto an ICBP-only course. Registry inventory includes school certificates, state licenses and training completion cards, which are not all purchasable exams.
-2. Verify institution-specific exam-only SKUs and availability in Certiport organization 90095549, and all other relevant issuer catalogs. Public retake listings are evidence of title compatibility, not purchase authorization. No voucher login/action is part of this change.
-3. Implement the selection-record/transaction/database enforcement and connect it to actual billing and manual-assignment approval paths. The voucher pure guard is tested but intentionally has no ordering/assignment caller in this draft. Public family checkout remains an uncovered purchase path.
-4. Add the explicit enrollment/eligible-exam selector to callers; the old `/certiport-exam` page redirects to public testing, and POST now requires enrollmentId. Preserve the independent external testing-customer flow and require participant-level validation for group orders.
-5. Test direct writes, concurrency, stale/revoked enrollment between validation and side effect, duplicate orders, expired/used vouchers, database outage, admin permissions, new/renewed mappings and real authenticated billing rejection using disposable nonbillable fixtures. Current unit tests do not prove these integrations.
-6. Complete exact-head CI, all app checks/builds and scoped authenticated acceptance. Only after Elizabeth reviews the proposal may merge/deployment be considered in a later authorized step. No deploy or auto-merge is enabled by this draft.
-
-## Regression evidence
-
-- Node policy/loader/voucher tests: 35 passed (`node --import tsx --test lib/testing/enrollment-exam-validation.test.mjs lib/testing/voucher-selection-policy.test.mjs`).
-- Vitest route-boundary/registry tests: 11 passed. Side-effect clients are mocked; no real email, order, student write or vendor action.
-- Cases cover ICBP vs QBOCU vs ESB/Desktop, prototype catalog keys, legacy code reads, exact source version, published course evidence, inactive/foreign/conflicting owners, multiple program/course identities, schema/lookup failures, no unbound fallback insert, preservation of existing voucher request, and rejection before insert/notification/scheduling writes.
-- Strict isolated TypeScript and scoped ESLint: passed on final changed files. Final scoped real-app TypeScript checks also passed using each application's actual compiler options and complete imported dependency graph: Admin 1,693 source files and Marketing 1,675 source files, zero diagnostics. These are scoped checks, not a claim of full-app builds or all-root final checks.
-- Marketing complete five-group app TypeScript check: 1,327 configured roots, all groups diagnostics=0 at the checkpoint before final blueprint reconciliation. Final recheck is required.
-- App builds, full repository lint, complete CI, live browser acceptance and production deployment are not certified by these unit checks.
+- Actual migration executed in embedded PostgreSQL: 19 passing tests, including staged activation, NULL status, ownership, direct-write bypass, atomic billing/scheduling, immutable evidence, expired products, retired products with valid assignments, payment/result preservation and role permissions.
+- Core route/authentication/redirect/Ellie regression run: 52 passed across four files.
+- Verified booking and existing appointment picker: 11 passed across two files.
+- Neighbor billing/calendar/provider regression run: 27 passed across five files (overlaps core coverage; counts must not be added).
+- Full Marketing, Admin and LMS typecheck completed with zero diagnostics. Repository lint passed after removing a temporary local-script diagnostic. Migration lint and final build outcomes are recorded in the PR; authenticated runtime and production acceptance remain pending.
+- Existing CI preflight runs PostgreSQL and actual checkout/UI boundary tests. External vendor side effects are mocked in unit tests; PostgreSQL tests use synthetic identities only.
 
 ## Sources
 

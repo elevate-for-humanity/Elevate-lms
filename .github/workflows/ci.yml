@@ -138,7 +138,10 @@ jobs:
         run: node --test tests/worker/course-preview-identity.test.mjs
       - name: Enrollment exam and voucher compatibility regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: node --import tsx --test lib/testing/enrollment-exam-validation.test.mjs lib/testing/voucher-selection-policy.test.mjs
+        run: |
+          node --test tests/database/enrollment-exam-guards.test.mjs
+          pnpm exec vitest run tests/unit/verified-exam-checkout.test.ts --environment node
+          pnpm exec vitest run tests/unit/verified-exam-booking.test.tsx tests/unit/testing-appointment-picker.test.tsx
       - name: Student funding and permission regression tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-

@@ -1,10 +1,9 @@
 // pre-auth-registry: exempt - authenticated testing-center operation; apiRequireTestingCenter runs before the privileged exam_scheduling insert.
-import { loadCredentialExamEligibility } from '@/lib/testing/enrollment-exam-loader';
 import { NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { apiRequireTestingCenter } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
-import { safeError, safeDbError } from '@/lib/api/safe-error';
+import { safeError } from '@/lib/api/safe-error';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -27,31 +26,14 @@ export async function POST(request: Request, { params }: { params: Promise<{ aut
     .eq('id', authId)
     .maybeSingle();
   if (fetchErr || !existing) return safeError('Authorization not found', 404);
-  if (!['authorized', 'pending', 'fee_charged'].includes(existing.status)) {
+  if (!['authorized', 'pending', 'fee_charged', 'scheduled'].includes(existing.status)) {
     return safeError(`Cannot schedule: status is '${existing.status}'`, 409);
   }
 
-  const eligibility = await loadCredentialExamEligibility(db, existing);
-  if (eligibility.ok === false) {
-    return safeError(`Exam enrollment verification failed: ${eligibility.reason}`, eligibility.status);
-  }
-
-  const { error: schedErr } = await db.from('exam_scheduling').insert({
-    authorization_id: authId,
-    user_id: existing.user_id,
-    program_id: existing.program_id,
-    scheduled_date,
-    scheduled_time: scheduled_time || null,
-    testing_center: testing_center || null,
-    confirmation_number: confirmation_number || null,
+  const { data: scheduleId, error: scheduleError } = await db.rpc('schedule_verified_exam', {
+    p_auth_id: authId, p_date: scheduled_date, p_time: scheduled_time || null,
+    p_center: testing_center || null, p_confirmation: confirmation_number || null, p_selection_id: body.selection_id || null,
   });
-  if (schedErr) return safeDbError(schedErr, 'Failed to save schedule');
-
-  const { error: updateErr } = await db
-    .from('exam_authorizations')
-    .update({ status: 'scheduled', updated_at: new Date().toISOString() })
-    .eq('id', authId);
-  if (updateErr) return safeDbError(updateErr, 'Failed to update authorization status');
-
-  return NextResponse.json({ success: true, scheduled_date });
+  if (scheduleError) return safeError('The enrollment, exact exam, voucher, or authorization could not be verified for scheduling.', 422);
+  return NextResponse.json({ success: true, scheduled_date, scheduleId });
 }

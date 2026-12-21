@@ -10,7 +10,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { clean, requireDb, requireUser, notifyMailbox } from '@/lib/intake/public-request';
 import { getExamDetails, type CertiportExamCode } from '@/lib/partners/certiport';
 import { canonicalCertiportCode } from '@/lib/partners/certiport-exam-policy';
-import { loadCertiportExamEligibility } from '@/lib/testing/enrollment-exam-loader';
+import { examSelectionIds } from '@/lib/testing/verified-exam-checkout';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { logger } from '@/lib/logger';
 
@@ -29,7 +29,7 @@ export async function POST(request: Request) {
   const examCode = canonicalCertiportCode(clean(body?.examCode, 40)) as CertiportExamCode;
   const exam = getExamDetails(examCode);
   const enrollmentId = clean(body?.enrollmentId, 36);
-  if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(enrollmentId)) {
+  if (!examSelectionIds([body?.selectionId]) || (enrollmentId && !examSelectionIds([enrollmentId]))) {
     return NextResponse.json({ ok: false, error: 'Select the enrollment for this examination.' }, { status: 400 });
   }
   if (!exam) {
@@ -39,22 +39,35 @@ export async function POST(request: Request) {
   const { db, response } = await requireDb('Certiport exam requests');
   if (!db) return response;
 
-  const eligibility = await loadCertiportExamEligibility(db, user.id, enrollmentId, examCode);
-  if (eligibility.ok === false) {
-    return NextResponse.json({ ok: false, error: 'The selected exam could not be verified against your enrolled course. Contact the testing team.', reason: 'exam_enrollment_not_verified' }, { status: eligibility.status });
+  const checked = await db.rpc('verify_exam_selection', { p_id: body.selectionId, p_student_id: user.id });
+  const selection = checked.data;
+  if (checked.error || !selection || selection.provider !== 'certiport' || selection.exam_code !== examCode
+    || (selection.enrollment_id ?? '') !== enrollmentId) {
+    return NextResponse.json({ ok: false, error: 'The selected exam could not be verified against your enrolled course.' }, { status: 422 });
   }
-  const enrollment = eligibility.enrollment;
+  const { data: enrollment, error: enrollmentError } = selection.enrollment_id
+    ? await db.from('program_enrollments').select('id,course_id,program_slug,funding_source').eq('id', selection.enrollment_id).maybeSingle()
+    : { data: { id: null, course_id: selection.course_id, program_slug: null, funding_source: 'SELF_PAY' }, error: null };
+  if (enrollmentError || !enrollment) return NextResponse.json({ error: 'Enrollment verification is unavailable.' }, { status: 503 });
 
   const { data: existing, error: existingError } = await db
     .from('certiport_exam_requests')
-    .select('id, status, exam_code')
+    .select('id, status, exam_code, voucher_code, selection_id')
     .eq('user_id', user.id)
+    .eq('exam_code', examCode)
+    .eq('course_id', selection.course_id)
     .in('status', ['pending', 'paid', 'voucher_assigned'])
     .order('created_at', { ascending: false })
     .limit(1)
     .maybeSingle();
   if (existingError) {
     return NextResponse.json({ ok: false, error: 'Existing examination requests could not be verified.' }, { status: 503 });
+  }
+  if (existing?.status === 'pending' && !existing.voucher_code) {
+    const refreshed = await db.from('certiport_exam_requests').update({ selection_id: selection.id, enrollment_id: selection.enrollment_id })
+      .eq('id',existing.id).eq('status','pending').is('voucher_code',null).select('id,status').maybeSingle();
+    if (!refreshed.error && refreshed.data) return NextResponse.json({ ok:true,id:refreshed.data.id,status:refreshed.data.status,message:'Your existing exam request has been revalidated.' });
+    return NextResponse.json({ ok:false,error:'Your request changed during review. Please refresh.' },{status:409});
   }
   if (existing) {
     return NextResponse.json(
@@ -69,6 +82,8 @@ export async function POST(request: Request) {
 
   const fullRow = {
     user_id: user.id,
+    selection_id: selection.id,
+    enrollment_id: selection.enrollment_id,
     exam_code: examCode,
     exam_name: exam.name,
     exam_category: exam.category,
@@ -97,7 +112,7 @@ export async function POST(request: Request) {
       ['Email', profile?.email ?? user.email ?? ''],
       ['Exam', `${exam.name} (${examCode})`],
       ['Funding', fundingSource],
-      ['Enrollment ID', enrollment.id],
+      ['Enrollment ID', enrollment.id ?? 'External testing candidate'],
       ['Course ID', enrollment.course_id ?? ''],
       ['Next step', funded ? 'Revalidate enrollment, exact exam and voucher compatibility before assignment.' : 'Revalidate enrollment and exact exam before sending the payment link; assign only after payment and voucher checks.'],
       ['Request ID', inserted.data.id],

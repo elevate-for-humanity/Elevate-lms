@@ -1,3 +1,4 @@
+import { verifyExamCheckout } from '../../testing/verified-exam-checkout';
 import 'server-only';
 import { InvoiceTermsConflict, reviseUnpaidProgramInvoice } from '../revise-unpaid-program-invoice';
 import { resolveQuickBooksInvoiceLink } from '../quickbooks-invoice-link';
@@ -244,6 +245,14 @@ export function createQuickBooksBillingProvider(db: Database): BillingProviderAd
   return {
     provider: 'quickbooks',
     async createManualInvoice(input: ManualInvoiceInput): Promise<BillingInvoiceResult> {
+      if (input.fulfillment?.type === 'testing_booking') {
+        const payload = input.fulfillment.payload;
+        const verified = await verifyExamCheckout(db, payload.selection_ids, String(payload.payer_id || ''));
+        if (verified.total_cents !== input.lines.reduce((sum, line) => sum + line.quantity * line.unitAmountCents, 0)
+          || verified.provider !== payload.exam_type || verified.exam_name !== payload.exam_name) {
+          throw new Error('Testing invoice does not match the verified exam selection.');
+        }
+      }
       assertProviderCanCreateCharges('quickbooks', await loadBillingProviderConfig(db));
       const totalCents = input.lines.reduce((sum, line) => sum + line.quantity * line.unitAmountCents, 0);
       const existing = await db
@@ -350,6 +359,9 @@ export function createQuickBooksBillingProvider(db: Database): BillingProviderAd
       if (!reservation.data) throw new Error('This invoice retry is already being processed.');
 
       try {
+        if (input.fulfillment?.type === 'testing_booking') {
+          await verifyExamCheckout(db, input.fulfillment.payload.selection_ids, String(input.fulfillment.payload.payer_id || ''));
+        }
         const config = await loadQuickBooksConfig(db);
         const customer = await ensureCustomer(db, input.customer);
         const lineItems = await Promise.all(

@@ -368,8 +368,13 @@ describe('approve endpoint resolves student-originated Ellie requests', () => {
     const examInserts: Row[] = [];
     let pendingStatus = 'pending';
 
+    const scheduled=vi.fn(async()=>({data:'schedule-1',error:null}));
     approveMocks.client.mockResolvedValue({
+      rpc:scheduled,
       from(table: string) {
+        if (table === 'exam_authorizations') {
+          const query:any={select:()=>query,eq:()=>query,maybeSingle:async()=>({data:{id:'authorization-1',user_id:'student-a'}})};return query;
+        }
         if (table === 'exam_bookings') {
           return {
             insert: (row: Row) => {
@@ -407,7 +412,8 @@ describe('approve endpoint resolves student-originated Ellie requests', () => {
             lastName: 'Alvarez',
             email: 'alice@example.test',
             examType: 'EPA 608',
-            preferredDate: '2026-12-20',
+            authorizationId:'authorization-1',
+            preferredDate: '2027-01-05',
           },
           requested_by: 'student-a',
           session_id: 'student:learner-1',
@@ -460,8 +466,8 @@ describe('approve endpoint resolves student-originated Ellie requests', () => {
     const body = await response.json();
     expect(response.status).toBe(200);
     expect(body).toMatchObject({ ok: true, status: 'executed' });
-    expect(examInserts).toHaveLength(1);
-    expect(examInserts[0]).toMatchObject({ email: 'alice@example.test', exam_type: 'EPA 608' });
+    expect(examInserts).toHaveLength(0);
+    expect(scheduled).toHaveBeenCalledWith('schedule_verified_exam',expect.objectContaining({p_auth_id:'authorization-1',p_date:'2027-01-05'}));
     expect(pendingStatus).toBe('executed');
   });
 });

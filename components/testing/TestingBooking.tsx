@@ -1,38 +1,13 @@
-import { getPublicExamAmountCents } from '@/lib/testing/exam-pricing';
 import Link from 'next/link';
 import { ArrowLeft, Shield } from 'lucide-react';
-import { ACTIVE_PROVIDERS } from '@/lib/testing/proctoring-capabilities';
-import TestingCheckoutClient from '@/apps/marketing/app/testing/checkout/TestingCheckoutClient';
+import VerifiedExamBooking from './VerifiedExamBooking';
 
 export default async function TestingBooking({
   searchParams,
 }: {
   searchParams?: Promise<{ provider?: string; exam?: string; exam_name?: string }>;
 }) {
-  const params = await searchParams;
-  const selectedProvider = params?.provider || '';
-  const selectedExam = params?.exam_name || params?.exam || '';
-
-  const providers = ACTIVE_PROVIDERS.map((provider) => ({
-    key: provider.key,
-    name: provider.name,
-    exams: provider.exams
-      .map((exam) => ({
-        name: typeof exam === 'string' ? exam : exam.name,
-        description: typeof exam === 'string' ? '' : exam.description || '',
-        durationMinutes: typeof exam === 'string' ? null : exam.durationMinutes || null,
-        amountCents: getPublicExamAmountCents(provider, exam),
-      }))
-      .filter((exam) => Boolean(exam.amountCents && exam.amountCents > 0)),
-    addOn: provider.addOn
-      ? {
-          label: provider.addOn.label,
-          description: provider.addOn.description,
-          amountCents: provider.addOn.amountCents,
-          includes: provider.addOn.includes,
-        }
-      : null,
-  })).filter((provider) => provider.exams.length > 0);
+  await searchParams;
 
   return (
     <section id="booking" className="min-h-screen bg-slate-50 py-10 sm:py-14">
@@ -63,17 +38,9 @@ export default async function TestingBooking({
           </div>
         </div>
 
-        <p className="mt-5 text-sm leading-6 text-slate-700">Booking for a group? Select the number of test takers below. All participants must fit the available session capacity. For cohort pricing or accessibility arrangements, contact the Testing Center before payment.</p>
+        <p className="mt-5 text-sm leading-6 text-slate-700">Booking for a group? Each participant needs an individual exam approval. All participants must fit the available session capacity. For cohort pricing or accessibility arrangements, contact the Testing Center before payment.</p>
         <div className="mt-6">
-          <TestingCheckoutClient
-            providers={providers}
-            initialProvider={
-              providers.some((provider) => provider.key === selectedProvider)
-                ? selectedProvider
-                : ''
-            }
-            initialExam={selectedExam}
-          />
+          <VerifiedExamBooking />
         </div>
       </div>
     </section>

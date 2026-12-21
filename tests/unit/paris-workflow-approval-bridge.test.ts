@@ -4,6 +4,7 @@ const mocks = vi.hoisted(() => ({enqueue: vi.fn()}));
 vi.mock('@/lib/ai/runtime/code-repair', () => ({enqueueParisRepair: mocks.enqueue}));
 
 import {approveWorkflowRepair, reconcileWorkflowRepairActions} from '@/lib/control-plane/workflow-repairs';
+import {evaluateRepairCompletion} from '@/lib/ai/runtime/completion-evidence.mjs';
 
 function database() {
   const tables: Record<string, any[]> = {
@@ -51,8 +52,30 @@ function database() {
   return {db, tables, writes};
 }
 
-const certifiedEvidence = {tests: 'passed', deployments: 'passed', exactRuntimeSha: true, runtimeVerifiedAt: '2026-12-01T22:00:00Z',
-  acceptedReleaseSha:'a'.repeat(40),runtimeOrigins:['admin','app','www'].map(host=>({origin:'https://'+host+'.elevateforhumanity.org',commit:'a'.repeat(40),verified:true}))};
+const CERT_SHA = 'a'.repeat(40);
+const CERT_SRC = 'b'.repeat(40);
+const certifiedVerification: any = {tests: 'passed', deployments: 'passed', exactRuntimeSha: true, runtimeVerifiedAt: '2026-12-01T22:00:00Z',
+  acceptedReleaseSha: CERT_SHA, symptom: 'Independent regression tests and exact production runtime verified.',
+  runtimeOrigins:['admin','app','www'].map(host=>({origin:'https://'+host+'.elevateforhumanity.org',commit:CERT_SHA,verified:true})),
+  // The bridge reconciles through the shared certified reader, which now
+  // requires the complete receipt (execution-lease contract): PR/merge
+  // binding, exact-commit CI, native web deployment evidence, the
+  // browser/accessibility acceptance receipts, and sealed completion
+  // evidence.
+  pullRequest: {number: 3210, headSha: CERT_SRC},
+  protectedMergeResult: {merged: true, mergeCommitSha: CERT_SHA, headSha: CERT_SRC, prNumber: 3210},
+  ciEvidence: {runId: 48061261511, sha: CERT_SHA, workflow: 'ci.yml', conclusion: 'success'},
+  webDeploymentEvidence: {sha: CERT_SHA, parentRunId: 23, productionJobIds: [1, 2, 3, 4, 5],
+    components: ['admin','lms','marketing'].map((component, index) => ({component, jobIds: [1, 2, 3, 4].map(n => 10 * index + n)}))},
+  releaseAcceptance: [
+    {workflow: 'e2e-desktop-chrome.yml', sha: CERT_SHA, runId: 24, attempt: 1, jobIds: [1, 2, 3, 4, 5, 6, 7, 8]},
+    {workflow: 'accessibility-monitor.yml', sha: CERT_SHA, runId: 25, attempt: 1, jobIds: [9]},
+  ]};
+const certifiedGate = evaluateRepairCompletion(
+  {id: 'repair-1', status: 'verified', release_sha: CERT_SHA, source_job_id: null, candidate: {branch: {sha: CERT_SRC}}},
+  certifiedVerification, CERT_SHA);
+if (!certifiedGate.complete) throw Error('fixture receipt incomplete: ' + certifiedGate.missing.join(','));
+const certifiedEvidence = {...certifiedVerification, completionEvidence: certifiedGate.evidence};
 
 const context = {actorId: 'administrator-1', actorRoles: ['admin'], tenantId: 'tenant-1'};
 beforeEach(() => vi.clearAllMocks());

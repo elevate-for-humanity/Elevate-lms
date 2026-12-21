@@ -72,27 +72,22 @@ export function holderMouReviewIdentity(
 export const holderCountersignFields =
   'id,features,mou_status,mou_holder_signed_at,mou_admin_signed_at,mou_admin_name,mou_admin_sig_url,updated_at';
 
-export async function saveHolderCountersignature(
+type HolderCountersignSnapshot = {
+  id: string;
+  mou_holder_signed_at: string | null;
+  mou_status: string | null;
+  mou_admin_signed_at: string | null;
+  mou_admin_sig_url?: string | null;
+  mou_admin_name?: string | null;
+  updated_at: string | null;
+  features?: Record<string, any> | null;
+};
+
+async function attemptHolderCountersignature(
   db: SupabaseClient,
-  holder: {
-    id: string;
-    mou_holder_signed_at: string | null;
-    mou_status: string | null;
-    mou_admin_signed_at: string | null;
-    mou_admin_sig_url?: string | null;
-    mou_admin_name?: string | null;
-    updated_at: string | null;
-    features?: Record<string, any> | null;
-  },
-  signing: { name?: string; path?: string } = {},
+  holder: HolderCountersignSnapshot,
+  signing: { name?: string; path?: string },
 ) {
-  if (
-    holderMouCountersigned(holder) ||
-    !holder.mou_holder_signed_at ||
-    !holderHasSignedMou(holder)
-  ) {
-    return { data: null, error: null };
-  }
   const now = new Date().toISOString();
   const features = holder.features ?? {};
   const receipt =
@@ -156,6 +151,44 @@ export async function saveHolderCountersignature(
       'id,name,payout_share,mou_status,mou_holder_name,mou_holder_signed_at,mou_holder_sig_url,mou_admin_name,mou_admin_signed_at,mou_admin_sig_url,mou_final_pdf_url',
     )
     .maybeSingle();
+}
+
+export async function saveHolderCountersignature(
+  db: SupabaseClient,
+  holder: HolderCountersignSnapshot,
+  signing: { name?: string; path?: string } = {},
+) {
+  if (
+    holderMouCountersigned(holder) ||
+    !holder.mou_holder_signed_at ||
+    !holderHasSignedMou(holder)
+  ) {
+    return { data: null, error: null };
+  }
+  const first = await attemptHolderCountersignature(db, holder, signing);
+  if (first.error || first.data) return first;
+  // The guarded update matched 0 rows: a concurrent write moved one of
+  // the guard fields (mou_admin_signed_at / mou_status / updated_at)
+  // after the caller read the holder. Re-read the holder row and retry
+  // once against the fresh snapshot, rebuilding the features payload
+  // from it so the concurrent write is not clobbered. If the fresh row
+  // is already countersigned or no longer holder-signed, the first
+  // (empty) result stands — there is nothing left to save.
+  const { data: fresh, error: freshError } = await db
+    .from('program_holders')
+    .select(holderCountersignFields)
+    .eq('id', holder.id)
+    .maybeSingle();
+  if (
+    freshError ||
+    !fresh ||
+    holderMouCountersigned(fresh) ||
+    !fresh.mou_holder_signed_at ||
+    !holderHasSignedMou(fresh)
+  ) {
+    return first;
+  }
+  return attemptHolderCountersignature(db, fresh, signing);
 }
 
 function protectedReceipt(holder: Holder) {

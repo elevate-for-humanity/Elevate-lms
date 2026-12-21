@@ -51,6 +51,7 @@ vi.mock('@/lib/devstudio/studio-run-reconciler', () => ({
 }));
 
 import { certifyVerifiedRepair } from '@/lib/ai/runtime/code-repair';
+import { evaluateRepairCompletion } from '@/lib/ai/runtime/completion-evidence.mjs';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
 import { runTaskExecution } from '@/lib/devstudio/os/task-runner';
 import { createSupabaseRecoveryAdapter } from '@/lib/recovery/supabase-recovery-adapter.mjs';
@@ -70,10 +71,53 @@ function fullVerification() {
     runtimeVerifiedAt: '2026-12-08T01:00:00.000Z', runtimeOrigins: ORIGINS,
     symptom: 'Independent regression tests and exact production runtime verified.',
     pullRequest: { number: 3210, headSha: SRC },
-    protectedMergeResult: { merged: true, mergeCommitSha: SHA },
+    protectedMergeResult: { merged: true, mergeCommitSha: SHA, headSha: SRC, prNumber: 3210 },
+    // Certification (execution-lease contract) additionally requires the
+    // native web deployment evidence and the exact browser/accessibility
+    // release-acceptance receipts on the record.
+    webDeploymentEvidence: {
+      sha: SHA, parentRunId: 23, productionJobIds: [1, 2, 3, 4, 5],
+      components: ['admin', 'lms', 'marketing'].map((component, index) => ({
+        component, jobIds: [1, 2, 3, 4].map((n) => 10 * index + n),
+      })),
+    },
+    releaseAcceptance: [
+      { workflow: 'e2e-desktop-chrome.yml', sha: SHA, runId: 24, attempt: 1, jobIds: [1, 2, 3, 4, 5, 6, 7, 8] },
+      { workflow: 'accessibility-monitor.yml', sha: SHA, runId: 25, attempt: 1, jobIds: [9] },
+    ],
     ciEvidence: { runId: 48061261511, sha: SHA, workflow: 'ci.yml', conclusion: 'success' },
     dualMode: 'off',
   };
+}
+
+/** Serve the exact browser + accessibility receipts certifyVerifiedRepair
+ * now reads live through gh() (paris-release-acceptance). */
+function stubAcceptanceReads() {
+  const run = (id: number, workflow: string) => ({
+    id, run_attempt: 1, head_sha: SHA, head_branch: 'main',
+    head_repository: { full_name: 'elevate-for-humanity/Elevate-lms' },
+    path: '.github/workflows/' + workflow, event: 'workflow_dispatch',
+    status: 'completed', conclusion: 'success',
+  });
+  const jobs = (runId: number, names: string[]) => ({
+    total_count: names.length,
+    jobs: names.map((name, index) => ({
+      id: runId * 100 + index, run_id: runId, name, head_sha: SHA,
+      status: 'completed', conclusion: 'success',
+    })),
+  });
+  vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+    const path = new URL(url).pathname;
+    if (path.endsWith('/actions/workflows/e2e-desktop-chrome.yml/runs'))
+      return Response.json({ workflow_runs: [run(24, 'e2e-desktop-chrome.yml')] });
+    if (path.endsWith('/actions/workflows/accessibility-monitor.yml/runs'))
+      return Response.json({ workflow_runs: [run(25, 'accessibility-monitor.yml')] });
+    if (path.endsWith('/actions/runs/24/attempts/1/jobs'))
+      return Response.json(jobs(24, ['E2E desktop-chrome', 'E2E desktop-chrome shard 1/4', 'E2E desktop-chrome shard 2/4', 'E2E desktop-chrome shard 3/4', 'E2E desktop-chrome shard 4/4', 'E2E apprenticeship authenticated', 'Public Host Shop navigation and application (five devices)', 'Email device browsers']));
+    if (path.endsWith('/actions/runs/25/attempts/1/jobs'))
+      return Response.json(jobs(25, ['Production WCAG 2.2 Regression']));
+    throw Error('Unexpected fixture request: ' + url);
+  }));
 }
 
 function verifyingRepair() {
@@ -81,12 +125,15 @@ function verifyingRepair() {
     id: 'repair-1', status: 'verifying', release_sha: SHA, source_job_id: null,
     ledger_revision: 3, dual_mode: 'off',
     candidate: { branch: { sha: SRC }, base_sha: 'd'.repeat(40) },
-    verification: {},
+    // The row's stored verification carries the protected-merge PR receipt
+    // recorded at publish time; certification cross-checks the candidate
+    // against it.
+    verification: { pullRequest: { number: 3210, headSha: SRC } },
   };
 }
 
 describe('certifyVerifiedRepair — the certification choke point', () => {
-  beforeEach(() => { h.row = verifyingRepair(); h.updates = []; });
+  beforeEach(() => { h.row = verifyingRepair(); h.updates = []; stubAcceptanceReads(); });
 
   it('refuses certification without a green CI run for the exact commit', async () => {
     const verification: any = fullVerification();
@@ -206,11 +253,16 @@ describe('task runner — completion gate and retry ceiling', () => {
 
   it('completes a repair-linked task once the repair is certified, evidence attached', async () => {
     const task = planningTask();
-    const repair = {
+    const repair: any = {
       id: 'repair-1', status: 'verified', release_sha: SHA, source_job_id: null,
       candidate: { branch: { sha: SRC } },
       verification: { ...fullVerification(), acceptedReleaseSha: SHA },
     };
+    // The certified reader now requires the sealed completion-evidence
+    // record the gate itself produced at certification time.
+    const gate = evaluateRepairCompletion(repair, repair.verification, SHA);
+    expect(gate.complete).toBe(true);
+    repair.verification.completionEvidence = gate.evidence;
     const { db, updates } = runnerFakeDb(task, repair);
     await runTaskExecution(db, 'task-1', 'admin');
     const completed = updates.find((u) => u.table === 'ai_tasks' && u.patch.status === 'completed');

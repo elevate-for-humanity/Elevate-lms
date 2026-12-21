@@ -54,7 +54,7 @@ function callbackFixture({row,runPatch={},receiptRevision=9,claimRevision=8,prSh
    async single(){return {data:row??{status:'validating',ledger_revision:7,verification:{pullRequest:{number:42,headSha:head}}}};},
   };},
   async rpc(name,params){
-   calls.push({name,params});return {data:name==='claim_exact_paris_merge_owner_v2'?claimRevision:receiptRevision};
+   calls.push({name,params});return {data:name==='claim_exact_paris_merge_owner_v3'?claimRevision:receiptRevision};
   },
  };
  const gh=async path=>{
@@ -88,7 +88,7 @@ test('merge authorization binds verified PR, head, run/attempt, nonce and curren
  const f=callbackFixture();
  assert.deepEqual(await f.authorizeParisProtectedMerge(id,42,head,identity,nonce,false),
   {authorized:true,reasons:[],ledgerRevision:8});
- assert.deepEqual(f.calls,['/actions/runs/123',{name:'claim_exact_paris_merge_owner_v2',params:{
+ assert.deepEqual(f.calls,['/actions/runs/123',{name:'claim_exact_paris_merge_owner_v3',params:{
   p_id:id,p_revision:7,p_pr:42,p_head:head,p_run:123,p_attempt:2,p_nonce:nonce}}]);
  for(const [pr,sha,reservation] of [[43,head,nonce],[42,mergedSha,nonce],[42,head,'']]){
   const next=callbackFixture();
@@ -133,11 +133,11 @@ test('route supplies signed run attempt and bounded inputs to the v2 recorder, n
   mergeCommitSha:mergedSha,reason:null,reasons:['0','1','2','3','4','5','6','7'],identity,nonce,ledgerRevision:8}]);
 });
 
-test('v2 receipt checks exact provider merge and propagates atomic owner rejection',async()=>{
+test('v3 receipt checks exact provider merge and propagates atomic owner rejection',async()=>{
  const candidate={merged:true,mergeCommitSha:mergedSha,identity,prNumber:42,expectedHeadSha:head,nonce,ledgerRevision:8};
  const good=callbackFixture();
  assert.deepEqual(await good.recordParisMergeResult(id,candidate),{recorded:true,ledgerRevision:9});
- assert.deepEqual(good.calls,['/actions/runs/123','/pulls/42',{name:'record_exact_paris_merge_receipt_v2',params:{
+ assert.deepEqual(good.calls,['/actions/runs/123','/pulls/42',{name:'record_exact_paris_merge_receipt_v3',params:{
   p_id:id,p_revision:8,p_pr:42,p_head:head,p_run:123,p_attempt:2,p_nonce:nonce,
   p_receipt:{merged:true,mergeCommitSha:mergedSha,reason:null,reasons:null,ciIntent:false},
  }}]);

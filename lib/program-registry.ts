@@ -22,7 +22,7 @@ export const PROGRAMS: ProgramEntry[] = [
   { slug: 'chw-cert', name: 'Community Healthcare Worker', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'cna', name: 'Certified Nursing Assistant (CNA)', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'construction-trades-certification', name: 'Construction Trades', category: 'trades', formType: 'apply', active: true },
-  { slug: 'cosmetology-apprenticeship', name: 'Hair Stylist Apprenticeship', category: 'beauty', formType: 'apply', active: true },
+  { slug: 'cosmetology-apprenticeship', name: 'Cosmetology', category: 'beauty', formType: 'apply', active: true },
   { slug: 'cpr-first-aid', name: 'CPR / First Aid', category: 'healthcare', formType: 'apply', active: true },
   { slug: 'culinary-apprenticeship', name: 'Culinary Apprenticeship', category: 'apprenticeship', formType: 'apply', active: true },
   { slug: 'customer-service-representative', name: 'Customer Service Representative', category: 'business', formType: 'apply', active: true },

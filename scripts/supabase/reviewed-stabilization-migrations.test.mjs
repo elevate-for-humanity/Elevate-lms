@@ -5,7 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { writeFile,mkdtemp,mkdir,rm,readdir } from 'node:fs/promises';
 import { join } from 'node:path';
-import { reviewedMigrations,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
+import { reviewedMigrations,recoveryPrerequisitesQuery,reviewedPending,validateReviewedDryRun,validateReviewedIdentity,validateReviewedSchema,runReviewedMigrations,runReviewedCLI,redactCliDiagnosticText,classifyCliFailure,formatCliFailure,reviewedErrorPattern } from './reviewed-stabilization-migrations.mjs';
 const sha='a'.repeat(40);
 const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs/heads/main',GITHUB_EVENT_NAME:'workflow_dispatch',GITHUB_SHA:sha,
   EXPECTED_MIGRATION_SHA:sha,SUPABASE_PROJECT_REF:'cuxzzpsyufcewtmicszk',GH_TOKEN:'github-test-token',SUPABASE_ACCESS_TOKEN:'management-test-token',SUPABASE_DB_PASSWORD:'database-test-password',APPLY_REVIEWED_MIGRATIONS:'true',MIGRATION_CONFIRM:'APPLY_PRODUCTION'};
@@ -117,6 +117,7 @@ function setup({catalog=productionCatalog,policyAfter=goodPolicies,policyBeforeP
     if(query.endsWith('as '+key))return Response.json([{[key]:store[key]}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
   if(query.includes('as enrollment_crm_projection_ready'))return Response.json([{enrollment_crm_projection_ready:state.enrollment_crm_projection_ready ?? true}]);
+  if(query.includes('as execution_guard_ready'))return Response.json([{execution_guard_ready:true}]);
   for(const key of ['marketing_shell_ready','shell_lms_real_data_ready','admin_store_shell_ready','phone_mail_studio_shell_ready','ai_lanes_drain_ready','subscriptions_cleaning_ready','tax_workspace_ready'])
     if(query.includes('as '+key))return Response.json([{[key]:true}]);
   if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);
@@ -268,8 +269,8 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,37);
- assert.deepEqual(s.applyBatches.slice(-34),[
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,38);
+ assert.deepEqual(s.applyBatches.slice(-35),[
   ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208'],
   ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
@@ -297,6 +298,7 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261212070000'],
   ['20261212080000'],
   ['20261212234131'],
+  ['20261213112000'],
   ['20261216010000'],
   ['20261216010100'],
   ['20261216010200'],
@@ -507,15 +509,22 @@ test('worker claim migration refuses source drift, public grants or a stale inst
  await assert.rejects(already.run(),/TERMINAL_CLAIM_READBACK_FAILED/);
  assert.deepEqual(already.commands,[]);
 });
+test('recovery gate includes worker leases, execution receipts and recursive job prerequisites', () => {
+ for (const field of ['lease_expires_at','heartbeat_at','execution_generation','ultimate_job_attempt_history',
+   'ultimate_autopilot_job_ready','ultimate_autopilot_pools','next_attempt_at','signature']) {
+   assert.ok(recoveryPrerequisitesQuery.includes(field),field);
+ }
+});
+
 test('CLI out-of-order guard is satisfied only inside exact isolated history plus reviewed pending files',async()=>{
  // CLI v3.4.0 reconciles local files in lexical version order and requires
  // include-all for older gaps. The actual executable is also tested on isolated PostgreSQL.
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,74);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,76);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,54);
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,56);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));

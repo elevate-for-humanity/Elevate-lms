@@ -168,10 +168,13 @@ export default function InteractiveLessonExperience({
       ) : null}
 
       {payload?.visualPrompt ? <VisualBrief text={payload.visualPrompt} /> : null}
-      {payload?.experience ? <CommercialLessonExperience experience={payload.experience} showResources={showResources} workbookHref={workbookHref} /> : null}
+      {payload?.experience ? <CommercialLessonExperience experience={payload.experience} showResources={showResources} workbookHref={workbookHref} guidedPractice={{ courseId, lessonId, interactions: interactions.filter((i) => i.type === 'guided-practice') as any }} /> : null}
       {flashcards.length && !payload?.experience ? <Flashcards cards={flashcards} /> : null}
 
       {interactions.map((interaction) => {
+        // Guided practice renders inside CommercialLessonExperience's
+        // "Learn by Doing" cards, where the exercise itself is shown.
+        if (interaction.type === 'guided-practice') return null;
         if (interaction.type === 'manufacturing-simulation')
           return (
             <ManufacturingSimulation

@@ -218,40 +218,66 @@ export async function signAgreement(data: {
         !current.approved_at || !['approved', 'active', 'approved_pending_mou'].includes(current.status)) {
       return { success: false, error: 'Agreement readiness changed. Reload before signing.' };
     }
-    const features = current.features ?? {};
     const receiptKey = achieveSignature ? `achieve_cna_signed_${achieveSignature.kind}` : 'program_holder_mou_receipt';
-    if (achieveSignature && (achieveCnaRevisionId(features) !== achieveSignature.revisionId ||
-        achieveCnaAgreements(features)?.digest !== achieveCnaAgreements(achieveSignature.features)?.digest)) {
-      return { success: false, error: 'The agreement changed. Review the current version before signing.' };
-    }
-    if (features[receiptKey]?.acceptance_id === result.id && features[receiptKey]?.version === data.agreementVersion) {
-      return { success: true, id: result.id, alreadyExists: true, timestamp: features[receiptKey].signed_at };
-    }
-    if (signingMou && holderMouCountersigned(current)) {
-      return { success: false, error: 'This agreement has already been countersigned.' };
-    }
-    const holderSignedAt = signingMou && holderHasSignedMou(current) ? current.mou_holder_signed_at : signedAt;
-    const updates = {
-      updated_at: signedAt,
-      ...(signingMou ? {
-        mou_signed: true, mou_signed_at: holderSignedAt, mou_holder_signed_at: holderSignedAt,
-        mou_holder_name: signerName, mou_status: 'signed', status: 'active',
-      } : {}),
-      features: {
-        ...features,
-        ...(signingMou && !current.mou_holder_signed_at && (current.mou_signed || current.mou_signed_at) && !features.historical_mou_record
-          ? { historical_mou_record: { signed: current.mou_signed, signed_at: current.mou_signed_at, status: current.mou_status } } : {}),
-        [receiptKey]: {
-          ...(achieveSignature ? { packet: achieveSignature.packet, revision_id: achieveSignature.revisionId } : {}),
-          version: data.agreementVersion, acceptance_id: result.id, signed_at: signedAt,
+    // The holder-row update below is guarded by the updated_at read
+    // above. If anything else writes the holder row in between (admin
+    // edit, another sign action, a sync), the guard matches 0 rows and
+    // the acceptance receipt exists while mou_holder_signed_at stays
+    // unset — the holder reads unsigned forever and re-signing repeats
+    // the race. So on a 0-row update, re-read the holder row and retry
+    // ONCE, rebuilding the update from the fresh row so the concurrent
+    // write is preserved. If the retry also fails, surface a real
+    // failure: the signing did not complete.
+    let saved: { id: string } | null = null;
+    let row: typeof current = current;
+    for (let attempt = 0; attempt < 2 && !saved; attempt++) {
+      if (attempt > 0) {
+        const { data: fresh, error: freshError } = await db.from('program_holders')
+          .select('id,user_id,features,mou_signed,mou_signed_at,mou_holder_signed_at,mou_status,mou_admin_signed_at,updated_at,status,approved_at')
+          .eq('id', holderId).maybeSingle();
+        if (freshError || !fresh || fresh.user_id !== user.id ||
+            !fresh.approved_at || !['approved', 'active', 'approved_pending_mou'].includes(fresh.status)) {
+          break;
+        }
+        row = fresh;
+      }
+      const features = row.features ?? {};
+      if (achieveSignature && (achieveCnaRevisionId(features) !== achieveSignature.revisionId ||
+          achieveCnaAgreements(features)?.digest !== achieveCnaAgreements(achieveSignature.features)?.digest)) {
+        return { success: false, error: 'The agreement changed. Review the current version before signing.' };
+      }
+      if (features[receiptKey]?.acceptance_id === result.id && features[receiptKey]?.version === data.agreementVersion) {
+        return { success: true, id: result.id, alreadyExists: true, timestamp: features[receiptKey].signed_at };
+      }
+      if (signingMou && holderMouCountersigned(row)) {
+        return { success: false, error: 'This agreement has already been countersigned.' };
+      }
+      const holderSignedAt = signingMou && holderHasSignedMou(row) ? row.mou_holder_signed_at : signedAt;
+      const updates = {
+        updated_at: signedAt,
+        ...(signingMou ? {
+          mou_signed: true, mou_signed_at: holderSignedAt, mou_holder_signed_at: holderSignedAt,
+          mou_holder_name: signerName, mou_status: 'signed', status: 'active',
+        } : {}),
+        features: {
+          ...features,
+          ...(signingMou && !row.mou_holder_signed_at && (row.mou_signed || row.mou_signed_at) && !features.historical_mou_record
+            ? { historical_mou_record: { signed: row.mou_signed, signed_at: row.mou_signed_at, status: row.mou_status } } : {}),
+          [receiptKey]: {
+            ...(achieveSignature ? { packet: achieveSignature.packet, revision_id: achieveSignature.revisionId } : {}),
+            version: data.agreementVersion, acceptance_id: result.id, signed_at: signedAt,
+          },
         },
-      },
-    };
-    let update = db.from('program_holders').update(updates).eq('id', holderId).eq('user_id', user.id);
-    update = current.updated_at === null ? update.is('updated_at', null) : update.eq('updated_at', current.updated_at);
-    const { data: saved, error: holderError } = await update.select('id').maybeSingle();
-    if (holderError || !saved) {
-      return { success: false, error: 'The signature receipt was recorded. Reload the agreement to finish updating your holder record.' };
+      };
+      let update = db.from('program_holders').update(updates).eq('id', holderId).eq('user_id', user.id);
+      update = row.updated_at === null ? update.is('updated_at', null) : update.eq('updated_at', row.updated_at);
+      const attemptResult = await update.select('id').maybeSingle();
+      if (!attemptResult.error && attemptResult.data) {
+        saved = attemptResult.data;
+      }
+    }
+    if (!saved) {
+      return { success: false, error: 'Your signature was recorded, but your holder record could not be updated after a retry, so the signing did not complete. Please contact Elevate support so we can finish recording your MOU signature.' };
     }
     await checkAndSendOnboardingCompleteEmail(db, user.id);
   }

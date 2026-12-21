@@ -36,12 +36,13 @@ function spiral(center: Vec, turns: number, rMax: number, r: number, color: stri
   return <Pipe points={pts} r={r} color={color} />;
 }
 
-export default function CompressorCutawayScene({ selected, onSelect }: HvacSceneProps) {
+export default function CompressorCutawayScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D scroll compressor cutaway" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={4.8} viewHeight={5.4}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={4.8} viewHeight={5.4}>
       <Box at={[0, 0.06, 0]} size={[3.2, 0.12, 2.2]} color={dark} />
       {/* Shell: back and sides remain, front opened */}
       <Drum at={[0, 2.0, -0.28]} r={0.98} h={3.7} color={c('shell', black)} />

@@ -232,38 +232,49 @@ jobs:
           export QA_DESKTOP_BODY_DEADLINE=$(( now_epoch + body_seconds ))
           echo "QA_DESKTOP_BODY_DEADLINE=$QA_DESKTOP_BODY_DEADLINE" >> "$GITHUB_ENV"
           node scripts/qa/balance-desktop-browser-shard.mjs "${{ matrix.shard }}" "$manifest"
-          # Isolate the complete student-login spec from the long-lived shard-4
-          # dev processes. Preserve every selected case and the same job deadline.
+          # Isolate memory-heavy authenticated specs from long-lived shard-4
+          # dev processes. Run each selected case once, with fresh processes
+          # for each group; preserve the exact manifest and shared deadline.
           if [[ "${{ matrix.shard }}" == 4 ]]; then
-            isolated="$RUNNER_TEMP/desktop-shard4-student.txt"
-            other="$RUNNER_TEMP/desktop-shard4-rest.txt"
-            node - "$manifest" "$isolated" "$other" <<'NODE'
+            node - "$manifest" "$RUNNER_TEMP" <<'NODE'
           const fs = require('node:fs');
-          const [source, isolated, rest] = process.argv.slice(2);
+          const path = require('node:path');
+          const [source, directory] = process.argv.slice(2);
           const cases = fs.readFileSync(source, 'utf8').trimEnd().split(/\r?\n/);
-          const pattern = /^\[desktop-chrome\] › (.+?):\d+:\d+ › .+$/;
-          if (new Set(cases).size !== cases.length || cases.some(line => !pattern.test(line))) throw new Error('Invalid or duplicate desktop cases');
-          const focus = cases.filter(line => pattern.exec(line)[1].split('/').pop() === 'student-login-flow.spec.ts');
-          const focusSet = new Set(focus);
-          const other = cases.filter(line => !focusSet.has(line));
-          if (!focus.length || !other.length || focus.length + other.length !== cases.length) throw new Error('Incomplete desktop shard partition');
-          fs.writeFileSync(isolated, focus.join('\n') + '\n', {flag:'wx'});
-          fs.writeFileSync(rest, other.join('\n') + '\n', {flag:'wx'});
+          function partition(cases) {
+            const pattern = /^\[desktop-chrome\] › (.+?):\d+:\d+ › .+$/;
+            const focused = new Map([
+              ['student-login-flow.spec.ts', 'student'],
+              ['jordan-magic-link.spec.ts', 'magic-link'],
+              ['portal-responsive-design.spec.ts', 'portal'],
+            ]);
+            const groups = new Map(['student', 'magic-link', 'portal', 'rest'].map(name => [name, []]));
+            if (new Set(cases).size !== cases.length || cases.some(line => !pattern.test(line))) throw new Error('Invalid or duplicate desktop cases');
+            for (const line of cases) {
+              const spec = pattern.exec(line)[1].split('/').pop();
+              groups.get(focused.get(spec) || 'rest').push(line);
+            }
+            const combined = [...groups.values()].flat();
+            if ([...groups.values()].some(group => !group.length) || combined.length !== cases.length || new Set(combined).size !== cases.length || cases.some(line => !combined.includes(line))) throw new Error('Incomplete desktop shard partition');
+            return groups;
+          }
+          for (const [group, selected] of partition(cases)) {
+            fs.writeFileSync(path.join(directory, `desktop-shard4-${group}.txt`), selected.join('\n') + '\n', {flag:'wx'});
+          }
           NODE
             mkdir -p test-results
             cp "$manifest" test-results/shard4-original-manifest.txt
-            cp "$isolated" test-results/shard4-student-manifest.txt
-            cp "$other" test-results/shard4-rest-manifest.txt
             status=0
-            for group in student rest; do
+            for group in student magic-link portal rest; do
+              group_manifest="$RUNNER_TEMP/desktop-shard4-$group.txt"
+              cp "$group_manifest" "test-results/shard4-$group-manifest.txt"
               file_args=()
-              if [[ "$group" == student ]]; then
-                group_manifest="$isolated"
-                # Positional spec filter also selects only its required app servers.
-                file_args+=(tests/e2e/student-login-flow.spec.ts)
-              else
-                group_manifest="$other"
-              fi
+              # Positional spec filters also select only the required app servers.
+              case "$group" in
+                student) file_args+=(tests/e2e/student-login-flow.spec.ts) ;;
+                magic-link) file_args+=(tests/e2e/jordan-magic-link.spec.ts) ;;
+                portal) file_args+=(tests/e2e/portal-responsive-design.spec.ts) ;;
+              esac
               remaining=$(( QA_DESKTOP_BODY_DEADLINE - $(date +%s) ))
               if (( remaining <= 0 )); then
                 echo "::error::Browser group $group was not executed within the shard budget"

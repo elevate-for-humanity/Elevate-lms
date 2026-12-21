@@ -35,54 +35,111 @@ function nonEmpty(values: string[] | undefined): string[] {
   return (values ?? []).map(clean).filter(Boolean);
 }
 
-export function buildTeachingScript(parts: TeachingScriptParts): string {
-  const segments: string[] = [];
+export type TeachingSceneKind =
+  | 'introduction'
+  | 'explanation'
+  | 'worked-example'
+  | 'guided-walkthrough'
+  | 'knowledge-check'
+  | 'recap';
+
+/**
+ * One scene of the teaching sequence. `narration` is the teaching dialogue
+ * for the scene — exactly the corresponding segment of buildTeachingScript,
+ * which is assembled from these scenes, so the flat video script and the
+ * per-scene deck can never drift apart.
+ */
+export interface TeachingScene {
+  kind: TeachingSceneKind;
+  title: string;
+  narration: string;
+  /** Alias of narration: the dialogue spoken for this scene. */
+  dialogue: string;
+}
+
+function scene(kind: TeachingSceneKind, title: string, segments: string[]): TeachingScene {
+  const narration = segments.join(' ').replace(/\s+/g, ' ').trim();
+  return { kind, title, narration, dialogue: narration };
+}
+
+export function buildTeachingScenes(parts: TeachingScriptParts): TeachingScene[] {
+  const scenes: TeachingScene[] = [];
   const title = clean(parts.title);
 
-  if (title) segments.push(`Today's lesson is ${title}.`);
-
+  const introSegments: string[] = [];
+  if (title) introSegments.push(`Today's lesson is ${title}.`);
   const objectives = nonEmpty(parts.objectives);
   if (objectives.length) {
-    segments.push('By the end of this lesson, you will be able to do the following.');
-    for (const objective of objectives) segments.push(asSentence(objective));
+    introSegments.push('By the end of this lesson, you will be able to do the following.');
+    for (const objective of objectives) introSegments.push(asSentence(objective));
   }
+  if (introSegments.length) scenes.push(scene('introduction', title || 'Introduction', introSegments));
 
   const sections = (parts.explanationSections ?? [])
     .map((section) => ({ heading: clean(section.heading), body: clean(section.body) }))
     .filter((section) => section.heading || section.body);
   for (const section of sections) {
+    const segments: string[] = [];
     if (section.heading) segments.push(asSentence(section.heading));
     if (section.body) segments.push(asSentence(section.body));
+    scenes.push(scene('explanation', section.heading || title || 'Explanation', segments));
   }
 
   const workedExample = clean(parts.workedExample);
   if (workedExample) {
-    segments.push("Now let's work through an example together.");
-    segments.push(asSentence(workedExample));
+    scenes.push(
+      scene('worked-example', 'Worked example', [
+        "Now let's work through an example together.",
+        asSentence(workedExample),
+      ]),
+    );
   }
 
   const guidedSteps = nonEmpty(parts.guidedSteps);
   if (guidedSteps.length) {
-    segments.push("Now let's practice together, step by step. Follow along with me.");
+    const segments = ["Now let's practice together, step by step. Follow along with me."];
     guidedSteps.forEach((step, index) => {
       segments.push(`Step ${index + 1}: ${asSentence(step)}`);
     });
     segments.push('Now you try step one on your own, then work through the remaining steps.');
+    scenes.push(scene('guided-walkthrough', 'Guided walkthrough', segments));
   }
 
   const questions = (parts.knowledgeChecks ?? []).map((check) => clean(check.question)).filter(Boolean);
   if (questions.length) {
-    segments.push("Let's check your understanding.");
-    for (const question of questions) segments.push(asSentence(question));
+    scenes.push(
+      scene('knowledge-check', 'Check your understanding', [
+        "Let's check your understanding.",
+        ...questions.map(asSentence),
+      ]),
+    );
   }
 
   const takeaways = nonEmpty(parts.keyTakeaways);
   if (takeaways.length) {
-    segments.push("Let's recap the key points.");
-    for (const takeaway of takeaways) segments.push(asSentence(takeaway));
+    scenes.push(
+      scene('recap', 'Recap', ["Let's recap the key points.", ...takeaways.map(asSentence)]),
+    );
   }
 
-  return segments.join(' ').replace(/\s+/g, ' ').trim();
+  return scenes;
+}
+
+export function buildTeachingScript(parts: TeachingScriptParts): string {
+  return buildTeachingScenes(parts)
+    .map((teachingScene) => teachingScene.narration)
+    .join(' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+}
+
+/**
+ * True when the parts can yield a complete teaching deck: an actually-worked
+ * example AND a guided walkthrough. Lessons missing either must fall back to
+ * their existing slides — the deck never invents an example or activity.
+ */
+export function hasTeachingDeckParts(parts: TeachingScriptParts): boolean {
+  return Boolean(clean(parts.workedExample) && nonEmpty(parts.guidedSteps).length > 0);
 }
 
 // ── Extraction from a lesson's content_json.experience shape ────────────────

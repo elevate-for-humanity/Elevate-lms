@@ -16,23 +16,19 @@ import type { HvacSimulationReading } from '@/lib/lms/hvac-simulation-types';
  * This example targets Chapter 2 ("System Operation, Tools, Components and
  * Shop Safety") on the residential condenser scene whose parts and teaching
  * notes already exist in lib/lms/hvac-simulations.ts ('hvac-module-1').
+ * The scene is registered in lib/lms/hvac-3d-scene-manifest.ts as
+ * 'condenser-glb' and belongs to chapter 2's scene set; its registered
+ * parts — including the service disconnect the isolation task works on —
+ * are exactly the lab's hotspots below.
  */
 
 const condenser = hvacLessonSimulations['hvac-module-1'];
 
-const condenserParts = [
-  ...condenser.hotspots.map((hotspot) => ({
-    id: hotspot.id,
-    label: hotspot.label,
-    description: hotspot.description,
-  })),
-  {
-    id: 'disconnect',
-    label: 'Disconnect Switch',
-    description:
-      'The service disconnect on the wall beside the condenser. Opening it isolates line voltage from the unit so component work can begin. Lock it out before opening the electrical compartment.',
-  },
-];
+const condenserParts = condenser.hotspots.map((hotspot) => ({
+  id: hotspot.id,
+  label: hotspot.label,
+  description: hotspot.description,
+}));
 
 /** Synthetic steady-state model for the example condenser. */
 function condenserReadings(state: Hvac3dModelState): HvacSimulationReading[] {

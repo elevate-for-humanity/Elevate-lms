@@ -1,6 +1,6 @@
 'use client';
 
-import { Component, lazy, Suspense, useState, type ReactNode } from 'react';
+import { Component, lazy, Suspense, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { environmentTitles, selectedStation, type LabEnvironment } from '@/lib/lms/immersive-lab.mjs';
 import type { LabStation } from './ImmersiveLabScene';
 
@@ -31,14 +31,27 @@ type Props = {
 export default function ImmersiveLab({ environment, stations, onSelect, onAction, children }: Props) {
   const [open, setOpen] = useState(false);
   const [requested, setRequested] = useState<string | null>(null);
+  const [pendingSelection, setPendingSelection] = useState<{ id: string; evidenceId?: string } | null>(null);
+  const onSelectRef = useRef(onSelect);
+  useEffect(() => { onSelectRef.current = onSelect; });
   const active = selectedStation(stations, requested);
   const station = stations.find(item => item.id === active);
+  // Move keyboard focus in the same commit that makes the selected target
+  // visible. Deferring this to requestAnimationFrame left a race: a fast
+  // keyboard user (or the browser acceptance script) could focus another
+  // control and press Enter before the frame fired, and the deferred
+  // callback then stole focus back to the task section and swallowed the
+  // keypress — the room focus toggle intermittently never engaged. A layout
+  // effect runs before the browser processes further input, so the focus
+  // move stays ordered with the selection that caused it.
+  useLayoutEffect(() => {
+    if (pendingSelection) onSelectRef.current(pendingSelection.id, pendingSelection.evidenceId);
+  }, [pendingSelection]);
   function select(id: string, evidenceId?: string) {
     const target = stations.find(item => item.id === id);
     if (!target || (evidenceId && !target.evidence?.some(item => item.id === evidenceId))) return;
     setRequested(id);
-    // Wait until the target becomes visible before moving keyboard focus.
-    requestAnimationFrame(() => onSelect(id, evidenceId));
+    setPendingSelection({ id, evidenceId });
   }
   function act(stationId: string, actionId: string) {
     if (stationId !== active || !station?.actions?.some(action => action.id === actionId)) return;

@@ -45,6 +45,13 @@ import {
   scoreScenarioAttempt,
   type ScenarioSimulationConfig,
 } from '@/lib/lms/scenario-simulation';
+import {
+  GuidedPracticeAttemptSchema,
+  experienceToGuidedPracticeInteractions,
+  guidedPracticeInteractionId,
+  scoreGuidedPracticeAttempt,
+  type GuidedPracticeAttempt,
+} from '@/lib/lms/guided-practice';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -229,6 +236,17 @@ export async function POST(request: NextRequest) {
     if (denied) return denied;
     return saveManufacturingAttempt(user.id, parsedSimulation.data);
   }
+  if (body?.interactionType === 'guided-practice') {
+    // Guided practice carries free-text step entries, not the numeric
+    // responses AttemptSchema scores, so it has its own schema and saver —
+    // still on this endpoint and into the same interaction_progress table.
+    const parsedGuidedPractice = GuidedPracticeAttemptSchema.safeParse(body);
+    if (!parsedGuidedPractice.success)
+      return privateJson({ error: 'Invalid guided practice submission' }, { status: 400 });
+    const denied = await authorizeLesson(request, user.id, parsedGuidedPractice.data.lessonId);
+    if (denied) return denied;
+    return saveGuidedPracticeAttempt(user.id, parsedGuidedPractice.data);
+  }
   const objectCompletion = LearningObjectCompletionSchema.safeParse(body);
   if (objectCompletion.success) {
     const denied = await authorizeLesson(request, user.id, objectCompletion.data.lessonId);
@@ -358,6 +376,83 @@ export async function POST(request: NextRequest) {
   } catch (error) {
     console.error('[learner/interactions/attempt]', error);
     return privateJson({ error: 'Failed to save interaction attempt' }, { status: 500 });
+  }
+}
+
+async function saveGuidedPracticeAttempt(learnerId: string, input: GuidedPracticeAttempt) {
+  try {
+    const db = await createClient();
+    const { data: lesson, error: lessonError } = await db
+      .from('course_lessons')
+      .select('id,slug,course_id,content_json,content')
+      .eq('id', input.lessonId)
+      .eq('course_id', input.courseId)
+      .maybeSingle();
+    if (lessonError) throw lessonError;
+    if (!lesson) return privateJson({ error: 'Lesson not found' }, { status: 404 });
+    const experience = resolveStoredLessonExperience(lesson.content_json, lesson.content);
+    const exercises = Array.isArray(experience?.exercises) ? experience.exercises : [];
+    // The interaction must be one this lesson actually authors — the same
+    // ownership check the numeric attempt path applies to its fixed ids.
+    const exerciseIndex = exercises.findIndex(
+      (exercise: Record<string, any>, index: number) =>
+        exercise &&
+        typeof exercise === 'object' &&
+        guidedPracticeInteractionId(lesson.slug, exercise, index) === input.interactionId,
+    );
+    if (exerciseIndex < 0) {
+      return privateJson(
+        { error: 'Guided practice does not belong to this lesson' },
+        { status: 400 },
+      );
+    }
+    const exercise = exercises[exerciseIndex];
+    // Completion-only scoring: submitted work in every step entry (and the
+    // deliverable entry, when named) completes the practice. Drafts with
+    // empty entries still save, they just do not complete it.
+    const scored = scoreGuidedPracticeAttempt(input.responses, exercise);
+    const { data: current } = await db
+      .from('interaction_progress')
+      .select('attempts')
+      .eq('learner_id', learnerId)
+      .eq('lesson_id', input.lessonId)
+      .eq('interaction_id', input.interactionId)
+      .maybeSingle();
+    const now = new Date().toISOString();
+    const { data: saved, error: saveError } = await db
+      .from('interaction_progress')
+      .upsert(
+        {
+          learner_id: learnerId,
+          course_id: input.courseId,
+          lesson_id: input.lessonId,
+          lesson_slug: lesson.slug,
+          interaction_id: input.interactionId,
+          interaction_type: 'guided-practice',
+          answers: input.responses,
+          score: scored.score,
+          completed: scored.completed,
+          attempts: Number(current?.attempts ?? 0) + 1,
+          weak_objectives: scored.weakObjectives,
+          feedback: scored.feedback,
+          completed_at: scored.completed ? now : null,
+          updated_at: now,
+        },
+        { onConflict: 'learner_id,lesson_id,interaction_id' },
+      )
+      .select('interaction_id,score,completed,attempts,answers,weak_objectives,feedback,updated_at')
+      .single();
+    if (saveError) throw saveError;
+    // Additive only: this writes a new interaction_progress row for the
+    // exercise and never touches lesson completion, positions, or workbook
+    // answers.
+    return privateJson({ success: true, attempt: saved });
+  } catch (error) {
+    console.error('[learner/interactions/guided-practice]', error);
+    return privateJson(
+      { error: 'Guided practice could not be saved. Please retry.' },
+      { status: 500 },
+    );
   }
 }
 
@@ -745,5 +840,12 @@ function experienceToInteractions(
     experience.interactiveVideo?.title ?? 'Interactive Video',
     experience.interactiveVideo,
   );
+  // In-lesson exercises become guided-practice interactions: one per
+  // exercise, carrying its steps, worked example, deliverable, and the
+  // student's previously saved entries (from their interaction_progress
+  // row) so returning students see their work in place.
+  for (const guidedPractice of experienceToGuidedPracticeInteractions(slug, experience, rows)) {
+    out.push(guidedPractice as Interaction);
+  }
   return out;
 }

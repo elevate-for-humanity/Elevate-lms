@@ -23,12 +23,13 @@ const PINS: Record<string, Vec> = {
   insulation: [-0.9, 0.75, 1.0],
 };
 
-export default function LineSetBenchScene({ selected, onSelect }: HvacSceneProps) {
+export default function LineSetBenchScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D line set bench" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={7.0} viewHeight={5.0}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={7.0} viewHeight={5.0}>
       {/* Bench */}
       <Box at={[0, 0.55, 0.25]} size={[6.6, 0.18, 1.9]} color={dark} />
       {[-2.9, 2.9].map((x) => (

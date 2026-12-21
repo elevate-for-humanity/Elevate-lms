@@ -326,7 +326,7 @@ export async function repairPersistedCourseAcceptanceWithClient(input: {
 
   for (let attempt = 1; !health.pass && attempt <= maxAttempts; attempt += 1) {
     const blockingBefore = [...health.blocking_issues];
-    const normalization = await normalizeGeneratedCourseForGovernance(input.courseId);
+    const normalization = await normalizeGeneratedCourseForGovernance(input.courseId, input.db);
     repairs.push({ attempt, blockingBefore, normalization });
     health = await runPersistedCourseProcurementHealthCheckWithClient(input.db, input.courseId);
 

@@ -1,3 +1,4 @@
+import { verifyRetiredAuth } from './verify-retired-auth.mjs';
 import { validateQaAuthInventoryPage } from './qa-auth-inventory-pagination.mjs';
 
 export async function cleanupRemainingPortalFixtures({db,state,runId,isolatedQa}) {
@@ -118,11 +119,12 @@ export async function cleanupRemainingPortalFixtures({db,state,runId,isolatedQa}
       await assertGone(db.from('case_manager_assignments').select('application_id').eq('case_manager_id',u.id),'case manager assignment');
       await assertGone(db.from('case_managers').select('id').eq('id',u.id),'case manager');
     }
-    await checked(db.from('profiles').delete().eq('id',u.id).eq('email',u.email).eq('role',u.role),'delete fixture profile');
     if(active) {
       const {error}=await db.auth.admin.deleteUser(u.id,true);
       if(error&&!authMissing(error))throw new Error(`QA cleanup soft-delete Auth: ${error.message}`);
     }
+    await verifyRetiredAuth(db.auth.admin, u.id);
+    await checked(db.from('profiles').delete().eq('id',u.id).eq('email',u.email).eq('role',u.role),'delete fixture profile');
     await assertGone(db.from('profiles').select('id').eq('id',u.id),'fixture profile');
     const auth=await getAuth(u.id);
     if(auth&&!auth.deleted_at)throw new Error('QA cleanup incomplete: Auth identity remains active');

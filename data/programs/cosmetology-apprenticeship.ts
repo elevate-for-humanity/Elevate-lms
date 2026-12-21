@@ -167,7 +167,7 @@ export const COSMETOLOGY: ProgramSchema = {
     },
     {
       standard: 'Federal registration disclosure',
-      description: 'Cosmetology is not included in Elevate’s current canonical Registered Apprenticeship occupation standards.',
+      description: 'The verified RAPIDS inventory lists Hair Stylist (existing title: Cosmetologist), occupation 0096HY V1, as registered. The signed occupation outline, approved employer placement, and separate Indiana licensing requirements govern completion.',
     },
 
   ],

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { cleanupParisFixture, fixtureScope } from './paris-workspace-fixture.mjs';
+import { cleanupParisFixture, fixtureScope, provisionParisLearner, removeParisLearner } from './paris-workspace-fixture.mjs';
 
 const env = {
   GITHUB_RUN_ID: '123',
@@ -140,4 +140,160 @@ test('cleans marked revisions independently and preserves a mismatched exchange'
   assert.equal(rows.length, 2);
   assert.equal(objects.size, 0);
   assert.deepEqual(exchangeOperations, ['read']);
+});
+
+function learnerFixture() {
+  const { db, account, rows, objects } = fixture();
+  const query = db.from.bind(db);
+  const saved = [];
+  let deleted = false;
+  db.auth.admin.createUser = async ({ email, email_confirm, app_metadata }) => {
+    assert.match(email, /^paris-123-2-[a-f0-9]{24}@qa\.invalid$/);
+    assert.equal(email_confirm, true);
+    Object.assign(account, { email, app_metadata });
+    return { data: { user: account } };
+  };
+  db.auth.admin.deleteUser = async id => {
+    assert.equal(id, state.actor);
+    deleted = true;
+    db.auth.admin.getUserById = async () => ({ error: { status: 404 } });
+    return { error: null };
+  };
+  db.from = table => table !== 'profiles' ? query(table) : {
+    select: () => ({
+      eq: (key, value) => ({
+        single: async () => {
+          assert.deepEqual([key, value], ['email', account.email]);
+          return { data: { id: account.id, role: 'learner' } };
+        },
+        maybeSingle: async () => {
+          assert.deepEqual([key, value], ['id', account.id]);
+          return { data: deleted ? null : { id: account.id } };
+        },
+      }),
+    }),
+  };
+  return { db, account, saved, rows, objects, deleted: () => deleted,
+    create: () => provisionParisLearner(db, env, value => saved.push(value)) };
+}
+
+test('one new attempt owns its Auth account, chat and document, with no saved password', async () => {
+  const f = learnerFixture();
+  const credentials = await f.create();
+  assert.equal(credentials.actor, state.actor);
+  assert.equal(credentials.email, f.account.email);
+  assert.ok(credentials.password.length > 40);
+  assert.deepEqual(f.saved.map(Object.keys), [['nonce'], ['nonce', 'actor']]);
+  assert.notEqual(credentials.email, (await learnerFixture().create()).email);
+  await removeParisLearner(f.db, env, f.saved.at(-1), state);
+  assert.equal(f.rows.length + f.objects.size, 0);
+  assert.equal(f.deleted(), true);
+});
+
+test('pre-browser failure cleans only an attested account, including a lost create response', async () => {
+  const f = learnerFixture();
+  const create = f.db.auth.admin.createUser;
+  f.db.auth.admin.createUser = async request => {
+    await create(request);
+    throw new Error('lost response');
+  };
+  await assert.rejects(f.create(), /lost response/);
+  await removeParisLearner(f.db, env, f.saved[0], undefined);
+  assert.equal(f.deleted(), true);
+});
+
+test('no account deletion for mismatched ownership or failed content checks', async () => {
+  for (const fault of ['nonce', 'run', 'attempt', 'marker', 'actor', 'role', 'qa']) {
+    const f = learnerFixture();
+    await f.create();
+    const metadata = f.account.app_metadata;
+    const recorded = { ...state };
+    if (fault === 'nonce') metadata.paris_nonce = 'x';
+    if (fault === 'run') metadata.qa_run_id = '99';
+    if (fault === 'attempt') metadata.paris_attempt = '1';
+    if (fault === 'role') metadata.role = 'admin';
+    if (fault === 'qa') metadata.qa_e2e = false;
+    if (fault === 'marker') f.rows[0].content = 'unowned';
+    if (fault === 'actor') recorded.actor = state.exchangeId;
+    await assert.rejects(removeParisLearner(f.db, env, f.saved.at(-1), recorded), /PARIS_QA_/);
+    assert.equal(f.deleted(), false);
+    assert.equal(f.rows.length, 2);
+  }
+});
+
+test('a missing Auth deletion receipt cannot certify cleanup', async () => {
+  const f = learnerFixture();
+  await f.create();
+  f.db.auth.admin.deleteUser = async () => ({ error: null });
+  await assert.rejects(removeParisLearner(f.db, env, f.saved.at(-1)), /DELETE_UNVERIFIED/);
+});
+
+test('repairs only its just-created learner when the profile trigger provisions student', async () => {
+  const f = learnerFixture();
+  const create = f.db.auth.admin.createUser;
+  let profileRole = 'student';
+  f.db.auth.admin.createUser = async request => {
+    const result = await create(request);
+    f.account.app_metadata = { provider: 'email' };
+    return result;
+  };
+  f.db.auth.admin.updateUserById = async (id, { app_metadata }) => {
+    assert.equal(id, state.actor);
+    f.account.app_metadata = app_metadata;
+    return { data: { user: f.account }, error: null };
+  };
+  const from = f.db.from.bind(f.db);
+  f.db.from = table => table !== 'profiles' ? from(table) : {
+    select: () => ({ eq: () => ({
+      single: async () => ({ data: { id: f.account.id, role: profileRole }, error: null }),
+      maybeSingle: async () => ({ data: { id: f.account.id }, error: null }),
+    }) }),
+    update: ({ role, email }) => ({ eq: (key, value) => ({
+      select: async () => {
+        assert.deepEqual([key, value], ['id', state.actor]);
+        profileRole = role;
+        return { data: [{ id: state.actor, role, email }], error: null };
+      },
+    }) }),
+  };
+  const credentials = await f.create();
+  assert.equal(credentials.actor, state.actor);
+  assert.equal(profileRole, 'learner');
+  assert.equal(f.account.app_metadata.qa_e2e, true);
+  assert.equal(f.account.app_metadata.paris_nonce, f.saved[0].nonce);
+});
+
+test('cleanup accepts the student profile alias but refuses an elevated profile', async () => {
+  const f = learnerFixture();
+  await f.create();
+  let profileRole = 'admin';
+  const from = f.db.from.bind(f.db);
+  f.db.from = table => table !== 'profiles' ? from(table) : {
+    select: () => ({ eq: () => ({
+      single: async () => ({ data: { id: f.account.id, role: profileRole }, error: null }),
+      maybeSingle: async () => ({ data: f.deleted() ? null : { id: f.account.id }, error: null }),
+    }) }),
+  };
+  await assert.rejects(removeParisLearner(f.db, env, f.saved.at(-1)), /PARIS_QA_PROFILE_MISMATCH/);
+  assert.equal(f.deleted(), false);
+  profileRole = 'student';
+  await removeParisLearner(f.db, env, f.saved.at(-1));
+  assert.equal(f.deleted(), true);
+});
+
+test('a zero-row profile repair fails by name instead of a second profile mismatch', async () => {
+  const f = learnerFixture();
+  const from = f.db.from.bind(f.db);
+  f.db.from = table => table !== 'profiles' ? from(table) : {
+    select: () => ({ eq: () => ({
+      single: async () => ({ data: { id: f.account.id, role: 'guest' }, error: null }),
+      maybeSingle: async () => ({ data: null, error: null }),
+    }) }),
+    update: () => ({ eq: () => ({ select: async () => ({ data: [], error: null }) }) }),
+  };
+  f.db.auth.admin.updateUserById = async (id, { app_metadata }) => {
+    f.account.app_metadata = app_metadata;
+    return { data: { user: f.account }, error: null };
+  };
+  await assert.rejects(f.create(), /PARIS_QA_PROFILE_REPAIR_FAILED/);
 });

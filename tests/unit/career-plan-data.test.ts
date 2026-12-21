@@ -1,5 +1,6 @@
 import { expect, it } from 'vitest';
 import { loadCareerPlan } from '@/lib/career/plan';
+import { emptyResume } from '@/lib/career/resume-import';
 
 function database(rows: Record<string, unknown[]>, broken?: string) {
   const calls: Array<[string, string, unknown]> = [];
@@ -58,6 +59,11 @@ it('loads only the selected learner and verified credentials; an empty résumé 
   expect(db.calls).toContainEqual(['certificates', 'revoked_at', null]);
   expect(db.calls).toContainEqual(['learner_credentials', 'revoked_at', null]);
   expect(db.calls).toContainEqual(['student_credential_uploads', 'verified_by', ['is', null]]);
+});
+it('does not call the untouched empty résumé template a saved résumé', async () => {
+  const db = database({ resumes: [{ id: 'template-row', resume_data: emptyResume() }] });
+  const result = await loadCareerPlan(db as any, 'selected-learner');
+  expect(result.resumeSaved).toBe(false);
 });
 it('recognizes a verified credential and distinguishes a read failure from no progress', async () => {
   const db = database(

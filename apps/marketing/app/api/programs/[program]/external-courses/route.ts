@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { apiAuthGuard } from '@/lib/admin/guards';
 import { createClient } from '@/lib/supabase/server';
@@ -6,11 +7,6 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 
 export const dynamic = 'force-dynamic';
 
-function isBlockedExternalTraining(course: { partner_name?: string | null; external_url?: string | null }) {
-  const provider = String(course.partner_name || '').toLowerCase();
-  const url = String(course.external_url || '').toLowerCase();
-  return provider.includes('coursera') || url.includes('coursera.org');
-}
 
 export async function GET(request: NextRequest, { params }: { params: Promise<{ program: string }> }) {
   const rateLimited = await applyRateLimit(request, 'api');

@@ -12,7 +12,23 @@ vi.mock('@/lib/supabase/client',()=>({createClient:()=>{
 }}));
 import {CommunicationTodos} from '@/components/communications/CommunicationTodos';
 beforeEach(()=>{h.reads=0;h.signal=null;h.user=null;h.finish=null;});
-afterEach(cleanup);
+afterEach(() => { cleanup(); vi.unstubAllGlobals(); });
+it('uses the LMS origin on employer pages and scopes notices to the active account',async()=>{
+ const request=vi.fn().mockResolvedValue(Response.json({userId:'fixture',notifications:[{id:'n',title:'Orientation due'}]}));
+ vi.stubGlobal('fetch',request);
+ render(<CommunicationTodos useLmsInbox/>);
+ expect(await screen.findByText('Orientation due')).toBeVisible();
+ expect(request).toHaveBeenCalledWith('/api/notifications?view=actionable',expect.objectContaining({
+   credentials:'same-origin',cache:'no-store',signal:expect.any(AbortSignal),
+ }));
+ expect(h.reads).toBe(0);
+});
+it('rejects an inbox response for a different session',async()=>{
+ vi.stubGlobal('fetch',vi.fn().mockResolvedValue(Response.json({userId:'other',notifications:[{id:'n',title:'Private'}]})));
+ render(<CommunicationTodos useLmsInbox/>);
+ expect(await screen.findByRole('status')).toHaveTextContent('temporarily unavailable');
+ expect(screen.queryByText('Private')).toBeNull();
+});
 it('coalesces overlapping auth reads and explicitly cancels the notification request when leaving the page',async()=>{
  const view=render(<CommunicationTodos/>);
  await waitFor(()=>expect(h.reads).toBe(1));

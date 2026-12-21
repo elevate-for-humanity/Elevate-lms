@@ -59,7 +59,13 @@ export async function PATCH(request: Request) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 
-  const body = await request.json();
+  const input = await request.json().catch(() => null);
+  const fields = new Set(['first_name','last_name','phone','address','city','state','zip_code','bio']);
+  if (!input || typeof input !== 'object' || !Object.keys(input).length ||
+      Object.entries(input).some(([key,value]) => !fields.has(key) || typeof value !== 'string' || value.length > 2000)) {
+    return NextResponse.json({error:'Check profile fields.'},{status:400});
+  }
+  const body = input;
   const { data: profile, error } = await supabase
     .from('profiles')
     .update(body)

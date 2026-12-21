@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { randomUUID } from 'node:crypto';
+import { createHash, randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import pg from 'pg';
 
@@ -129,5 +129,74 @@ test('canonical enrollment provisioning against isolated PostgreSQL', async t =>
     });
   } finally {
     await db.end();
+  }
+});
+
+test('exact write-contract migration rehearses against the old schema without touching production', async () => {
+  const address = new URL(process.env.ENROLLMENT_TEST_DATABASE_URL || 'invalid:');
+  assert.ok(['postgres:', 'postgresql:'].includes(address.protocol));
+  assert.ok(['127.0.0.1', 'localhost', '[::1]'].includes(address.hostname));
+  assert.equal(address.pathname, '/elevate_enrollment_regression');
+
+  const filename = '../../supabase/migrations/20261218060000_add_mutation_audit_missing_columns.sql';
+  const reviewedSql = await readFile(new URL(filename, import.meta.url), 'utf8');
+  assert.equal(createHash('sha256').update(reviewedSql).digest('hex'), '2b43687579e6ea36a773725269242dfe564c055dc48df71266bee8f052cf4afb');
+
+  const db = new pg.Client({ connectionString: address.href });
+  await db.connect();
+  try {
+    await db.query('BEGIN');
+    // Minimal synthetic baseline mirrors the four affected production table contracts.
+    await db.query(`
+CREATE SCHEMA auth;
+CREATE TABLE auth.users(id uuid PRIMARY KEY);
+CREATE TABLE public.advising_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), user_id uuid, status text, notes text, created_at timestamptz, updated_at timestamptz);
+CREATE TABLE public.certiport_exam_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), exam_code text, funding_source text, status text);
+CREATE TABLE public.event_registrations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), event_id uuid, user_id uuid NOT NULL, status varchar, UNIQUE(event_id,user_id));
+CREATE TABLE public.partners(id uuid PRIMARY KEY DEFAULT gen_random_uuid(), name varchar NOT NULL, owner_name varchar NOT NULL, contact_email varchar NOT NULL UNIQUE, contact_name text, status varchar, partner_application_id uuid);
+ALTER TABLE public.partners ENABLE ROW LEVEL SECURITY;
+CREATE POLICY fixture_isolation ON public.partners USING (false);
+INSERT INTO auth.users VALUES ('00000000-0000-0000-0000-000000000001');
+INSERT INTO public.partners (name,owner_name,contact_email) VALUES ('Existing fixture', 'Existing owner', 'existing@example.test');
+INSERT INTO public.event_registrations(event_id,user_id,status) VALUES ('00000000-0000-0000-0000-000000000002','00000000-0000-0000-0000-000000000001','registered');
+`);
+    await db.query(reviewedSql);
+    await db.query(reviewedSql);
+    await db.query(`
+INSERT INTO public.advising_requests (name,email,phone,program_interest,contact_methods,questions,status,source) VALUES ('QA',NULL,'000','QA',ARRAY['phone'],'QA','new','QA');
+UPDATE public.advising_requests SET notification_status='failed' WHERE name='QA';
+INSERT INTO public.certiport_exam_requests(user_id,exam_code,exam_name,exam_category,program_slug,student_name,student_email,funding_source,status)
+VALUES ('00000000-0000-0000-0000-000000000001','QA1','QA Exam','QA','qa','QA','qa@example.test','SELF_PAY','pending');
+INSERT INTO public.certiport_exam_requests(user_id,exam_code,exam_title,status) VALUES ('00000000-0000-0000-0000-000000000001','QA2','QA Legacy','pending');
+INSERT INTO public.event_registrations(event_id,name,email,phone,status,source) VALUES ('00000000-0000-0000-0000-000000000002','QA event','qa@example.test','000','registered','QA') ON CONFLICT(event_id,email) DO UPDATE SET phone=excluded.phone;
+INSERT INTO public.event_registrations(event_id,name,email,phone,status,source) VALUES ('00000000-0000-0000-0000-000000000002','QA event','qa@example.test','001','registered','QA') ON CONFLICT(event_id,email) DO UPDATE SET phone=excluded.phone;
+INSERT INTO public.partners(email,name,contact_name,status,partner_application_id) VALUES ('qa@example.test','QA partner','QA','active','00000000-0000-0000-0000-000000000003');
+`);
+    const { rows } = await db.query(`
+SELECT
+ (SELECT count(*)=1 FROM public.advising_requests WHERE phone='000' AND email IS NULL AND notification_status='failed') AS phone_advising,
+ (SELECT count(*)=2 FROM public.certiport_exam_requests WHERE status='pending') AS certiport_both_shapes,
+ (SELECT count(*)=1 FROM public.event_registrations WHERE email='qa@example.test' AND user_id IS NULL AND phone='001') AS guest_event_upsert,
+ (SELECT count(*)=1 FROM public.event_registrations WHERE user_id='00000000-0000-0000-0000-000000000001') AS original_event_preserved,
+ (SELECT count(*)=1 FROM public.partners WHERE email='qa@example.test' AND partner_application_id='00000000-0000-0000-0000-000000000003') AS partner_write,
+ (SELECT count(*)=1 FROM public.partners WHERE contact_email='existing@example.test' AND owner_name='Existing owner') AS existing_partner_intact,
+ (SELECT relrowsecurity FROM pg_class WHERE oid='public.partners'::regclass) AS partner_rls,
+ (SELECT count(*)=1 FROM pg_policies WHERE schemaname='public' AND tablename='partners' AND policyname='fixture_isolation') AS policy_preserved;`);
+    assert.deepEqual(rows, [{
+      phone_advising: true,
+      certiport_both_shapes: true,
+      guest_event_upsert: true,
+      original_event_preserved: true,
+      partner_write: true,
+      existing_partner_intact: true,
+      partner_rls: true,
+      policy_preserved: true,
+    }]);
+  } finally {
+    try {
+      await db.query('ROLLBACK');
+    } finally {
+      await db.end();
+    }
   }
 });

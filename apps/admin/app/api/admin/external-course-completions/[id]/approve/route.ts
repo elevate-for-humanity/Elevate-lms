@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 /**
  * POST /api/admin/external-course-completions/[id]/approve
  */
@@ -41,7 +42,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const { data: rec, error: fetchErr } = await db
     .from('external_course_completions')
     .select(
-      `id, user_id, external_course_id, program_id, login_sent_at, login_instructions, approved_at, certificate_url, course:program_external_courses(title, partner_name, external_url), program:programs(title, slug)`,
+      `id, user_id, external_course_id, program_id, login_sent_at, login_instructions, approved_at, certificate_url, course:program_external_courses(title, partner_name, external_url, is_active, description, credential_name, enrollment_instructions), program:programs(title, slug)`,
     )
     .eq('id', id)
     .maybeSingle();
@@ -64,6 +65,9 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   const programSlug = program?.slug ?? '';
 
   if (action === 'send_login') {
+    if (!course?.is_active || isBlockedExternalTraining(course) || isBlockedExternalTraining(body)) {
+      return safeError('Training login is unavailable for this course.', 422);
+    }
     const loginInstructions = body.login_instructions?.trim();
     if (!loginInstructions) return safeError('login_instructions is required', 400);
 
@@ -94,7 +98,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
     if (!rec.certificate_url) return safeError('No certificate uploaded yet — cannot approve', 400);
     if (rec.approved_at) return safeError('Already approved', 409);
 
-    const { error: updateErr } = await db
+    const { data: approved, error: updateErr } = await db
       .from('external_course_completions')
       .update({
         approved_at: new Date().toISOString(),
@@ -102,9 +106,11 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
         completed_at: new Date().toISOString(),
         rejection_reason: null,
       })
-      .eq('id', id);
+       .eq('id', id).is('approved_at', null).eq('certificate_url', rec.certificate_url)
+      .select('id').maybeSingle();
 
     if (updateErr) return safeDbError(updateErr, 'Failed to approve credential');
+    if (!approved) return safeError('The submission changed. Reload to review it.', 409);
 
     await sendExternalCourseApprovedEmail({
       to: studentEmail,

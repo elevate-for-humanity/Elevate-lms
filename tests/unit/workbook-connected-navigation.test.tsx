@@ -1,5 +1,7 @@
 import { cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
+import plan from '@/data/curriculum/barber-workbook-alignment.json';
+import WorkbookLessonInstruction from '@/components/lms/WorkbookLessonInstruction';
 import LessonWorkbook from '@/components/lms/LessonWorkbook';
 import DigitalWorkbook from '@/components/lms/DigitalWorkbook';
 import { BOOKKEEPING_COURSE_ID, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
@@ -16,6 +18,13 @@ const sections = [1, 2].map(n => ({
 }));
 const props = { workbook, accountId: 'owner', readOnly: false };
 const linkName = 'Open the matching course lesson';
+
+it('offers help instead of a dead course link for an unpublished workbook lesson', () => {
+  render(<DigitalWorkbook {...props} readOnly sections={[{ ...sections[0], lesson_published: false }]} responses={[]} showTimeclock={false} />);
+  expect(screen.queryByRole('link', { name: linkName })).toBeNull();
+  expect(screen.getByRole('link', { name: 'Get help with this lesson' })).toHaveAttribute('href', '/lms/support?topic=lesson-access&section=ch-1');
+  expect(screen.getByText(/matching course lesson is not available to learners yet/)).toBeInTheDocument();
+});
 
 afterEach(async () => {
   cleanup();
@@ -44,6 +53,34 @@ it('links an embedded editor back to the same chapter across sign-in, without a 
   );
 });
 
+it('opens the selected chapter when several chapters share a lesson', async () => {
+  const second = { ...sections[1], lesson_id: sections[0].lesson_id };
+  window.history.replaceState(null, '', '/workbooks/book?section=ch-2');
+  const book = render(<DigitalWorkbook {...props} sections={[sections[0], second]} responses={[]} showTimeclock={false} />);
+  await waitFor(() => expect(screen.getByLabelText('Choose a workbook section')).toHaveValue(second.id));
+  const href = screen.getByRole('link', {name: linkName}).getAttribute('href')!;
+  expect(href).toBe('/lms/courses/' + BOOKKEEPING_COURSE_ID + '/lessons/lesson-1?section=ch-2#lesson-workbook');
+  book.unmount();
+  const requestedSection = new URL(href, window.location.origin).searchParams.get('section')!;
+  render(<LessonWorkbook {...props} section={sections[0]} additionalChapters={[{section: second}]} requestedSection={requestedSection} />);
+  expect(screen.getByLabelText('Workbook chapter')).toHaveValue(second.id);
+});
+
+it('opens authored barber instruction, keeps staff updates and returns to the same chapter', () => {
+  const chapter = plan.sections[7];
+  const lesson = plan.sections.filter(item => item.lesson_id === chapter.lesson_id);
+  const edited = { ...lesson[1], teaching: 'Updated by the instructor.' };
+  const view = render(<WorkbookLessonInstruction courseId={plan.course_id} lessonId={chapter.lesson_id} resources={[edited]} />);
+  expect(screen.getByText(edited.teaching)).toBeVisible();
+  expect(document.querySelectorAll('article')).toHaveLength(lesson.length);
+  expect(document.getElementById('workbook-instruction-' + chapter.section_id)).toHaveTextContent(chapter.title);
+  expect(screen.getByRole('link', { name: 'Return to workbook section 8' })).toHaveAttribute(
+    'href', '/workbooks/' + plan.workbook_slug + '?section=' + chapter.section_id + '#section-' + chapter.section_id,
+  );
+  view.rerender(<WorkbookLessonInstruction courseId="unrelated" lessonId={chapter.lesson_id} resources={[]} />);
+  expect(screen.queryByRole('article')).toBeNull();
+});
+
 it('retains work and refuses cross-page navigation unless the same owner save is acknowledged', async () => {
   const fetcher = vi.fn(async () => Response.json({ error: 'Network failure' }, { status: 503 }));
   vi.stubGlobal('fetch', fetcher);
@@ -64,7 +101,7 @@ it('never auto-submits an independent self-check while leaving the lesson', () =
   const box = screen.getByLabelText('Your self-check answer');
   fireEvent.change(box, { target: { value: 'draft only' } });
   expect(fireEvent.click(screen.getByRole('link', { name: linkName }))).toBe(false);
-  expect(screen.getByText(/Use Save answers and submit self-check on the first screen/)).toBeVisible();
+  expect(screen.getByText(/Use Submit self-check on the first screen/)).toBeVisible();
   expect(box).toHaveValue('draft only');
   expect(fetcher).not.toHaveBeenCalled();
 });
@@ -75,15 +112,11 @@ it('renders exactly one self-check submit control while a first-screen draft is 
   vi.stubGlobal('fetch', fetcher);
   render(<LessonWorkbook {...props} section={sections[0]} />);
   fireEvent.change(screen.getByLabelText('Your self-check answer'), { target: { value: 'Draft' } });
-  // Regression (release 6183c724): the first-screen self-check had two submit
-  // controls — a dedicated 'Submit self-check' button beside the answer box and
-  // the section save action relabelled 'Save answers and submit self-check'.
-  // Both submitted the same draft, and the overlapping names made the control
-  // ambiguous for learners and for name-based automation. Exactly one remains.
   const submits = screen.getAllByRole('button', { name: /submit self-check/i });
   expect(submits).toHaveLength(1);
-  expect(submits[0]).toHaveAccessibleName('Save answers and submit self-check');
-  expect(screen.queryByRole('button', { name: 'Submit self-check', exact: true })).toBeNull();
+  expect(submits[0]).toHaveAccessibleName('Submit self-check');
+  expect(submits[0]).toBeEnabled();
+  expect(screen.getByRole('button', { name: 'Save answers', exact: true })).toBeEnabled();
   expect(fetcher).not.toHaveBeenCalled();
 });
 
@@ -94,7 +127,7 @@ it('saves a first self-check through the visible save action and restores it wit
   const view = render(<LessonWorkbook {...props} section={sections[0]} />);
   const answer = 'An asset is a resource controlled by the business.';
   fireEvent.change(screen.getByLabelText('Your self-check answer'), { target: { value: answer } });
-  const save = screen.getByRole('button', { name: /^Save answers/ });
+  const save = screen.getByRole('button', { name: 'Submit self-check', exact: true });
   fireEvent.click(save);
   await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
   expect(send.mock.calls[0][0]).toBe('/api/workbooks/sections/ch-1');
@@ -122,7 +155,7 @@ it('keeps a failed self-check draft, requests explicit retry, and never reports 
   const box = screen.getByLabelText('Your self-check answer');
   fireEvent.change(box, { target: { value: 'A new answer' } });
   expect(screen.queryByText('Saved to your account')).toBeNull();
-  const action = screen.getByRole('button', { name: 'Save answers and submit self-check' });
+  const action = screen.getByRole('button', { name: 'Submit self-check', exact: true });
   fireEvent.click(action);
   await screen.findByText('Please retry saving.');
   expect(box).toHaveValue('A new answer');
@@ -152,3 +185,124 @@ it('keeps a hidden self-check draft separate from explicit practice saves', asyn
   fireEvent.click(screen.getByRole('button', { name: 'Review self-check draft' }));
   expect(await screen.findByLabelText('Your self-check answer')).toHaveValue('Draft');
 });
+
+it('does not submit a visible self-check draft through the ordinary save action', async () => {
+  const send = vi.fn(async (_url: string, _options: RequestInit) =>
+    Response.json({ section_id: 'ch-1', version: 1 }));
+  vi.stubGlobal('fetch', send);
+  render(<LessonWorkbook {...props} section={sections[0]} />);
+  fireEvent.change(screen.getByLabelText(/My key ideas/), { target: { value: 'Study notes' } });
+  fireEvent.change(screen.getByLabelText('Your self-check answer'), { target: { value: 'Independent draft' } });
+  fireEvent.click(screen.getByRole('button', { name: 'Save answers', exact: true }));
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  expect(JSON.parse(String(send.mock.calls[0][1].body)).answers).not.toHaveProperty('selfCheck');
+  expect(screen.getByLabelText('Your self-check answer')).toHaveValue('Independent draft');
+  expect(await screen.findByText('Submit this draft to save it to your account.')).toBeVisible();
+});
+
+const fullChapters = sections.map(s => ({ ...s, prompts: ['First', 'Second', 'Third'] }));
+it.each(['notes', 'selfCheck', 'practice1', 'practice2', 'practice3', 'nextGoal'])(
+  'opens a copied %s link on its own chapter and focuses the intended box after recovery', async field => {
+    const path = '/workbooks/' + workbook.slug + '?section=ch-2&answer=' + field;
+    window.history.replaceState(null, '', path);
+    sessionStorage.setItem('workbook-screen:owner:ch-2', '5');
+    const send = vi.fn();
+    vi.stubGlobal('fetch', send);
+    render(<DigitalWorkbook {...props} sections={fullChapters} responses={[]} showTimeclock={false} />);
+    expect(screen.getByLabelText('Choose a workbook section')).toHaveValue('ch-2');
+    const id = 'ch-2-' + (field === 'selfCheck' ? 'self-check' : field);
+    await waitFor(() => expect(document.activeElement?.id).toBe(id));
+    expect(document.activeElement).toBeVisible();
+    expect(send).not.toHaveBeenCalled();
+    expect(await workbookLoginHref(workbook.slug, Promise.resolve({ section: 'ch-2', answer: field })))
+      .toBe('/login?redirect=' + encodeURIComponent(path));
+  },
+);
+
+it('opens each embedded answer box in place, preserves a self-check draft and saves before switching', async () => {
+  const send = vi.fn().mockResolvedValue(Response.json({ section_id: 'ch-1', version: 1 }));
+  vi.stubGlobal('fetch', send);
+  render(<LessonWorkbook {...props} section={fullChapters[0]} />);
+  fireEvent.change(screen.getByLabelText('Your self-check answer'), { target: { value: 'Draft only' } });
+  for (const [label, id] of [['Practice 2', 'practice2'], ['Practice 3', 'practice3'],
+    ['Practice 1', 'practice1'], ['Next goal', 'nextGoal'], ['Notes', 'notes'], ['Self-check', 'self-check']]) {
+    const link = screen.getByRole('link', { name: label });
+    expect(link).toHaveAttribute('href', '/workbooks/' + workbook.slug + '?section=ch-1&answer=' +
+      (id === 'self-check' ? 'selfCheck' : id));
+    fireEvent.click(link);
+    await waitFor(() => expect(document.activeElement?.id).toBe('ch-1-' + id));
+    if (id === 'practice2') fireEvent.change(document.activeElement!, { target: { value: 'My second entry' } });
+  }
+  expect(send).toHaveBeenCalledTimes(1);
+  const saved = JSON.parse(send.mock.calls[0][1].body).answers;
+  // Guided practice stores the authored step workspace in the existing
+  // practice2 string. Assert the entire payload so moving between answer
+  // links cannot lose or misattribute any step.
+  expect(saved.practice2).toBe([
+    'Step 1: Start: accounting basics\nMy second entry',
+    'Step 2: Assets + sales',
+    'Step 3: Liabilities + purchases',
+    'Step 4: Reconcile + statements',
+    'Step 5: Month-end practice file',
+  ].join('\n\n'));
+  expect(saved).not.toHaveProperty('selfCheck');
+  expect(screen.getByLabelText('Your self-check answer')).toHaveValue('Draft only');
+  expect(location.pathname).toBe('/');
+});
+
+it('keeps the step workspace mounted while editing a steps answer and saves every step', async () => {
+  const send = vi.fn().mockResolvedValue(Response.json({ section_id: 'ch-1', version: 2 }));
+  vi.stubGlobal('fetch', send);
+  const savedPractice2 = [
+    'Step 1: Start: accounting basics\nMy second entry',
+    'Step 2: Assets + sales',
+    'Step 3: Liabilities + purchases',
+    'Step 4: Reconcile + statements',
+    'Step 5: Month-end practice file',
+  ].join('\n\n');
+  render(<LessonWorkbook {...props} section={fullChapters[0]} response={{
+    section_id: 'ch-1', version: 1, reviewed: false, updated_at: 'now',
+    answers: { notes: '', practice1: '', practice2: savedPractice2, practice3: '', nextGoal: '' },
+  }} />);
+  fireEvent.click(screen.getByRole('link', { name: 'Practice 2' }));
+  await waitFor(() => expect(document.activeElement?.id).toBe('ch-1-practice2'));
+  // The workspace renders one box per step; step 1 carries the saved entry.
+  expect(screen.getByLabelText('Step 2: Assets + sales')).toBeInTheDocument();
+  const step3 = screen.getByLabelText('Step 3: Liabilities + purchases');
+  expect(screen.getByLabelText('Step 4: Reconcile + statements')).toBeInTheDocument();
+  expect(screen.getByLabelText('Step 5: Month-end practice file')).toBeInTheDocument();
+  fireEvent.change(step3, { target: { value: 'Liability entry' } });
+  // Editing must not flip the field out of the step workspace mid-edit:
+  // every step box is still mounted and holds its own text.
+  expect(screen.getByLabelText('Step 3: Liabilities + purchases')).toHaveValue('Liability entry');
+  expect(screen.getByLabelText('Step 2: Assets + sales')).toBeInTheDocument();
+  expect(document.getElementById('ch-1-practice2')).toHaveValue('My second entry');
+  fireEvent.click(screen.getByRole('link', { name: 'Notes' }));
+  await waitFor(() => expect(send).toHaveBeenCalledTimes(1));
+  const saved = JSON.parse(send.mock.calls[0][1].body).answers;
+  expect(saved.practice2).toBe([
+    'Step 1: Start: accounting basics\nMy second entry',
+    'Step 2: Assets + sales',
+    'Step 3: Liabilities + purchases\nLiability entry',
+    'Step 4: Reconcile + statements',
+    'Step 5: Month-end practice file',
+  ].join('\n\n'));
+});
+
+it('never moves off an unsaved answer when saving fails', async () => {
+  vi.stubGlobal('fetch', vi.fn(async () => Response.json({ error: 'Cannot save' }, { status: 503 })));
+  render(<LessonWorkbook {...props} section={fullChapters[0]} />);
+  fireEvent.change(screen.getByLabelText(/My key ideas/), { target: { value: 'Keep my answer' } });
+  fireEvent.click(screen.getByRole('link', { name: 'Practice 3' }));
+  await screen.findByText('Cannot save');
+  expect(screen.getByLabelText(/My key ideas/)).toHaveValue('Keep my answer');
+  expect(screen.queryByLabelText(/My answer for practice 3/i)).toBeNull();
+});
+
+it('does not create links to missing activities or accept a field from another chapter', () => {
+  window.history.replaceState(null, '', '?section=ch-2&answer=practice3');
+  render(<DigitalWorkbook {...props} sections={sections} responses={[]} showTimeclock={false} />);
+  expect(screen.queryByRole('link', { name: 'Practice 3' })).toBeNull();
+  expect(screen.getByRole('heading', { name: 'Study and notice' })).toBeVisible();
+});
+

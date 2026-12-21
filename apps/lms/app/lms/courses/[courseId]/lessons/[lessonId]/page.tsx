@@ -7,6 +7,10 @@ import { notFound, redirect } from 'next/navigation';
 import { ArrowLeft, BookOpen, CheckCircle2, Clock3, Video } from 'lucide-react';
 import { createClient } from '@/lib/supabase/server';
 import InteractiveLessonExperience from '@/components/lms/InteractiveLessonExperience';
+import LessonSceneReview from '@/components/lms/LessonSceneReview';
+import LessonResources from '@/components/lms/LessonResources';
+import { sanitizeLessonHtml } from '@/lib/security/sanitize-html';
+import { lessonActivityView, requestedLessonActivity } from '@/lib/lms/lesson-activity-view';
 import HvacCourseSimulation from '@/components/lms/HvacCourseSimulation';
 import { getHvacSimulationDefinition } from '@/lib/lms/hvac-course-simulations';
 import { HVAC_COURSE_ID } from '@/lib/lms/hvac-workbook-contract';
@@ -16,7 +20,8 @@ import LessonProgressClient from './LessonProgressClient';
 import LessonFocusShell from '@/components/lms/LessonFocusShell';
 import LearningWorkspace from '@/components/lms/LearningWorkspace';
 import LessonPicker from '@/components/lms/LessonPicker';
-import InteractiveVideoPlayer, { type Checkpoint } from '@/components/lms/InteractiveVideoPlayer';
+import type { Checkpoint } from '@/components/lms/InteractiveVideoPlayer';
+import LessonVideoCompletion from '@/components/lms/LessonVideoCompletion';
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
 import { assertLessonAccess } from '@/lib/lms/access-control';
@@ -30,10 +35,13 @@ import { managedLessonPlaybackUrl } from '@/lib/storage/lesson-playback';
 import { measuredLessonCues } from '@/lib/video/measured-lesson-assets';
 import { TheoryWindowNotice } from '@/components/apprenticeship/TheoryWindowNotice';
 import { TheoryWindowBoundary } from '@/components/apprenticeship/TheoryWindowBoundary';
+import { BARBER_WORKBOOK_SLUG, workbookInstructionAnchor } from '@/lib/lms/workbook-lesson-links';
 import WorkbookLessonInstruction from '@/components/lms/WorkbookLessonInstruction';
 import { lessonKeyTerms } from '@/lib/lms/lesson-key-terms';
 import LessonWorkbook from '@/components/lms/LessonWorkbook';
 import { loadLessonWorkbook } from '@/lib/lms/lesson-workbook';
+import { loadCourseReplacement } from '@/lib/lms/course-replacement';
+import ReplacedCourseBanner from '@/components/lms/ReplacedCourseBanner';
 import { completeTeachingSlides } from '@/lib/lms/complete-teaching-slides';
 import { BOOKKEEPING_COURSE_ID } from '@/lib/lms/bookkeeping-workbook-contract';
 import ManufacturingSimulation from '@/components/lms/ManufacturingSimulation';
@@ -42,6 +50,7 @@ import {
 } from '@/lib/lms/manufacturing-simulation';
 import { loadManufacturingSimulationSpec } from '@/lib/lms/manufacturing-simulation-store';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { loadBarberTheoryGateForCourse } from '@/lib/apprenticeship/barber-theory-gate';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -182,10 +191,17 @@ function checkpointsFromTimeline(
 
 export default async function LessonPage({
   params,
+  searchParams,
 }: {
   params: Promise<{ courseId: string; lessonId: string }>;
+  searchParams?: Promise<{ section?: string | string[]; activity?: string | string[] }>;
 }) {
   const { courseId, lessonId } = await params;
+  const requested = await searchParams;
+  const sectionParam = requested?.section;
+  const requestedActivity = requestedLessonActivity(requested?.activity);
+  const requestedSection = typeof sectionParam === 'string' && /^[a-z0-9_-]{1,128}$/i.test(sectionParam)
+    ? sectionParam : undefined;
   const supabase = await createClient();
   const verifiedSession = await getVerifiedUser(supabase);
   if (verifiedSession.status === 'verification_unavailable') {
@@ -200,10 +216,14 @@ export default async function LessonPage({
   // defeats the preview flow and causes the redirect loop.
   const preview = await resolveCoursePreview(courseId);
   if (!preview.active) throwIfAuthVerificationUnavailable(authError);
-  if (!user && !preview.active)
-    redirect(
-      `/login?redirect=${encodeURIComponent(`/lms/courses/${courseId}/lessons/${lessonId}`)}`,
-    );
+  if (!user && !preview.active) {
+    const path = `/lms/courses/${encodeURIComponent(courseId)}/lessons/${encodeURIComponent(lessonId)}`;
+    const query = new URLSearchParams();
+    if (requestedSection) query.set('section', requestedSection);
+    if (requestedActivity) query.set('activity', requestedActivity);
+    const destination = query.size ? `${path}?${query}` : path;
+    redirect(`/login?redirect=${encodeURIComponent(destination)}`);
+  }
   const db = preview.active ? preview.db : supabase;
 
   // Dec 7, 2026 (X1): same direct-URL resolution rule as the course
@@ -228,6 +248,13 @@ export default async function LessonPage({
     const adminDb = await requireAdminClient();
     const paymentGate = await loadBeautyPaymentGate(adminDb, user.id, user.email, beautySlug);
     if (paymentGate?.locked) redirect('/lms/enrollment-pending');
+    if (beautySlug === 'barber-apprenticeship') {
+      const theoryGate = await loadBarberTheoryGateForCourse(adminDb, {
+        userId: user.id,
+        courseSlug: course.slug,
+      });
+      if (theoryGate?.locked) redirect('/apprentice/theory');
+    }
   }
   const { data: program } = course.program_id
     ? await db.from('programs').select('slug').eq('id', course.program_id).maybeSingle()
@@ -376,9 +403,17 @@ export default async function LessonPage({
     experience?.film?.sceneData?.captionUrl,
     experience?.media?.caption_url,
   ].find((value): value is string => typeof value === 'string' && /^https:\/\//.test(value));
-  const slides = course.id === BOOKKEEPING_COURSE_ID
-    ? completeTeachingSlides(lesson.title, lessonHtml)
-    : teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
+  // Prefer the authored reading-guide deck whenever the lesson carries an
+  // experience; the raw-HTML deck is only the fallback for lessons with no
+  // compiled experience yet.
+  const hasReadingGuide =
+    Array.isArray(experience?.readingGuide?.sections) &&
+    experience.readingGuide.sections.length > 0;
+  const slides = hasReadingGuide
+    ? teachingSlidesFromExperience(lesson.title, lessonHtml, experience)
+    : course.id === BOOKKEEPING_COURSE_ID
+      ? completeTeachingSlides(lesson.title, lessonHtml)
+      : teachingSlidesFromExperience(lesson.title, lessonHtml, experience);
   const videoConfig =
     lesson.video_config && typeof lesson.video_config === 'object'
       ? (lesson.video_config as Record<string, unknown>)
@@ -442,11 +477,14 @@ export default async function LessonPage({
   );
 
   let workbookUnavailable = false;
-  const lessonWorkbook = await loadLessonWorkbook(db, course.id, lesson.id, user?.id, preview.active)
+  const lessonWorkbook = await loadLessonWorkbook(db, course.id, lesson.id, user?.id, preview.active, requestedSection)
     .catch(() => {
       workbookUnavailable = true;
       return null;
     });
+  const workbookTarget = lessonWorkbook?.workbook.slug === BARBER_WORKBOOK_SLUG && requestedSection
+    ? workbookInstructionAnchor(requestedSection) : 'lesson-workbook';
+  const replacement = await loadCourseReplacement(db, course.id);
   const [savedAssessment, savedCompletion] =
     !preview.active && user
       ? await Promise.all([
@@ -497,6 +535,7 @@ export default async function LessonPage({
               curriculum — for assigned teaching only. Do not copy, redistribute, or share.
             </div>
           ) : null}
+          {replacement ? <ReplacedCourseBanner replacement={replacement} /> : null}
           {course.id === BOOKKEEPING_COURSE_ID && !preview.active ? (
             <div id="theory-timeclock-slot" className="my-4" />
           ) : null}
@@ -514,11 +553,13 @@ export default async function LessonPage({
           )}
           <LearningWorkspace
             completionFragment={hvacLearner ? 'lesson-completion' : undefined}
-            activityFragment={hasHvacSimulation ? 'hvac-simulation' : undefined}
+            activityFragment={hasHvacSimulation ? 'hvac-simulation' : lessonWorkbook ? workbookTarget : undefined}
             videoFirst={course.id === HVAC_COURSE_ID && Boolean(lesson.video_url)}
             initialView={
+              requestedSection && lessonWorkbook ? 'instructions' :
+              lessonActivityView(requestedActivity) ?? (
               handsOnClockOnly || course.id === BOOKKEEPING_COURSE_ID ||
-              (course.id === HVAC_COURSE_ID && lesson.video_url) ? 'preview' : 'split'
+              (course.id === HVAC_COURSE_ID && lesson.video_url) ? 'preview' : 'split')
             }
             instructionLabel={
               course.id === BOOKKEEPING_COURSE_ID
@@ -543,7 +584,10 @@ export default async function LessonPage({
                   <p className="mt-3 rounded-xl bg-amber-50 p-4 font-bold text-amber-950">
                     Use the timeclock only for supervised hands-on training. Online theory and
                     workbook study do not require clocking in. Your lesson progress saves
-                    separately.
+                    separately.{' '}
+                    <a href="/lms/attendance" className="underline">
+                      Open hands-on attendance
+                    </a>
                   </p>
                 ) : !preview.active && course.id !== BOOKKEEPING_COURSE_ID ? (
                   <div id="theory-timeclock-slot" className="mt-4" />
@@ -582,7 +626,7 @@ export default async function LessonPage({
                       aria-label="Lesson reading text"
                       tabIndex={0}
                       className="prose prose-slate mt-4 max-w-none prose-headings:font-extrabold prose-p:font-medium prose-p:leading-7 prose-li:font-medium focus-visible:outline focus-visible:outline-2 focus-visible:outline-teal-700"
-                      dangerouslySetInnerHTML={{ __html: lessonHtml }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeLessonHtml(lessonHtml) }}
                     />
                   </section>
                 ) : (
@@ -599,7 +643,13 @@ export default async function LessonPage({
                     The workbook could not be loaded. You can continue studying this lesson. Reload to try the workbook again.
                   </p>
                 )}
-                {lessonWorkbook && <LessonWorkbook {...lessonWorkbook} />}
+                {lessonWorkbook && (
+                  <LessonWorkbook
+                    key={`${lesson.id}:${lessonWorkbook.workbook.id}`}
+                    {...lessonWorkbook}
+                    requestedSection={requestedSection}
+                  />
+                )}
                 {previewManufacturingSimulation ? (
                   <ManufacturingSimulation
                     simulation={publicManufacturingSimulation(previewManufacturingSimulation)}
@@ -609,7 +659,11 @@ export default async function LessonPage({
                     interactionId={`${lesson.slug}-manufacturing`}
                   />
                 ) : null}
-                <WorkbookLessonInstruction resources={lesson.resources} />
+                <WorkbookLessonInstruction resources={lesson.resources} courseId={course.id} lessonId={lesson.id} />
+                <LessonResources resources={[
+                  ...(Array.isArray(lesson.resources) ? lesson.resources : []),
+                  ...(Array.isArray(experience?.resources) ? experience.resources : []),
+                ]} />
                 {keyTerms.length ? (
                   <section className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm">
                     <h2 className="text-xl font-extrabold">Key terms</h2>
@@ -626,6 +680,8 @@ export default async function LessonPage({
                   </section>
                 ) : null}
                 {preview.active ? (
+                  <>
+                  <LessonSceneReview lessonId={lesson.id} timeline={instructionalTimeline} hasVideo={Boolean(lesson.video_url)} />
                   <section
                     id="lesson-completion"
                     className="rounded-2xl border border-amber-300 bg-amber-50 p-6"
@@ -710,12 +766,15 @@ export default async function LessonPage({
                       Edit and manage this course in Studio
                     </a>
                   </section>
+                  </>
                 ) : (
                   <>
                     <InteractiveLessonExperience
                       courseId={course.id}
                       lessonSlug={lesson.slug}
                       lessonId={lesson.id}
+                      showResources={false}
+                      workbookHref={lessonWorkbook ? `#${workbookTarget}` : undefined}
                     />
                     {instructorDemoRef ? null : (
                       <LessonProgressClient
@@ -780,6 +839,7 @@ export default async function LessonPage({
                     instructorImage={instructorImage}
                     visualImage={lessonVisual?.asset_url ?? lessonVisual?.poster_url ?? undefined}
                     slides={slides}
+                    continueHref="#lesson-completion"
                   />
                 ) : null}
 
@@ -789,7 +849,7 @@ export default async function LessonPage({
                     <AITeachingPlayer courseTitle={course.title} lessonTitle={lesson.title}
                       instructorName={instructorName} instructorImage={instructorImage}
                       visualImage={lessonVisual?.asset_url ?? lessonVisual?.poster_url ?? undefined}
-                      slides={slides} />
+                      slides={slides} continueHref="#lesson-completion" />
                   </details>
                 ) : null}
                 {lesson.video_url ? (
@@ -798,7 +858,8 @@ export default async function LessonPage({
                     className="overflow-hidden rounded-3xl border border-neutral-700 bg-neutral-900 shadow-lg"
                   >
                     <div className={course.id === HVAC_COURSE_ID ? 'min-w-0' : 'p-3'}>
-                      <InteractiveVideoPlayer
+                      <LessonVideoCompletion
+                        initiallyCompleted={savedCompletion.data?.completed === true}
                         simpleControls={course.id === HVAC_COURSE_ID}
                         videoUrl={managedLessonPlaybackUrl(lesson.video_url, course.id, lesson.id)}
                         title={lesson.title}

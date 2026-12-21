@@ -43,6 +43,7 @@ test('one approved source shared by lessons downloads once and attaches to both 
     id: `match-${lesson}`, lesson_id: lesson, entitlement_id: 'shared', match_score: 1, status:'approved',
     licensed_media_entitlements: { provider: 'envato', provider_item_id: 'item', metadata: {
       assetUrl: 'https://example.org/licensed.mp4', licenseObserved: true, courseId: 'course',
+      licenseObservedAt: '2025-11-05T12:00:00Z', licenseTermsUrl: 'https://elements.envato.com/license-terms',
     } },
   }));
   const db: any = { from(table: string) {
@@ -62,10 +63,11 @@ test('one approved source shared by lessons downloads once and attaches to both 
 });
 
 
-test('approved media scoped to a different course is never acquired or attached', async () => {
+test.each(['course-b', 'course-a'])('approval alone cannot authorize media without license evidence in %s', async scope => {
   vi.mocked(attachStoredLicensedMedia).mockClear();
   const matches = [{
     id: 'match-wrong-course',
+    status: 'approved',
     lesson_id: 'lesson-a',
     entitlement_id: 'asset-b',
     match_score: 1,
@@ -73,7 +75,9 @@ test('approved media scoped to a different course is never acquired or attached'
       provider: 'envato',
       provider_item_id: 'item-b',
       metadata: {
-        courseId: 'course-b',
+        courseId: scope,
+        licenseObservedAt: '2025-11-05T12:00:00Z',
+        licenseTermsUrl: scope === 'course-b' ? 'https://elements.envato.com/license-terms' : undefined,
         assetUrl: 'https://example.org/licensed.mp4',
         licenseObserved: true,
       },

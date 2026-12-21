@@ -158,13 +158,13 @@ async function _GET(request: Request) {
     });
 
     return NextResponse.json({
-      success: true,
+      success: failed === 0,
       processed,
       succeeded,
       failed,
       durationMs: duration,
       timestamp: new Date().toISOString(),
-    });
+    }, { status: failed ? 503 : 200 });
   } catch (error) {
     logger.error('Job worker failed', error instanceof Error ? error : new Error(String(error)));
     return NextResponse.json(
@@ -211,8 +211,8 @@ async function processJob(job: ProvisioningJob): Promise<void> {
       break;
 
     case 'webhook_process':
-      logger.info('Webhook process job', { jobId: job.id, payload: job.payload });
-      break;
+      // Retired Stripe jobs are never replayed or certified as processed.
+      throw new Error('Legacy webhook requires manual reconciliation');
 
     default:
       throw new Error(`Unknown job type: ${job.job_type}`);

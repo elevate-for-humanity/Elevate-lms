@@ -41,7 +41,7 @@ export function InquiryForm() {
       <h2 className="text-3xl font-bold text-slate-950">Request help from a Supersonic preparer</h2>
       <p className="mt-4 max-w-2xl leading-7 text-slate-700">
         Tell us how to reach you and what help you need. Do not include Social Security numbers,
-        banking details or tax documents.
+        banking details, tax documents or medical information.
       </p>
       {reference ? (
         <div
@@ -111,7 +111,7 @@ export function InquiryForm() {
               <option value="business">Business tax preparation</option>
               <option value="amended">Amended return</option>
               <option value="review">Review my prepared return</option>
-              <option value="free-preparation">Free professional preparation eligibility</option>
+              <option value="free-preparation">Free simple return preparation (first W-2, senior, student or disability offer)</option>
             </select>
           </label>
           <label className="font-semibold text-slate-950 sm:col-span-2">

@@ -30,7 +30,7 @@ const STEPS: Array<{ id: CareerStep; title: string; instruction: string; href: s
   {
     id: 'email', title: 'Your email box',
     instruction: 'This is your Elevate email box. Messages from your instructor and Elevate land here — check it every day you train. Tap a message to read it, and use Reply to answer. If a message asks you for something, do that thing, then reply that it is done.',
-    href: '/lms/email', cta: 'Open my email',
+    href: '/communications/email', cta: 'Open my email',
   },
   {
     id: 'documents', title: 'Your documents',
@@ -118,7 +118,13 @@ export function ParisCareerGuide({
                     ? 'rounded-full bg-emerald-100 px-3 py-1 text-emerald-900'
                     : 'rounded-full bg-white px-3 py-1 text-slate-600'
               }>
-                {i + 1}. {s.title}{done.includes(s.id) ? ' — done' : ''}
+                <Link
+                  href={s.href}
+                  aria-current={s.id === step.id ? 'step' : undefined}
+                  className="inline-flex min-h-11 items-center underline underline-offset-2 focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-4"
+                >
+                  {i + 1}. {s.title}{done.includes(s.id) ? ' — done' : ''}
+                </Link>
               </li>
             ))}
           </ol>

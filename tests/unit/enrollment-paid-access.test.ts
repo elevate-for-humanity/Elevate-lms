@@ -15,8 +15,8 @@ const mockMaybeSingle = vi.fn();
 const mockSingle = vi.fn();
 const mockEq = vi.fn(() => ({ eq: mockEq, maybeSingle: mockMaybeSingle, single: mockSingle }));
 const mockSelect = vi.fn(() => ({ eq: mockEq }));
-const mockUpdate = vi.fn(() => ({ eq: mockEq }));
-const mockUpsert = vi.fn(() => ({ select: () => ({ single: mockSingle }) }));
+const mockUpdate = vi.fn((_payload: Record<string, unknown>) => ({ eq: mockEq }));
+const mockUpsert = vi.fn((_payload: Record<string, unknown>) => ({ select: () => ({ single: mockSingle }) }));
 const mockFrom = vi.fn(() => ({
   select: mockSelect,
   upsert: mockUpsert,
@@ -115,7 +115,10 @@ describe('paidAccessGrantFields', () => {
     expect(paidAccessGrantFields(selfPayRow({ payment_reference: null }), NOW)).toBeNull();
   });
 
-  it('refuses a state-funded row without manual approval', () => {
+  it('grants a state-funded row without manual approval (funding is back-office, never a student gate)', () => {
+    // Owner directive, Dec 14, 2026: a state-funded row passes on its
+    // funding source alone — funding verification and manual approval are
+    // staff-side matters and never gate a student's access.
     expect(
       paidAccessGrantFields(
         selfPayRow({
@@ -126,7 +129,7 @@ describe('paidAccessGrantFields', () => {
         }),
         NOW,
       ),
-    ).toBeNull();
+    ).toEqual({ access_status: 'active', access_granted_at: NOW });
   });
 
   it('refuses a revoked row', () => {
@@ -149,10 +152,11 @@ describe('grantPaidEnrollmentAccess', () => {
     const builder: any = {
       select: () => builder,
       eq: () => builder,
-      maybeSingle: async () => ({ data: row, error: null }),
+      is: () => builder,
+      maybeSingle: async () => ({ data: row ? { id: 'enr-1', ...row, ...updates.at(-1) } : null, error: null }),
       update: (values: Record<string, unknown>) => {
         updates.push(values);
-        return { eq: async () => ({ error: null }) };
+        return builder;
       },
     };
     return { db: { from: () => builder }, updates };

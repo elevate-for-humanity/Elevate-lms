@@ -13,6 +13,7 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import ApprovePayButton from './ApprovePayButton';
+import PreparePayoutButton from './PreparePayoutButton';
 import VoidPayoutButton from './VoidPayoutButton';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
@@ -85,6 +86,7 @@ export default async function PayoutQueuePage({
 
   const params = await searchParams;
   const filterStatus = params.status ?? 'all';
+  const preparing = profile.role === 'admin' && filterStatus === 'schedules';
 
   // Check if QuickBooks is connected
   const { data: qbRows } = await db
@@ -108,17 +110,24 @@ export default async function PayoutQueuePage({
       user_id
     `,
     )
-    .neq('payout_status', 'not_triggered')
     .neq('payout_status', 'voided')
     .order('payout_due_date', { ascending: true, nullsFirst: false });
 
-  if (filterStatus !== 'all') {
+  if (preparing) {
+    query = query.eq('payout_status', 'not_triggered').not('program_holder_id', 'is', null)
+      .is('revoked_at', null)
+      .in('status', ['active', 'enrolled', 'in_progress', 'confirmed', 'funded', 'completed', 'graduated']);
+  } else {
+    query = query.neq('payout_status', 'not_triggered');
+  }
+  if (!preparing && filterStatus !== 'all') {
     query = query.eq('payout_status', filterStatus);
   }
 
   if (params.holder) query = query.eq('program_holder_id', params.holder);
 
-  const { data: rawRows } = await query;
+  const { data: rawRows, error: queueError } = await query;
+  if (queueError) throw new Error('Could not load the partner payout queue.');
 
   // Hydrate profiles (user_id → profiles)
   const payoutUserIds = [...new Set((rawRows ?? []).map((r: any) => r.user_id).filter(Boolean))];
@@ -140,11 +149,12 @@ export default async function PayoutQueuePage({
   const holderMap = Object.fromEntries((holderRows ?? []).map((h: any) => [h.id, h]));
 
   const enrollmentIds = (rawRows ?? []).map((row: any) => row.id);
-  const { data: schedules } = enrollmentIds.length
+  const { data: schedules, error: scheduleError } = enrollmentIds.length
     ? await db.from('payout_schedules')
-        .select('enrollment_id,increment_1_cents,increment_1_status')
+        .select('enrollment_id,program_holder_id,increment_1_cents,increment_2_cents,increment_1_status')
         .in('enrollment_id', enrollmentIds)
-    : { data: [] };
+    : { data: [], error: null };
+  if (scheduleError) throw new Error('Could not load the partner payout schedules.');
   const scheduleMap = new Map((schedules ?? []).map((row: any) => [row.enrollment_id, row]));
   const holderUserIds = (holderRows ?? []).map((holder: any) => holder.user_id).filter(Boolean);
   const { data: payoutAccounts } = holderUserIds.length
@@ -162,10 +172,10 @@ export default async function PayoutQueuePage({
 
   const now = new Date();
 
-  const queue = rows.map((row) => ({
+  const queue = rows.filter((row) => !preparing || !row.payment_schedule).map((row) => ({
     ...row,
     payout_status:
-      row.payout_status !== 'paid' && row.payout_due_date && new Date(row.payout_due_date) < now
+      !preparing && row.payout_status !== 'paid' && row.payout_due_date && new Date(row.payout_due_date) < now
         ? 'overdue'
         : row.payout_status,
     days_until_due:
@@ -235,6 +245,15 @@ export default async function PayoutQueuePage({
         </div>
 
         <Link href="/program-holder-invoices" className="mb-5 inline-flex min-h-11 items-center font-bold text-blue-800 underline">Review submitted partner invoices</Link>
+        {profile.role === 'admin' && (
+          <div className="mb-5">
+            <Link className="font-bold text-blue-800 underline" href={preparing ? '/payout-queue' : '/payout-queue?status=schedules'}>
+              {preparing ? 'Return to payout queue' : 'Prepare schedules before a voucher is paid'}
+            </Link>
+            {preparing && <p>Assigned enrollments without a schedule. Preparing amounts does not approve or send money.</p>}
+          </div>
+        )}
+        {!preparing && <>
         {/* Summary cards */}
         <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
           {counts.overdue > 0 && (
@@ -290,6 +309,7 @@ export default async function PayoutQueuePage({
           ))}
         </div>
 
+        </>}
         {/* Table */}
         <div className="bg-white rounded-xl border border-slate-200 overflow-hidden">
           {queue.length === 0 ? (
@@ -380,13 +400,21 @@ export default async function PayoutQueuePage({
                           <span
                             className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-semibold ${STATUS_STYLES[row.payout_status] ?? 'bg-slate-100 text-slate-600'}`}
                           >
-                            {STATUS_LABELS[row.payout_status] ?? row.payout_status}
+                            {preparing ? 'Unscheduled' : STATUS_LABELS[row.payout_status] ?? row.payout_status}
                           </span>
                         </td>
-                        <td className="px-4 py-3 font-semibold text-slate-900">{row.payment_schedule?.increment_1_cents ? fmtUsd(row.payment_schedule.increment_1_cents / 100) : 'Schedule required'}</td>
+                        <td className="px-4 py-3 font-semibold text-slate-900">
+                          {row.payment_schedule?.increment_1_cents ? fmtUsd(row.payment_schedule.increment_1_cents / 100) : 'Schedule required'}
+                          {row.payment_schedule?.increment_2_cents > 0 && (
+                            <p className="text-xs">Completion {fmtUsd(row.payment_schedule.increment_2_cents / 100)}</p>
+                          )}
+                        </td>
                         <td className="px-4 py-3">
                           <div className="flex items-center gap-2">
-                            {row.payout_status !== 'paid' ? (
+                            {profile.role === 'admin' && row.program_holder_id && !row.payment_schedule && row.payout_status !== 'paid' && (
+                              <PreparePayoutButton enrollmentId={row.id} holderId={row.program_holder_id} />
+                            )}
+                            {!preparing && (row.payout_status !== 'paid' ? (
                               <ApprovePayButton
                                 enrollmentId={row.id}
                                 amount={Number(row.payment_schedule?.increment_1_cents || 0) / 100}
@@ -398,7 +426,7 @@ export default async function PayoutQueuePage({
                               <span className="inline-flex items-center gap-1 text-xs text-emerald-600 font-medium">
                                 <CheckCircle className="w-3.5 h-3.5" /> Paid
                               </span>
-                            )}
+                            ))}
                             {['pending', 'due', 'overdue'].includes(row.payout_status) && (
                               <VoidPayoutButton
                                 enrollmentId={row.id}

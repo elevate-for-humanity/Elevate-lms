@@ -14,11 +14,12 @@ export const dynamic = 'force-dynamic';
 export default async function ContactsPage({
   searchParams,
 }: {
-  searchParams: Promise<{ review?: string }>;
+  searchParams: Promise<{ review?: string; q?: string; type?: string; status?: string }>;
 }) {
   const auth = await requireRole(['admin', 'staff']);
 
-  const pendingReview = (await searchParams).review === 'pending';
+  const { review, q, type: typeFilter, status: statusFilter } = await searchParams;
+  const pendingReview = review === 'pending';
   const db = await getAuthorizedAdminDataClient(auth);
   const crmQuery = db
     .from('crm_contacts')
@@ -73,6 +74,12 @@ export default async function ContactsPage({
     });
   }
   const contacts = [...byEmail.values()]
+    .filter((c) => {
+      const haystack = `${c.name ?? ''} ${c.first_name ?? ''} ${c.last_name ?? ''} ${c.email ?? ''} ${c.company ?? ''}`.toLowerCase();
+      return (!q || haystack.includes(q.toLowerCase()))
+        && (!typeFilter || (c.contact_type ?? 'Lead') === typeFilter)
+        && (!statusFilter || (c.status ?? 'Active') === statusFilter);
+    })
     .sort((a, b) => (b.created_at ?? '').localeCompare(a.created_at ?? ''))
     .slice(0, pendingReview ? 100 : 50)
     .map((c) => {
@@ -171,34 +178,37 @@ export default async function ContactsPage({
       {/* Filters */}
       <section className="border-b">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-4">
-          <div className="flex flex-col sm:flex-row gap-4">
+          <form method="get" className="flex flex-col sm:flex-row gap-4">
             <div className="flex-1 relative">
               <Search className="absolute left-3 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-700" />
               <input
                 type="text"
+                name="q"
+                defaultValue={q ?? ''}
                 placeholder="Search contacts..."
                 className="w-full pl-10 pr-4 py-2 border border-slate-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-brand-blue-500"
               />
             </div>
             <div className="flex gap-3">
-              <select className="px-4 py-2 border border-slate-300 rounded-lg">
-                <option>All Types</option>
-                <option>Leads</option>
-                <option>Customers</option>
-                <option>Partners</option>
+              <select name="type" defaultValue={typeFilter ?? ''} className="px-4 py-2 border border-slate-300 rounded-lg">
+                <option value="">All Types</option>
+                <option value="Lead">Leads</option>
+                <option value="Customer">Customers</option>
+                <option value="Partner">Partners</option>
               </select>
-              <select className="px-4 py-2 border border-slate-300 rounded-lg">
-                <option>All Status</option>
+              <select name="status" defaultValue={statusFilter ?? ''} className="px-4 py-2 border border-slate-300 rounded-lg">
+                <option value="">All Status</option>
                 <option>Hot</option>
                 <option>Warm</option>
                 <option>Active</option>
               </select>
-              <button className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-2">
+              <button type="submit" className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-2">
                 <Filter className="w-4 h-4" />
-                More
+                Apply
               </button>
+              <a href="/api/export?type=crm_contacts&format=csv" className="px-4 py-2 border border-slate-300 rounded-lg hover:bg-slate-50 flex items-center gap-2">Export CSV</a>
             </div>
-          </div>
+          </form>
         </div>
       </section>
 
@@ -226,9 +236,7 @@ export default async function ContactsPage({
                       </div>
                     </div>
                   </div>
-                  <button className="p-1 hover:bg-slate-100 rounded">
-                    <MoreVertical className="w-5 h-5 text-slate-700" />
-                  </button>
+                  {contact.email ? <a href={`mailto:${contact.email}`} className="text-sm text-brand-blue-600 hover:underline">Email</a> : null}
                 </div>
 
                 <div className="space-y-2 mb-4">

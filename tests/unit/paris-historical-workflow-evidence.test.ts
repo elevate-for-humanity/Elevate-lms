@@ -59,3 +59,14 @@ it('persists only allowed exact workflow source hints and flags protected diagno
  expect(next.discoveredFiles).not.toContain('lib/notifications/email.ts');
  expect(JSON.stringify((await response.json()).observations)).toContain('WORKFLOW_PROTECTED_SOURCE');
 });
+
+it('stops after one malformed-action correction without erasing the original failure', async () => {
+  h.actions = [h.actions[0], { type:'unsupported' }, { type:'unsupported' }];
+  const response = await stageParisCodeRepair('Inspect run 123','repair','owner');
+  const body = await response.json();
+  expect(response.status).toBe(422);
+  expect(body.error).toBe('PARIS_PLANNER_REPEATED_INVALID_ACTION');
+  expect(h.prompts).toHaveLength(3);
+  expect(body.changed_files).toEqual([]);
+  expect(JSON.stringify(body.observations)).toContain('HISTORICAL_WORKFLOW_LOG');
+});

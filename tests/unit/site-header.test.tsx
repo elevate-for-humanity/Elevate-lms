@@ -31,8 +31,12 @@ describe('SiteHeader', () => {
   });
 
   it('keeps widths that cannot fit the full navigation on the drawer', () => {
-    expect(src).toContain('min-[1180px]:flex');
-    expect(src).toContain('min-[1180px]:hidden');
+    expect(src).toContain('min-[1440px]:flex');
+    expect(src).toContain('min-[1440px]:hidden');
     expect(src).toContain('compact widths use the drawer');
+    expect(src).toContain('min-[1680px]:inline');
+    const drawer = fs.readFileSync(path.resolve('components/site/HeaderMobileMenu.client.tsx'), 'utf-8');
+    expect(drawer).toContain('window.innerWidth >= 1440');
+    expect(drawer).toContain('min-[1440px]:hidden');
   });
 });

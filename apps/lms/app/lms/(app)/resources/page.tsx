@@ -49,19 +49,19 @@ const resourceCategories = [
       {
         title: 'Interview Preparation',
         description: 'Common questions and how to answer them',
-        href: '/career-services',
+        href: 'https://www.elevateforhumanity.org/career-services',
         type: 'guide',
       },
       {
         title: 'Job Search Strategies',
         description: 'Tips for finding jobs in your field',
-        href: '/career-services',
+        href: 'https://www.elevateforhumanity.org/career-services',
         type: 'guide',
       },
       {
-        title: 'Employer Partners',
-        description: 'Companies hiring our graduates',
-        href: '/employer/dashboard',
+        title: 'Job Board',
+        description: 'Openings from employers hiring our graduates',
+        href: '/lms/jobs',
         type: 'directory',
       },
     ],
@@ -104,18 +104,8 @@ const resourceCategories = [
     icon: DollarSign,
     color: 'green',
     resources: [
-      {
-        title: 'Funding Options',
-        description: 'WIOA, employer sponsorship, and more',
-        href: '/tuition',
-        type: 'guide',
-      },
-      {
-        title: 'Financial Aid FAQ',
-        description: 'Common funding questions',
-        href: '/faq',
-        type: 'faq',
-      },
+      // No funding resource cards on student surfaces (owner directive,
+      // Dec 14, 2026): funding is handled between Elevate and the funder.
       {
         title: 'Emergency Assistance',
         description: 'Support for transportation and supplies',
@@ -125,7 +115,7 @@ const resourceCategories = [
       {
         title: 'Tax Preparation',
         description: 'Free tax filing for students',
-        href: '/community-services',
+        href: 'https://www.elevateforhumanity.org/community-services',
         type: 'service',
       },
     ],
@@ -139,19 +129,19 @@ const resourceCategories = [
       {
         title: 'Student Handbook',
         description: 'Policies and procedures',
-        href: '/student-handbook',
+        href: '/lms/handbook',
         type: 'document',
       },
       {
         title: 'Accessibility Services',
         description: 'Accommodations for all learners',
-        href: '/accessibility',
+        href: 'https://www.elevateforhumanity.org/accessibility',
         type: 'info',
       },
       {
         title: 'Community Resources',
         description: 'Local support services',
-        href: '/contact',
+        href: 'https://www.elevateforhumanity.org/contact',
         type: 'directory',
       },
       {
@@ -171,24 +161,6 @@ const quickLinks = [
   { title: 'Messages', href: '/lms/messages', icon: Users },
   { title: 'Schedule', href: '/lms/schedule', icon: Clock },
   { title: 'Help Center', href: '/lms/help', icon: HelpCircle },
-];
-
-const downloadableResources = [
-  {
-    title: 'Student Success Guide',
-    description: 'Tips for completing your program',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Career Planning Workbook',
-    description: 'Identify your career goals',
-    fileType: 'PDF',
-  },
-  {
-    title: 'Professional Communication Guide',
-    description: 'Workplace communication tips',
-    fileType: 'PDF',
-  },
 ];
 
 export default async function ResourcesPage() {
@@ -284,34 +256,10 @@ export default async function ResourcesPage() {
           </div>
         </section>
 
-        {/* Downloadable Resources */}
+        {/* Real content library (content_library rows) */}
         <section className="mb-12">
-          <h2 className="text-lg font-semibold text-slate-900 mb-4">Downloadable Guides</h2>
-          <div className="bg-white rounded-xl border border-slate-200 divide-y">
-            {downloadableResources.map((resource) => (
-              <div
-                key={resource.title}
-                className="flex items-center justify-between p-4 hover:bg-white"
-              >
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 bg-brand-red-100 rounded-lg flex items-center justify-center">
-                    <FileText className="w-5 h-5 text-brand-red-600" />
-                  </div>
-                  <div>
-                    <p className="font-medium text-slate-900">{resource.title}</p>
-                    <p className="text-sm text-slate-700">{resource.description}</p>
-                  </div>
-                </div>
-                <div className="flex items-center gap-4">
-                  <span className="text-xs text-slate-700">{resource.fileType}</span>
-                  <button className="flex items-center gap-2 px-4 py-2 bg-white text-slate-900 rounded-lg hover:bg-slate-200 transition-colors">
-                    <Download className="w-4 h-4" />
-                    <span className="text-sm font-medium">Download</span>
-                  </button>
-                </div>
-              </div>
-            ))}
-          </div>
+          <h2 className="text-lg font-semibold text-slate-900 mb-4">Downloadable Guides &amp; Materials</h2>
+          <ContentLibrary />
         </section>
 
         {/* Contact Support */}
@@ -332,7 +280,7 @@ export default async function ResourcesPage() {
                   Contact Support
                 </Link>
                 <Link
-                  href="/lms/support"
+                  href="/lms/help"
                   className="inline-flex items-center gap-2 px-6 py-3 bg-brand-blue-500 text-white rounded-lg font-semibold hover:bg-brand-blue-400 transition-colors"
                 >
                   <BookOpen className="w-5 h-5" />

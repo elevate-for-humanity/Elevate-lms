@@ -130,3 +130,15 @@ seven active packages, and zero learner progress/tracking rows. The recorded
 statement bytes and fingerprint match the reviewed source. This verifies the
 database prerequisite; the full browser suite must still pass on the release
 commit, including hosted course launch and saved-state reopening.
+
+## Addendum — Dec 19, 2026: CI Required Gate queue race on 762e516a
+
+On the `762e516a` run of PR #3399, every substantive check passed (40 success,
+2 skipped), including all four E2E desktop-chrome shards — shard 1/4 passed with
+the Case Manager canonical-login fix. The single failure was CI Required Gate,
+which concluded failure at 15:46Z while the E2E workflow runs were still in
+flight: those runs were only created at 15:39Z, roughly 1h50m after the push,
+because the shared `desktop-browser-shard-*` concurrency queue was saturated.
+The gate failure was a scheduling artifact of Actions queue latency, not a
+test or code failure. This note is appended to re-trigger the full suite on
+unchanged code so the gate can evaluate against completed E2E results.

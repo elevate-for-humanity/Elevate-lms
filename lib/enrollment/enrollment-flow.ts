@@ -131,6 +131,57 @@ export function hasLmsAccess(state: string | null | undefined): boolean {
   return normalized !== null && LMS_ACCESS_STATES.includes(normalized);
 }
 
+/**
+ * Funding verification is a staff/agency back-office process (owner
+ * directive, Dec 14, 2026): it is never the student's paperwork, never a
+ * student-dashboard requirement, and never a gate on the student's access
+ * or progress. An enrollment waiting on funding verification is therefore
+ * treated as fully active for every student-facing purpose — lessons,
+ * workbook, course completion, certificates — while staff keep verifying
+ * funding on their own surfaces and timeline.
+ */
+export function isFundingVerificationPending(enrollment: {
+  status?: string | null;
+  enrollment_state?: string | null;
+} | null | undefined): boolean {
+  if (!enrollment) return false;
+  if (
+    normalizeEnrollmentState(enrollment.enrollment_state) ===
+    'pending_funding_verification'
+  ) {
+    return true;
+  }
+  return (
+    String(enrollment.status ?? '').trim().toLowerCase() ===
+    'pending_funding_verification'
+  );
+}
+
+const PROGRESS_ENROLLMENT_STATUSES: readonly string[] = [
+  'active',
+  'enrolled',
+  'in_progress',
+  'completed',
+  'confirmed',
+];
+
+/**
+ * Whether a resolved course enrollment lets the student make progress
+ * (complete lessons, complete the course, receive certificates). Funding
+ * state never blocks progress; funding flags on the profile or application
+ * (funding_confirmed / funding_verified / funding source) are not consulted
+ * here at all.
+ */
+export function enrollmentAllowsProgress(enrollment: {
+  status?: string | null;
+  enrollment_state?: string | null;
+} | null | undefined): boolean {
+  if (!enrollment) return false;
+  if (isFundingVerificationPending(enrollment)) return true;
+  const status = String(enrollment.status ?? '').trim().toLowerCase();
+  return PROGRESS_ENROLLMENT_STATUSES.includes(status);
+}
+
 export function isTerminalEnrollmentState(state: string | null | undefined): boolean {
   const normalized = normalizeEnrollmentState(state);
   return normalized !== null && TERMINAL_ENROLLMENT_STATES.includes(normalized);

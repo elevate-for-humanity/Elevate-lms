@@ -20,7 +20,23 @@ import type { SupabaseClient } from '@supabase/supabase-js';
  * so RLS on the user client cannot manufacture a false 404. Anything
  * else stays notFound() — unpublished, unenrolled courses are not
  * disclosed.
+ *
+ * Dec 14, 2026: the direct-enrollment check queried course_enrollments
+ * by `user_id`, a column that table does not have (it keys on
+ * `student_id` — see the baseline schema and every other reader:
+ * loadLearnerCourseIds, verifyCourseAccess, the admission fallback).
+ * PostgREST rejected the query, data came back null, and the check
+ * silently never matched — so a learner enrolled ONLY through a
+ * course_enrollments row (verified paid store fulfillment, a manual
+ * course assignment like the Dec 7, 2026 HVAC fix) still 404'd on any
+ * course whose status was not exactly 'published', the very drift the
+ * X1 rule exists to survive. The program check likewise missed rows
+ * keyed by student_id only. Both checks now use the canonical keys and
+ * the same live-enrollment contract as verifyCourseAccess (active
+ * statuses, not revoked).
  */
+const LIVE_ENROLLMENT_STATUSES = ['active', 'enrolled', 'in_progress', 'confirmed', 'completed'];
+
 export async function userHasCourseAccess(
   adminDb: SupabaseClient,
   userId: string,
@@ -29,16 +45,20 @@ export async function userHasCourseAccess(
   const { data: courseEnrollments } = await adminDb
     .from('course_enrollments')
     .select('id')
-    .eq('user_id', userId)
+    .eq('student_id', userId)
     .eq('course_id', course.id)
+    .is('revoked_at', null)
+    .in('status', LIVE_ENROLLMENT_STATUSES)
     .limit(1);
   if (courseEnrollments?.length) return true;
   if (course.program_id) {
     const { data: programEnrollments } = await adminDb
       .from('program_enrollments')
       .select('id')
-      .eq('user_id', userId)
+      .or(`user_id.eq.${userId},student_id.eq.${userId}`)
       .eq('program_id', course.program_id)
+      .is('revoked_at', null)
+      .in('status', LIVE_ENROLLMENT_STATUSES)
       .limit(1);
     if (programEnrollments?.length) return true;
   }

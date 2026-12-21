@@ -9,7 +9,7 @@ import {
 
 /** Columns the classifier reads. Keep in step with classifyBlockedRepair. */
 export const BLOCKED_REPAIR_COLUMNS =
-  'id,actor_id,ledger_revision,status,error_code,attempt_count,attempt_history,candidate,verification,release_sha,source_job_id,created_at,updated_at';
+  'id,actor_id,ledger_revision,status,error_code,attempt_count,attempt_history,candidate,verification,release_sha,source_job_id,created_at,updated_at,goal';
 
 export async function readBlockedRepairs(db, {limit = 5000} = {}) {
   const rows = [];

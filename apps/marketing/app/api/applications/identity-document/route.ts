@@ -2,7 +2,6 @@
 import { NextResponse } from 'next/server';
 import { createHash, randomUUID } from 'node:crypto';
 import { getAdminClient } from '@/lib/supabase/admin';
-import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
@@ -67,9 +66,10 @@ async function findExistingApplication(
 }
 
 export async function POST(req: Request) {
-  const limited = await applyRateLimit(req, 'contact');
-  if (limited) return limited;
-
+  // Deliberately NO rate limit: these uploads are part of the application
+  // flow, and the shared 'contact' bucket they used to draw from locked
+  // real applicants out of their final submission (Dec 14 2026). See the
+  // note in apps/marketing/app/api/applications/route.ts.
   try {
     const form = await req.formData();
     const file = form.get('file');

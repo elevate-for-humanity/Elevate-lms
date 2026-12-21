@@ -47,7 +47,7 @@ export function JobMatchSection({ userId }: Props) {
           <Sparkles className="w-5 h-5 text-brand-blue-600" />
           <h2 className="font-bold text-slate-900">Recommended Job Matches</h2>
         </div>
-        <Link href="/careers/jobs" className="text-xs font-semibold text-brand-blue-600 hover:underline">
+        <Link href="/lms/jobs" className="text-xs font-semibold text-brand-blue-600 hover:underline">
           View All Jobs
         </Link>
       </div>
@@ -95,7 +95,7 @@ export function JobMatchSection({ userId }: Props) {
             </div>
             
             <Link 
-              href={`/careers/jobs/${match.job.id}`}
+              href={`/lms/jobs/${match.job.id}`}
               className="w-full py-2 bg-brand-blue-600 text-white rounded-lg text-sm font-bold hover:bg-brand-blue-700 transition flex items-center justify-center gap-2"
             >
               Apply Now

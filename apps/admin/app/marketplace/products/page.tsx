@@ -9,6 +9,7 @@ export const metadata: Metadata = {
 import { requireRole } from '@/lib/auth/require-role';
 import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import ProductApprovalActions from './ProductApprovalActions';
+import ShellActionButton from '@/components/admin/ShellActionButton';
 
 export const dynamic = 'force-dynamic';
 export const revalidate = 60;
@@ -118,18 +119,8 @@ export default async function AdminProductsPage() {
                   ${(product.price_cents / 100).toFixed(2)}
                 </p>
                 <div className="mt-3 flex gap-2">
-                  <button
-                    className="text-sm text-brand-blue-600 hover:underline"
-                    aria-label="Action button"
-                  >
-                    Edit
-                  </button>
-                  <button
-                    className="text-sm text-brand-orange-600 hover:underline"
-                    aria-label="Action button"
-                  >
-                    Archive
-                  </button>
+                  <ShellActionButton action="marketplace-product-edit" payload={{ id: product.id }} prompts={[{ key: 'title', label: 'Product title', required: true, initial: product.title ?? '' }, { key: 'price', label: 'Price in dollars (blank to keep)', initial: product.price_cents != null ? String(product.price_cents / 100) : '' }]} className="text-sm text-brand-blue-600 hover:underline">Edit</ShellActionButton>
+                  <ShellActionButton action="marketplace-product-archive" payload={{ id: product.id }} confirmText="Archive this product? It will no longer be listed." className="text-sm text-brand-orange-600 hover:underline">Archive</ShellActionButton>
                 </div>
               </div>
             ))}

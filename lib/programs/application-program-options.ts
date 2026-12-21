@@ -65,7 +65,7 @@ export function toApplicationProgramOptions(
  */
 export async function loadApplicationProgramOptions(
   client: SupabaseClient,
-  opts: { requireOpenEnrollment?: boolean } = {},
+  opts: { requireOpenEnrollment?: boolean; timeoutMs?: number } = {},
 ): Promise<ApplicationProgramOption[] | null> {
   let query = client
     .from('programs')
@@ -78,7 +78,7 @@ export async function loadApplicationProgramOptions(
   if (opts.requireOpenEnrollment) {
     query = query.in('enrollment_state', ['open', 'waitlist']);
   }
-  const { data, error } = await query.abortSignal(AbortSignal.timeout(10000));
+  const { data, error } = await query.abortSignal(AbortSignal.timeout(opts.timeoutMs ?? 10000));
   if (error || !data?.length) return null;
   const options = toApplicationProgramOptions(data as ProgramRow[]);
   return options.length ? options : null;

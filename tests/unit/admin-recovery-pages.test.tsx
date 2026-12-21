@@ -63,7 +63,7 @@ it('resolves leave employee identity through employees rather than profiles keye
   state.tables.employees = [{ id: 'employee', first_name: 'Recorded', last_name: 'Employee' }];
   render(await LeavePage());
   expect(screen.getByText('Recorded Employee')).toBeInTheDocument();
-  expect(screen.getByRole('button', { name: 'Approve' })).toBeDisabled();
+  expect(screen.getByRole('button', { name: 'Approve' })).toBeEnabled(); // leave-decide shell action is connected
   expect(state.calls).not.toContain('profiles');
 });
 

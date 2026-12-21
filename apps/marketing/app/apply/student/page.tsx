@@ -40,7 +40,13 @@ export default async function StudentApplicationPage({
   // Keep the shopper's validated enrollment choices intact across the canonical PARIS redirect.
   const query = new URLSearchParams();
   if (program) query.set('program', program);
-  if (params?.intent === 'enrollment') query.set('intent', 'enrollment');
+  // Preserve both validated intents: dropping 'inquiry' here made the
+  // chooser's canonical /apply/student?intent=inquiry land on a bare
+  // /apply/student/interview, losing the intake stage in the URL (the
+  // interview page and standard-form links key off intent).
+  if (params?.intent === 'enrollment' || params?.intent === 'inquiry') {
+    query.set('intent', params.intent);
+  }
   if (['full', 'plan', 'bnpl', 'success'].includes(params?.payment || '')) {
     query.set('payment', params.payment as string);
   }

@@ -19,6 +19,8 @@ export function ReviewActions({
   routingScores,
   userId,
 }: ReviewActionsProps) {
+  const isHost = item.queue_type === 'host_shop_review';
+  const [checked, setChecked] = useState(false);
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -35,10 +37,11 @@ export function ReviewActions({
     setError(null);
 
     try {
-      const response = await fetch('/api/admin/review-queue/resolve', {
+      const response = await fetch(isHost ? '/api/admin/review-queue/host-shop' : '/api/admin/review-queue/resolve', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          evidence_checked: isHost ? checked : undefined,
           queue_item_id: item.id,
           action,
           user_id: userId,
@@ -64,7 +67,7 @@ export function ReviewActions({
       router.push('/review-queue');
       router.refresh();
     } catch (err) {
-      setError('An error occurred');
+      setError(isHost && err instanceof Error ? err.message : 'An error occurred');
     } finally {
       setLoading(false);
     }
@@ -129,10 +132,16 @@ export function ReviewActions({
         </div>
       )}
 
+      {isHost && (
+        <label className="flex items-start gap-2 text-sm">
+          <input type="checkbox" checked={checked} onChange={event => setChecked(event.target.checked)} />
+          I reviewed the licenses, insurance, workers’ compensation, business identity, supervision, capacity and program fit.
+        </label>
+      )}
       {/* Approve Button */}
       <button
         onClick={() => handleAction('approve')}
-        disabled={loading}
+        disabled={loading || (isHost && !checked)}
         className="w-full flex items-center justify-center gap-2 bg-brand-green-600 text-white px-4 py-2 rounded-lg font-medium hover:bg-brand-green-700 disabled:opacity-50"
       >
         {loading ? (

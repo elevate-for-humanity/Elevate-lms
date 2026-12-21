@@ -163,7 +163,7 @@ export async function loadApprenticePortalData(programSlug: string) {
   }
 
   const [hoursRes, docsRes] = await Promise.all([
-    getApprovedHoursByType(supabase, user.id, programSlug),
+    getApprovedHoursByType(supabase, user.id, programSlug, enrollment?.id),
     supabase
       .from('documents')
       .select('document_type, status, verification_status')
@@ -175,6 +175,8 @@ export async function loadApprenticePortalData(programSlug: string) {
   const firstName = profileRes.data?.full_name?.split(' ')[0] ?? 'Apprentice';
   const fullName = profileRes.data?.full_name ?? 'Apprentice';
 
+  const enrolledCredit = hoursRes.transferredOjl + hoursRes.transferredRti;
+  if (enrolledCredit > 0) transferHoursVerified = enrolledCredit;
   const creditedTransfer =
     transferHoursVerified != null && transferHoursVerified > 0
       ? transferHoursVerified
@@ -194,7 +196,11 @@ export async function loadApprenticePortalData(programSlug: string) {
         }
       : null,
     shopName,
-    hours: hoursRes,
+    hours: {
+      ...hoursRes,
+      ojl: hoursRes.ojl + hoursRes.transferredOjl,
+      rti: hoursRes.rti + hoursRes.transferredRti,
+    },
     docs: docsRes.data ?? [],
     billing,
     transferHoursClaimed,

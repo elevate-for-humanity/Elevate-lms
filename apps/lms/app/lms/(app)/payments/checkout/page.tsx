@@ -14,9 +14,12 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
  *   /lms/payments/checkout?program=cna&amount=200&type=down-payment  — legacy enrollment
  *
  * Funding guard (exam fee path):
- *   funding_source != self_pay AND funding_status = approved → block checkout, show sponsor message
- *   funding_source != self_pay AND funding_status = pending  → block checkout, show review message
+ *   funding_source != self_pay AND funding_status = approved → block checkout, neutral no-payment message
+ *   funding_source != self_pay AND funding_status = pending  → block checkout, neutral no-payment message
  *   everything else → proceed to canonical checkout
+ * The learner never sees funding/sponsor wording (owner directive,
+ * Dec 14, 2026); the guard itself is unchanged so a covered learner is
+ * never sent to pay.
  */
 
 function CheckoutContent() {
@@ -40,14 +43,6 @@ function CheckoutContent() {
     hvac: 'HVAC Technician',
   };
 
-  const SOURCE_LABELS: Record<string, string> = {
-    elevate: PLATFORM_DEFAULTS.orgName,
-    grant: 'a grant',
-    employer: 'your employer',
-    partner: 'a partner organization',
-    scholarship: 'a scholarship',
-  };
-
   // ── Exam fee checkout (attemptId path) ──────────────────────────────
   const handleExamFeeCheckout = async () => {
     setError('');
@@ -57,19 +52,22 @@ function CheckoutContent() {
       const funding = await fundingRes.json();
       if (!fundingRes.ok) throw new Error(funding.error || 'Failed to load funding decision');
 
-      // Hard guard: sponsored + approved → no checkout
+      // Hard guard: sponsored + approved → no checkout. The learner is
+      // never told who covers the fee (owner directive, Dec 14, 2026:
+      // funding is a staff-side record, never a student display) — only
+      // that no payment is required and what to do next.
       if (funding.fundingSource !== 'self_pay' && funding.fundingStatus === 'approved') {
         setBlockedMessage(
-          `${SOURCE_LABELS[funding.fundingSource] ?? 'Your sponsor'} is covering your exam fee. No payment is required. Return to your credentials page to schedule your exam.`,
+          'No payment is required. Return to your credentials page to schedule your exam.',
         );
         setIsProcessing(false);
         return;
       }
 
-      // Sponsored but not yet approved → pending review
+      // Sponsored but not yet approved → still no checkout, same neutral copy
       if (funding.fundingSource !== 'self_pay' && funding.fundingStatus === 'pending') {
         setBlockedMessage(
-          `Your funding request is under review. You will be notified when it is approved. Questions? Call ${PLATFORM_DEFAULTS.supportPhone}.`,
+          `No payment is required at this time. You will be notified when you can schedule your exam. Questions? Call ${PLATFORM_DEFAULTS.supportPhone}.`,
         );
         setIsProcessing(false);
         return;

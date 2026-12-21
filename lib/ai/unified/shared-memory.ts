@@ -13,14 +13,8 @@
  *    ambient/holder context. A missing/blank tenantId or userId throws.
  *  - Entries use a tuple of tenant, user and key so each part has a distinct boundary.
  *
- * Persistence seam: `SharedMemoryStore` is the interface. The in-memory
- * implementation is the test/reference implementation. The Supabase
- * adapter below is written against a minimal client interface so the
- * real client (and the one canonical table chosen at merge time, when
- * Items 1-4 land) plugs in without changing callers. It is NOT wired to
- * a live table in this branch — no migration is added here, because the
- * canonical shared-memory table is Item 1's seam and inventing a second
- * one would recreate the fragmentation this item removes.
+ * createUnifiedSurface uses the agent_memory migration with a database
+ * client. Tests can explicitly supply an in-memory adapter.
  */
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { AIAgent } from '../types';

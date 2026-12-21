@@ -15,7 +15,6 @@ export type StudioPermission =
   | 'studio.containers.manage'
   | 'studio.evaluations.manage'
   | 'studio.collaboration.use'
-  | 'studio.cfd.manage'
   | 'studio.plugins.manage'
   | 'studio.memory.manage'
   | 'studio.health.view'
@@ -35,7 +34,6 @@ const ROLE_PERMISSIONS: Record<string, StudioPermission[]> = {
     'studio.containers.manage',
     'studio.evaluations.manage',
     'studio.collaboration.use',
-    'studio.cfd.manage',
     'studio.plugins.manage',
     'studio.memory.manage',
     'studio.health.view',
@@ -53,7 +51,6 @@ const ROLE_PERMISSIONS: Record<string, StudioPermission[]> = {
     'studio.deployments.manage',
     'studio.evaluations.manage',
     'studio.collaboration.use',
-    'studio.cfd.manage',
     'studio.plugins.manage',
     'studio.memory.manage',
     'studio.health.view',

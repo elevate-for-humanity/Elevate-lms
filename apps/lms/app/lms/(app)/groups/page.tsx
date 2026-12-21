@@ -71,6 +71,7 @@ export default function GroupsPage() {
   }
 
   useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('create') === '1') setShowCreate(true);
     void load();
   }, []); // eslint-disable-line react-hooks/exhaustive-deps
 

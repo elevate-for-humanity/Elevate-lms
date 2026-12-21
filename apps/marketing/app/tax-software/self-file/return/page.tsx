@@ -11,19 +11,14 @@ import { TaxpayerDetailsEditor } from '../../_components/TaxpayerDetailsEditor';
 import { FederalFormsEditor } from '../../_components/FederalFormsEditor';
 import { BusinessSchedulesEditor } from '../../_components/BusinessSchedulesEditor';
 import { TaxPaymentOptions } from '../../_components/TaxPaymentOptions';
+import { TaxDocumentsPanel } from '../../_components/TaxDocumentsPanel';
+import { ReturnReviewPanel } from '../../_components/ReturnReviewPanel';
+import { TaxCompletionPanel } from '../../_components/TaxCompletionPanel';
 import { quoteSelfFile } from '@/lib/tax-software/self-file-pricing';
-const questions = [
-  ['hasW2', 'Did you receive a W-2?'],
-  ['hasSelfEmployment', 'Did you have business or self-employment income?'],
-  ['hasInterest', 'Did you earn interest?'],
-  ['hasDividends', 'Did you receive dividends?'],
-  ['hasCapitalGains', 'Did you sell investments or other capital assets?'],
-  ['hasRentalIncome', 'Did you have rental or pass-through income?'],
-  ['itemizes', 'Do you plan to itemize deductions?'],
-  ['hasDependentCare', 'Did you pay for dependent care?'],
-  ['hasEducationExpenses', 'Did you pay education expenses?'],
-  ['hasHsa', 'Did you have a health savings account?'],
-] as const;
+import {
+  INTERVIEW_QUESTIONS as questions,
+  interviewProgress,
+} from '@/lib/tax-software/workspace';
 function Workspace() {
   const params = useSearchParams();
   const id = params.get('returnId');
@@ -54,6 +49,11 @@ function Workspace() {
           setRecord(b.taxReturn);
           setW2(b.w2);
           setAnswers(b.session?.answers ?? {});
+          // Save/resume: a previously saved calculation reopens in the
+          // full-return review without recalculating.
+          if (b.taxReturn?.return_json?.calculation?.lines) {
+            setEstimate(b.taxReturn.return_json.calculation);
+          }
           sessionStorage.setItem('sfc:active-return-id', id);
         }
       } catch (e) {
@@ -141,17 +141,26 @@ function Workspace() {
               <a href="#income" className="inline-flex min-h-12 items-center px-2">
                 1. Income
               </a>
+              <a href="#documents" className="inline-flex min-h-12 items-center px-2">
+                2. Documents
+              </a>
               <a href="#federal-forms" className="inline-flex min-h-12 items-center px-2">
-                2. Deductions & credits
+                3. Deductions & credits
               </a>
               <a href="#calculation" className="inline-flex min-h-12 items-center px-2">
-                3. Calculate & review
+                4. Calculate
+              </a>
+              <a href="#review" className="inline-flex min-h-12 items-center px-2">
+                5. Review full return
               </a>
               <a href="#taxpayer-details" className="inline-flex min-h-12 items-center px-2">
-                4. Taxpayer & signature
+                6. Taxpayer & signature
+              </a>
+              <a href="#finish" className="inline-flex min-h-12 items-center px-2">
+                7. Finish & track
               </a>
               <a href="#filing-export" className="inline-flex min-h-12 items-center px-2">
-                5. Export
+                8. Export
               </a>
             </nav>
             <div className="mt-8 grid gap-6 lg:grid-cols-[minmax(0,1fr)_300px]">
@@ -161,6 +170,27 @@ function Workspace() {
                   These answers organize the forms you may need. They do not establish eligibility
                   for a deduction or credit.
                 </p>
+                <div className="mt-5">
+                  <p className="text-sm font-semibold" role="status">
+                    Interview progress: {interviewProgress(answers).answered} of{' '}
+                    {interviewProgress(answers).total} questions answered (
+                    {interviewProgress(answers).percent}%). Your answers save to
+                    your account — leave and resume any time.
+                  </p>
+                  <div
+                    className="mt-2 h-2 rounded-full bg-slate-200"
+                    role="progressbar"
+                    aria-valuenow={interviewProgress(answers).percent}
+                    aria-valuemin={0}
+                    aria-valuemax={100}
+                    aria-label="Interview progress"
+                  >
+                    <div
+                      className="h-2 rounded-full bg-sky-800"
+                      style={{ width: `${interviewProgress(answers).percent}%` }}
+                    />
+                  </div>
+                </div>
                 <div className="mt-6 space-y-5">
                   {questions.map(([key, label]) => (
                     <label key={key} className="flex items-start gap-3">
@@ -229,6 +259,9 @@ function Workspace() {
                 >
                   Add or import a W-2 →
                 </Link>
+                <div id="documents" className="scroll-mt-6">
+                  <TaxDocumentsPanel returnId={id!} />
+                </div>
                 <BusinessSchedulesEditor
                   returnId={id!}
                   joint={record.filing_status === 'married_joint'}
@@ -267,6 +300,18 @@ function Workspace() {
                   returnId={id!}
                   calculationDigest={estimate ? JSON.stringify(estimate) : null}
                 />
+                <div id="review" className="scroll-mt-6">
+                  <ReturnReviewPanel calculation={estimate} forms={forms} />
+                </div>
+                <div id="finish" className="scroll-mt-6">
+                  <TaxCompletionPanel
+                    returnId={id!}
+                    hasCalculation={Boolean(estimate)}
+                    signedInWorkspace={Boolean(
+                      record.return_json?.privateProfileComplete,
+                    )}
+                  />
+                </div>
               </section>
               <aside className="space-y-5">
                 <section className="rounded-2xl bg-white p-6">
@@ -353,8 +398,10 @@ function Workspace() {
                   <h2 className="font-bold">Filing status</h2>
                   <p className="mt-3">Not transmitted to the IRS.</p>
                   <p className="mt-2 text-sm">
-                    Saved intake is available. Final tax forms, validation and certified electronic
-                    transmission must be completed before filing.
+                    This workspace prepares your return; it does not submit it.
+                    Finish by print/sign/mail, or authorize a preparer to
+                    e-file with Form 8879 — see “Finish filing” below, then
+                    track your return and refund there.
                   </p>
                 </section>
               </aside>

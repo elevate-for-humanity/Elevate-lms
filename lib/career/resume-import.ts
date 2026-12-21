@@ -25,6 +25,37 @@ export const emptyResume = (): ResumeData => ({
   certifications: [],
 });
 
+const nonBlank = (value: unknown): boolean =>
+  typeof value === 'string' && value.trim().length > 0;
+
+const rowHasContent = (row: unknown): boolean =>
+  Boolean(
+    row &&
+      typeof row === 'object' &&
+      Object.values(row as Record<string, unknown>).some(nonBlank),
+  );
+
+/**
+ * Whether saved résumé data carries any real content. A stored row is
+ * not by itself a résumé: an untouched builder save persists the empty
+ * template, and the dashboard then told the learner "A résumé is
+ * saved" over a blank form (the Dec 7, 2026 Paul McIntosh report).
+ * Every "résumé saved" surface must use this predicate, never row
+ * existence or object truthiness.
+ */
+export function resumeHasContent(data: unknown): boolean {
+  if (!data || typeof data !== 'object' || Array.isArray(data)) return false;
+  const resume = data as Partial<ResumeData>;
+  if (resume.personal_info && Object.values(resume.personal_info).some(nonBlank)) return true;
+  if (nonBlank(resume.summary)) return true;
+  if (Array.isArray(resume.skills) && resume.skills.some(nonBlank)) return true;
+  return (
+    (Array.isArray(resume.work_experience) && resume.work_experience.some(rowHasContent)) ||
+    (Array.isArray(resume.education) && resume.education.some(rowHasContent)) ||
+    (Array.isArray(resume.certifications) && resume.certifications.some(rowHasContent))
+  );
+}
+
 const SECTION = /^(summary|professional summary|objective|profile|skills|technical skills|core competencies|experience|work experience|employment history|education|certifications?|licenses?)\s*:?\s*$/i;
 
 export function parseResumeText(text: string): Partial<ResumeData> {

@@ -36,8 +36,6 @@ for (const file of [
   'components/studio/CourseStudioApplication.tsx',
   'components/studio/CourseProvider.tsx',
   'components/studio/StudioWorkspace.tsx',
-  'components/dev-studio/live-canvas/LiveCanvas.tsx',
-  'apps/admin/app/studio/canvas/page.tsx',
   'apps/admin/app/studio/courses/[courseId]/page.tsx',
 ])
   if (!exists(file)) fail(`canonical Studio file is missing: ${file}`);
@@ -520,15 +518,20 @@ for (const panel of ['InteractionsPanel', 'AssessmentsPanel', 'CompliancePanel']
   if (!courseWorkspace.includes(panel)) fail(`complete course application is missing ${panel}`);
 }
 
-const canvasPage = read('apps/admin/app/studio/canvas/page.tsx');
-if (!canvasPage.includes('LiveCanvas')) fail('Live Canvas is not connected to its canonical route');
-
-const cfdPage = read('apps/admin/app/studio/cfd/page.tsx');
-for (const dependency of ['CfdStudioPanel', 'CfdCaseGenerator']) {
-  if (!cfdPage.includes(dependency)) fail(`canonical CFD application is missing ${dependency}`);
-}
-if (!read('apps/admin/app/cfd-studio/page.tsx').includes("redirect('/studio/cfd')"))
-  fail('legacy CFD route is not a compatibility redirect');
+// Shell audit (2026-12-12, folded 2026-12-16): Live Canvas and CFD were
+// dead shells and were removed rather than kept as honest-but-dead UI.
+// Their absence is the invariant now; resurrecting either route or its
+// components fails this gate.
+for (const removedShell of [
+  'apps/admin/app/studio/canvas/page.tsx',
+  'apps/admin/app/studio/cfd/page.tsx',
+  'components/dev-studio/live-canvas/LiveCanvas.tsx',
+  'components/studio/CfdStudioPanel.tsx',
+  'components/studio/CfdCaseGenerator.tsx',
+])
+  if (exists(removedShell)) fail(`removed shell surface was resurrected: ${removedShell}`);
+if (!read('apps/admin/app/cfd-studio/page.tsx').includes("redirect('/studio')"))
+  fail('legacy CFD route does not redirect to the canonical Studio home');
 
 if (failures.length) {
   console.error(failures.map((message) => `STUDIO ARCHITECTURE ERROR: ${message}`).join('\n'));

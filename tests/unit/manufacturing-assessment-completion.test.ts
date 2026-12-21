@@ -85,13 +85,18 @@ describe('manufacturing cumulative assessment completion through the real workbo
     expect(mocks.db).not.toHaveBeenCalled();
     expect(mocks.record).not.toHaveBeenCalled();
   });
-  it('retains pending funding denial before the workbook exemption is evaluated', async () => {
+  it('a funding-verification-pending enrollment is NOT denied for funding (owner directive, Dec 14, 2026)', async () => {
+    // Funding verification is a staff/agency back-office matter and never
+    // gates a student's progress. The request must flow past the enrollment
+    // gate exactly like an active enrollment and be judged only by the
+    // coursework rules — here, the passed-assessment requirement.
     const db = database(); mocks.db.mockResolvedValue(db);
     mocks.enrollment.mockResolvedValue({ status: 'pending_funding_verification' });
     const result = await complete();
     expect(result.status).toBe(403);
-    expect(await result.json()).toMatchObject({ error: expect.stringContaining('funding verification') });
-    expect(db.reads).toHaveLength(1);
+    expect(await result.json()).toEqual({ error: 'Required assessment must be passed before marking this lesson complete' });
+    const score = db.reads.find((read) => read.table === 'checkpoint_scores');
+    expect(score).toBeDefined();
     expect(mocks.record).not.toHaveBeenCalled();
   });
 });

@@ -36,10 +36,13 @@ export interface AgentQueueDrainResult {
  * this reason: the drain code was correct, but nothing invoked it on a
  * queue cadence.
  *
- * The drain now runs on the queue-processor cadence (every 5 minutes)
- * through /api/cron/agent-queue-drain, beside every other queue
- * processor, and the daily tick calls this same runner — one
- * implementation, two triggers.
+ * The drain is event-driven: creating a task fires it immediately
+ * (lib/autopilot/agent-queue-trigger.ts in-process, plus a database
+ * trigger on ai_tasks that calls /api/cron/agent-queue-drain over
+ * HTTP for inserts no app code sees — migration 20261213180000).
+ * The daily tick and the manual workflow_dispatch call this same
+ * runner as backstops — one implementation, and no schedule the
+ * queue waits on.
  *
  * Every stage is isolated: a stage that throws is recorded in
  * `errors` and never strands the stages after it.

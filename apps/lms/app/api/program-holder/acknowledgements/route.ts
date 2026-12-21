@@ -67,15 +67,28 @@ export async function POST(request: Request) {
   }
   const requestHeaders = await headers();
   for (const documentType of types) {
+    // Duplicate-tolerant existence check (order + limit(1), the handbook
+    // pattern): duplicate rows for (user_id, document_type) made a bare
+    // .maybeSingle() error, and this route returned 503 — a holder with
+    // duplicates could not even re-sign her way out of the loop.
     const { data: existing, error: lookupError } = await ctx.db
       .from('program_holder_acknowledgements')
       .select('id')
       .eq('user_id', ctx.user.id)
       .eq('document_type', documentType)
+      .order('acknowledged_at', { ascending: false })
+      .limit(1)
       .maybeSingle();
     if (lookupError) return NextResponse.json({ error: 'Acknowledgements could not be checked.' }, { status: 503 });
     if (!existing) {
+      // Idempotent write, like the handbook path above: a deterministic
+      // id per (user_id, document_type) makes double-clicks, retries and
+      // concurrent re-signs collapse onto the existing row (23505)
+      // instead of inserting a duplicate.
+      const hash = createHash('sha256').update(`program-holder-acknowledgement:v1:${ctx.user.id}:${documentType}`).digest('hex');
+      const id = `${hash.slice(0, 8)}-${hash.slice(8, 12)}-8${hash.slice(13, 16)}-a${hash.slice(17, 20)}-${hash.slice(20, 32)}`;
       const { error: insertError } = await ctx.db.from('program_holder_acknowledgements').insert({
+        id,
         user_id: ctx.user.id,
         document_type: documentType,
         full_name: requiresSeparateNda ? typedName : ctx.profile.full_name,
@@ -83,7 +96,7 @@ export async function POST(request: Request) {
         ip_address: requestHeaders.get('x-forwarded-for')?.split(',')[0]?.trim() || '0.0.0.0',
         user_agent: requestHeaders.get('user-agent') || 'unknown',
       });
-      if (insertError) return NextResponse.json({ error: 'Acknowledgement could not be saved. Please retry.' }, { status: 500 });
+      if (insertError && insertError.code !== '23505') return NextResponse.json({ error: 'Acknowledgement could not be saved. Please retry.' }, { status: 500 });
     }
   }
   await checkAndSendOnboardingCompleteEmail(ctx.db, ctx.user.id);

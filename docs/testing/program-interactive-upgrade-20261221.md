@@ -123,3 +123,7 @@ pull request. Injected-scene tests prove shared callbacks, task transport and
 fallback behavior; they do not prove that a physical browser GPU rendered a
 scene. The report must continue to display runtime verification as required
 until authenticated live acceptance exists.
+
+### Workbook schema relationship correction
+
+The exact-head repository integrity check detected an invalid `digital_workbook_sections.course_id` query in the new report. Sections belong to lessons through `lesson_id`; the loader now follows the loaded canonical lesson IDs in bounded batches and attributes sections to their lesson's course. A real-schema fixture covers a section linked to a lesson beyond page one and excludes unrelated/unlinked sections. The three affected suites pass (28 tests); the repository schema-drift audit exits successfully with no new signatures. No database migration or learner data change is required.

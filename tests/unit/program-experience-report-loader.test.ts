@@ -57,7 +57,11 @@ const base = () => ({
       instructions: 'Submit the budget and show working',
     },
   ],
-  digital_workbook_sections: [{ id: 's', course_id: 'course-1', lesson_id: 'lesson-0' }],
+  digital_workbook_sections: [
+    { id: 's', lesson_id: 'lesson-500' },
+    { id: 'unrelated', lesson_id: 'another-course-lesson' },
+    { id: 'unlinked', lesson_id: null },
+  ],
   course_lessons: Array.from({ length: 501 }, (_, i) => ({
     id: `lesson-${i}`,
     course_id: 'course-1',

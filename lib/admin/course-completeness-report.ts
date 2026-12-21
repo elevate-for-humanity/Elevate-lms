@@ -129,10 +129,10 @@ export async function loadCourseCompletenessReport(
   const courseIds = courses.map((c) => c.id);
   const lessons: Array<CompletenessLesson & ExperienceLesson & { course_id: string }> = [];
   const assignments: Array<ExperienceAssignment & { course_id: string }> = [];
-  const workbookSections: Array<{ id: string; course_id: string; lesson_id: string | null }> = [];
+  const workbookSections: Array<{ id: string; lesson_id: string | null }> = [];
   for (let i = 0; i < courseIds.length; i += 100) {
     const slice = courseIds.slice(i, i + 100);
-    const [lessonRows, assignmentRows, sectionRows] = await Promise.all([
+    const [lessonRows, assignmentRows] = await Promise.all([
       allRows<CompletenessLesson & ExperienceLesson & { course_id: string }>((from, to) =>
         db
           .from('course_lessons')
@@ -151,18 +151,21 @@ export async function loadCourseCompletenessReport(
           .order('id')
           .range(from, to),
       ),
-      allRows<{ id: string; course_id: string; lesson_id: string | null }>((from, to) =>
-        db
-          .from('digital_workbook_sections')
-          .select('id,course_id,lesson_id')
-          .in('course_id', slice)
-          .order('id')
-          .range(from, to),
-      ),
     ]);
     lessons.push(...lessonRows);
     assignments.push(...assignmentRows);
-    workbookSections.push(...sectionRows);
+    const lessonIds = lessonRows.map((lesson) => lesson.id);
+    for (let j = 0; j < lessonIds.length; j += 100) {
+      const sectionRows = await allRows<{ id: string; lesson_id: string | null }>((from, to) =>
+        db
+          .from('digital_workbook_sections')
+          .select('id,lesson_id')
+          .in('lesson_id', lessonIds.slice(j, j + 100))
+          .order('id')
+          .range(from, to),
+      );
+      workbookSections.push(...sectionRows);
+    }
   }
 
   return courses.map((course) => ({
@@ -176,7 +179,9 @@ export async function loadCourseCompletenessReport(
     learningExperience: evaluateProgramExperience({
       lessons: lessons.filter((l) => l.course_id === course.id),
       assignments: assignments.filter((a) => a.course_id === course.id),
-      workbookSections: workbookSections.filter((s) => s.course_id === course.id),
+      workbookSections: workbookSections.filter((section) =>
+        lessons.some((lesson) => lesson.course_id === course.id && lesson.id === section.lesson_id),
+      ),
     }),
     completeness: evaluateCourseCompleteness({
       lessons: lessons.filter((l) => l.course_id === course.id),

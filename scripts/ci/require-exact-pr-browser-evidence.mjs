@@ -1,3 +1,4 @@
+import { readFileSync } from 'node:fs';
 import { pathToFileURL } from 'node:url';
 
 const SHA = /^[0-9a-f]{40}$/;
@@ -154,9 +155,19 @@ export function evidenceTimeoutFromEnv(env = process.env) {
   return Math.min(value, MAX_EVIDENCE_TIMEOUT_MS);
 }
 
-// CI Required Gate is decoupled from cross-workflow browser evidence: E2E
-// browser acceptance stays its own advisory workflow and this CLI entrypoint
-// exits cleanly instead of polling for up to 55 minutes on every pull request.
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  console.info('Exact-head browser acceptance is advisory; CI Required Gate does not wait for cross-workflow evidence.');
+  try {
+    if (process.env.GITHUB_EVENT_NAME !== 'pull_request') throw Error('E2E_PR_EVENT_REQUIRED');
+    const event = JSON.parse(readFileSync(process.env.GITHUB_EVENT_PATH, 'utf8'));
+    const evidence = await verifyExactPrBrowserEvidence({
+      repository: process.env.GITHUB_REPOSITORY,
+      event,
+      timeoutMs: evidenceTimeoutFromEnv(),
+      token: process.env.GITHUB_TOKEN,
+    });
+    console.info('Required exact-head browser acceptance verified:', JSON.stringify(evidence));
+  } catch (error) {
+    console.error(error?.message || 'E2E_REQUIRED_EVIDENCE_FAILED');
+    process.exitCode = 1;
+  }
 }

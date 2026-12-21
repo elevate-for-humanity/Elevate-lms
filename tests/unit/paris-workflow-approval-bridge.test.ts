@@ -1,4 +1,5 @@
 import {beforeEach, describe, expect, it, vi} from 'vitest';
+import {certifiedVerificationFixture} from '../helpers/paris-certification-fixture';
 
 const mocks = vi.hoisted(() => ({enqueue: vi.fn()}));
 vi.mock('@/lib/ai/runtime/code-repair', () => ({enqueueParisRepair: mocks.enqueue}));
@@ -51,8 +52,7 @@ function database() {
   return {db, tables, writes};
 }
 
-const certifiedEvidence = {tests: 'passed', deployments: 'passed', exactRuntimeSha: true, runtimeVerifiedAt: '2026-12-01T22:00:00Z',
-  acceptedReleaseSha:'a'.repeat(40),runtimeOrigins:['admin','app','www'].map(host=>({origin:'https://'+host+'.elevateforhumanity.org',commit:'a'.repeat(40),verified:true}))};
+const certifiedEvidence = certifiedVerificationFixture();
 
 const context = {actorId: 'administrator-1', actorRoles: ['admin'], tenantId: 'tenant-1'};
 beforeEach(() => vi.clearAllMocks());

@@ -1,6 +1,6 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 import {applyParisFixtureOr} from './paris-fixture-query';
-const h=vi.hoisted(()=>({verified:false,claimWon:true,candidate:null as any,updates:[] as any[],probe:vi.fn(),openhands:vi.fn()}));
+const h=vi.hoisted(()=>({verified:false,claimWon:true,pilotId:'pending' as string|null,candidate:null as any,updates:[] as any[],probe:vi.fn(),openhands:vi.fn()}));
 vi.mock('server-only',()=>({}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=> 'signed-workflow-fixture'}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer fixture'})}));
@@ -12,11 +12,16 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
  let values:any;const filters:any[]=[];const disjunctions:string[]=[];
  const read=()=>{
   if(values&&table==='paris_autopilot_policy')return {data:null,error:null};
-  if(values){h.updates.push({table,values,filters});return {data:h.claimWon?{id:'pending'}:null,error:null};}
-  if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner'},error:null};
+  if(values){
+   expect(table).toBe('paris_code_repairs');
+   expect(values.transition_guard).toEqual({id:'pending',revision:0,from:'queued',run:null,kind:'monitor'});
+   expect(filters).toEqual(expect.arrayContaining([['id','pending'],['ledger_revision',0],['status','queued'],['attempt_count',0]]));
+   h.updates.push({table,values,filters});return {data:h.claimWon?{id:'pending',status:'dispatched',ledger_revision:1}:null,error:null};
+  }
+  if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner',pilot_repair_id:h.pilotId},error:null};
   if(table==='profiles')return {data:{role:'admin'},error:null};
   if(table==='paris_code_repairs'&&filters.some(([k,v])=>k==='status'&&v==='queued'))
-   return {data:[{id:'pending',ledger_revision:0,attempt_count:0,source_job_id:null,attempt_history:[],candidate:h.candidate}],error:null};
+   return {data:[{id:'pending',status:'queued',workflow_run_id:null,ledger_revision:0,attempt_count:0,source_job_id:null,attempt_history:[],candidate:h.candidate}],error:null};
   return {data:[],error:null,count:0};
  };
  const result=()=>{const outcome=read();return {...outcome,data:applyParisFixtureOr(outcome.data,disjunctions)};};
@@ -27,7 +32,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
 import {tickParisCodeRepairs} from '@/lib/ai/runtime/code-repair';
 beforeEach(()=>{
  vi.unstubAllEnvs();
- h.verified=false;h.claimWon=true;h.candidate={kind:'planner-checkpoint'};h.updates=[];h.probe.mockReset();h.openhands.mockReset();
+ h.verified=false;h.claimWon=true;h.pilotId='pending';h.candidate={kind:'planner-checkpoint'};h.updates=[];h.probe.mockReset();h.openhands.mockReset();
  h.probe.mockImplementation(async()=>({configured:true,verified:h.verified,status:h.verified?'reachable':'request_failed'}));
  h.openhands.mockResolvedValue({verified:true,status:'read_authorization_verified'});
  vi.stubEnv('AI_PROVIDER','elevate');
@@ -113,4 +118,11 @@ it('PARIS_REPAIR_ENGINE=internal admits new work on the owned model without cont
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'pending'});
  expect(h.openhands).not.toHaveBeenCalled();expect(h.probe).toHaveBeenCalledOnce();expect(h.updates).toHaveLength(1);
  vi.unstubAllEnvs();
+});
+
+it.each([null,'another-repair'])('a ready provider cannot admit a queue row outside selected pilot %s',async pilotId=>{
+ h.pilotId=pilotId;h.verified=true;
+ expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatched:0,reason:'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE'});
+ expect(h.updates).toEqual([]);expect(h.probe).not.toHaveBeenCalled();expect(h.openhands).not.toHaveBeenCalled();
+ expect(vi.mocked(fetch).mock.calls.some(([,options])=>(options as any)?.method==='POST')).toBe(false);
 });

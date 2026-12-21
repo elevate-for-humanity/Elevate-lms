@@ -1,5 +1,6 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 import {repairDashboardReceipt} from '@/lib/devstudio/repair-dashboard';
+import {certifiedVerificationFixture} from '../helpers/paris-certification-fixture';
 
 const h=vi.hoisted(()=>({auth:{id:'owner',error:null as any},reads:[] as any[],taskError:null as any}));
 const repairId='11111111-1111-4111-8111-111111111111';
@@ -36,8 +37,7 @@ it('a status and SHA alone cannot advertise verified production',()=>{
 });
 it('requires original course acceptance as well as test/deployment/runtime evidence',()=>{
  const sha='a'.repeat(40);
- const row={...repair(),status:'verified',release_sha:sha,verification:{tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-11-14T01:00:00Z',acceptedReleaseSha:sha,
-  runtimeOrigins:['https://admin.elevateforhumanity.org','https://app.elevateforhumanity.org','https://www.elevateforhumanity.org'].map(origin=>({origin,commit:sha,verified:true}))}};
+ const row={...repair(),status:'verified',release_sha:sha,verification:{...certifiedVerificationFixture({releaseSha:sha,course:true}),courseExecution:undefined}};
  expect(repairDashboardReceipt(row,task(),'owner').verifiedLive).toBe(false);
  const verified={...row,verification:{...row.verification,courseExecution:{state:'passed'}}};
  expect(repairDashboardReceipt(verified,task(),'owner').verifiedLive).toBe(true);

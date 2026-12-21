@@ -1,7 +1,11 @@
 import {beforeEach,expect,it,vi} from 'vitest';
 import {applyParisFixtureOr} from './paris-fixture-query';
-const h=vi.hoisted(()=>({repairId:'22222222-2222-4222-8222-222222222222',courseStatus:'running',workerStatus:'running',verifiedRuntime:false,workflowToken:true,healthSha:'a'.repeat(40),mainSha:'a'.repeat(40),successorObservedAt:null as string|null,updates:[] as any[],saved:null as any}));
+import {certifiedVerificationFixture,releaseAcceptanceResponse} from '../helpers/paris-certification-fixture';
+import {markerWitnessFixture} from '../../scripts/gcp/release-marker-origin-fixture.mjs';
+import {nativeAcceptanceJobs,nativeProductionProofJobs} from '../../scripts/gcp/verified-service-release.mjs';
+const h=vi.hoisted(()=>({repairId:'22222222-2222-4222-8222-222222222222',courseStatus:'running',workerStatus:'running',verifiedRuntime:false,workflowToken:true,nativeReceipt:false,healthSha:'a'.repeat(40),mainSha:'a'.repeat(40),successorObservedAt:null as string|null,updates:[] as any[],saved:null as any}));
 vi.mock('server-only',()=>({}));
+vi.mock('@/lib/secrets',()=>({getSecret:async()=>undefined}));
 vi.mock('@/lib/devstudio/workflow-github-context',()=>({currentWorkflowGitHubToken:()=>h.workflowToken?'verified-workflow-fixture':undefined}));
 vi.mock('@/lib/devstudio/github-token',()=>({getGitHubHeaders:async()=>({Authorization:'Bearer test-only'})}));
 vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:string)=>{
@@ -21,7 +25,7 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
   if(table==='paris_autopilot_policy')return {data:{enabled:true,actor_id:'owner'},error:null};
   if(table==='profiles')return {data:{role:'admin'},error:null};
   if(table==='paris_code_repairs'&&filters.some(([key])=>key==='ledger_revision'))return {data:h.saved,error:null};
-  if(table==='paris_code_repairs')return {data:filters.some(([key,v])=>key==='status'&&Array.isArray(v)&&v.includes('verifying'))?[{id:h.repairId,status:'verifying',updated_at:new Date().toISOString(),ledger_revision:0,release_sha:'a'.repeat(40),source_job_id:'source',verification:{resumedJobId:'resumed',exactRuntimeSha:h.verifiedRuntime,...(h.successorObservedAt?{releaseReconciliation:{currentMainSha:h.mainSha,observationStartedAt:h.successorObservedAt}}:{})}}]:[],error:null};
+  if(table==='paris_code_repairs')return {data:filters.some(([key,v])=>key==='status'&&Array.isArray(v)&&v.includes('verifying'))?[{id:h.repairId,status:'verifying',updated_at:new Date().toISOString(),ledger_revision:0,release_sha:'a'.repeat(40),source_job_id:'source',...(h.nativeReceipt?{candidate:{branch:{sha:'b'.repeat(40)},base_sha:'c'.repeat(40)}}:{}),verification:{...(h.nativeReceipt?certifiedVerificationFixture({course:true}):{}),resumedJobId:'resumed',exactRuntimeSha:h.verifiedRuntime,...(h.successorObservedAt?{releaseReconciliation:{currentMainSha:h.mainSha,observationStartedAt:h.successorObservedAt}}:{})}}]:[],error:null};
   if(table==='ultimate_course_builds')return {data:{id:'build',status:h.courseStatus,profile:{}},error:null};
   if(table==='ultimate_build_jobs')return {data:filters.some(([key])=>key==='id')?(filters.some(([key,v])=>key==='id'&&v==='source')?{id:'source',build_id:'build',status:'failed',monitor:{enabled:true},payload:{}}:{id:'resumed',build_id:'build',status:h.workerStatus,payload:{codeRepairId:h.repairId,codeRepairSha:'a'.repeat(40)}}):[],error:null};
   return {data:[],error:null};
@@ -35,12 +39,31 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
 }})}));
 import {tickParisCodeRepairs} from '@/lib/ai/runtime/code-repair';
 beforeEach(()=>{
- h.workflowToken=true;h.courseStatus='running';h.workerStatus='running';h.verifiedRuntime=false;h.healthSha='a'.repeat(40);h.mainSha='a'.repeat(40);h.successorObservedAt=null;h.updates=[];h.saved=null;
+ h.workflowToken=true;h.nativeReceipt=false;h.courseStatus='running';h.workerStatus='running';h.verifiedRuntime=false;h.healthSha='a'.repeat(40);h.mainSha='a'.repeat(40);h.successorObservedAt=null;h.updates=[];h.saved=null;
+ const marker=markerWitnessFixture({sha:'a'.repeat(40),tagObjectSha:'d'.repeat(40),runId:55,runReadLimit:10,
+  overrides:{run:{status:'completed',conclusion:'success'}}});
+ const nativeJobs=[
+  'admin / ownership','admin / Build and upload Admin image','admin / Deploy and verify Admin on Google',
+  ...nativeAcceptanceJobs.admin.map(name=>'admin / '+name),
+  'lms / ownership','lms / build / image','lms / deploy / deploy (lms)',
+  ...nativeAcceptanceJobs.lms.map(name=>'lms / '+name),
+  'marketing / ownership','marketing / Build and upload Marketing image','marketing / Deploy and verify Marketing on Google',
+  ...nativeAcceptanceJobs.marketing,...nativeProductionProofJobs,
+  'schema / supabase-migrations','release','course / admission','course / build','course / deploy',
+ ].map((name,index)=>({name,id:1000+index,run_id:55,run_attempt:1,status:'completed',conclusion:'success',
+  ...(name==='course / deploy'?{steps:[{name:'Verify all five deployed worker image digests and runtime identities',status:'completed',conclusion:'success'}]}:{})}));
  vi.stubGlobal('fetch',vi.fn(async(url:string)=>{
   const parsed=new URL(url);
   const path=parsed.pathname;
   if(parsed.hostname==='api.github.com'){
-   // The deployment receipts below model a historical revision before the root claim writer existed.
+   const acceptance=releaseAcceptanceResponse(url);
+   if(acceptance)return acceptance;
+   if(h.nativeReceipt){
+    const witness=marker.request(url);
+    if(witness)return witness;
+    if(path.endsWith('/actions/runs/55/jobs')&&parsed.searchParams.get('filter')==='all')return Response.json({total_count:nativeJobs.length,jobs:nativeJobs});
+   }
+   // The remaining cases deliberately retain historical standalone evidence.
    if(/^\/repos\/elevate-for-humanity\/Elevate-lms\/git\/ref\/tags\/efh-approved-release-claim-[a-f0-9]{40}$/.test(path)||
       (path.endsWith('/contents/scripts/gcp/claim-approved-release.mjs')&&/^[a-f0-9]{40}$/.test(parsed.searchParams.get('ref')??''))){
     return new Response(null,{status:404});
@@ -53,6 +76,7 @@ beforeEach(()=>{
    if(path.endsWith('/actions/runs/42/jobs'))return Response.json({jobs:[{name:'CI Required Gate',status:'completed',conclusion:'success'}]});
    if(path.endsWith('/actions/runs'))return Response.json({workflow_runs:[
     {id:42,name:'CI',path:'.github/workflows/ci.yml',head_branch:'main',head_repository:{full_name:'elevate-for-humanity/Elevate-lms'},head_sha:'a'.repeat(40),event:'workflow_dispatch',status:'completed',conclusion:'success'},
+    ...(h.nativeReceipt?[{...marker.run,status:'completed',conclusion:'success'}]:[]),
     ...['Deploy Admin','Deploy LMS automatically on Google','Deploy Google Marketing on trigger','Deploy Google Course Builder on source changes']
      .map((name,index)=>({id:100+index,name,head_sha:'a'.repeat(40),event:'workflow_dispatch',status:'completed',conclusion:'success'})),
    ]});
@@ -66,7 +90,7 @@ it('deployed healthy applications leave an unfinished course repair verifying',a
  expect(h.updates.some(v=>v.status==='verified')).toBe(false);
 });
 it('completed correlated worker plus canonical course publication verifies the repair',async()=>{
- h.courseStatus='published';h.workerStatus='completed';await tickParisCodeRepairs({workflowOwnedDispatch:true});
+ h.nativeReceipt=true;h.courseStatus='published';h.workerStatus='completed';await tickParisCodeRepairs({workflowOwnedDispatch:true});
  expect(h.updates).toContainEqual(expect.objectContaining({status:'verified',verification:expect.objectContaining({acceptedReleaseSha:'a'.repeat(40),courseExecution:expect.objectContaining({state:'passed'})})}));
 });
 it('a failed replacement worker reports failure instead of successful repair',async()=>{

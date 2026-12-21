@@ -4,6 +4,7 @@ import path from 'node:path';
 import { hasCertifiedRepair, certifiedRepairSha } from '@/lib/ai/runtime/repair-certification.mjs';
 import { certifiedRepairSha as certifiedRepairShaServer } from '@/lib/ai/runtime/repair-certification.server.mjs';
 import { evidenceCheckpoint } from '@/lib/ai/runtime/completion-evidence-checkpoint.mjs';
+import { certifiedVerificationFixture } from '../helpers/paris-certification-fixture';
 const hosts=['https://admin.elevateforhumanity.org','https://app.elevateforhumanity.org','https://www.elevateforhumanity.org'];
 const origins=(commit:string)=>hosts.map(origin=>({origin,commit,verified:true}));
 describe('PARIS shared certification receipt', () => {
@@ -155,17 +156,59 @@ describe('PARIS shared certification receipt', () => {
   cases.forEach(([row, expected], index) => {
     it('case ' + index, () => {
       const releaseSha=row.release_sha;
-      const verification={...row.verification,acceptedReleaseSha:releaseSha,runtimeOrigins:origins(releaseSha??'')};
+      const verification=row.verification===null?null:{
+        ...certifiedVerificationFixture({releaseSha:releaseSha??'',course:'courseExecution' in row.verification}),
+        ...row.verification,acceptedReleaseSha:releaseSha,runtimeOrigins:origins(releaseSha??''),
+      };
       expect(Boolean(hasCertifiedRepair({...row,verification}))).toBe(expected);
     });
   });
 });
 
+it('keeps historical status, test and runtime labels uncertified without the original proof receipts',()=>{
+ const accepted='a'.repeat(40);
+ const row={status:'verified',release_sha:accepted,verification:{
+  tests:'passed',deployments:'passed',exactRuntimeSha:true,acceptedReleaseSha:accepted,
+  runtimeVerifiedAt:'2026-12-01T22:00:00Z',runtimeOrigins:origins(accepted),
+ }};
+ const original=structuredClone(row);
+ expect(certifiedRepairSha(row)).toBeNull();
+ expect(certifiedRepairShaServer(row)).toBeNull();
+ expect(row).toEqual(original);
+});
+
+it.each(['completionEvidence','releaseAcceptance','protectedMergeResult','pullRequest','ciEvidence','webDeploymentEvidence'])(
+ 'refuses a receipt missing %s without changing its original evidence',field=>{
+  const row={status:'verified',release_sha:'a'.repeat(40),verification:certifiedVerificationFixture()};
+  expect(certifiedRepairShaServer(row)).toBe(row.release_sha);
+  delete (row.verification as Record<string,unknown>)[field];
+  const original=structuredClone(row);
+  expect(certifiedRepairSha(row)).toBeNull();
+  expect(certifiedRepairShaServer(row)).toBeNull();
+  expect(row).toEqual(original);
+ });
+
+it('binds certification to the original pull request, patch head and merge SHA',()=>{
+ const row={status:'verified',release_sha:'a'.repeat(40),verification:certifiedVerificationFixture()};
+ const v=row.verification;
+ const original=structuredClone(row);
+ expect(certifiedRepairShaServer(row)).toBe(row.release_sha);
+ for(const verification of [
+  {...v,pullRequest:{...v.pullRequest,headSha:'c'.repeat(40)}},
+  {...v,pullRequest:{...v.pullRequest,number:v.pullRequest.number+1}},
+  {...v,protectedMergeResult:{...v.protectedMergeResult,mergeCommitSha:'c'.repeat(40)}},
+  {...v,completionEvidence:{...v.completionEvidence,sourceCommitSha:'c'.repeat(40)}},
+ ]){
+  expect(certifiedRepairSha({...row,verification})).toBeNull();
+  expect(certifiedRepairShaServer({...row,verification})).toBeNull();
+ }
+ expect(row).toEqual(original);
+});
+
 
 it('certifies a separately verified successor without relabeling the original merge',()=>{
  const merge='a'.repeat(40),successor='b'.repeat(40);
- const row={status:'verified',release_sha:merge,verification:{tests:'passed',deployments:'passed',exactRuntimeSha:true,
-  runtimeVerifiedAt:'2026-12-01T22:00:00Z',acceptedReleaseSha:successor,runtimeOrigins:origins(successor),
+ const row={status:'verified',release_sha:merge,verification:{...certifiedVerificationFixture({releaseSha:merge,sourceSha:'c'.repeat(40),acceptedSha:successor}),
   releaseReconciliation:{state:'validated-newer-target',currentMainSha:successor,immutableReleaseSha:merge,independentlyValidated:true}}};
  expect(certifiedRepairSha(row)).toBe(successor);
  expect(certifiedRepairSha({...row,verification:{...row.verification,acceptedReleaseSha:merge}})).toBe(null);
@@ -179,8 +222,7 @@ it('never certifies a native release receipt from the wrong cutover SHA or incom
  const web={sha:accepted,parentRunId:12,productionJobIds:[10,11,12,13,14],
   components:['admin','lms','marketing'].map(component=>({component,jobIds:[1,2,3,4]}))};
  const make=(webDeploymentEvidence:unknown)=>({status:'verified',release_sha:accepted,verification:{
-  tests:'passed',deployments:'passed',exactRuntimeSha:true,acceptedReleaseSha:accepted,
-  runtimeVerifiedAt:'2026-12-01T22:00:00Z',runtimeOrigins:origins(accepted),webDeploymentEvidence,
+  ...certifiedVerificationFixture({releaseSha:accepted}),webDeploymentEvidence,
  }});
  expect(certifiedRepairSha(make(web))).toBe(accepted);
  expect(certifiedRepairSha(make({...web,sha:'b'.repeat(40)}))).toBe(null);
@@ -240,9 +282,7 @@ describe('certification reader split — the client bundle boundary', () => {
     const row = {
       status: 'verified', release_sha: accepted,
       verification: {
-        tests: 'passed', deployments: 'passed', exactRuntimeSha: true,
-        runtimeVerifiedAt: '2026-12-01T22:00:00Z', acceptedReleaseSha: accepted,
-        runtimeOrigins: origins(accepted),
+        ...certifiedVerificationFixture({releaseSha:accepted}),
         completionEvidence: { ...evidence, checkpoint: evidenceCheckpoint(evidence) },
       },
     };

@@ -1,4 +1,5 @@
-import { beforeEach, describe, expect, it, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import { certifiedVerificationFixture, releaseAcceptanceResponse } from '../helpers/paris-certification-fixture';
 
 /**
  * Completion-evidence gate (Elizabeth, 2026-12-08): no PARIS task or
@@ -11,6 +12,9 @@ import { beforeEach, describe, expect, it, vi } from 'vitest';
 
 const h = vi.hoisted(() => ({ row: null as any, updates: [] as any[] }));
 vi.mock('server-only', () => ({}));
+// These receipts exercise independent release proof without a configured QA
+// signing provider. Secret hydration and external telemetry are separate tests.
+vi.mock('@/lib/secrets', () => ({ getSecret: async () => undefined }));
 vi.mock('@/lib/devstudio/github-token', () => ({ getGitHubHeaders: async () => ({ Authorization: 'Bearer test-only' }) }));
 vi.mock('@/lib/devstudio/github-app-token', () => ({ getGitHubAppToken: async () => 'app-only-fixture' }));
 vi.mock('@/lib/supabase/admin', () => ({
@@ -23,10 +27,10 @@ vi.mock('@/lib/supabase/admin', () => ({
         update: (v: any) => { values = v; return q; },
         maybeSingle: async () => {
           if (table !== 'paris_code_repairs') return { data: null, error: null };
-          if (!values) return { data: h.row, error: null };
+          if (!values) return { data: eqs.every(([k, v]) => h.row?.[k] === v) ? h.row : null, error: null };
           if (!eqs.every(([k, v]) => h.row?.[k] === v)) return { data: null, error: null };
-          h.updates.push(values); h.row = { ...h.row, ...values }; values = undefined; eqs.length = 0;
-          return { data: projection === '*' ? h.row : { id: h.row.id }, error: null };
+          h.updates.push(values); h.row = { ...h.row, ...values, ledger_revision: h.row.ledger_revision + 1 }; values = undefined; eqs.length = 0;
+          return { data: projection === '*' ? h.row : Object.fromEntries(projection.split(',').map(key => [key, h.row[key]])), error: null };
         },
       };
       return q;
@@ -65,12 +69,14 @@ const ORIGINS = [
 ].map((origin) => ({ origin, ok: true, commit: SHA, expectedSha: SHA, verified: true }));
 
 function fullVerification() {
+  const { completionEvidence: _gateIsEvaluatedByTheWriter, ...receipts } = certifiedVerificationFixture({ releaseSha: SHA, sourceSha: SRC });
   return {
+    ...receipts,
     tests: 'passed', deployments: 'passed', exactRuntimeSha: true,
     runtimeVerifiedAt: '2026-12-08T01:00:00.000Z', runtimeOrigins: ORIGINS,
     symptom: 'Independent regression tests and exact production runtime verified.',
     pullRequest: { number: 3210, headSha: SRC },
-    protectedMergeResult: { merged: true, mergeCommitSha: SHA },
+    protectedMergeResult: { merged: true, mergeCommitSha: SHA, headSha: SRC, prNumber: 3210 },
     ciEvidence: { runId: 48061261511, sha: SHA, workflow: 'ci.yml', conclusion: 'success' },
     dualMode: 'off',
   };
@@ -81,12 +87,20 @@ function verifyingRepair() {
     id: 'repair-1', status: 'verifying', release_sha: SHA, source_job_id: null,
     ledger_revision: 3, dual_mode: 'off',
     candidate: { branch: { sha: SRC }, base_sha: 'd'.repeat(40) },
-    verification: {},
+    verification: { pullRequest: { number: 3210, headSha: SRC } },
   };
 }
 
 describe('certifyVerifiedRepair — the certification choke point', () => {
-  beforeEach(() => { h.row = verifyingRepair(); h.updates = []; });
+  beforeEach(() => {
+    h.row = verifyingRepair(); h.updates = [];
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const response = releaseAcceptanceResponse(url, SHA);
+      if (!response) throw Error('Unexpected certification fixture request: ' + url);
+      return response;
+    }));
+  });
+  afterEach(() => vi.unstubAllGlobals());
 
   it('refuses certification without a green CI run for the exact commit', async () => {
     const verification: any = fullVerification();
@@ -113,6 +127,27 @@ describe('certifyVerifiedRepair — the certification choke point', () => {
     expect(h.row.status).toBe('verified');
     expect(h.row.verification.completionEvidence.complete).toBe(true);
     expect(h.row.verification.completionBlocked).toEqual([]);
+    expect(h.row.verification.zoraGate).toMatchObject({ allowed: false, code: 'ZORA_VERIFICATION_REQUIRED' });
+  });
+
+  it.each(['e2e-desktop-chrome.yml', 'accessibility-monitor.yml'])('refuses certification without the exact %s acceptance run', async workflow => {
+    const acceptedFetch = globalThis.fetch;
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => url.includes(`/workflows/${workflow}/runs`)
+      ? Response.json({ total_count: 0, workflow_runs: [] }) : acceptedFetch(url)));
+    const result = await certifyVerifiedRepair(h.row, fullVerification(), SHA);
+    expect(result).toEqual({ certified: false, missing: ['EXACT_RELEASE_BROWSER_ACCESSIBILITY_AND_PATCH_RECEIPTS'] });
+    expect(h.row.status).toBe('verifying');
+    expect(h.updates.some(update => update.status === 'verified')).toBe(false);
+  });
+
+  it.each(['native deployment', 'original patch head'])('refuses certification without the %s receipt', async missing => {
+    const verification: any = fullVerification();
+    if (missing === 'native deployment') delete verification.webDeploymentEvidence;
+    else h.row.verification.pullRequest.headSha = 'c'.repeat(40);
+    const result = await certifyVerifiedRepair(h.row, verification, SHA);
+    expect(result).toEqual({ certified: false, missing: ['EXACT_RELEASE_BROWSER_ACCESSIBILITY_AND_PATCH_RECEIPTS'] });
+    expect(h.row.status).toBe('verifying');
+    expect(h.updates.some(update => update.status === 'verified')).toBe(false);
   });
 
   it('a certified record whose evidence was edited after evaluation no longer reads certified', async () => {
@@ -209,7 +244,7 @@ describe('task runner — completion gate and retry ceiling', () => {
     const repair = {
       id: 'repair-1', status: 'verified', release_sha: SHA, source_job_id: null,
       candidate: { branch: { sha: SRC } },
-      verification: { ...fullVerification(), acceptedReleaseSha: SHA },
+      verification: certifiedVerificationFixture({ releaseSha: SHA, sourceSha: SRC }),
     };
     const { db, updates } = runnerFakeDb(task, repair);
     await runTaskExecution(db, 'task-1', 'admin');

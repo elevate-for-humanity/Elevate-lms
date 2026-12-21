@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
 import { expect, it } from 'vitest';
+import { certifiedVerificationFixture } from '../helpers/paris-certification-fixture';
 import {
   assertParisRepairDeletionAllowed,
   archiveParisRepairRow,
@@ -22,13 +23,7 @@ const repair = (overrides = {}) => ({
   status: 'verified',
   release_sha: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',
   verification: {
-    exactRuntimeSha: true,
-    acceptedReleaseSha: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',
-    runtimeOrigins: ['admin','app','www'].map(subdomain=>({origin:'https://'+subdomain+'.elevateforhumanity.org',commit:'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2',verified:true})),
-    runtimeVerifiedAt: '2026-11-23T00:00:00Z',
-    tests: 'passed',
-    deployments: 'passed',
-    courseExecution: { state: 'passed' },
+    ...certifiedVerificationFixture({ releaseSha: 'a1b2c3d4e5f6a1b2c3d4e5f6a1b2c3d4e5f6a1b2', course: true }),
   },
   error_code: 'TIMEOUT',
   source_job_id: '83445992-95c5-4fc0-b40e-ac945308627d',
@@ -57,6 +52,17 @@ it('refuses to delete a row with no live-release SHA — it is evidence, not cle
   const r = repair({ release_sha: null });
   expect(() => assertParisRepairDeletionAllowed({ repairs: [r], archiveReadbacks: [archive(r)], approval }))
     .toThrow(PARIS_DELETE_ERRORS.requiresReleaseSha);
+});
+
+it('preserves a historical verified label that lacks the original acceptance receipts', () => {
+  const r = repair({ verification: {
+    tests: 'passed', deployments: 'passed', exactRuntimeSha: true,
+    acceptedReleaseSha: repair().release_sha, runtimeVerifiedAt: '2026-11-23T00:00:00Z',
+  } });
+  const original = structuredClone(r);
+  expect(() => assertParisRepairDeletionAllowed({ repairs: [r], archiveReadbacks: [archive(r)], approval }))
+    .toThrow(PARIS_DELETE_ERRORS.requiresVerifiedRelease);
+  expect(r).toEqual(original);
 });
 
 it('refuses to delete without an archive row read back first', () => {

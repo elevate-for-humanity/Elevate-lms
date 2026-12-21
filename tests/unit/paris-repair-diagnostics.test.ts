@@ -2,13 +2,16 @@ import {afterEach,expect,it,vi} from 'vitest';
 import {NextRequest} from 'next/server';
 const tick=vi.hoisted(()=>vi.fn());
 const authorized=vi.hoisted(()=>vi.fn(async()=>true));
+const workerIdentity=vi.hoisted(()=>vi.fn(async()=>({runId:7,runAttempt:1,event:'workflow_dispatch'})));
 const deployDiagnostic=vi.hoisted(()=>vi.fn(async()=>false));
 const openhands=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadiness:openhands}));
-vi.mock('@/lib/paris-workflow-identity',()=>({authorizeParisWorkflow:authorized,authorizeParisDeploymentAppDiagnostic:deployDiagnostic}));
+vi.mock('@/lib/paris-workflow-identity',()=>({authorizeParisWorkflow:authorized,authorizeParisDeploymentAppDiagnostic:deployDiagnostic,
+ readParisRepairWorker:workerIdentity,readParisProtectedMergeWorkflow:vi.fn(async()=>null)}));
 vi.mock('@/lib/ai/runtime/code-repair',()=>({tickParisCodeRepairs:tick,prepareParisRepair:vi.fn(),publishParisRepair:vi.fn(),reportParisRepairFailure:vi.fn()}));
 import {POST} from '@/apps/admin/app/api/cron/paris-code-repair/route';
-afterEach(()=>{vi.unstubAllEnvs();vi.restoreAllMocks();tick.mockReset();openhands.mockReset();authorized.mockReset();authorized.mockResolvedValue(true);deployDiagnostic.mockReset();deployDiagnostic.mockResolvedValue(false);});
+afterEach(()=>{vi.unstubAllEnvs();vi.restoreAllMocks();tick.mockReset();openhands.mockReset();authorized.mockReset();authorized.mockResolvedValue(true);deployDiagnostic.mockReset();deployDiagnostic.mockResolvedValue(false);
+ workerIdentity.mockReset();workerIdentity.mockResolvedValue({runId:7,runAttempt:1,event:'workflow_dispatch'});});
 it('returns an actionable safe credential code to the trusted monitor',async()=>{
  vi.spyOn(console,'error').mockImplementation(()=>{});tick.mockRejectedValue(Error('PARIS_GITHUB_HTTP_401'));
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only'},body:JSON.stringify({phase:'tick'})}));expect(response.status).toBe(502);expect(await response.json()).toMatchObject({errorCode:'PARIS_GITHUB_HTTP_401'});
@@ -38,6 +41,29 @@ it('uses the temporary job identity only inside an authenticated prepare request
  });
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only','x-paris-github-token':'temporary-workflow-token-123456'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
  expect(response.status).toBe(200);expect(await response.text()).not.toContain('temporary-workflow-token');expect(currentWorkflowGitHubToken()).toBeUndefined();
+});
+
+it.each(['prepare','publish','failure'])('rejects %s for a different signed worker before any repair write',async phase=>{
+ const repair=await import('@/lib/ai/runtime/code-repair');
+ vi.mocked(repair.prepareParisRepair).mockClear();vi.mocked(repair.publishParisRepair).mockClear();vi.mocked(repair.reportParisRepairFailure).mockClear();
+ workerIdentity.mockResolvedValueOnce({runId:8,runAttempt:1,event:'workflow_dispatch'});
+ const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{
+  method:'POST',headers:{authorization:'Bearer signed-workflow','x-paris-github-token':'temporary-workflow-token-123456'},
+  body:JSON.stringify({phase,repairId:'00000000-0000-4000-8000-000000000001',runId:7}),
+ }));
+ expect(response.status).toBe(403);
+ expect(repair.prepareParisRepair).not.toHaveBeenCalled();expect(repair.publishParisRepair).not.toHaveBeenCalled();
+ expect(repair.reportParisRepairFailure).not.toHaveBeenCalled();expect(tick).not.toHaveBeenCalled();
+});
+
+it('rejects a monitor identity for a prepare operation despite temporary repository credentials',async()=>{
+ const {prepareParisRepair}=await import('@/lib/ai/runtime/code-repair');vi.mocked(prepareParisRepair).mockClear();
+ workerIdentity.mockResolvedValueOnce({runId:7,runAttempt:1,event:'schedule'});
+ const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{
+  method:'POST',headers:{authorization:'Bearer signed-monitor','x-paris-github-token':'temporary-workflow-token-123456'},
+  body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7}),
+ }));
+ expect(response.status).toBe(403);expect(prepareParisRepair).not.toHaveBeenCalled();
 });
 
 it('deploy-admin OIDC cannot call PARIS tick, prepare or publish operations',async()=>{

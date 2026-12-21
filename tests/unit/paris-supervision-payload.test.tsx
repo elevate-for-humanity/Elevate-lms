@@ -2,6 +2,7 @@ import React from 'react';
 import { cleanup, render, screen } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 import ParisSupervisionPanel from '@/components/admin/ParisSupervisionPanel';
+import { certifiedVerificationFixture } from '../helpers/paris-certification-fixture';
 
 afterEach(() => {
   cleanup();
@@ -63,8 +64,7 @@ it('does not certify a recorded verified status that has no acceptance receipt',
   expect(screen.queryByText('Certified repair receipt')).not.toBeInTheDocument();
 });
 
-const acceptedEvidence={tests:'passed',deployments:'passed',exactRuntimeSha:true,runtimeVerifiedAt:'2026-12-02T05:00:00Z',
-  acceptedReleaseSha:'a'.repeat(40),runtimeOrigins:['admin','app','www'].map(subdomain=>({origin:'https://'+subdomain+'.elevateforhumanity.org',commit:'a'.repeat(40),verified:true}))};
+const acceptedEvidence=certifiedVerificationFixture();
 
 it('recognizes a certified receipt only with the shared test, deployment and runtime evidence',async()=>{
   showRepair({serverCertified:true,release_sha:'a'.repeat(40),verification:acceptedEvidence});
@@ -74,7 +74,7 @@ it('recognizes a certified receipt only with the shared test, deployment and run
 
 it.each([false, undefined])('refuses a plausible receipt when server confirmation is %s',async(serverCertified)=>{
   showRepair({serverCertified,release_sha:'a'.repeat(40),verification:{
-    ...acceptedEvidence,completionEvidence:{complete:true,checkpoint:'altered'},
+    ...acceptedEvidence,completionEvidence:{...acceptedEvidence.completionEvidence,complete:true,checkpoint:'altered'},
   }});
   expect(await screen.findByText('Recorded verified · acceptance unverified')).toBeInTheDocument();
   expect(screen.queryByText('Certified repair receipt')).not.toBeInTheDocument();

@@ -74,7 +74,16 @@ test('student can access Career Services, save, reopen, preview and download res
   const resumeLink = page.getByRole('link', { name: 'Open Resume Builder' });
   await expect(resumeLink).toBeVisible();
   await resumeLink.click();
-  await expect(page.getByRole('heading', { name: 'Build your professional resume' })).toBeVisible();
+  // The real link starts a cold server-rendered route. Verify that navigation
+  // commits before checking its content; the global five-second assertion
+  // budget expired with this request still pending in run 50820193422.
+  await expect
+    .poll(() => new URL(page.url()).pathname, {
+      message: 'Resume Builder navigation did not reach its canonical route',
+      timeout: 30_000,
+    })
+    .toBe('/lms/resume-builder');
+  await expect(page.getByRole('heading', { name: 'Build your professional resume' })).toBeVisible({ timeout: 30_000 });
   const editor = page.getByRole('group', { name: 'Resume editor', exact: true });
   await expect(editor).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
   const name = page.getByPlaceholder('Full Name');

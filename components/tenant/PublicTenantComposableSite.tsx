@@ -1,9 +1,10 @@
 /* eslint-disable @next/next/no-img-element */
 'use client';
 
-import { Component, type ErrorInfo, type MouseEvent, type ReactNode } from 'react';
+import { Component, type CSSProperties, type ErrorInfo, type MouseEvent, type ReactNode } from 'react';
 import './legacy83-premium.css';
 import './website-designs.css';
+import './website-premium.css';
 import './tenant-introduction-band.css';
 import { readWebsiteDesign } from '@/lib/website-builder/design-choices';
 import { TenantCommerce, TenantBagButton, TenantAddToBag } from './TenantShoppingBag';
@@ -333,7 +334,7 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
   }
 
   return (
-    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor }}>
+    <TenantCommerce site={{...site,config}} basePath={basePath}><div data-template={design?.template} data-density={design?.density} data-page={page.slug} data-design-quality={config.meta?.designQuality === 'premium' && !isLegacy83 ? 'premium' : undefined} onClickCapture={onNavigate ? navigateDraft : undefined} className={`min-h-screen antialiased ${design ? 'tenant-designed' : ''} ${isLegacy83 ? "legacy83-premium" : ""}`} style={{ backgroundColor: background, color: textColor, '--tenant-primary': primary, '--tenant-accent': config.branding.accentColor || secondary, '--tenant-paper': background } as CSSProperties}>
       {config.homepage.announcement ? <div className="px-4 py-2 text-center text-sm font-black text-white" style={{ backgroundColor: primary }}>{config.homepage.announcement}</div> : null}
       {/* Real document links remain usable when client routing cannot complete. */}
       <header className="sticky top-0 z-20 border-b border-black/10 bg-white/95 shadow-sm backdrop-blur-xl">
@@ -343,7 +344,7 @@ export function PublicTenantComposableSite({ site, pathname = '/', basePath = ''
           <TenantBagButton />{navigation.some((item) => item.slug === '/contact') ? <a href={hrefFor('/contact', basePath)} className="rounded-full px-5 py-2.5 text-sm font-black text-white shadow-sm transition-transform hover:-translate-y-0.5" style={{ backgroundColor: primary }}>{text(config.meta?.headerCtaText) || 'Contact'}</a> : null}
         </div>
       </header>
-      {isLegacy83 || design ? <div className={`tenant-mobile-menu ${isLegacy83 ? 'legacy83-mobile-menu' : ''}`}><details key={page.slug}><summary>Menu <span aria-hidden="true">☰</span></summary><nav aria-label="Mobile navigation"><TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} mobile />{flatNavigation.map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} aria-current={item.slug === page.slug ? 'page' : undefined}>{item.navLabel || item.title}</a>)}</nav></details></div> : null}
+      {isLegacy83 || design ? <div className={`tenant-mobile-menu ${isLegacy83 ? 'legacy83-mobile-menu' : ''}`}><details key={page.slug} open={config.meta?.designQuality === 'premium' && !isLegacy83 && navigation.length <= 6 || undefined}><summary>{config.meta?.designQuality === 'premium' && !isLegacy83 ? 'Explore the website' : 'Menu'} <span aria-hidden="true">☰</span></summary><nav aria-label="Mobile navigation"><TenantGroupedLinks config={config} basePath={basePath} pathname={page.slug} mobile />{flatNavigation.map((item) => <a key={item.id} href={hrefFor(item.slug, basePath)} aria-current={item.slug === page.slug ? 'page' : undefined}>{item.navLabel || item.title}</a>)}</nav></details></div> : null}
       <main>{page.sections.map((section, index) => <TenantSectionBoundary key={`${site.id}:${page.slug}:${section.id}`} sectionId={section.id}><Section section={section} websiteId={site.id} businessName={site.siteName} isPageHeading={index === page.sections.findIndex((item) => item.type === 'hero' && item.visible !== false)} primary={primary} secondary={secondary} basePath={basePath} /></TenantSectionBoundary>)}</main>
       {site.parisEnabled ? <TenantParis key={site.id} business={site.siteName} accent={primary} basePath={basePath} /> : null}
       <TenantSiteFooter config={config} siteName={site.siteName} navigation={navigation} basePath={basePath} pathname={page.slug} />

@@ -34,6 +34,7 @@ describe('shared subscriber compositions', () => {
     expect(navigate).toHaveBeenCalledWith('/contact');
     expect(screen.getAllByRole('heading', { level: 1 })).toHaveLength(1);
     expect(container.querySelector('.legacy83-premium')).toBeNull();
+    expect(container.querySelector('[data-design-quality="premium"]')).toHaveStyle({ '--tenant-primary': site.config.branding.primaryColor });
     expect(site.config).toEqual(original);
   });
   it('uses existing text rendering when the image has not been supplied', () => {
@@ -46,7 +47,16 @@ describe('shared subscriber compositions', () => {
   it('includes every subscriber destination in keyboard-operable compact navigation', () => {
     render(<PublicTenantComposableSite site={subscriber('rich_text')} basePath="/sites/customer-business" />);
     const nav = within(screen.getByRole('navigation', { name: 'Mobile navigation', hidden: true }));
+    expect(screen.getByText('Explore the website').closest('details')).toHaveAttribute('open');
     expect(nav.getByRole('link', { name: 'Home', hidden: true })).toHaveAttribute('aria-current', 'page');
     expect(nav.getByRole('link', { name: 'Contact', hidden: true })).toHaveAttribute('href', '/sites/customer-business/contact');
+  });
+  it('keeps an existing bespoke premium template isolated when design settings are saved', () => {
+    const site = subscriber('rich_text');
+    site.config.template.id = 'legacy83-premium';
+    const { container } = render(<PublicTenantComposableSite site={site} />);
+    expect(container.querySelector('.legacy83-premium')).toBeTruthy();
+    expect(container.querySelector('[data-design-quality="premium"]')).toBeNull();
+    expect(screen.getAllByText('Customer Business').length).toBeGreaterThan(0);
   });
 });

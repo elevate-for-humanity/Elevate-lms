@@ -98,6 +98,16 @@ This keeps the established repair provenance rather than inventing a competing
 HVAC implementation. All old-head passing tests remain old-head evidence until
 the corrected head passes its own checks.
 
+The existing isolated Chromium harness now includes 46 required browser cases:
+the original five labs plus nine scenario domains, four beauty model variants
+and the accounting transfer model on desktop/phone, with eight unavailable-GPU
+paths. It checks real canvas rendering and raycast input, equivalent controls,
+state retention and network isolation. Its Vite fixture compiles locally.
+Local Chromium is unavailable and the standard installation was blocked by CDN
+403/Gateway 400 responses, so no local GPU execution is claimed. The existing
+hosted Chromium job must provide that evidence. This last extension changes
+test fixtures and the harness only, not production application code.
+
 ## Validation record
 
 Record final test counts, check results, PR and runtime evidence in the final

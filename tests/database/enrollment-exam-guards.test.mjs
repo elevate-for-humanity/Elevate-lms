@@ -13,7 +13,7 @@ async function setup(){
  CREATE TABLE auth.users(id uuid PRIMARY KEY,email text,email_confirmed_at timestamptz);
  CREATE TABLE public.courses(id uuid PRIMARY KEY,title text,program_id uuid,status text,metadata jsonb);
  CREATE TABLE public.credential_registry(id uuid PRIMARY KEY,is_active boolean,requires_exam boolean,metadata jsonb DEFAULT '{}');
- CREATE TABLE public.program_enrollments(id uuid PRIMARY KEY,user_id uuid,student_id uuid,program_id uuid,program_slug text,course_id uuid,status text);
+ CREATE TABLE public.program_enrollments(id uuid PRIMARY KEY,user_id uuid,student_id uuid,program_id uuid,program_slug text,course_id uuid,status text,funding_source text);
  CREATE TABLE public.program_credentials(program_id uuid,credential_id uuid);
  CREATE TABLE public.billing_invoices(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),fulfillment_type text,fulfillment_payload jsonb,status text,total_cents bigint,customer_external_key text,customer_email text,provider_invoice_id text,created_at timestamptz DEFAULT now());
  CREATE TABLE public.exam_bookings(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),provider_invoice_id uuid,exam_type text,exam_name text,participant_count integer,fee_cents bigint);
@@ -23,7 +23,7 @@ async function setup(){
  INSERT INTO auth.users VALUES('${u}','one@example.invalid',now()),('${other}','two@example.invalid',now());
  INSERT INTO public.courses VALUES('${course}','ICBP fixture','${program}','published','{"sourceVersion":"fixture-v1"}');
  INSERT INTO public.credential_registry VALUES('${credential}',true,true,'{"exam_identities":[{"provider":"certiport","code":"ICBP","version":"OD0123","language":"en-US","name":"ICBP"}]}');
- INSERT INTO public.program_enrollments VALUES('${enrollment}','${u}',NULL,'${program}','bookkeeping','${course}','active');
+ INSERT INTO public.program_enrollments VALUES('${enrollment}','${u}',NULL,'${program}','bookkeeping','${course}','active','SELF_PAY');
  INSERT INTO public.program_credentials VALUES('${program}','${credential}');`);
  await db.exec(migration);
  await db.exec('UPDATE exam_security.installation SET enforcement_enabled=true');
@@ -41,6 +41,13 @@ test('PostgreSQL enforces exam entitlement, purchasing, scheduling and role boun
    await db.exec('BEGIN');
    try{await db.exec('UPDATE exam_security.installation SET enforcement_enabled=false');
      await assert.rejects(prepare(target,product),/EXAM_VALIDATION_NOT_ACTIVE/);
+   }finally{await db.exec('ROLLBACK');}
+ });
+ await t.test('funded candidates can request the right exam without being charged again',async()=>{
+   await db.exec('BEGIN');
+   try{await db.query("UPDATE public.program_enrollments SET funding_source='WIOA' WHERE id=$1",[enrollment]);
+     const choice=await prepare(target,product);assert.equal(choice.payment_path,'funded_review');
+     await assert.rejects(db.query('SELECT public.validate_exam_checkout(ARRAY[$1::uuid],$2)',[choice.id,u]),/EXAM_FUNDED_PAYMENT_REQUIRES_REVIEW/);
    }finally{await db.exec('ROLLBACK');}
  });
  await t.test('null enrollment status cannot bypass eligibility',async()=>{

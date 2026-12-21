@@ -68,7 +68,7 @@ export default function ExamVerificationPanel() {
             <label className="flex items-center gap-2"><input type="checkbox" name="allowExternal" /> Available to verified testing-only candidates</label>
           </> : <>
             <label>Institutional exam-only SKU<input required name="vendorSku" className="mt-1 min-h-11 w-full rounded border p-2" /></label>
-            <label>Supported exact exam keys<input required name="examKeys" placeholder="ICBP:OD0123:en-US" className="mt-1 min-h-11 w-full rounded border p-2" /></label>
+            <label>Supported exact exam keys<input required name="examKeys" placeholder="EXAM:issuer-version:en-US" className="mt-1 min-h-11 w-full rounded border p-2" /></label>
             <label>Verified retail price ($)<input required name="price" type="number" min="0.01" step="0.01" className="mt-1 min-h-11 w-full rounded border p-2" /></label>
             <label>Approval valid until<input required name="validUntil" type="datetime-local" className="mt-1 min-h-11 w-full rounded border p-2" /></label>
           </>}

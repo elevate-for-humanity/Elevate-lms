@@ -33,7 +33,7 @@ describe('verified course/exam selection user flow',()=>{
  it('binds the exact target, enrollment and product before displaying checkout',async()=>{
   const fetch=vi.fn((url:string)=>url==='/api/testing/exam-selections'&&fetch.mock.calls.length===1
     ?response({options:[option],email:'student@example.invalid',name:'Fixture Student'})
-    :url==='/api/testing/exam-selections'?response({selection:{id:selection}},201):response({ok:true},201));
+    :url==='/api/testing/exam-selections'?response({selection:{id:selection,payment_path:'self_pay'}},201):response({ok:true},201));
   vi.stubGlobal('fetch',fetch);render(<VerifiedExamBooking/>);
   fireEvent.change(await screen.findByLabelText('Your enrollment and eligible exam'),{target:{value:'0'}});
   fireEvent.change(screen.getByLabelText('Exam voucher and delivery'),{target:{value:target}});
@@ -45,11 +45,23 @@ describe('verified course/exam selection user flow',()=>{
  it('request rejection preserves existing voucher and prevents another payment',async()=>{
   const fetch=vi.fn((url:string)=>url==='/api/testing/exam-selections'&&fetch.mock.calls.length===1
     ?response({options:[option],email:'student@example.invalid'})
-    :url==='/api/testing/exam-selections'?response({selection:{id:selection}},201):response({error:'Existing valid voucher request'},409));
+    :url==='/api/testing/exam-selections'?response({selection:{id:selection,payment_path:'self_pay'}},201):response({error:'Existing valid voucher request'},409));
   vi.stubGlobal('fetch',fetch);render(<VerifiedExamBooking/>);
   fireEvent.change(await screen.findByLabelText('Your enrollment and eligible exam'),{target:{value:'0'}});
   fireEvent.change(screen.getByLabelText('Exam voucher and delivery'),{target:{value:target}});
   fireEvent.click(screen.getByRole('button',{name:'Verify and request this exam'}));
   expect(await screen.findByRole('alert')).toHaveTextContent('Existing valid voucher request');expect(screen.queryByTestId('verified-payment')).not.toBeInTheDocument();
  });
+ it('keeps funded exam requests out of checkout',async()=>{
+  const fetch=vi.fn((url:string)=>url==='/api/testing/exam-selections'&&fetch.mock.calls.length===1
+    ?response({options:[option],email:'student@example.invalid'})
+    :url==='/api/testing/exam-selections'?response({selection:{id:selection,payment_path:'funded_review'}},201):response({ok:true,path:'funded'},201));
+  vi.stubGlobal('fetch',fetch);render(<VerifiedExamBooking/>);
+  fireEvent.change(await screen.findByLabelText('Your enrollment and eligible exam'),{target:{value:'0'}});
+  fireEvent.change(screen.getByLabelText('Exam voucher and delivery'),{target:{value:target}});
+  fireEvent.click(screen.getByRole('button',{name:'Verify and request this exam'}));
+  expect(await screen.findByText(/testing team will review your funding/)).toBeVisible();
+  expect(screen.queryByTestId('verified-payment')).not.toBeInTheDocument();
+ });
+
 });

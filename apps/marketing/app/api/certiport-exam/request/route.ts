@@ -78,7 +78,7 @@ export async function POST(request: Request) {
 
   const { data: profile } = await db.from('profiles').select('full_name, email').eq('id', user.id).maybeSingle();
   const fundingSource = enrollment?.funding_source || 'SELF_PAY';
-  const funded = fundingSource !== 'SELF_PAY';
+  const funded = fundingSource.toUpperCase().replace(/[^A-Z0-9]/g,'') !== 'SELFPAY';
 
   const fullRow = {
     user_id: user.id,

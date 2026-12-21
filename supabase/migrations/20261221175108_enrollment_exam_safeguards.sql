@@ -117,6 +117,7 @@ BEGIN
    'enrollment_id',s.enrollment_id,'course_id',t.course_id,'program_id',t.program_id,
    'credential_id',t.credential_id,'provider',t.provider,'exam_code',t.exam_code,
    'exam_name',t.exam_name,'exam_version',t.exam_version,'language',t.language,
+   'payment_path',CASE WHEN s.enrollment_id IS NULL OR regexp_replace(upper(coalesce(e.funding_source,'SELF_PAY')),'[^A-Z0-9]','','g')='SELFPAY' THEN 'self_pay' ELSE 'funded_review' END,
    'product_id',s.product_id,'amount_cents',p.retail_amount_cents,'requires_voucher',t.requires_voucher);
 END $$;
 
@@ -152,6 +153,7 @@ BEGIN
  -- Stable lock order across group retries prevents reversed-roster deadlocks.
  FOR i IN SELECT x FROM unnest(p_ids) x ORDER BY x LOOP
    v:=exam_security.validate_selection(i,true);
+   IF v->>'payment_path' IS DISTINCT FROM 'self_pay' THEN RAISE EXCEPTION 'EXAM_FUNDED_PAYMENT_REQUIRES_REVIEW'; END IF;
    IF (v->>'payer_id')::uuid IS DISTINCT FROM p_payer_id THEN RAISE EXCEPTION 'EXAM_PAYER_MISMATCH'; END IF;
    IF (v->>'student_id')::uuid=ANY(seen) THEN RAISE EXCEPTION 'EXAM_ROSTER_DUPLICATE_STUDENT'; END IF;
    seen:=array_append(seen,(v->>'student_id')::uuid);
@@ -335,22 +337,9 @@ $$;
 REVOKE ALL ON FUNCTION public.exam_selection_options(uuid) FROM PUBLIC,anon,authenticated;
 GRANT EXECUTE ON FUNCTION public.exam_selection_options(uuid) TO service_role;
 
--- Definitions remain in the existing registry; course bindings cannot redefine an exam.
-UPDATE public.credential_registry SET metadata=coalesce(metadata,'{}'::jsonb) || jsonb_build_object(
- 'exam_identities',coalesce(metadata->'exam_identities','[]'::jsonb) || jsonb_build_array(jsonb_build_object(
-  'provider','certiport','code','ICBP','version','OD0123','language','en-US','name','Intuit Certified Bookkeeping Professional')))
- WHERE id='f9c28ac9-031e-474b-824f-a7d086b41003'
- AND NOT(coalesce(metadata->'exam_identities','[]'::jsonb) @> '[{"provider":"certiport","code":"ICBP","version":"OD0123","language":"en-US","name":"Intuit Certified Bookkeeping Professional"}]'::jsonb);
-
--- Seed only the exact independently inspected ICBP source. No SKU/price is invented.
-INSERT INTO public.exam_course_targets(program_id,course_id,credential_id,source_version,provider,exam_code,exam_version,language,exam_name,official_source,reviewed_at,active)
- SELECT c.program_id,c.id,cr.id,'icbp-elevate-rebuild-2026-10-31-v1','certiport','ICBP','OD0123','en-US',
-   'Intuit Certified Bookkeeping Professional','https://certiport.pearsonvue.com/Certifications/Intuit/Certifications/Certify/Certified-Bookkeeping',now(),true
- FROM public.courses c JOIN public.credential_registry cr ON cr.id='f9c28ac9-031e-474b-824f-a7d086b41003'
- WHERE c.id='5a72b6d1-6a05-4294-832b-0a836ac4a74d' AND c.program_id='bd503ebf-d8e1-4c79-9efe-a72c001589b4'
- AND c.status::text='published' AND c.metadata->>'sourceVersion'='icbp-elevate-rebuild-2026-10-31-v1'
- AND cr.is_active AND cr.requires_exam
- ON CONFLICT DO NOTHING;
+-- No examination version is inferred from an objective-document date (e.g. OD0123).
+-- Canonical issuer identities and exact course targets require separate evidence-backed review.
+-- No catalog approvals, SKUs or retail prices are seeded by this migration.
 
 CREATE OR REPLACE FUNCTION public.verify_exam_selection(p_id uuid,p_student_id uuid)
 RETURNS jsonb LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$

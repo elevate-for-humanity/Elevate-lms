@@ -11,7 +11,7 @@ export default function VerifiedExamBooking() {
   const [options, setOptions] = useState<Option[]>([]);
   const [selected, setSelected] = useState('');
   const [productId, setProductId] = useState('');
-  const [approval, setApproval] = useState<{ id: string } | null>(null);
+  const [approval, setApproval] = useState<{ id: string; payment_path?: string } | null>(null);
   const [payerEmail, setPayerEmail] = useState('');
   const [email, setEmail] = useState('');
   const [name, setName] = useState('');
@@ -69,9 +69,9 @@ export default function VerifiedExamBooking() {
         <button className="mt-4 min-h-11 rounded-lg bg-blue-800 px-5 py-3 font-bold text-white disabled:opacity-50" disabled={saving} onClick={approve}>{saving ? 'Verifying…' : 'Verify and request this exam'}</button></> : null}
       </> : <p className="mt-3">The testing team needs to verify an exam mapping for your current course or testing-only request before payment. <a className="underline" href="/contact">Request an exam review</a>.</p>}
       {error ? <p role="alert" className="mt-4 text-red-800">{error}</p> : null}
-      {approval ? <div className="mt-4 rounded-lg bg-green-50 p-4"><p>Exam selection verified. Your exam approval code is <strong>{approval.id}</strong>.</p><p className="mt-2">For group payment, share this code only with the organizer you selected.</p></div> : null}
+      {approval ? <div className="mt-4 rounded-lg bg-green-50 p-4"><p>Exam selection verified. Your exam approval code is <strong>{approval.id}</strong>.</p><p className="mt-2">{approval.payment_path === 'self_pay' ? 'For group payment, share this code only with the organizer you selected.' : 'The testing team will review your funding before any payment is requested.'}</p></div> : null}
     </div>
-    {approval && product && option && (!payerEmail || payerEmail.trim().toLowerCase() === email.toLowerCase()) ? <>
+    {approval && approval.payment_path === 'self_pay' && product && option && (!payerEmail || payerEmail.trim().toLowerCase() === email.toLowerCase()) ? <>
       <div className="rounded-xl border bg-white p-6"><label htmlFor="exam-group-approvals" className="font-bold">Other participants’ exam approval codes (group bookings)</label><textarea id="exam-group-approvals" className="mt-2 w-full rounded-lg border p-3" value={groupCodes} onChange={e => setGroupCodes(e.target.value)} /><p>Each participant must verify their own enrollment and select your account as the payer. The exam and voucher must match for every participant.</p></div>
       <TestingCheckoutClient key={`${approval.id}:${ids.length}`} initialProvider={option.provider} initialExam={option.examName}
         verifiedSelectionIds={ids} verifiedName={name} verifiedEmail={email}

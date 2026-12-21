@@ -21,11 +21,13 @@ Shared program targets now distinguish ICBP, QBOCU and version-specific ESB U.S.
 | External candidates | Explicit reviewed external pathway only; an enrolled learner cannot omit enrollment to bypass entitlement |
 | Administration | Review controls in the existing testing-center workspace; evidence-backed, versioned catalog approvals, canonical identity history and append-only audit events |
 
-Catalog definitions and selection identities are immutable. Changing a course source version invalidates old eligibility until reviewed. Valid previously assigned vouchers and paid financial evidence are preserved when a product approval retires. Historical examination outcomes can still be recorded after withdrawal. The migration does not alter lessons, progress, enrollment status or examination results, and does not replay the historical lesson-reordering/deletion migration.
+Catalog definitions and selection identities are immutable. Changing a course source version invalidates old eligibility until reviewed. Valid previously assigned vouchers and paid financial evidence are preserved when a product approval retires. Historical examination outcomes can still be recorded after withdrawal. Funded selections cannot create a self-pay invoice: the payment path is derived again from the enrollment in PostgreSQL, and the UI routes them to staff funding review.
+
+The migration does not alter lessons, progress, enrollment status or examination results, and does not replay the historical lesson-reordering/deletion migration.
 
 ## Evidence and remaining release gates
 
-Read-only production inspection found three active bookkeeping enrollments bound to the published ICBP preparation replacement course. Its source metadata supports a narrow ICBP binding. QuickBooks/MOS additions remain unreleased. The old course retains owner-withdrawal metadata. Credential registry and legacy credentials are different namespaces; the implementation uses credential_registry consistently.
+Read-only production inspection found three active bookkeeping enrollments bound to the published ICBP preparation replacement course. Its source metadata supports the ICBP course identity, but an objectives-document date is not an issuer examination version. No canonical exam identities or course approvals are automatically seeded; the exact issuer version/language requires evidence-backed review. QuickBooks/MOS additions remain unreleased. The old course retains owner-withdrawal metadata. Credential registry and legacy credentials are different namespaces; the implementation uses credential_registry consistently.
 
 The catalog supports every provider through explicit exact-course targets; it does not guess missing relationships for other programs. The existing program-credential/course associations require reconciliation before global activation. The admin review queue exposes these gaps.
 
@@ -45,11 +47,11 @@ Until these gates pass, this PR must not be described as universal active protec
 
 ## Validation
 
-- Actual migration executed in embedded PostgreSQL: 19 passing tests, including staged activation, NULL status, ownership, direct-write bypass, atomic billing/scheduling, immutable evidence, expired products, retired products with valid assignments, payment/result preservation and role permissions.
+- Actual migration executed in embedded PostgreSQL: 20 passing tests, including staged activation, NULL status, ownership, direct-write bypass, atomic billing/scheduling, immutable evidence, expired products, retired products with valid assignments, payment/result preservation and role permissions.
 - Core route/authentication/redirect/Ellie regression run: 52 passed across four files.
-- Verified booking and existing appointment picker: 11 passed across two files.
+- Verified booking and existing appointment picker: 12 passed across two files.
 - Neighbor billing/calendar/provider regression run: 27 passed across five files (overlaps core coverage; counts must not be added).
-- Full Marketing, Admin and LMS typecheck completed with zero diagnostics. Repository lint passed after removing a temporary local-script diagnostic. Migration lint and final build outcomes are recorded in the PR; authenticated runtime and production acceptance remain pending.
+- Full Marketing, Admin and LMS typecheck completed with zero diagnostics. Repository lint passed after removing a temporary local-script diagnostic. Migration lint passed across 1,618 files. Local Marketing optimization ended with SIGKILL; no complete local build artifact was produced. Hosted exact-head builds and authenticated runtime/production acceptance remain required.
 - Existing CI preflight runs PostgreSQL and actual checkout/UI boundary tests. External vendor side effects are mocked in unit tests; PostgreSQL tests use synthetic identities only.
 
 ## Sources

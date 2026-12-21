@@ -1,6 +1,7 @@
 'use client';
 
 import { useState } from 'react';
+import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import type { HolderStudentLessonDetail } from '@/lib/program-holder/workspace';
 import type { LessonState } from '@/lib/program-holder/lesson-detail';
@@ -92,14 +93,22 @@ export function StudentLessonDrilldown({
             )}
           </p>
         </div>
-        <button
-          type="button"
-          onClick={() => setOpen((value) => !value)}
-          aria-expanded={open}
-          className="inline-flex min-h-10 items-center rounded-lg bg-slate-950 px-3 py-2 text-xs font-black text-white"
-        >
-          {open ? 'Hide lessons & pace' : 'View lessons & pace'}
-        </button>
+        <div className="flex flex-wrap items-center gap-2">
+          <Link
+            href={`/program-holder/students/${enrollmentId}/view`}
+            className="inline-flex min-h-10 items-center rounded-lg border border-slate-300 bg-white px-3 py-2 text-xs font-black text-slate-800"
+          >
+            View as student
+          </Link>
+          <button
+            type="button"
+            onClick={() => setOpen((value) => !value)}
+            aria-expanded={open}
+            className="inline-flex min-h-10 items-center rounded-lg bg-slate-950 px-3 py-2 text-xs font-black text-white"
+          >
+            {open ? 'Hide lessons & pace' : 'View lessons & pace'}
+          </button>
+        </div>
       </div>
 
       {open && (

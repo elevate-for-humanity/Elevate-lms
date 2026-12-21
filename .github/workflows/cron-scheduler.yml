@@ -48,6 +48,7 @@ on:
           - school-application-followup
           - weekly-reminders
           - weekly-verdicts
+          - holder-weekly-digest
           - payment-monitoring
           - payout-deadline-alert
           - reconcile-apprentice-payments
@@ -689,6 +690,7 @@ jobs:
             github.event.inputs.job == 'all-weekly'
          || github.event.inputs.job == 'weekly-reminders'
          || github.event.inputs.job == 'weekly-verdicts'
+         || github.event.inputs.job == 'holder-weekly-digest'
          || github.event.inputs.job == 'ops-scan'
          || github.event.inputs.job == 'career-course-emails'
          || github.event.inputs.job == 'barber-reinstate'
@@ -725,6 +727,16 @@ jobs:
           curl -sf -X GET "$ADMIN_URL/api/cron/weekly-verdicts" \
             -H "Authorization: Bearer $CRON_SECRET" --max-time 60 \
             || echo "::warning::weekly-verdicts failed"
+
+      # Holder end-of-week incomplete digest lives in the LMS app (the
+      # holder portal + Phase 2/3 pace data), so it is invoked on APP_URL,
+      # not ADMIN_URL. It only enqueues notifications; delivery drains via
+      # the existing process-notifications queue processors.
+      - name: Holder weekly incomplete digest (LMS)
+        run: |
+          curl -sf -X GET "$APP_URL/api/cron/holder-weekly-digest" \
+            -H "Authorization: Bearer $CRON_SECRET" --max-time 300 \
+            || echo "::warning::holder-weekly-digest failed"
 
 
       - name: Re-embed platform knowledge (RAG refresh)

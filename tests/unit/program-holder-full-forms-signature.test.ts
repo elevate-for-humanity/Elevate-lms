@@ -69,7 +69,9 @@ it('does not report successful activation if no holder row was updated', async (
   });
   expect(result).toMatchObject({ success: false });
   expect(mocks.record).toHaveBeenCalledOnce();
-  expect(mocks.update).toHaveBeenCalledOnce();
+  // The guarded update is retried once against a re-read holder row
+  // (Dec 20, 2026 signing-loop fix) before the failure is surfaced.
+  expect(mocks.update).toHaveBeenCalledTimes(2);
 });
 it('fails closed if agreement readiness cannot be read', async () => {
   mocks.error = { message: 'database unavailable' }; mocks.holder = null;

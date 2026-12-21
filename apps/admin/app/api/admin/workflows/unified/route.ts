@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
+import { fireAgentQueueDrain } from '@/lib/autopilot/agent-queue-trigger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -162,6 +163,10 @@ export async function POST(request: NextRequest) {
         console.error('[admin/workflows/unified] AI task insert failed', error);
         return NextResponse.json({ error: 'Failed to create AI task' }, { status: 500 });
       }
+      // Event trigger: wake the agent queue drain now that a task
+      // row exists — queued work runs on arrival, not on a schedule.
+      // Fire-and-forget; the create response never waits on it.
+      fireAgentQueueDrain(db);
       return NextResponse.json({ status: 'ok', type: 'ai_task' }, { status: 201 });
     }
 

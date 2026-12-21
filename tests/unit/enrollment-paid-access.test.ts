@@ -116,14 +116,36 @@ describe('paidAccessGrantFields', () => {
   });
 
   it('grants a state-funded row without manual approval (funding is back-office, never a student gate)', () => {
-    // Owner directive, Dec 14, 2026: a state-funded row passes on its
-    // funding source alone — funding verification and manual approval are
-    // staff-side matters and never gate a student's access.
+    // A verified voucher / state-funded enrollment IS the approval: the
+    // funder has already approved and verified the funding, so the student
+    // must not also need a separate manual approval. (Elizabeth, Dec 1,
+    // 2026: voucher-funded HVAC students must not be blocked for payment
+    // reasons.) Owner directive, Dec 14, 2026: a state-funded row passes
+    // on its funding source alone — funding verification and manual
+    // approval are staff-side matters and never gate a student's access.
     expect(
       paidAccessGrantFields(
         selfPayRow({
           funding_source: 'wioa',
           funding_verified: true,
+          eligibility_status: 'eligible',
+          payment_reference: null,
+        }),
+        NOW,
+      ),
+    ).toEqual({ access_status: 'active', access_granted_at: NOW });
+  });
+
+  it('grants an unverified state-funded row without manual approval (funding source alone)', () => {
+    // Supersedes the branch's earlier refusal expectation: under the
+    // Dec 14, 2026 funding rule a state-funded row is admitted on its
+    // funding source alone, so an unverified WIOA row still gets the
+    // minimal patch — funding verification is staff-side only.
+    expect(
+      paidAccessGrantFields(
+        selfPayRow({
+          funding_source: 'wioa',
+          funding_verified: false,
           eligibility_status: 'eligible',
           payment_reference: null,
         }),

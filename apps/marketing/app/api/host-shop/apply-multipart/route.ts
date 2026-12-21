@@ -1,3 +1,4 @@
+import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
@@ -5,6 +6,12 @@ import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { notifyApplicationSubmission } from '@/lib/applications/submission-notifications';
 import { provisionHostShopApplication } from '@/lib/partners/provision-host-shop-application';
+import {
+  DEAD_APPLICATION_STATUSES,
+  applicationBlocksNewSubmission,
+  missingDocumentsMessage,
+  partnerBlocksNewSubmission,
+} from '@/lib/partners/host-shop-apply-rules.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -156,10 +163,9 @@ export async function POST(request: NextRequest) {
       return NextResponse.json({ ok: false, error: 'Complete all required acknowledgements and authorized signature certification.' }, { status: 400 });
     }
 
-    for (const [field] of REQUIRED_FILES) {
-      if (!validFile(form.get(field))) {
-        return NextResponse.json({ ok: false, error: `Upload every required compliance document. ${field} must be PDF, JPG, PNG, or WEBP and no larger than 10 MB.` }, { status: 400 });
-      }
+    const missingDocuments = REQUIRED_FILES.map(([field]) => field).filter((field) => !validFile(form.get(field)));
+    if (missingDocuments.length) {
+      return NextResponse.json({ ok: false, error: missingDocumentsMessage(missingDocuments) }, { status: 400 });
     }
     const optionalLocalBusiness = form.get('localBusiness');
     if (optionalLocalBusiness instanceof File && optionalLocalBusiness.size > 0 && !validFile(optionalLocalBusiness)) {
@@ -169,13 +175,29 @@ export async function POST(request: NextRequest) {
     db = await requireAdminClient();
 
     const emailPattern = email.replace(/[\\%_]/g, '\\$&');
+    // Only a live application blocks a new one. A rejected, denied, or
+    // withdrawn application is dead: its owner must be able to apply again
+    // (the draft route already excludes rejected rows the same way).
+    const deadStatusList = `(${DEAD_APPLICATION_STATUSES.map((status) => `"${status}"`).join(',')})`;
     const { data: existingApplication, error: applicationLookupError } = await db
-      .from('host_shop_applications').select('id').ilike('email', emailPattern).limit(1).maybeSingle();
+      .from('host_shop_applications').select('id,status').ilike('email', emailPattern)
+      .not('status', 'in', deadStatusList).limit(1).maybeSingle();
     if (applicationLookupError) throw applicationLookupError;
     const { data: existingPartner, error: partnerLookupError } = await db
       .from('partners').select('id').ilike('contact_email', emailPattern).limit(1).maybeSingle();
     if (partnerLookupError) throw partnerLookupError;
-    if (existingApplication || existingPartner) {
+    // A partner row blocks only when someone can sign in to it. An ownerless
+    // partner (a draft whose provisioning failed) has no usable account, so
+    // the submission proceeds and provisioning attaches to it. An unknown
+    // owner count fails closed, matching the draft route.
+    let partnerOwnerCount: number | null = null;
+    if (existingPartner?.id) {
+      const { count, error: ownerLookupError } = await db
+        .from('partner_users').select('user_id', { count: 'exact', head: true }).eq('partner_id', existingPartner.id);
+      if (ownerLookupError) throw ownerLookupError;
+      partnerOwnerCount = count ?? null;
+    }
+    if (applicationBlocksNewSubmission(existingApplication) || partnerBlocksNewSubmission(existingPartner, partnerOwnerCount)) {
       return NextResponse.json({ ok: false, error: 'Your application or Host Shop account already exists. Use the sign-in link above to finish your saved onboarding, upload documents, or request help. Do not submit another application.' }, { status: 409 });
     }
 
@@ -300,7 +322,7 @@ export async function POST(request: NextRequest) {
         applicationId: data.id,
         email,
       });
-      await db.from('staff_notifications').insert({
+      if (!shouldSuppressIsolatedQaApprovalNotifications(email)) await db.from('staff_notifications').insert({
         type: 'host_shop_provisioning_failed',
         title: `Host Shop portal provisioning failed: ${businessName}`,
         message: `Application ${data.id} was saved, but conditional portal access could not be provisioned. ${provisioningError}`,
@@ -357,7 +379,9 @@ export async function POST(request: NextRequest) {
       <p><strong>Conditional portal provisioning:</strong> ${provisioned ? `completed (Partner ${escapeHtml(provisioned.partnerId)})` : `FAILED — ${escapeHtml(provisioningError || 'unknown error')}`}</p>
       <p>All required application uploads were saved. Review the Host Shop compliance queue before changing the application to approved.</p>`;
 
-    const notifications = await notifyApplicationSubmission({
+    const notifications = shouldSuppressIsolatedQaApprovalNotifications(email)
+      ? 'suppressed'
+      : await notifyApplicationSubmission({
       db,
       applicationId: data.id,
       applicationType: 'host_shop',

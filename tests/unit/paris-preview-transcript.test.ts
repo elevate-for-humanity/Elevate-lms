@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from 'vitest';
 
 type Row = { id: string; role: string; content: string; user_id: string; session_id: string; expires_at: string; created_at: string };
 const fixture = vi.hoisted(() => ({
-  actor: 'qa-admin', subject: 'qa-holder-a', failInsert: false, failRead: false,
+  actor: 'qa-admin', subject: 'qa-holder-a', failInsert: false, failRead: false, lostWrite: false,
   signedIn: true, shop: 'shop-a', allowed: true, assurance: true as unknown, assuranceError: false, command: vi.fn(), chat: vi.fn(), learnerCourse: vi.fn(), documentList: vi.fn(), documentUpload: vi.fn(), rows: [] as Row[], inserts: [] as Row[][],
 }));
 vi.mock('next/headers', () => ({
@@ -38,6 +38,7 @@ function adminClient() { return {
     return {
     insert: async (rows: Row[]) => {
       fixture.inserts.push(rows);
+      if (fixture.lostWrite) return { error: null };
       if (fixture.failInsert || rows.some(row => fixture.rows.some(r => r.id === row.id)))
         return { error: { code: 'constraint' } };
       const timestamp = new Date(Date.now() + fixture.inserts.length).toISOString();
@@ -108,7 +109,7 @@ function read(subjectId: string, exchangeId?: string) {
 beforeEach(() => {
   vi.resetAllMocks();
   fixture.subject = 'qa-holder-a'; fixture.rows.length = 0; fixture.inserts.length = 0;
-  fixture.failRead = false; fixture.failInsert = false; fixture.allowed = true; fixture.signedIn = true; fixture.shop = 'shop-a'; fixture.assurance = true; fixture.assuranceError = false;
+  fixture.lostWrite = false; fixture.failRead = false; fixture.failInsert = false; fixture.allowed = true; fixture.signedIn = true; fixture.shop = 'shop-a'; fixture.assurance = true; fixture.assuranceError = false;
 });
 
 it('partitions two same-role previews under one authenticated admin even when the conversation ids are identical', async () => {
@@ -430,4 +431,13 @@ it('uses the signed-in actor for personal chat and document writes while keeping
   expect(
     (await documentGet(new NextRequest(docsUrl + '?' + new URLSearchParams(personal)))).status,
   ).toBe(403);
+});
+
+it('does not acknowledge a write when the exchange is missing on readback', async () => {
+  fixture.lostWrite = true;
+  fixture.command.mockResolvedValueOnce('Unsaved reply');
+  const response = await write(fixture.subject, 'exchange-missing');
+  expect(await response.json()).toMatchObject({ reply: 'Unsaved reply', historyStatus: 'unavailable' });
+  expect(fixture.inserts).toHaveLength(1);
+  expect((await (await read(fixture.subject, 'exchange-missing')).json()).exchangeStatus).toBe('not_saved');
 });

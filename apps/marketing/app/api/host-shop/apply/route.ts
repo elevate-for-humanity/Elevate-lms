@@ -5,6 +5,7 @@ import { logger } from '@/lib/logger';
 import { sendEmail } from '@/lib/email/sendgrid';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { uploadApplicationDocument } from '@/lib/partners/upload-application-document';
+import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -386,6 +387,12 @@ export async function POST(request: Request) {
       );
     }
 
+    if (shouldSuppressIsolatedQaApprovalNotifications(email)) {
+      return NextResponse.json(
+        { ok: true, applicationId: data.id, referenceNumber: data.id, notificationStatus: 'suppressed' },
+        { status: 201 },
+      );
+    }
     const applicantEmail = sendEmail({
       to: email,
       subject: 'Host Shop Application Received | Elevate for Humanity',

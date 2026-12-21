@@ -2,7 +2,7 @@ import { Metadata } from 'next';
 import { requireRole } from '@/lib/auth/require-role';
 import { getAuthorizedAdminDataClient } from '@/lib/admin/authorized-data-client';
 import { notFound } from 'next/navigation';
-import { getAdminDocumentUrl } from '@/lib/admin/document-access';
+import { getAdminDocumentUrl, getAdminDocumentUrlByPath } from '@/lib/admin/document-access';
 import Link from 'next/link';
 import {
   FileText,
@@ -50,7 +50,21 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
   let transferHours: any = null;
   let routingScores: any[] = [];
 
-  if (item.subject_type === 'document') {
+  let hostFiles: Record<string, string | null> = {};
+  if (item.subject_type === 'host_shop_application' && item.queue_type === 'host_shop_review') {
+    const { data: host, error: hostError } = await supabase.from('host_shop_applications')
+      .select('shop_name,email,address,license_info,intake').eq('id', item.subject_id).single();
+    if (hostError || !host) throw new Error('Host Shop application could not load.');
+    subject = host;
+    const info = subject.license_info;
+    const suffix = '-' + subject.email.toLowerCase().replace(/[^a-z0-9]/g, '_');
+    const paths = [info?.shopLicenseDocument, info?.liabilityInsuranceDocument,
+      info?.supervisor?.licenseDocument, info?.workersCompDocument, info?.einDocument]
+      .filter(path => typeof path === 'string' &&
+        /^host-shop-(license|insurance-coi|supervisor-license|workers-comp|ein)-documents\/[a-z0-9_-]+\.(pdf|jpg|png|webp)$/.test(path) &&
+        path.slice(0, path.lastIndexOf('.')).endsWith(suffix));
+    hostFiles = await getAdminDocumentUrlByPath({ adminId: user.id, filePaths: paths, context: 'review_queue' });
+  } else if (item.subject_type === 'document') {
     const { data: doc } = await supabase
       .from('documents')
       .select('*')
@@ -132,6 +146,7 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
   const decisions = decisionHistory || [];
 
   const queueTypeLabels: Record<string, string> = {
+    host_shop_review: 'Host Shop Review',
     document_review: 'Document Review',
     transcript_review: 'Transcript Review',
     partner_docs_review: 'Partner Documents',
@@ -195,6 +210,25 @@ export default async function ReviewDetailPage({ params }: { params: Promise<{ i
             </div>
           )}
 
+          {item.queue_type === 'host_shop_review' && subject && (
+            <section className="space-y-2 rounded-lg border bg-white p-4">
+              <h3 className="font-semibold">{subject.shop_name}</h3>
+              <p>{subject.address}</p>
+              <p>Programs — {subject.intake?.programs?.join(', ')}</p>
+              <p>Supervisor — {subject.license_info?.supervisor?.name} · {subject.license_info?.supervisor?.licenseNumber}</p>
+              <p>Business license — {subject.license_info?.licenseNumber}</p>
+              <p>Employees — {subject.intake?.numberOfEmployees || 'Unspecified'}</p>
+              <p>Authorized signer — {subject.intake?.authorizedSigner?.name}</p>
+              {Object.entries(hostFiles).map(([path, url]) => url && (
+                <a className="block underline" key={path} href={url} target="_blank" rel="noopener noreferrer">
+                  {path.split('/')[0].replace(/^host-shop-|-documents$/g, '').replaceAll('-', ' ')}
+                </a>
+              ))}
+              {Object.values(hostFiles).filter(Boolean).length !== 5 && (
+                <p role="alert">Some evidence is unavailable. Verify all five documents before approval.</p>
+              )}
+            </section>
+          )}
           {/* Document Preview */}
           {document && (
             <div className="bg-white border rounded-lg p-4">

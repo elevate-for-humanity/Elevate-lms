@@ -60,6 +60,7 @@ export default function NotificationSettingsPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [saved, setSaved] = useState(false);
 
   const [settings, setSettings] = useState<NotificationSettings>({
@@ -117,22 +118,22 @@ export default function NotificationSettingsPage() {
 
   const handleSave = async () => {
     setSaving(true);
-
-    const supabase = createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-
-    if (user) {
-      await supabase
-        .from('profiles')
-        .update({ notification_preferences: settings })
-        .eq('id', user.id);
+    setSaved(false);
+    setSaveError('');
+    try {
+      const supabase = createClient();
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) throw new Error('Login required');
+      const {data, error} = await supabase.from('profiles')
+        .update({ notification_preferences: settings }).eq('id', user.id).select('id').single();
+      if (error || data?.id !== user.id) throw new Error('Save failed');
+      setSaved(true);
+      setTimeout(() => setSaved(false), 3000);
+    } catch {
+      setSaveError('Preferences could not be saved. Please try again.');
+    } finally {
+      setSaving(false);
     }
-
-    setSaving(false);
-    setSaved(true);
-    setTimeout(() => setSaved(false), 3000);
   };
 
   const updateEmailSetting = (key: keyof NotificationSettings['email'], value: boolean) => {
@@ -187,13 +188,13 @@ export default function NotificationSettingsPage() {
               <p className="text-slate-700 mt-1">Manage how you receive notifications</p>
             </div>
             <button
-              onClick={handleSave}
+              aria-label={saveError || "Save preferences"} onClick={handleSave}
               disabled={saving}
               className="inline-flex items-center gap-2 px-4 py-2 bg-brand-blue-600 text-white rounded-lg hover:bg-brand-blue-700 disabled:opacity-50"
             >
               {saving ? (
                 <Loader2 className="w-4 h-4 animate-spin" />
-              ) : saved ? (
+              ) : saveError ? <span role="alert">{saveError}</span> : saved ? (
                 <>
                   <Bell className="w-4 h-4" />
                   Saved!

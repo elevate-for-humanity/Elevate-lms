@@ -44,6 +44,37 @@ class SettingsTests(unittest.TestCase):
         with self.assertRaises(ValueError):m.settings(system,stale,menu)
         for bad in ['00','1000','',None]:
             with self.assertRaises(ValueError):m.settings({**self.system(),'admin_extension':bad},[{'extension':'105'}])
+    def test_operator_target_parses_ring_and_voicemail_from_file_and_readback(self):
+        file_text = ('; Managed Elevate operator fallback\n[elevate-operator]\n'
+            'exten => s,1,GotoIf($[${DIALPLAN_EXISTS(elevate-pwa-extensions,100,1)}=0]?voicemail)\n'
+            ' same => n,Gosub(elevate-pwa-extensions,100,1)\n'
+            ' same => n(voicemail),VoiceMail(100@elevate,u)\n')
+        self.assertEqual(m.operator_target(file_text), '100')
+        readback = ("[ Context 'elevate-operator' created by 'pbx_config' ]\n"
+            "  's' => 1. Gosub(elevate-pwa-extensions,100,1) [extensions.conf:10]\n"
+            "        2. VoiceMail(100@elevate,u) [extensions.conf:11]\n")
+        self.assertEqual(m.operator_target(readback), '100')
+        for bad in ['', 'Gosub(elevate-pwa-extensions,100,1)', 'VoiceMail(100@elevate,u)',
+                    'Gosub(elevate-pwa-extensions,100,1)\nVoiceMail(101@elevate,u)',
+                    'Gosub(elevate-pwa-extensions,100,1)\nGosub(elevate-pwa-extensions,101,1)\nVoiceMail(100@elevate,u)',
+                    'Gosub(elevate-pwa-extensions,100,1)\nVoiceMail(100@elevate,u)\nVoiceMail(100@elevate,u)']:
+            with self.assertRaisesRegex(ValueError, 'PARIS_OPERATOR_TARGET_UNVERIFIED'):
+                m.operator_target(bad)
+    def test_operator_cross_check_fails_when_any_source_disagrees(self):
+        live = 'Gosub(elevate-pwa-extensions,100,1)\nVoiceMail(100@elevate,u)'
+        self.assertEqual(m.check_operator_target('100', live, '100'), '100')
+        cases = [
+            ('100', live.replace('100', '0'), '100', 'live_operator_target=0'),
+            ('100', live, '101', 'PARIS_OPERATOR_EXTENSION=101'),
+            ('0', live, '0', 'admin_extension=0 live_operator_target=100'),
+        ]
+        for admin, text, env, fragment in cases:
+            with self.assertRaisesRegex(ValueError, 'PARIS_OPERATOR_TARGET_MISMATCH admin_extension=' + admin + r' live_operator_target=\S+ PARIS_OPERATOR_EXTENSION=' + env):
+                m.check_operator_target(admin, text, env)
+            try:
+                m.check_operator_target(admin, text, env)
+            except ValueError as error:
+                self.assertIn(fragment, str(error))
     def test_refuses_active_or_unknown_calls(self):
         for output in ['1 active call','unknown','']:
             with patch.object(m,'run',return_value=output),self.assertRaises(ValueError):m.require_idle()
@@ -68,6 +99,8 @@ class SettingsTests(unittest.TestCase):
             config.parent.mkdir(parents=True);config.write_text('old-settings')
             main=root/'opt/elevate-pbx/repo/infra/pbx/asterisk/extensions.conf'
             main.parent.mkdir(parents=True);main.write_text('old-dialplan')
+            operator=main.parent/'elevate-operator.conf'
+            operator.write_text('[elevate-operator]\nexten => s,1,Gosub(elevate-pwa-extensions,0,1)\n same => n(voicemail),VoiceMail(0@elevate,u)\n')
             def mapped(value):
                 text=str(value)
                 return root/text.lstrip('/') if text.startswith(('/etc/','/var/lib/','/opt/elevate-pbx/')) else real_path(value)
@@ -76,6 +109,8 @@ class SettingsTests(unittest.TestCase):
                 nonlocal failed
                 if args[:2]==['systemctl','is-active']:return 'active'
                 if args[-3:]==['id','-g','asterisk']:return '0'
+                if args[-1]=='dialplan show s@elevate-operator':
+                    return " 's' => 1. Gosub(elevate-pwa-extensions,0,1)\n        2. VoiceMail(0@elevate,u)\n"
                 if args==['systemctl','restart','elevate-paris-gateway.service'] and not failed:
                     failed=True;raise ValueError('restart failed')
                 return ''
@@ -87,4 +122,33 @@ class SettingsTests(unittest.TestCase):
             for name in ['launch.mjs','turn-adapter.mjs','ari-media.mjs','menu.mjs']:
                 self.assertEqual((live/name).read_text(),'old-'+name)
             self.assertFalse((root/'etc/systemd/system/elevate-paris-turn.service.d/30-dashboard-settings.conf').exists())
+    def test_repair_refuses_operator_target_mismatch_before_writing(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            real_path=Path
+            root=Path(temporary)
+            live=root/'live';live.mkdir()
+            source=root/'source';source.mkdir()
+            for name in ['launch.mjs','turn-adapter.mjs','ari-media.mjs','menu.mjs']:
+                (live/name).write_text('old-'+name);(source/name).write_text('new-'+name)
+            config=root/'etc/elevate-pbx/paris-dashboard-settings.conf'
+            config.parent.mkdir(parents=True);config.write_text('old-settings')
+            main=root/'opt/elevate-pbx/repo/infra/pbx/asterisk/extensions.conf'
+            main.parent.mkdir(parents=True);main.write_text('old-dialplan')
+            operator=main.parent/'elevate-operator.conf'
+            operator.write_text('[elevate-operator]\nexten => s,1,Gosub(elevate-pwa-extensions,100,1)\n same => n(voicemail),VoiceMail(100@elevate,u)\n')
+            def mapped(value):
+                text=str(value)
+                return root/text.lstrip('/') if text.startswith(('/etc/','/var/lib/','/opt/elevate-pbx/')) else real_path(value)
+            def command(args):
+                if args[:2]==['systemctl','is-active']:return 'active'
+                if args[-3:]==['id','-g','asterisk']:return '0'
+                return ''
+            with patch.object(m,'Path',side_effect=mapped),patch.object(m,'ROOT',live),patch.object(m,'run',side_effect=command),patch.object(m,'require_idle'),patch.object(m,'read_authority',return_value=m.settings(self.system(),[{'extension':'0'}])):
+                with self.assertRaisesRegex(ValueError,'PARIS_OPERATOR_TARGET_MISMATCH admin_extension=0 live_operator_target=100 PARIS_OPERATOR_EXTENSION=0'):
+                    m.repair(source)
+            self.assertEqual(config.read_text(),'old-settings')
+            self.assertEqual(main.read_text(),'old-dialplan')
+            self.assertEqual(operator.read_text(),'[elevate-operator]\nexten => s,1,Gosub(elevate-pwa-extensions,100,1)\n same => n(voicemail),VoiceMail(100@elevate,u)\n')
+            for name in ['launch.mjs','turn-adapter.mjs','ari-media.mjs','menu.mjs']:
+                self.assertEqual((live/name).read_text(),'old-'+name)
 if __name__=='__main__': unittest.main()

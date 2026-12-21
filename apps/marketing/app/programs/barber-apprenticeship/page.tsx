@@ -368,8 +368,13 @@ export default async function BarberApprenticeshipPage() {
               the option you choose.
             </p>
             <div className="mt-7 flex flex-col gap-3 sm:flex-row sm:flex-wrap">
+              {/* The calculator is embedded on this page. This button used
+                  to link to the auth-guarded payment-setup route, which
+                  bounces a new visitor to sign-in (and a signed-in visitor
+                  without a barber enrollment back to apply) instead of
+                  showing the calculator. */}
               <Link
-                href="/programs/barber-apprenticeship/payment-setup"
+                href="#barber-payment-calculator"
                 className="inline-flex min-h-12 items-center justify-center rounded-xl bg-brand-red-600 px-7 py-3.5 font-black text-white hover:bg-brand-red-700"
               >
                 Open Payment Calculator
@@ -388,7 +393,9 @@ export default async function BarberApprenticeshipPage() {
               </Link>
             </div>
           </div>
-          <PaymentPlanCalculator programSlug="barber-apprenticeship" initialPricing={{ tuitionCents: TUITION_CENTS, programName: program.title }} />
+          <div id="barber-payment-calculator" className="scroll-mt-24">
+            <PaymentPlanCalculator programSlug="barber-apprenticeship" initialPricing={{ tuitionCents: TUITION_CENTS, programName: program.title }} />
+          </div>
         </div>
       </section>
 

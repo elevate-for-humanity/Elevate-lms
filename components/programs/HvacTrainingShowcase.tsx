@@ -80,7 +80,7 @@ export function HvacLabHero() {
 
 export function HvacProgramFilm({ assistance = true }: { assistance?: boolean }) {
   return (
-    <section id="hvac-program-film" aria-labelledby="hvac-film-title" className="mt-8 grid items-start gap-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-8 lg:grid-cols-[1fr_0.65fr]">
+    <section id="hvac-program-film" tabIndex={-1} aria-labelledby="hvac-film-title" className="mt-8 grid scroll-mt-24 items-start gap-6 rounded-2xl border border-slate-200 bg-slate-50 p-5 sm:p-8 lg:grid-cols-[1fr_0.65fr]">
       <div>
         <p className="text-sm font-bold uppercase tracking-widest text-orange-800">Inside the program</p>
         <h3 id="hvac-film-title" className="mt-3 text-3xl font-black text-slate-950">See your next chapter.</h3>

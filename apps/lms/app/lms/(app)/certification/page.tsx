@@ -29,7 +29,7 @@ const STATE_STYLES: Record<CredentialLifecycleState, { label: string; color: str
   not_eligible: { label: 'Not Eligible', color: 'bg-white text-slate-700' },
   eligible: { label: 'Eligible', color: 'bg-brand-blue-100 text-brand-blue-700' },
   payment_required: { label: 'Payment Required', color: 'bg-yellow-100 text-yellow-700' },
-  payment_pending: { label: 'Funding Pending', color: 'bg-orange-100 text-orange-700' },
+  payment_pending: { label: 'Processing', color: 'bg-orange-100 text-orange-700' },
   payment_approved: { label: 'Approved', color: 'bg-brand-green-100 text-brand-green-700' },
   scheduled: { label: 'Exam Scheduled', color: 'bg-brand-blue-100 text-brand-blue-700' },
   attempted: { label: 'Exam Submitted', color: 'bg-purple-100 text-purple-700' },
@@ -154,8 +154,6 @@ export default async function CertificationPage() {
                   const action = getNextAction(state);
                   const isSponsoredPending =
                     funding.fundingSource !== 'self_pay' && funding.fundingStatus === 'pending';
-                  const isSponsoredApproved =
-                    funding.fundingSource !== 'self_pay' && funding.fundingStatus === 'approved';
 
                   const ctaHref = (() => {
                     if (state === 'payment_required' && !isSponsoredPending)
@@ -212,11 +210,10 @@ export default async function CertificationPage() {
                                 Questions? Call ${PLATFORM_DEFAULTS.supportPhone}.
                               </p>
                             )}
-                            {isSponsoredApproved && state === 'payment_approved' && (
-                              <p className="text-xs text-brand-green-700 mt-0.5 font-medium">
-                                Your exam fee is covered — no payment required.
-                              </p>
-                            )}
+                            {/* No funding/coverage display on student surfaces
+                                (owner directive, Dec 14, 2026): the Approved state
+                                and its next action already tell the learner what
+                                to do; who covers the fee is a staff-side record. */}
                           </div>
                           {ctaHref && !isSponsoredPending && (
                             <Link
@@ -381,7 +378,7 @@ export default async function CertificationPage() {
           <div className="bg-white border rounded-xl p-6">
             <h3 className="font-semibold mb-2">Need Help?</h3>
             <p className="text-sm text-slate-700 mb-3">
-              Questions about your exam, funding, or credentials?
+              Questions about your exam or credentials?
             </p>
             <a
               href={`tel:${PLATFORM_DEFAULTS.supportPhone.replace(/[^0-9]/g, "")}`}

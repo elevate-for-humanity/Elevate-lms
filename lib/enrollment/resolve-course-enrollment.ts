@@ -5,6 +5,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 export type CourseEnrollmentResolution = {
   id: string;
   status: string;
+  enrollment_state: string | null;
   program_id: string | null;
   funding_program_id: string | null;
   course_id: string | null;
@@ -28,7 +29,7 @@ export async function resolveCourseEnrollment(
 
   const { data: directRows, error: directError } = await db
     .from('program_enrollments')
-    .select('id,status,program_id,funding_program_id,course_id,user_id,student_id,updated_at')
+    .select('id,status,enrollment_state,program_id,funding_program_id,course_id,user_id,student_id,updated_at')
     .or(`user_id.eq.${userId},student_id.eq.${userId}`)
     .is('revoked_at', null)
     .eq('course_id', courseId)
@@ -54,7 +55,7 @@ export async function resolveCourseEnrollment(
 
   const { data: programRows, error: programEnrollmentError } = await db
     .from('program_enrollments')
-    .select('id,status,program_id,funding_program_id,course_id,user_id,student_id,updated_at')
+    .select('id,status,enrollment_state,program_id,funding_program_id,course_id,user_id,student_id,updated_at')
     .or(`user_id.eq.${userId},student_id.eq.${userId}`)
     .is('revoked_at', null)
     .in('program_id', programIds)

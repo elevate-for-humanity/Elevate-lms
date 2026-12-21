@@ -10,6 +10,8 @@ const h = vi.hoisted(() => ({
   billingKeys: vi.fn(),
   tenantId: vi.fn(),
   orgId: vi.fn(),
+  browserUser: vi.fn(),
+  browserCreateClient: vi.fn(),
 }));
 
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: vi.fn(async () => null) }));
@@ -17,6 +19,10 @@ vi.mock('@/lib/billing/providers/quickbooks', () => ({
   createQuickBooksBillingProvider: () => ({ createManualInvoice: h.invoice }),
 }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => ({})) }));
+vi.mock('@/lib/supabase/client', async (importOriginal) => {
+  const original = await importOriginal<typeof import('@/lib/supabase/client')>();
+  return { ...original, createClient: h.browserCreateClient, createBrowserClient: h.browserCreateClient };
+});
 vi.mock('@/lib/auth/resolve-session', () => ({ getVerifiedUser: h.verifiedUser }));
 vi.mock('@/lib/platform/resolve-tenant-for-user', () => ({
   resolveTenantIdForUser: h.tenantId,
@@ -97,6 +103,8 @@ beforeEach(() => {
   h.tenantId.mockResolvedValue('tenant-1');
   h.orgId.mockResolvedValue('org-1');
   h.billingKeys.mockResolvedValue(['user:user-1', 'organization:org-1']);
+  h.browserCreateClient.mockImplementation(() => ({ auth: { getUser: h.browserUser } }));
+  h.browserUser.mockResolvedValue({ data: { user: null }, error: null });
 });
 
 // --- Repair 5a: cart count/contents share one source of truth ------------
@@ -116,16 +124,34 @@ describe('cart aggregates', () => {
 
 // --- Repair 5b: store header reflects the session -------------------------
 describe('store header auth state', () => {
+  // StoreHeader is synchronous and prerenderable (the packaged-page contract
+  // renders it statically), so the account control resolves the browser
+  // session on the client after mount. These tests pin the same visible
+  // outcomes the server-rendered version pinned — a signed-in buyer sees
+  // their account and Sign Out, never Sign In — through that client path.
   it('shows the signed-in buyer and a sign-out control instead of Sign In', async () => {
-    render(await StoreHeader());
-    expect(screen.getByText('buyer@example.test')).toBeTruthy();
+    h.browserUser.mockResolvedValue({
+      data: { user: { id: 'user-1', email: 'buyer@example.test' } },
+      error: null,
+    });
+    render(<StoreHeader />);
+    expect(await screen.findByText('buyer@example.test')).toBeTruthy();
     expect(screen.getByRole('button', { name: 'Sign Out' })).toBeTruthy();
     expect(screen.queryByText('Sign In')).toBeNull();
   });
 
   it('shows Sign In when there is no session', async () => {
-    h.verifiedUser.mockResolvedValue({ status: 'anonymous', user: null, error: null });
-    render(await StoreHeader());
+    render(<StoreHeader />);
+    await waitFor(() => expect(h.browserUser).toHaveBeenCalled());
+    expect(screen.getByText('Sign In')).toBeTruthy();
+    expect(screen.queryByText('Sign Out')).toBeNull();
+  });
+
+  it('keeps the signed-out rendering when the browser client cannot be created', async () => {
+    h.browserCreateClient.mockImplementation(() => {
+      throw new Error('SUPABASE_CONFIGURATION_MISSING: Database connection configuration is unavailable.');
+    });
+    render(<StoreHeader />);
     expect(screen.getByText('Sign In')).toBeTruthy();
     expect(screen.queryByText('Sign Out')).toBeNull();
   });

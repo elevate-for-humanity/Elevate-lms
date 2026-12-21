@@ -1,3 +1,4 @@
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
@@ -23,12 +24,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
 
   const { data: existing, error: fetchError } = await db
     .from('external_modules')
-    .select('id, approval_status')
+    .select('id, approval_status, provider, title, description, external_url')
     .eq('id', id)
     .maybeSingle();
 
   if (fetchError) return safeInternalError(fetchError, 'Failed to fetch external module');
   if (!existing) return safeError('External module not found', 404);
+  if (isBlockedExternalTraining(existing)) return safeError('Training provider is not permitted', 422);
   if (existing.approval_status === 'approved') return safeError('Module already approved', 409);
 
   const { error: updateError } = await db

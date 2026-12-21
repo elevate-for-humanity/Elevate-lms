@@ -215,6 +215,13 @@ test('the Marketing reader must verify before native writer jobs can run',()=>{
  assert.match(root,/release-coordination\.mjs claim-lock/);
  assert.match(root,/release-coordination\.mjs release-lock/);
 });
+test('stale dispatches fail admission before claiming a lock and cannot run lock cleanup',()=>{
+ const admission=root.split('  schema-admission:\n')[1].split(/\n  [a-z][a-z-]*:/)[0];
+ assert.match(admission,/REQUESTED_SHA.*GITHUB_SHA[\s\S]*RELEASE_REVISION_MISMATCH[\s\S]*exit 1[\s\S]*claim-approved-release\.mjs/);
+ const cleanup=root.split('  release-lock-release:\n')[1];
+ assert.match(cleanup,/if: .*always\(\).*github\.event_name == 'workflow_dispatch'.*github\.ref == 'refs\/heads\/main'.*inputs\.requested_sha == github\.sha/);
+ assert.match(cleanup,/release-coordination\.mjs release-lock/);
+});
 test('service submission is native even when resuming the original job after interruption',()=>{
  assert.doesNotMatch(impl,/actions\/workflows\/\$\{workflow\}\/dispatches/);
  assert.equal([...root.matchAll(/uses: \.\/\.github\/workflows\/deploy-(?:admin|google-(?:lms-trigger|marketing-trigger|store-runtime))\.yml/g)].length,4);
@@ -224,9 +231,11 @@ test('service submission is native even when resuming the original job after int
 
 test('independent cutover runs once after all web tests and cannot race Studio rebinding',()=>{
  const stage=root.slice(root.indexOf('  independent-cutover:'));
- assert.match(stage,/needs: \[admin, marketing, marketing-acceptance, lms, store, release, studio-browser, holder-receipt-protections\]/);
+ assert.match(stage,/needs: \[admin, marketing, marketing-acceptance, lms, store, release, studio-browser, studio-public-route, holder-receipt-protections\]/);
  assert.match(stage,/studio_required == 'true' && needs\.studio-browser\.result == 'success'/);
  assert.match(stage,/studio_required == 'false' && needs\.studio-browser\.result == 'skipped'/);
+ assert.match(stage,/studio_required == 'true' && needs\.studio-browser\.result == 'success' && needs\.studio-public-route\.result == 'skipped'/);
+ assert.match(stage,/studio_required == 'false' && needs\.studio-browser\.result == 'skipped' && needs\.studio-public-route\.result == 'success'/);
  assert.match(stage,/needs\.holder-receipt-protections\.result == 'success'/);
  assert.match(root,/holder-writer-rollback:\n    needs: \[lms, marketing, marketing-acceptance\]/);
  assert.match(root,/holder-receipt-protections:\n    needs: \[holder-writer-rollback\]/);

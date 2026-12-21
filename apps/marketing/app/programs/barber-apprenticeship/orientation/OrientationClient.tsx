@@ -147,9 +147,9 @@ export default function BarberOrientationClient({ payment }: { payment: BarberPa
       const response = await fetch('/api/enrollment/complete-orientation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ program: 'barber-apprenticeship' }),
+        body: JSON.stringify({ acknowledged, program: 'barber-apprenticeship' }),
       });
-      if (!response.ok) {
+      if (!response.ok || !(await response.json()).enrollmentId) {
         throw new Error('Failed to complete orientation');
       }
       router.push('/programs/barber-apprenticeship/documents');

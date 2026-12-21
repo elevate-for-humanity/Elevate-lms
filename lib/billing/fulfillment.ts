@@ -11,7 +11,7 @@ import { TESTING_CENTER } from '@/lib/testing/testing-config';
 import { testingAppointmentLabel, testingCalendarUrl } from '@/lib/testing/booking-calendar';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { notifyAdminOfStudentPayment } from '@/lib/billing/notify-student-payment';
-import { recordSchoolInvoiceOrder } from '@/lib/billing/school-invoice-order';
+import { recordSchoolInvoiceOrder, schoolInvoiceSnapshot } from '@/lib/billing/school-invoice-order';
 import { initialTuitionPaymentSummary } from '@/lib/billing/enrollment-payment-summary';
 
 type Database = any;
@@ -435,10 +435,19 @@ export async function fulfillPaidBillingInvoice(
   }
 
   if (job.fulfillment_type === 'program_enrollment') {
-    const schoolOrder = await recordSchoolInvoiceOrder(db, job.billing_invoice_id, payload);
+    if (!payload.student_id || !payload.enrollment_id || !job.billing_invoice_id ||
+        !Number.isSafeInteger(Number(payload.amount_cents)) || Number(payload.amount_cents) <= 0)
+      throw new Error('Incomplete paid program enrollment.');
+    const schoolOrder = schoolInvoiceSnapshot(payload);
     const needsApplication = payload.full_application_required === true;
-    const result = await db
-      .from('program_enrollments')
+    const owned = (query: any) => {
+      let scoped = query.eq('id', payload.enrollment_id).eq('student_id', payload.student_id)
+        .eq('funding_source', 'self_pay').is('revoked_at', null).is('suspended_at', null)
+        .is('cancelled_at', null).is('refunded_at', null).is('paused_at', null);
+      if (payload.program_id) scoped = scoped.eq('program_id', payload.program_id);
+      return scoped;
+    };
+    const result = await owned(db.from('program_enrollments')
       .update({
         status: schoolOrder ? 'pending' : 'active',
         payment_status: 'paid',
@@ -449,13 +458,22 @@ export async function fulfillPaidBillingInvoice(
         billing_provider: 'quickbooks',
         payment_provider: 'quickbooks',
         payment_reference: job.billing_invoice_id,
-        ...(schoolOrder ? {} : { access_granted_at: new Date().toISOString() }),
         updated_at: new Date().toISOString(),
-      })
-      .eq('id', payload.enrollment_id)
-      .eq('payment_status', 'pending');
+      }))
+      .in('status', ['pending', 'checkout_pending'])
+      .eq('payment_status', 'pending')
+      .select('id,payment_reference').maybeSingle();
     if (result.error) throw new Error(result.error.message);
-    await notifyAdminOfStudentPayment(db, job.billing_invoice_id, payload);
+    // A zero-row update can be a replay, a hold or the wrong learner. Only
+    // resume downstream work for this exact invoice and enrollment.
+    if (!result.data) {
+      const prior = await owned(db.from('program_enrollments').select('id,payment_reference'))
+        .eq('status', schoolOrder ? 'pending' : 'active')
+        .eq('payment_status', 'paid').eq('payment_reference', job.billing_invoice_id)
+        .eq('amount_paid_cents', payload.amount_cents).maybeSingle();
+      if (prior.error || !prior.data) throw new Error('Paid enrollment delivery requires reconciliation.');
+    }
+    if (schoolOrder) await recordSchoolInvoiceOrder(db, job.billing_invoice_id, payload);
     if (!schoolOrder) {
       // Verified QuickBooks payment on a self-pay enrollment: the student is
       // fully enrolled at payment. A still-outstanding full application is a
@@ -467,9 +485,11 @@ export async function fulfillPaidBillingInvoice(
       // pending for their own registration flow. When the student later
       // submits the full application, activatePaidApplication links it and
       // activates installments against this same enrollment + invoice.
-      await grantPaidEnrollmentAccess(db, payload.enrollment_id);
+      if (!await grantPaidEnrollmentAccess(db, payload.enrollment_id, job.billing_invoice_id))
+        throw new Error('Paid program access could not be confirmed.');
       await queuePaidProgramWelcome(db, payload.enrollment_id);
     }
+    await notifyAdminOfStudentPayment(db, job.billing_invoice_id, payload);
     if (schoolOrder) {
       const { sendSchoolRegistrationEmail } =
         await import('@/lib/billing/school-registration-email');
@@ -490,6 +510,38 @@ export async function fulfillPaidBillingInvoice(
     // Receipt email (guest or account buyer), sent exactly once.
     const { sendStoreOrderReceipt } = await import('@/lib/store/order-receipt');
     await sendStoreOrderReceipt(db, payload.store_order_id);
+    return;
+  }
+
+  if (job.fulfillment_type === 'store_subscription_renewal') {
+    if (!job.paid_at || !Number.isFinite(Date.parse(job.paid_at))) {
+      throw new Error('Verified payment timestamp is required for subscription delivery');
+    }
+    // Renewal of a subscription cart item: re-grant the product entitlement
+    // for the newly paid period. Guest buyers have no account entitlement;
+    // their schedule + invoice remain the record.
+    if (payload.user_id && payload.product_id) {
+      const now = new Date().toISOString();
+      const values = {
+        name: payload.name || payload.slug || 'Store subscription',
+        description: `Store subscription renewal: ${payload.name || payload.slug || payload.product_id}`,
+        status: 'active',
+        entitlement_type: 'subscription',
+        granted_at: now,
+        billing_provider: 'quickbooks',
+        provider_payment_id: job.billing_invoice_id,
+        updated_at: now,
+      };
+      const existing = await db.from('user_entitlements').select('id,status,revoked_at')
+        .eq('user_id', payload.user_id).eq('product_id', payload.product_id).limit(1).maybeSingle();
+      if (existing.error) throw new Error(existing.error.message);
+      if (existing.data?.revoked_at || existing.data?.status === 'revoked')
+        throw new Error('Revoked store access requires staff review');
+      const saved = existing.data?.id
+        ? await db.from('user_entitlements').update(values).eq('id', existing.data.id)
+        : await db.from('user_entitlements').insert({ user_id: payload.user_id, product_id: payload.product_id, ...values });
+      if (saved.error) throw new Error(saved.error.message);
+    }
     return;
   }
 

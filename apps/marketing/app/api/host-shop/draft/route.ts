@@ -61,6 +61,9 @@ export async function POST(request: Request) {
     const state = clean(body.state || 'Indiana', 80);
     const zip = clean(body.zip, 20);
     const businessType = clean(body.industryType || 'salon', 50);
+    const licenseNumber = clean(body.licenseNumber, 100);
+    const numberOfChairs = clean(body.numberOfChairs, 20);
+    const numberOfEmployees = clean(body.numberOfEmployees, 20);
     const rawPrograms: unknown[] = Array.isArray(body.programs) ? body.programs : [];
     const programs: string[] = [
       ...new Set(
@@ -152,6 +155,8 @@ export async function POST(request: Request) {
       dbaName: businessName === legalBusinessName ? null : businessName,
       contactName,
       programs,
+      numberOfChairs: numberOfChairs || null,
+      numberOfEmployees: numberOfEmployees || null,
       source: 'host-shop-save-and-finish-later',
       draftSavedAt: now,
       missingRequirements: [
@@ -173,7 +178,7 @@ export async function POST(request: Request) {
       contact_email: email,
       business_name: legalBusinessName,
       status: 'drafted',
-      license_info: {},
+      license_info: licenseNumber ? { licenseNumber } : {},
       intake,
       updated_at: now,
     };

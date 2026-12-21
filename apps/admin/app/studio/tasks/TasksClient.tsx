@@ -32,8 +32,8 @@ export default function TasksClient({
   conversationId?: string | null;
 }) {
   const [tasks, setTasks] = useState<Task[]>([]);
-  const [view, setView] = useState<'current' | 'all' | 'conversation'>('current');
-  const history = view !== 'current';
+  const [view, setView] = useState<'current' | 'closed' | 'all' | 'conversation'>('current');
+  const history = view === 'all' || view === 'conversation';
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -44,6 +44,7 @@ export default function TasksClient({
     setLoading(true);
     try {
       const query = new URLSearchParams({ view: history ? 'openhands-history' : 'current' });
+      if (!history) query.set('queue', view === 'closed' ? 'closed' : 'open');
       if (conversationId && view !== 'all') query.set('conversationId', conversationId);
       if (history) query.set('limit', '100');
       const res = await fetch(`/api/admin/dev-studio/tasks?${query}`, { cache: 'no-store' });
@@ -147,8 +148,17 @@ export default function TasksClient({
       <div className={`mx-auto max-w-5xl px-6 ${embedded ? 'py-5' : 'py-10'}`}>
         <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
           <p className="text-sm text-slate-500">
-            {tasks.length} {history ? 'historical OpenHands' : conversationId ? 'conversation' : 'Studio'} tasks
+            {tasks.length} {history ? 'historical OpenHands' : view === 'closed' ? 'closed' : 'open'} tasks
           </p>
+          {!history && (
+            <button
+              type="button"
+              onClick={() => changeView(view === 'closed' ? 'current' : 'closed')}
+              className="rounded-full border border-slate-200 px-4 py-2 text-sm font-medium text-slate-700"
+            >
+              {view === 'closed' ? 'Open tasks' : 'Completed and cancelled'}
+            </button>
+          )}
           <button
             type="button"
             aria-pressed={history}

@@ -13,6 +13,7 @@ import {
   validateVoicemailGreetingText,
 } from '@/lib/phone/voicemail-greeting';
 import { PHONE_MANAGER_ROLES } from '@/lib/phone/access';
+import { enqueuePbxApply } from '@/lib/phone/pbx-apply';
 import {hydrateProcessEnv} from '@/lib/secrets';
 
 export type PhoneActionState = { ok: boolean; message: string };
@@ -216,8 +217,13 @@ export async function savePhoneSettings(
       })
       .eq('id', id);
     if (error) return { ok: false, message: error.message };
+    const apply = await enqueuePbxApply(db, {
+      phoneSystemId: id,
+      kind: 'settings',
+      snapshot: { greeting, afterHours, routingMode, maxQueueSeconds },
+    });
     revalidatePath('/phone');
-    return { ok: true, message: 'Phone preferences saved to the database only; live PBX greetings, hours, routing and voicemail have NOT been applied or verified. Existing live phone configuration remains unchanged.' };
+    return { ok: apply.status === 'dispatched', message: apply.message };
   } catch (error) {
     return failure(error, 'Unable to save phone settings.');
   }
@@ -316,8 +322,10 @@ function validateVoicemailGreetingForm(
   return { ok: true, text: validated.text };
 }
 
-const VOICEMAIL_GREETING_SAVED_MESSAGE =
-  'Voicemail greeting saved. The phone system applies saved greetings when its greeting update runs; callers then hear the new greeting instead of the standard one.';
+async function voicemailGreetingSavedMessage(db: any, phoneSystemId: string): Promise<PhoneActionState> {
+  const apply = await enqueuePbxApply(db, { phoneSystemId, kind: 'voicemail_greeting' });
+  return { ok: apply.status === 'dispatched', message: apply.message };
+}
 
 /**
  * The default voicemail greeting for the whole phone system — also what
@@ -344,14 +352,11 @@ export async function saveVoicemailGreetingSettings(
       })
       .eq('id', id);
     if (error) return voicemailGreetingSaveError(error);
+    const apply = await voicemailGreetingSavedMessage(db, id);
     revalidatePath('/phone');
-    return {
-      ok: true,
-      message:
-        greeting.mode === 'text' && !validated.text
-          ? 'Default voicemail greeting cleared. Callers hear the standard voicemail prompts until a greeting is set.'
-          : VOICEMAIL_GREETING_SAVED_MESSAGE,
-    };
+    return greeting.mode === 'text' && !validated.text && apply.ok
+      ? { ok: true, message: 'Default voicemail greeting cleared and sent to the phone system to apply. Callers hear the standard voicemail prompts once the PBX confirms.' }
+      : apply;
   } catch (error) {
     return failure(error, 'Unable to save the voicemail greeting.');
   }
@@ -391,14 +396,11 @@ export async function saveExtensionVoicemailGreetingSettings(
     if (error) return voicemailGreetingSaveError(error);
     if (!updated)
       return { ok: false, message: 'That extension does not belong to this phone system.' };
+    const apply = await voicemailGreetingSavedMessage(db, workspace.phone_system_id);
     revalidatePath('/phone');
-    return {
-      ok: true,
-      message:
-        greeting.mode === 'text' && !validated.text
-          ? 'Extension greeting cleared. That mailbox now uses the default voicemail greeting.'
-          : VOICEMAIL_GREETING_SAVED_MESSAGE,
-    };
+    return greeting.mode === 'text' && !validated.text && apply.ok
+      ? { ok: true, message: 'Extension greeting cleared and sent to the phone system to apply. That mailbox uses the default greeting once the PBX confirms.' }
+      : apply;
   } catch (error) {
     return failure(error, 'Unable to save the extension voicemail greeting.');
   }
@@ -499,8 +501,14 @@ export async function saveMenuOption(
       { onConflict: 'phone_system_id,digit' },
     );
     if (error) return { ok: false, message: error.message };
+    const apply = await enqueuePbxApply(db, { phoneSystemId: id, kind: 'menu' });
     revalidatePath('/phone');
-    return { ok: true, message: `Menu option ${digit} now routes to ${label}.` };
+    return {
+      ok: apply.status === 'dispatched',
+      message: apply.status === 'dispatched'
+        ? `Menu option ${digit} saved for ${label} and sent to the phone system to apply.`
+        : apply.message,
+    };
   } catch (error) {
     return failure(error, 'Unable to save the menu option.');
   }
@@ -521,6 +529,7 @@ export async function setDefaultDestination(formData: FormData): Promise<void> {
     .update({ default_destination_id: destinationId, updated_at: new Date().toISOString() })
     .eq('id', id);
   if (error) throw new Error(error.message);
+  await enqueuePbxApply(db, { phoneSystemId: id, kind: 'destination' });
   revalidatePath('/phone');
 }
 
@@ -535,6 +544,7 @@ export async function toggleDestination(formData: FormData): Promise<void> {
     .eq('id', String(formData.get('destinationId') ?? ''))
     .eq('phone_system_id', id);
   if (error) throw new Error(error.message);
+  await enqueuePbxApply(db, { phoneSystemId: id, kind: 'destination' });
   revalidatePath('/phone');
 }
 
@@ -569,6 +579,7 @@ export async function removeDestination(formData: FormData): Promise<void> {
     .eq('id', destinationId)
     .eq('phone_system_id', id);
   if (error) throw new Error(error.message);
+  await enqueuePbxApply(db, { phoneSystemId: id, kind: 'destination' });
   revalidatePath('/phone');
 }
 
@@ -590,6 +601,7 @@ export async function removeMenuOption(formData: FormData): Promise<void> {
     .eq('id', optionId)
     .eq('phone_system_id', id);
   if (error) throw new Error(error.message);
+  await enqueuePbxApply(db, { phoneSystemId: id, kind: 'menu' });
   revalidatePath('/phone');
 }
 
@@ -599,7 +611,7 @@ export async function assignPhoneNumber(formData: FormData): Promise<void> {
   const profileId = String(formData.get('profileId') ?? '').trim() || null;
   const extension = String(formData.get('extension') ?? '').trim() || null;
   if (extension && !validPhoneExtension(extension)) {
-    throw new Error('Use 0 for the operator or a 2 to 6 digit extension.');
+    throw new Error('Use 0 for the operator or a 3-digit extension.');
   }
   const { data: number, error: numberError } = await db.from('phone_numbers')
     .select('assigned_profile_id').eq('id', phoneNumberId).eq('phone_system_id', id).single();
@@ -633,7 +645,7 @@ export async function saveProgramHolderExtension(formData: FormData): Promise<vo
   const extension = String(formData.get('extension') ?? '').trim();
   const department = String(formData.get('department') ?? '').trim() || null;
   if (!profileId || !validPhoneExtension(extension)) {
-    throw new Error('Select a staff member or Program Holder and enter 0 for the operator or a 2 to 6 digit extension.');
+    throw new Error('Select a staff member or Program Holder and enter 0 for the operator or a 3-digit extension.');
   }
   const { error } = await db.rpc('save_phone_extension', {
     p_workspace_id: workspace.id,
@@ -673,3 +685,4 @@ export async function destinationActionResult(_state:PhoneActionState,formData:F
 export async function createMeetingResult(_state:PhoneActionState,formData:FormData):Promise<PhoneActionState>{
  try{await createMeeting(formData);return {ok:true,message:'Meeting saved. Copy or share its link from the meeting list below.'};}catch(error){return failure(error,'The meeting could not be created.');}
 }
+

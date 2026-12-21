@@ -1,3 +1,4 @@
+import { sendInternalEmail } from '@/lib/email/send-internal';
 import { createClient } from '@/lib/supabase/server';
 
 import { generateShortId } from '@/lib/utils/id-generator';
@@ -65,19 +66,15 @@ async function _POST(req: NextRequest) {
 
     if (certError) throw certError;
 
-    // Send completion email
-    await fetch(`${process.env.NEXT_PUBLIC_SITE_URL}/api/emails/course-completion`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        userId,
-        courseId,
-        certificateNumber,
-      }),
-    });
+    const recipient = await supabase.from('profiles').select('email').eq('id',userId).maybeSingle();
+    const emailAccepted = !!recipient.data?.email && (await sendInternalEmail({
+      to: recipient.data.email, subject: 'Your course completion record',
+      text: 'Your course record is available in your Elevate dashboard. Certificate reference ' + certificateNumber,
+    })).ok;
 
     return NextResponse.json({
       success: true,
+      emailAccepted,
       certificateNumber,
     });
   } catch (error) {

@@ -101,6 +101,7 @@ for (const assigned of ['individual', null]) {
     const db = {auth:{getUser:async()=>({data:{user:{id:'learner'}}})},from(table){const q={select:()=>q,eq(k,v){lookedUp.push([table,k,v]);return q;},maybeSingle:async()=>({data:null,error:null})};return q;}};
     const dashboard = load('../lib/apprenticeship/load-apprenticeship-dashboard.ts', 'export async function loadApprenticeshipDashboard', null, 'loadApprenticeshipDashboard', {
       loadApprenticePortalData:async()=>({enrollment:{course_id:assigned,program_id:id},config:{label:'Course'}}), getProgramDashboardExtras:()=>({}), complianceLinksForProgram:()=>[], createClient:async()=>db,
+      getVerifiedUser:async(client)=>{ const { data } = await client.auth.getUser(); return { status: data?.user ? 'authenticated' : 'unauthenticated', user: data?.user ?? null, error: null, refreshed: false }; },
       resolveCourseIdFromDb:async()=>{mappingCalls++;return 'mapped';},
       loadPublishedLessonProgress:async(_db,course,user)=>{lookedUp.push(['progress',course,user]);return {totalLessons:3,completedLessons:2,percent:67};},
       resolveCourseEntryLinks:async(_db,course,user)=>{lookedUp.push(['links',course,user]);return {courseHref:`/lms/courses/${course}`,workbookHref:'/workbook',continueHref:'/lesson'};},

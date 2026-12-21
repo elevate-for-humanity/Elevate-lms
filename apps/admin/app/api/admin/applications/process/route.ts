@@ -126,7 +126,20 @@ export async function POST(req: NextRequest) {
 
       if (!result.success) {
         return NextResponse.json(
-          { error: result.error ?? 'Approval failed', completed_steps: steps },
+          {
+            error: result.error ?? 'Approval failed',
+            completed_steps: steps,
+            // A self-pay applicant who still owes the initial payment gets a
+            // working QuickBooks payment link, not a dead end.
+            ...(result.paymentRequired
+              ? {
+                  payment_required: true,
+                  payment_link: result.paymentLink ?? null,
+                  payment_provider: result.paymentProvider ?? null,
+                  payment_invoice_id: result.paymentInvoiceId ?? null,
+                }
+              : {}),
+          },
           { status: 400 },
         );
       }

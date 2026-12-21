@@ -1,5 +1,6 @@
 'use client';
 
+import { isBlockedExternalTraining } from '@/lib/curriculum/external-training-policy.mjs';
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
 import {
@@ -81,14 +82,14 @@ export default function CompletionApprovalCard({ rec, mode }: Props) {
             </div>
             <div>
               <span className="text-slate-400 block">Partner</span>
-              <a
+              {isBlockedExternalTraining(rec.course) ? <span>Historical credential</span> : <a
                 href={rec.course.external_url}
                 target="_blank"
                 rel="noopener noreferrer"
                 className="font-medium text-brand-blue-600 hover:underline inline-flex items-center gap-1"
               >
                 {rec.course.partner_name} <ExternalLink className="w-3 h-3" />
-              </a>
+              </a>}
             </div>
             <div>
               <span className="text-slate-400 block">Program</span>
@@ -96,6 +97,9 @@ export default function CompletionApprovalCard({ rec, mode }: Props) {
             </div>
           </div>
 
+          {mode === 'approve' && !rec.certificate_url && (
+            <p role="alert">The certificate could not be opened. Reload before approving.</p>
+          )}
           {/* Certificate preview */}
           {mode === 'approve' && rec.certificate_url && (
             <a
@@ -151,7 +155,7 @@ export default function CompletionApprovalCard({ rec, mode }: Props) {
             <div className="flex gap-2 mt-1">
               <button
                 onClick={() => callApprove('approve_credential')}
-                disabled={saving}
+                disabled={saving || !rec.certificate_url}
                 className="inline-flex items-center gap-1.5 text-sm font-semibold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2 rounded-lg disabled:opacity-50 transition"
               >
                 {saving ? (

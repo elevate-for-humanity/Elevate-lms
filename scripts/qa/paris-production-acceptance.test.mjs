@@ -132,11 +132,15 @@ test("requires the original schema and both rollouts and never gives the browser
     "utf8",
   ).split("  paris-document-proof:\n")[1];
   assert.match(qa, /environment: production/);
-  assert.match(qa, /PRODUCTION_E2E_LEARNER_EMAIL/);
+  assert.doesNotMatch(qa, /PRODUCTION_E2E_LEARNER_|GITHUB_ENV/);
+  assert.match(qa, /id: paris_identity/);
+  for (const key of ["email", "password", "actor"]) {
+    assert.ok(qa.includes("steps.paris_identity.outputs." + key));
+  }
   assert.match(qa, /production-acceptance.mjs verify/);
   assert.doesNotMatch(qa, /--trace|playwright-report\/|storageState\.json/);
-  const steps = qa.split(/\n      - /);
-  const commands = steps.map((step) => step.match(/^        run: (.+)$/m)?.[1]);
+  const steps = qa.split(/\n {6}- /);
+  const commands = steps.map((step) => step.match(/^ {8}run: (.+)$/m)?.[1]);
   const preflight = "node scripts/qa/paris-workspace-fixture.mjs preflight";
   const browser = "node tests/browser/paris-production-workspace.mjs";
   const cleanup = "node scripts/qa/paris-workspace-fixture.mjs cleanup";
@@ -160,9 +164,9 @@ test("requires the original schema and both rollouts and never gives the browser
   );
   assert.match(
     steps[commands.indexOf(cleanup)],
-    /if: always\(\) && steps\.paris_browser\.outcome != 'skipped'/,
+    /if: always\(\) && steps\.paris_identity\.outcome != 'skipped'/,
   );
-  assert.doesNotMatch(steps[receipt], /^        if:|continue-on-error:/m);
+  assert.doesNotMatch(steps[receipt], /^ {8}if:|continue-on-error:/m);
   assert.match(steps[receipt], /path: paris-production-receipt\.json/);
 });
 

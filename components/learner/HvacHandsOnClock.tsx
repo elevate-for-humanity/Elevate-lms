@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState } from 'react';
+import HvacClockInReadinessNote from './HvacClockInReadinessNote';
 
 type Enrollment = { id: string; program_slug: string };
 type Session = {
@@ -121,6 +122,11 @@ export default function HvacHandsOnClock() {
         I am attending supervised, hands-on HVAC training with my instructor.
       </label>}
       {open && <p className="my-3">Clocked in: {new Date(open.clock_in_at).toLocaleString()}</p>}
+      {!open && (
+        <HvacClockInReadinessNote
+          programSlug={enrollments.find((enrollment) => enrollment.id === selected)?.program_slug}
+        />
+      )}
       <button
         className="my-4 min-h-11 rounded bg-blue-800 px-5 py-3 font-bold text-white disabled:opacity-50"
         disabled={busy || previewing || (!open && (!selected || !attested))}

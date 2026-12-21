@@ -10,6 +10,7 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { isQaE2EIdentity } from '@/lib/qa/is-qa-e2e-identity';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { retryTransientSupabaseRead } from '@/lib/supabase/timed-fetch';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -22,14 +23,20 @@ async function resolveEnrollment(
   programSlug: string,
 ) {
   if (!programSlug) return null;
-  const { data, error } = await supabase
-    .from('program_enrollments')
-    .select('id,program_slug,status,enrollment_state')
-    .or(`user_id.eq.${userId},student_id.eq.${userId}`)
-    .eq('program_slug', programSlug)
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
+  // Required safe reads on this route retry only transient transport
+  // aborts (see retryTransientSupabaseRead); the identical
+  // owner/program-scoped query is rebuilt per attempt and writes below
+  // are never replayed.
+  const { data, error } = await retryTransientSupabaseRead(() =>
+    supabase
+      .from('program_enrollments')
+      .select('id,program_slug,status,enrollment_state')
+      .or(`user_id.eq.${userId},student_id.eq.${userId}`)
+      .eq('program_slug', programSlug)
+      .order('created_at', { ascending: false })
+      .limit(1)
+      .maybeSingle(),
+  );
   if (error) throw error;
   return data;
 }
@@ -64,19 +71,23 @@ async function _GET(request: NextRequest) {
       { data: documentTypes, error: typesError },
       { data: uploadedDocuments, error: docsError },
     ] = await Promise.all([
-      db
-        .from('apprentice_document_types')
-        .select('*')
-        .eq('program_slug', programSlug)
-        .order('display_order', { ascending: true }),
-      db
-        .from('documents')
-        .select(
-          'id, document_type, file_name, file_url, file_size_bytes, mime_type, status, verification_status, created_at, metadata',
-        )
-        .eq('user_id', user.id)
-        .contains('metadata', { program_slug: programSlug, enrollment_id: enrollment.id })
-        .order('created_at', { ascending: false }),
+      retryTransientSupabaseRead(() =>
+        db
+          .from('apprentice_document_types')
+          .select('*')
+          .eq('program_slug', programSlug)
+          .order('display_order', { ascending: true }),
+      ),
+      retryTransientSupabaseRead(() =>
+        db
+          .from('documents')
+          .select(
+            'id, document_type, file_name, file_url, file_size_bytes, mime_type, status, verification_status, created_at, metadata',
+          )
+          .eq('user_id', user.id)
+          .contains('metadata', { program_slug: programSlug, enrollment_id: enrollment.id })
+          .order('created_at', { ascending: false }),
+      ),
     ]);
     if (typesError) throw typesError;
     if (docsError) throw docsError;
@@ -132,13 +143,18 @@ async function _POST(request: NextRequest) {
     if (!enrollment)
       return NextResponse.json({ error: 'No enrollment found for this program' }, { status: 403 });
 
-    const { data: docType, error: docTypeError } = await db
-      .from('apprentice_document_types')
-      .select('*')
-      .eq('id', documentTypeId)
-      .eq('program_slug', programSlug)
-      .maybeSingle();
-    if (docTypeError || !docType)
+    const { data: docType, error: docTypeError } = await retryTransientSupabaseRead(() =>
+      db
+        .from('apprentice_document_types')
+        .select('*')
+        .eq('id', documentTypeId)
+        .eq('program_slug', programSlug)
+        .maybeSingle(),
+    );
+    // A read failure (after transient retries) is not an invalid type:
+    // surface it as a server error instead of blaming the learner's input.
+    if (docTypeError) throw docTypeError;
+    if (!docType)
       return NextResponse.json(
         { error: 'Invalid document type for this program' },
         { status: 400 },
@@ -190,12 +206,14 @@ async function _POST(request: NextRequest) {
         { status: 400 },
       );
 
-    const { data: existingDocs, error: existingError } = await db
-      .from('documents')
-      .select('id,status,verification_status,metadata,file_url')
-      .eq('user_id', user.id)
-      .eq('document_type', documentType)
-      .contains('metadata', { program_slug: programSlug, enrollment_id: enrollment.id });
+    const { data: existingDocs, error: existingError } = await retryTransientSupabaseRead(() =>
+      db
+        .from('documents')
+        .select('id,status,verification_status,metadata,file_url')
+        .eq('user_id', user.id)
+        .eq('document_type', documentType)
+        .contains('metadata', { program_slug: programSlug, enrollment_id: enrollment.id }),
+    );
     if (existingError) throw existingError;
 
     const immutableExisting = (existingDocs || []).filter((doc) =>
@@ -367,12 +385,10 @@ async function _DELETE(request: NextRequest) {
     const docId = new URL(request.url).searchParams.get('id');
     if (!docId) return NextResponse.json({ error: 'Document ID required' }, { status: 400 });
 
-    const { data: doc } = await db
-      .from('documents')
-      .select('*')
-      .eq('id', docId)
-      .eq('user_id', user.id)
-      .maybeSingle();
+    const { data: doc, error: docError } = await retryTransientSupabaseRead(() =>
+      db.from('documents').select('*').eq('id', docId).eq('user_id', user.id).maybeSingle(),
+    );
+    if (docError) throw docError;
     if (!doc) return NextResponse.json({ error: 'Document not found' }, { status: 404 });
     if (
       ['approved', 'accepted', 'verified'].includes(

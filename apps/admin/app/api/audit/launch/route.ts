@@ -1,4 +1,5 @@
-// PUBLIC ROUTE: public audit launch endpoint
+// Only the authenticated launch monitor may run these fixed-origin checks.
+import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 import { NextRequest, NextResponse } from 'next/server';
 import { headers } from 'next/headers';
@@ -109,7 +110,7 @@ async function runAudit(options: AuditOptions) {
     environment: process.env.NODE_ENV || 'production',
     appVersion: process.env.npm_package_version || '2.0.0',
     build: {
-      commitSha: process.env.COMMIT_REF || 'unknown',
+      commitSha: process.env.GIT_SHA || process.env.NEXT_PUBLIC_GIT_SHA || process.env.COMMIT_REF || 'unknown',
       buildId: process.env.BUILD_ID || 'local',
       nodeVersion: process.version,
       nextVersion: 'unknown',
@@ -117,16 +118,24 @@ async function runAudit(options: AuditOptions) {
     request: options,
   };
 
-  // Run all checks
+  const pages = await measureNavigation(options);
+  const errors = pages.filter(p=>!p.ok);
+  const missingCritical = criticalPages.filter(path=>!pages.some(p=>p.path===path && p.ok));
+  const home=pages.find(p=>p.path==='/');
   const checks = {
     env: await checkEnvironment(),
-    routing: await checkRouting(options),
-    navigation: await checkNavigation(),
-    brokenLinks: await checkBrokenLinks(options),
-    clientStability: await checkClientStability(),
-    performance: await checkPerformance(),
-    security: await checkSecurity(),
-    features: await checkFeatures(),
+    routing: {status:errors.length?'fail':'pass',sample:pages,errors},
+    navigation: {status:missingCritical.length?'fail':'pass',headerLinks:pages.length,missingCritical},
+    brokenLinks: {status:errors.length?'fail':'pass',checked:pages.length,broken:errors,scope:'sampled internal navigation'},
+    clientStability: {status:'unverified',hydrationRisks:[],runtimeErrors:[],notes:['Requires browser results for the serving revision.']},
+    performance: {status:errors.length?'unverified':pages.some(p=>p.elapsedMs>3000)?'degraded':'pass',
+      measurements:pages.map(({path,elapsedMs})=>({path,elapsedMs})),scope:'HTTP response headers'},
+    security: {
+      status:home?.hasHsts && home.hasCsp && home.hasXfo ? 'pass':'unverified',
+      headers:{hasHsts:home?.hasHsts,hasCsp:home?.hasCsp,hasXfo:home?.hasXfo},
+      rateLimit:{mode:process.env.REDIS_URL?'redis-configured':'unverified'},
+    },
+    features: {status:'unverified',notes:['Email, booking and payment require independent provider receipts.']},
   };
 
   // Collect findings
@@ -180,178 +189,34 @@ async function checkEnvironment() {
   };
 }
 
-async function checkRouting(options: AuditOptions) {
-  // This would scan your routes - simplified for now
-  const publicRoutes = 57; // From navigation config
-  const protectedRoutes = 15; // Estimate
-
-  return {
-    status: 'pass',
-    publicRoutes,
-    protectedRoutes,
-    redirects: [],
-    errors: [],
-  };
+const criticalPages=['/','/programs','/apply','/contact','/login'];
+async function measureNavigation(options:AuditOptions) {
+  const {headerNav}=await import('@/config/navigation');
+  const origin=new URL(PLATFORM_DEFAULTS.siteUrl).origin;
+  const candidates=headerNav.flatMap(group=>(group.items ?? []).map(item=>item.href))
+    .filter((href):href is string=>typeof href==='string' && /^\/[a-zA-Z0-9_/-]+$/.test(href) &&
+      !href.startsWith('//') && !/^\/(api|auth|logout|signout)(\/|$)/.test(href));
+  const cap=Math.min(options.mode==='full'?24:10,Math.max(5,Number(options.maxRoutes)||5));
+  const paths=[...new Set([...criticalPages,...candidates])].slice(0,cap);
+  async function measure(path:string) {
+    const start=Date.now();
+    try {
+      const target=new URL(path,origin);
+      if(target.origin!==origin) throw new Error('Invalid origin');
+      const response=await fetch(target,{redirect:'manual',cache:'no-store',signal:AbortSignal.timeout(4000)});
+      const elapsedMs=Date.now()-start;
+      await response.body?.cancel();
+      return {path,elapsedMs,httpStatus:response.status,ok:response.ok && response.headers.get('content-type')?.includes('text/html')===true,
+        hasHsts:response.headers.has('strict-transport-security'),hasCsp:response.headers.has('content-security-policy'),
+        hasXfo:response.headers.has('x-frame-options')};
+    } catch {
+      return {path,elapsedMs:Date.now()-start,httpStatus:null,ok:false,hasHsts:null,hasCsp:null,hasXfo:null};
+    }
+  }
+  const pages:Awaited<ReturnType<typeof measure>>[]=[];
+  for(let i=0;i<paths.length;i+=4) pages.push(...await Promise.all(paths.slice(i,i+4).map(measure)));
+  return pages;
 }
-
-async function checkNavigation() {
-  // Check navigation config
-  const { headerNav } = await import('@/config/navigation');
-
-  const headerLinks = headerNav.reduce((count, section) => {
-    return count + (section.items?.length || 0);
-  }, 0);
-
-  const missingCritical: string[] = [];
-
-  // Check for critical pages
-  const criticalPages = ['/programs', '/apply', '/contact', '/login'];
-  // In production, you'd actually check if these routes exist
-
-  return {
-    status: 'pass',
-    headerLinks,
-    footerLinks: 25, // Estimate from footer
-    missingCritical,
-    contrast: {
-      status: 'pass',
-      notes: ['Footer updated to white background with black text'],
-    },
-    dropdowns: {
-      desktopHoverEnabled: true,
-      mobileMenuEnabled: true,
-      scrollLockFixed: true,
-    },
-  };
-}
-
-async function checkBrokenLinks(options: AuditOptions) {
-  // Simplified - in production you'd crawl and test links
-  return {
-    status: 'pass',
-    checked: 0,
-    broken: [],
-  };
-}
-
-async function checkClientStability() {
-  const hydrationRisks: any[] = [];
-  const runtimeErrors: any[] = [];
-
-  // Check for common hydration patterns (would scan files in production)
-  // For now, report that fixes were applied
-
-  return {
-    status: 'pass',
-    hydrationRisks,
-    runtimeErrors,
-    notes: [
-      'FacebookPixel uses mounted pattern',
-      'GoogleAnalytics uses mounted pattern',
-      'InvisibleWatermark timestamp client-only',
-      'All tracking components have try-catch guards',
-    ],
-  };
-}
-
-async function checkPerformance() {
-  return {
-    status: 'pass',
-    notes: [
-      '836 total pages (large site)',
-      'Consider incremental static regeneration',
-      'Monitor build times',
-    ],
-    signals: {
-      routeCount: 836,
-      buildTimeHint: 'Monitor - large page count',
-      payloadHints: ['Navigation config loaded dynamically'],
-    },
-  };
-}
-
-async function checkSecurity() {
-  const hasRateLimit = !!process.env.REDIS_URL;
-
-  return {
-    status: hasRateLimit ? 'pass' : 'degraded',
-    rateLimit: {
-      enabled: true,
-      mode: hasRateLimit ? 'redis' : 'memory',
-    },
-    headers: {
-      hasHsts: true,
-      hasCsp: true,
-      hasXfo: true,
-    },
-    notes: hasRateLimit
-      ? ['Rate limiting active with Redis']
-      : ['Rate limiting using in-memory (upgrade to Redis for production)'],
-  };
-}
-
-async function checkFeatures() {
-  const hasStripe = !!process.env.STRIPE_SECRET_KEY;
-  const hasEmail = !!process.env.SENDGRID_API_KEY;
-  const hasAnalytics = !!process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID;
-
-  return {
-    status: 'pass',
-    activation: {
-      payments: hasStripe ? 'active' : 'inactive',
-      email: hasEmail ? 'active' : 'inactive',
-      calendarBooking: 'inactive',
-      analytics: hasAnalytics ? 'active' : 'inactive',
-      auth: 'active',
-    },
-    missingComparedToBestInClass: [
-      {
-        feature: 'Prominent intake + appointment booking flow',
-        impact: 'Students may not know how to start',
-        priority: 'high',
-      },
-      {
-        feature: 'Visible status tracking checklist',
-        impact: 'Students cannot see progress',
-        priority: 'high',
-      },
-      {
-        feature: 'Guided "What to do next" flows by persona',
-        impact: 'Users may feel lost',
-        priority: 'high',
-      },
-      {
-        feature: 'Structured error boundary with "report problem" UX',
-        impact: 'Crashes feel like dead-ends',
-        priority: 'medium',
-      },
-      {
-        feature: 'Testimonials/placement outcomes module',
-        impact: 'Less social proof',
-        priority: 'medium',
-      },
-      {
-        feature: 'Live chat placement',
-        impact: 'Harder to get help',
-        priority: 'medium',
-      },
-      {
-        feature: 'Accessibility UX checks (contrast, focus states)',
-        impact: 'May not meet WCAG standards',
-        priority: 'medium',
-      },
-      {
-        feature: 'Multilingual support',
-        impact: 'Limited audience',
-        priority: 'low',
-      },
-    ],
-  };
-}
-
-// ============================================================================══════════════════════════════════════════════════════════════════════════
-// ANALYSIS & SCORING
-// ============================================================================══════════════════════════════════════════════════════════════════════════
 
 function analyzeChecks(checks: any, blockers: Finding[], warnings: Finding[]) {
   // Environment check
@@ -373,65 +238,11 @@ function analyzeChecks(checks: any, blockers: Finding[], warnings: Finding[]) {
   }
 
   // Client stability check
-  if (checks.clientStability.hydrationRisks.length > 0) {
-    blockers.push({
-      id: 'hydration-risks',
-      severity: 'blocker',
-      title: 'Hydration Risks Detected',
-      detail: 'Components may cause hydration mismatches',
-      evidence: {
-        notes: checks.clientStability.hydrationRisks.map((risk: any) => risk.pattern),
-      },
-      fix: {
-        action: 'Fix hydration patterns',
-        steps: ['Use mounted pattern', 'Move dynamic code to useEffect', 'Add try-catch guards'],
-        owner: 'dev',
-      },
-    });
-  }
-
-  // Security check
-  if (checks.security.rateLimit.mode === 'memory') {
-    warnings.push({
-      id: 'rate-limit-memory',
-      severity: 'warning',
-      title: 'Rate Limiting Using In-Memory Store',
-      detail: 'Rate limits will reset on server restart',
-      evidence: {
-        notes: ['Upgrade to Redis for production'],
-      },
-      fix: {
-        action: 'Add Redis for rate limiting',
-        steps: [
-          'Set REDIS_URL environment variable',
-          'Set REDIS_TOKEN environment variable',
-          'Verify rate limiting persists across restarts',
-        ],
-        owner: 'ops',
-      },
-    });
-  }
-
-  // Feature gaps
-  const highPriorityGaps = checks.features.missingComparedToBestInClass.filter(
-    (feature: any) => feature.priority === 'high',
-  );
-
-  if (highPriorityGaps.length > 0) {
-    warnings.push({
-      id: 'missing-high-priority-features',
-      severity: 'warning',
-      title: 'Missing High-Priority Features',
-      detail: `${highPriorityGaps.length} high-priority features missing compared to best-in-class`,
-      evidence: {
-        notes: highPriorityGaps.map((feature: any) => feature.feature),
-      },
-      fix: {
-        action: 'Implement high-priority features',
-        steps: highPriorityGaps.map((feature: any) => `Add: ${feature.feature}`),
-        owner: 'dev',
-      },
-    });
+  for (const [name,check] of Object.entries(checks) as [string,{status:string}][]) {
+    if (name==='env' || check.status==='pass') continue;
+    blockers.push({id:name,severity:'blocker',title:`${name} is ${check.status}`,
+      detail:'A passing measurement for this release is required.',evidence:{component:name},
+      fix:{owner:'ops',action:'Verify the deployed revision',steps:[`Inspect ${name} checks and repeat acceptance.`]}});
   }
 }
 
@@ -454,9 +265,7 @@ function calculateLaunchGate(blockers: Finding[], warnings: Finding[], checks: a
   // Determine readiness
   const ready =
     blockers.length === 0 &&
-    checks.clientStability.status !== 'fail' &&
-    checks.navigation.status !== 'fail' &&
-    checks.env.missing.length === 0;
+    Object.values(checks).every((check:any)=>check.status==='pass');
 
   return {
     ready,
@@ -473,7 +282,7 @@ function generateSummary(checks: any, blockers: Finding[], warnings: Finding[]) 
 
   // Highlights
   if (checks.navigation.headerLinks > 50) {
-    highlights.push(`${checks.navigation.headerLinks} pages accessible from navigation`);
+    highlights.push(`${checks.navigation.headerLinks} navigation links sampled`);
   }
   if (checks.clientStability.status === 'pass') {
     highlights.push('All hydration issues resolved');

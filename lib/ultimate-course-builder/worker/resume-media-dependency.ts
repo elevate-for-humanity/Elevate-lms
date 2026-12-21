@@ -1,6 +1,7 @@
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { UltimateJobQueue } from './job-queue';
-import { observedLicenseEvidence } from '../adapters/platform-media';
+import { hasCourseLicense } from '../adapters/platform-media';
+import { storedLicensedMediaMetadata } from '@/lib/media/licensed-course-media';
 
 /** Shared by secure imports and the builder. Resume only after the actual
  * licensed file is attached; selected/download-requested manifest flags are intent. */
@@ -20,7 +21,7 @@ export async function resumeMediaDependency(
   const { data: files, error: fileError } = await db
     .from('course_videos')
     .select(
-      'id,lesson_id,storage_path,entitlement_id,licensed_media_entitlements(provider,provider_item_id,license_document_url,metadata)',
+      'id,lesson_id,storage_path,entitlement_id,licensed_media_entitlements(provider,provider_item_id,item_url,license_document_url,metadata)',
     )
     .eq('course_id', courseId)
     .eq('status', 'ready')
@@ -32,7 +33,7 @@ export async function resumeMediaDependency(
     const entitlement: any = Array.isArray(file.licensed_media_entitlements)
       ? file.licensed_media_entitlements[0]
       : file.licensed_media_entitlements;
-    if (entitlement?.provider !== 'envato' || !observedLicenseEvidence(entitlement)) continue;
+    if (!entitlement || !hasCourseLicense(entitlement, courseId)) continue;
     const linkedLessons = new Set<string>(
       lessonIds.includes(file.lesson_id) ? [file.lesson_id] : [],
     );
@@ -40,13 +41,14 @@ export async function resumeMediaDependency(
       if (match.course_video_id === file.id && match.entitlement_id === file.entitlement_id)
         linkedLessons.add(match.lesson_id);
     }
-    if (!linkedLessons.size || !file.storage_path) continue;
+    const storagePath = storedLicensedMediaMetadata(entitlement.metadata)?.storage_path ?? file.storage_path;
+    if (!linkedLessons.size || !storagePath) continue;
     // Object existence, not a naming convention, proves that the import finished.
     // The short-lived URL is discarded; scene/action and finished-video checks
     // still run in the resumed builder before any publication.
     const { data: object, error: storageError } = await db.storage
       .from('course_videos')
-      .createSignedUrl(file.storage_path, 60);
+      .createSignedUrl(storagePath, 60);
     if (storageError) {
       if (/object not found|not_found/i.test(storageError.message)) continue;
       throw storageError;
@@ -67,7 +69,7 @@ export async function resumeMediaDependency(
   const queue = new UltimateJobQueue(db);
   const jobs = [];
   for (const build of builds ?? []) {
-    if (build.status === 'published') continue;
+    if (build.status === 'published' || build.status === 'archived') continue;
     const job = await queue.enqueue(build.id, {
         dependencyResume: 'licensed_media_attached',
         lessonIds: [...new Set(stored.flatMap((f) => f.lessonIds))],

@@ -423,3 +423,15 @@ test('inherited rejected anchor admits a unique indented span but not ambiguous 
  const rejected=await checkBarredEditSource(state,action,async()=>({content:actual+'\n'+actual}));
  assert.ok(rejected.barred);
 });
+
+test('grounded anchor: hallucinated short anchor is ungrounded, real lines grounded', async () => {
+  const {groundedReplaceAnchor, anchorExistsInSource} = await import('../../lib/devstudio/paris-edit-recovery.mjs');
+  const path = 'apps/marketing/app/store/ai-team/page.tsx';
+  const excerpt = "const tools = [\n  { name: 'PARIS', check: '✓' },\n];";
+  const excerpts = [{path, sha: 'a'.repeat(40), excerpt}];
+  assert.equal(groundedReplaceAnchor({type:'replace',path,old:'tool 8',replacement:''}, excerpts).grounded, false);
+  assert.equal(groundedReplaceAnchor({type:'replace',path,old:"{ name: 'PARIS', check: '✓' },",replacement:'x'}, excerpts).grounded, true);
+  assert.equal(groundedReplaceAnchor({type:'replace',path:'lib/other.ts',old:'tool 8',replacement:''}, excerpts).reason, 'NO_VERIFIED_EXCERPT');
+  assert.equal(anchorExistsInSource(excerpt, {type:'replace',path,old:'tool 8',replacement:''}), false);
+  assert.equal(anchorExistsInSource(excerpt, {type:'replace',path,old:"check: '✓'",replacement:"check: ''"}), true);
+});

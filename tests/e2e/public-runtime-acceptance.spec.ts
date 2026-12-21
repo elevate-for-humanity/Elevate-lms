@@ -215,3 +215,22 @@ test('slideshow audit has one deadline even when every click introduces a new ga
   expect(await page.getByRole('button', { name: 'Play slideshow' }).count()).toBeGreaterThan(0);
   await expect(page.getByRole('button', { name: 'Pause slideshow' })).toHaveCount(1);
 });
+
+test('slideshow audit waits for motion preferences and never starts a paused gallery', async ({ page }) => {
+  await page.setContent(`<main>
+    <button disabled aria-label="Loading slideshow" onclick="this.dataset.clicked='yes'; this.setAttribute('aria-label','Play slideshow')">Autoplay</button>
+    <button disabled aria-label="Loading slideshow" onclick="this.dataset.clicked='yes'; this.setAttribute('aria-label','Pause slideshow')">Reduced motion</button>
+    </main><script>
+    setTimeout(() => {
+      const buttons = document.querySelectorAll('button');
+      buttons[0].setAttribute('aria-label', 'Pause slideshow');
+      buttons[1].setAttribute('aria-label', 'Play slideshow');
+      buttons.forEach(button => { button.disabled = false; });
+    }, 200);
+    </script>`);
+  await pauseVisibleSlideshows(page);
+  const controls = page.getByRole('button', { name: 'Play slideshow', exact: true });
+  await expect(controls).toHaveCount(2);
+  await expect(controls.first()).toHaveAttribute('data-clicked', 'yes');
+  await expect(controls.last()).not.toHaveAttribute('data-clicked', 'yes');
+});

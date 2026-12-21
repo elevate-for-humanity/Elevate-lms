@@ -99,7 +99,13 @@ export default async function AdminGroupLayout({ children }: { children: React.R
         <SupabaseConfigBootstrap />
         <Suspense fallback={null}><AdminHostedPwaRegistration /></Suspense>
         <I18nProvider>
-          <Suspense fallback={<main className="min-h-dvh min-w-0">{children}</main>}>
+          {/* The fallback must never render {children}: the same RSC subtree
+              would stream twice (fallback copy + chrome copy), duplicating
+              every id in the page — e.g. two #ultimate-course-selector
+              elements on /studio/courses — until the swap completes, and
+              permanently if a dev-server memory restart drops the swap.
+              A skeleton keeps exactly one copy of the page in the DOM. */}
+          <Suspense fallback={<main className="min-h-dvh min-w-0" aria-busy="true" />}>
             <DashboardReadingSupport>
               <AdminApplicationChrome navSections={DEFAULT_NAV} staffInbox={staffInbox} notices={<CloudBudgetNotice />}>{children}{phoneInstall ? null : mailApp ? null : devStudioApp ? null : <Suspense fallback={null}><AutomaticPhone admin /></Suspense>}</AdminApplicationChrome>
             </DashboardReadingSupport>

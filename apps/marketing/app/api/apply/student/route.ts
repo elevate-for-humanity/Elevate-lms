@@ -1,21 +1,19 @@
 import { internalFetch } from '@/lib/api/internal-fetch';
 // PUBLIC ROUTE: student application form — no auth required. Unauthenticated prospective
-// students submit applications before they have an account. Rate-limited via applyRateLimit.
+// students submit applications before they have an account. Deliberately NOT
+// rate-limited: it is the same application submission surface as
+// /api/applications (see the Dec 14 2026 note there).
 // Thin alias for /api/applications — used by program-specific apply pages
 // (e.g. /programs/cosmetology-apprenticeship/apply) that POST here directly.
 // Forwards the body unchanged; /api/applications handles dedup, email, and auto-approve.
 
 import { NextResponse } from 'next/server';
-import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
 export async function POST(request: Request) {
-  const rateLimited = await applyRateLimit(request, 'contact');
-  if (rateLimited) return rateLimited;
-
   let body: unknown;
   try {
     body = await request.json();

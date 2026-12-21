@@ -36,7 +36,7 @@ describe('canonical source-backed draft materialization', () => {
     expect(Object.keys(seeded.canonicalLessonIds!)).toHaveLength(profile.competencies.length);
     expect(Object.values(seeded.canonicalLessonIds!).every(Boolean)).toBe(true);
     for(const row of rows.course_lessons){
-      expect(row).toMatchObject({status:'draft',is_published:false,approved:false,generation_status:'generating'});
+      expect(row).toMatchObject({status:'in_production',is_published:false,approved:false,generation_status:'generating'});
       expect(row.content.length).toBeGreaterThan(180);
       expect(row.learning_objectives.length).toBeGreaterThan(0);
       expect(row.content_json).toMatchObject({instructionPending:true,sourceBlueprintOnly:true,releasePending:true});
@@ -56,7 +56,7 @@ describe('canonical source-backed draft materialization', () => {
     for (const lesson of rows.course_lessons) {
       expect(lesson.content.length).toBeGreaterThan(180);
       expect(lesson.content_json.blueprint.assessment.questions.length).toBeGreaterThan(0);
-      expect(lesson).toMatchObject({ status: 'draft', is_published: false, approved: false });
+      expect(lesson).toMatchObject({ status: 'in_production', is_published: false, approved: false });
     }
     expect(rows.course_modules[0]).toMatchObject({ is_draft: true, is_published: false });
     expect(await materializeUltimateDraft(db, 'course', seeded)).toEqual(seeded);

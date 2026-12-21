@@ -1,3 +1,5 @@
+import { Suspense } from 'react';
+import { logger } from '@/lib/logger';
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { notFound } from 'next/navigation';
@@ -30,13 +32,6 @@ export default async function HostShopsByTrade({ params }: Props) {
   const trade = getBeautyTrade(key);
   if (!trade) notFound();
 
-  // Canonical approved operational records determine both public visibility
-  // and occupation eligibility. Include secondary approvals without inferring
-  // any trade from a shop’s images or name.
-  const shops = (await getHostShopNetwork()).filter(shop =>
-    matchesHostShopProgram(shop, trade.programSlug),
-  );
-
   return (
     <main className="min-h-screen bg-white text-slate-950">
       <header className="border-b border-slate-200 bg-slate-50 px-4 py-12 sm:py-16">
@@ -68,9 +63,28 @@ export default async function HostShopsByTrade({ params }: Props) {
         <div className="mx-auto max-w-6xl">
           <h2 className="text-2xl font-black">Explore {trade.label.toLowerCase()} businesses</h2>
           <p className="mt-2 text-slate-300">Each listing has its own profile. Only businesses approved for this occupation appear here.</p>
-          <HostShopNetworkDirectory shops={shops} programSlug={trade.programSlug} />
+          <Suspense fallback={<p role="status">Loading approved host shops…</p>}>
+            <TradeDirectory trade={trade} />
+          </Suspense>
         </div>
       </section>
     </main>
   );
+}
+
+async function TradeDirectory({ trade }: { trade: NonNullable<ReturnType<typeof getBeautyTrade>> }) {
+  try {
+    const shops = (await getHostShopNetwork()).filter(shop =>
+      matchesHostShopProgram(shop, trade.programSlug),
+    );
+    return <HostShopNetworkDirectory shops={shops} programSlug={trade.programSlug} />;
+  } catch (cause) {
+    logger.error('[host-shop-directory] approved directory unavailable', cause, { trade: trade.key });
+    return (
+      <p role="status" className="mt-4">
+        Host shop listings are temporarily unavailable.{' '}
+        <Link className="underline" href="/contact">Contact admissions about placement</Link>
+      </p>
+    );
+  }
 }

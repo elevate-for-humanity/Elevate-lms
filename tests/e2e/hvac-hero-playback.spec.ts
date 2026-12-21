@@ -37,6 +37,8 @@ test('the HVAC program film plays all 96 seconds after the visitor presses play'
   const video = page.locator(selector);
   await expect(video).toBeVisible();
   await page.getByRole('link', { name: 'Watch the program introduction' }).click();
+  await expect(page.locator('[data-hvac-video-assistance="ready"]')).toBeAttached();
+  await expect(page.locator('#hvac-program-film')).toBeInViewport();
   await expect(page).toHaveURL(/#hvac-program-film$/);
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
   const initial = await video.evaluate((element: HTMLVideoElement) => {
@@ -57,6 +59,7 @@ test('the HVAC program film plays all 96 seconds after the visitor presses play'
   await video.scrollIntoViewIfNeeded();
   await video.click();
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.currentTime), { timeout: 15_000 }).toBeGreaterThan(0.5);
+  await expect(page).toHaveURL(/#hvac-program-film$/);
   try {
     await expect.poll(() => video.evaluate((element: HTMLVideoElement) => {
       if (element.error) throw Error('Native media error ' + element.error.code);

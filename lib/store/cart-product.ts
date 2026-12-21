@@ -6,6 +6,7 @@ type SaleTerms = {
   type?: string | null;
   is_active?: boolean | null;
   billing_type?: string | null;
+  recurring_interval?: string | null;
   requires_approval?: boolean | null;
   currency?: string | null;
 };
@@ -15,12 +16,30 @@ export function catalogUnitPriceCents(product: PriceFields): number | null {
   return cents != null && Number.isSafeInteger(cents) && cents >= 0 ? cents : null;
 }
 
-// Generic QuickBooks cart invoices are one-time USD sales. Subscriptions and
-// approval-required offers use their dedicated purchase and delivery flows.
+// Generic QuickBooks cart invoices are USD sales. Approval-required and
+// dedicated-delivery offers keep their own flows.
 export function isOneTimeCartProduct(product: SaleTerms): boolean {
   return product.is_active === true && !product.requires_approval && !dedicatedPurchasePath(product) &&
     (product.billing_type == null || product.billing_type === 'one_time') &&
     product.type !== 'subscription' && (product.currency ?? 'USD').toUpperCase() === 'USD';
+}
+
+export function isSubscriptionCartProduct(product: SaleTerms): boolean {
+  return product.is_active === true && !product.requires_approval && !dedicatedPurchasePath(product) &&
+    (product.billing_type === 'subscription' || product.type === 'subscription') &&
+    (product.recurring_interval == null || product.recurring_interval === 'month' || product.recurring_interval === 'year') &&
+    (product.currency ?? 'USD').toUpperCase() === 'USD';
+}
+
+/**
+ * Everything the cart can actually sell: one-time products plus subscription
+ * products. A subscription item's first period is paid at checkout; its
+ * recurring billing_schedule is created on verified-payment fulfillment and
+ * renewals are invoiced by the recurring sweep (QuickBooks manual invoice,
+ * no automatic card debit).
+ */
+export function isPurchasableCartProduct(product: SaleTerms): boolean {
+  return isOneTimeCartProduct(product) || isSubscriptionCartProduct(product);
 }
 
 export function requiresCartShipping(product: { type?: string | null; requires_shipping?: boolean | null }): boolean {

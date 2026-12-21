@@ -140,6 +140,48 @@ Her teaching emphasizes hands-on learning, digital literacy, problem-solving, co
     bio: 'Matthew Barnes is a Gary-area site coordinator for Elevate for Humanity, supporting local partner communications, site planning coordination, and community outreach across Northwest Indiana.',
     // No portrait on file yet — do not substitute a generated or stock image.
   },
+  {
+    id: '17',
+    name: 'Nicole Newton',
+    title: 'Program Holder — Achieve Training Institute',
+    orgRole: 'Certified Nursing Assistant (CNA) Programs',
+    // Bio is a role summary built only from the verified program-holder
+    // record above; a fuller bio is pending owner input. Do not fabricate.
+    // Portrait also pending owner input.
+    bio: 'Nicole Newton leads Achieve Training Institute, Elevate for Humanity\u2019s program holder for Certified Nursing Assistant (CNA) programs.',
+  },
+  {
+    id: '18',
+    name: 'Doreen Hawkins',
+    title: 'Program Holder — Life Coach & Peer Support',
+    orgRole: 'Life Coach & Peer Support Programs',
+    // Bio is a role summary built only from the verified program-holder
+    // record above; a fuller bio is pending owner input. Do not fabricate.
+    // Portrait also pending owner input.
+    bio: 'Doreen Hawkins is Elevate for Humanity\u2019s program holder for Life Coach and Peer Support programs.',
+  },
+  {
+    id: '19',
+    name: 'Shawndra Quinn, RN',
+    title: 'Program Holder — Enchanted Hearts Training Institute',
+    orgRole: 'Healthcare Programs (CNA, QMA, Home Health Aide)',
+    // Bio is a role summary built only from the verified program-holder
+    // record above; a fuller bio is pending owner input. Do not fabricate.
+    // Portrait is her uploaded profile avatar (Supabase storage).
+    bio: 'Shawndra Quinn, RN, leads Enchanted Hearts Training Institute, Elevate for Humanity\u2019s program holder for healthcare programs including CNA, QMA, and Home Health Aide.',
+    headshotSrc:
+      'https://cuxzzpsyufcewtmicszk.supabase.co/storage/v1/object/public/avatars/44f2d0cb-c966-401c-83e7-6e231fd6cb63/profile-baa61316-559e-441f-aa82-71774fe5ba87.jpg',
+  },
+  {
+    id: '20',
+    name: 'Tanesha Anderson',
+    title: 'Program Holder — Healthcare Programs',
+    orgRole: 'Healthcare Programs (CNA, Dental Assistant, EKG Technician)',
+    // Bio is a role summary built only from the verified program-holder
+    // record above; a fuller bio is pending owner input. Do not fabricate.
+    // Portrait also pending owner input.
+    bio: 'Tanesha Anderson is Elevate for Humanity\u2019s program holder for healthcare programs, including CNA, Dental Assistant, and EKG Technician.',
+  },
 ];
 
 export const FOUNDER = TEAM[0];

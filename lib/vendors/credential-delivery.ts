@@ -1,3 +1,4 @@
+import { deliverInternalEmail, escapeMailValue } from '@/lib/email/send-internal';
 /**
  * Credential Delivery
  *
@@ -243,13 +244,7 @@ async function sendCredentialEmail(
   const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl;
 
   try {
-    await fetch(`${siteUrl}/api/email/send`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        'x-internal-secret': process.env.CRON_SECRET ?? '',
-      },
-      body: JSON.stringify({
+    await deliverInternalEmail({
         to: request.studentEmail,
         subject: `Your ${request.courseName} Course Access — ${PLATFORM_DEFAULTS.orgName}`,
         html: `
@@ -263,7 +258,7 @@ async function sendCredentialEmail(
               <p>Your payment has been confirmed and your course access is ready.</p>
 
               <div style="background: #f8fafc; border: 1px solid #e2e8f0; border-radius: 8px; padding: 20px; margin: 20px 0;">
-                <h3 style="margin-top: 0; color: #1e293b;">${request.courseName}</h3>
+                <h3 style="margin-top: 0; color: #1e293b;">${escapeMailValue(request.courseName)}</h3>
                 <p style="margin: 4px 0; color: #64748b;">Provider: ${request.providerName}</p>
                 ${result.username ? `<p style="margin: 4px 0;"><strong>Username:</strong> ${result.username}</p>` : ''}
                 ${result.accessCode ? `<p style="margin: 4px 0;"><strong>Access Code:</strong> ${result.accessCode}</p>` : ''}
@@ -292,8 +287,7 @@ async function sendCredentialEmail(
             </div>
           </div>
         `,
-      }),
-    });
+      });
     logger.info('[credential-delivery] Email sent', { studentEmail: request.studentEmail });
   } catch (emailErr) {
     // Non-fatal: enrollment succeeds even if email fails

@@ -1,8 +1,9 @@
 import { NextResponse } from 'next/server';
-import { PARIS_IDENTITY } from '@/lib/ai/paris-identity';
+import { AI_LANES } from '@/lib/ai/lanes';
 
 export async function GET() {
-  return NextResponse.json({agents:[{id:'agent-paris',type:'PARIS',name:'PARIS',
-    capabilities:PARIS_IDENTITY.capabilities,combinedFrom:PARIS_IDENTITY.combinedFrom,
-    status:'unverified'}],summary:{total:1,health:'Requires live execution evidence'}});
+  return NextResponse.json({
+    agents: AI_LANES,
+    summary: { total: AI_LANES.length, health: 'Requires live execution evidence' },
+  });
 }

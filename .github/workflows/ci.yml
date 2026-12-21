@@ -56,6 +56,19 @@ jobs:
             sleep 30
             node scripts/run-bounded-build.mjs -- pnpm install --frozen-lockfile --strict-peer-dependencies=false
           fi
+      - name: Set up Python for Supersonic ATS regression tests
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        uses: actions/setup-python@v6
+        with:
+          python-version: '3.12'
+      - name: Verify Supersonic calculations and ATS packaging
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          python -m pip install -r scripts/requirements-tax-ats.txt
+          python tests/unit/tax_ats_validator_test.py
+          python tests/unit/tax_irs_field_order_test.py
+          python tests/unit/tax_ats_cli_test.py
+          pnpm exec vitest run tests/unit/tax-*.test.ts tests/unit/tax-manual-w2.test.tsx --maxWorkers=2
       - name: Verify runner network preflight decision logic
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test scripts/verify-runner-network.test.mjs
@@ -105,7 +118,7 @@ jobs:
         run: node --test tests/worker/e2e-service-config.test.mjs tests/worker/e2e-google-migration-contract.test.mjs tests/worker/qa-database-security-postgres.test.mjs tests/worker/qa-lesson-access-security-postgres.test.mjs tests/worker/active-workbook-sections-postgres.test.mjs
       - name: Verify installed watch evidence and instructor receipt migrations
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
-        run: node --test tests/database/video-progress-rollup.node.test.mjs tests/database/instructor-signature-receipts.node.test.mjs
+        run: node --test tests/database/video-progress-rollup.node.test.mjs tests/database/instructor-signature-receipts.node.test.mjs tests/database/workbook-responses-section-fk.node.test.mjs
       - name: Verify authenticated canonical SCORM tracking
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test cloudflare-workers/scorm-player-worker.test.mjs
@@ -136,6 +149,9 @@ jobs:
           tests/unit/student-enrollment-identity.test.ts
           tests/unit/epa-testing-readiness-route.test.ts
           --environment node
+      - name: Learner and apprentice learning links and guarded navigation
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: pnpm exec vitest run tests/unit/lesson-scene-links.test.tsx tests/unit/interactive-video-pause-resume.test.tsx tests/unit/interactive-video-runtime.test.ts tests/unit/paris-guide-links.test.tsx tests/unit/learner-hero-course.test.ts tests/unit/learning-resource-links.test.tsx tests/unit/learning-workspace.test.tsx tests/unit/resolve-course-entry-links.test.ts tests/unit/workbook-connected-navigation.test.tsx tests/unit/immersive-business-labs.test.tsx tests/unit/bookkeeping-payroll-practice.test.tsx
       - name: Apprentice workspace, submissions and server scoring regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-
@@ -410,6 +426,8 @@ jobs:
         run: node --test scripts/supabase/paris-schema-gate.test.mjs scripts/supabase/reviewed-stabilization-migrations.test.mjs tests/worker/paris-atomic-approval-db.test.mjs tests/worker/paris-atomic-graph-db.test.mjs tests/worker/paris-expiry-fence.test.mjs tests/worker/paris-interruption-dispatch.test.mjs tests/worker/paris-repair-ledger-revision.test.mjs tests/worker/paris-stale-plan-snapshot.test.mjs tests/worker/paris-versioned-run-projection-db.test.mjs tests/worker/paris-single-dispatch-audit.test.mjs tests/worker/paris-planner-checkpoint-audit.test.mjs tests/worker/paris-original-task-audit.test.mjs tests/worker/paris-original-task-rejection.test.mjs tests/worker/paris-recover-stale-isolation.test.mjs tests/worker/exact-apprenticeship-cleanup-owner.test.mjs
       - name: Verify exact-source release, cost and interruption boundaries
         run: node --test scripts/gcp/verify-release-marker-rules.test.mjs scripts/gcp/native-original-web-jobs.test.mjs scripts/gcp/claim-approved-release.test.mjs scripts/gcp/require-approved-web-child.test.mjs scripts/gcp/release-approved-web.test.mjs scripts/gcp/require-approved-course-release.test.mjs scripts/gcp/course-release-scope.test.mjs scripts/gcp/plan-approved-course-release.test.mjs scripts/gcp/studio-build-boundary.test.mjs scripts/gcp/continue-course-queue.test.mjs tests/worker/paris-deployment-evidence.test.mjs scripts/gcp/require-reviewed-schema-release.test.mjs tests/worker/paris-approved-web-release-discovery.test.mjs tests/worker/paris-verified-newer-runtime.test.mjs tests/worker/paris-monitor-source-compatibility.test.mjs tests/worker/paris-deployment-intent-isolation.test.mjs tests/worker/paris-merge-authorization.test.mjs
+      - name: Verify Studio public routing and live workspace preservation
+        run: node --test scripts/gcp/plan-approved-studio-release.test.mjs scripts/gcp/repair-studio-public-route.test.mjs scripts/gcp/studio-public-route-workflow.test.mjs scripts/gcp/verify-studio-connected-runtime.test.mjs scripts/gcp/inventory-studio-live-state.test.mjs scripts/gcp/verify-studio-workspace-preservation.test.mjs scripts/gcp/verify-studio-runtime-replacement.test.mjs scripts/test-studio-browser-cutover.mjs
       - name: Verify canonical learner admission read and authorization contracts
         run: node --test tests/worker/approved-paid-admission.test.mjs tests/worker/learner-admission-read.test.mjs
       - name: Run required Vitest suite
@@ -418,6 +436,15 @@ jobs:
         run: pnpm exec playwright install --with-deps chromium
       - name: Verify shared hero composition in Chromium
         run: node scripts/test-website-builder-composition-browser.mjs
+      - name: Verify immersive business and bookkeeping labs in real Chromium WebGL
+        run: node scripts/test-immersive-labs-browser.mjs
+      - name: Preserve immersive lab browser evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: immersive-labs-browser
+          path: test-results/immersive-labs
+          if-no-files-found: ignore
       - name: Preserve composition browser captures
         if: always()
         uses: actions/upload-artifact@v4

@@ -7,11 +7,9 @@
  * ConsolidatedResult.
  *
  * EXECUTOR SEAM (Items 1-4): an `AgentExecutor` is the plug-in point for
- * a real agent engine. Register one per agent as Items 1-4 land:
- *   surface.registerExecutor(AIAgent.PARIS, parisEngineExecutor) // Item 1
- *   surface.registerExecutor(AIAgent.ELLIE, ellieStudentExecutor) // Item 2
- *   surface.registerExecutor(AIAgent.LIZZY, lizzyEngineExecutor)  // Item 4
- *   surface.registerExecutor(AIAgent.ZORA,  zoraGateExecutor)    // Item 3/5
+ * a real agent engine. The production executors for all four agents are
+ * registered by lib/ai/unified/executors.ts (`createUnifiedSurface`),
+ * which the platform autopilot tick drives via `drainUnifiedTasks`.
  * With no executor registered, the role's contribution is recorded as
  * `seam-pending` and the consolidated result stays incomplete — the
  * surface never fabricates an agent's contribution.
@@ -26,7 +24,7 @@ import {
   addContribution, createConsolidatedResult,
   type ConsolidatedResult,
 } from './consolidated-result';
-import { ROLE_AGENT, UNIFIED_ROLES, roleForAgent, type UnifiedRole } from './roles';
+import { ROLE_AGENT, UNIFIED_ROLES, roleForAgent, withCanonicalAgentIdentity, type UnifiedRole } from './roles';
 
 export interface AgentExecutorInput {
   taskId: string;
@@ -37,7 +35,7 @@ export interface AgentExecutorInput {
   prior: Partial<Record<UnifiedRole, unknown>>;
 }
 
-export type AgentExecutor = (input: AgentExecutorInput) => Promise<{ output: unknown; verdict?: 'pass' | 'fail' }>;
+export type AgentExecutor = (input: AgentExecutorInput) => Promise<{ output: unknown; verdict?: 'pass' | 'fail'; status?: 'pending' }>;
 
 /** Limit the executor to the task owner's data and preserve the writer's identity. */
 function executorMemory(store: SharedMemoryStore, owner: MemoryScope, agent: AIAgent): SharedMemoryStore {
@@ -54,7 +52,11 @@ function executorMemory(store: SharedMemoryStore, owner: MemoryScope, agent: AIA
     async forget(scope, key) { return store.forget(owned(scope), key); },
     async write(scope, key, value, writtenBy) {
       if (writtenBy !== agent) throw new MemoryScopeError('An executor must record its own writer identity.');
-      return store.write(owned(scope), key, value, writtenBy);
+      // Identity is assigned by the surface, not self-declared: an
+      // identity field embedded in the written value is corrected to
+      // the executor's canonical agent, so the stored value can never
+      // contradict the entry's writtenBy provenance.
+      return store.write(owned(scope), key, withCanonicalAgentIdentity(value, agent), writtenBy);
     },
   };
 }
@@ -129,13 +131,13 @@ export class SharedChatSurface {
           prior[role] = { status: 'seam-pending' };
           continue;
         }
-        const { output, verdict } = await executor({
+        const { output, verdict, status } = await executor({
           taskId: result.taskId, role, title, scope: { ...s }, memory: executorMemory(this.memory, s, agent),
           prior: structuredClone(prior),
         });
         const snapshot = structuredClone(output);
-        addContribution(result, role, agent, snapshot, { verdict });
-        prior[role] = snapshot;
+        addContribution(result, role, agent, snapshot, { verdict, status });
+        prior[role] = result.contributions[role]?.output;
       } catch (err) {
         const failure = { error: err instanceof Error ? err.message : String(err) };
         addContribution(result, role, agent, failure, { status: 'failed' });

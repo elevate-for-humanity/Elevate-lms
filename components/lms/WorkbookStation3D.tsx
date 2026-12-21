@@ -3,6 +3,7 @@
 import { useEffect, useState } from 'react';
 import { Canvas } from '@react-three/fiber';
 import { Html, OrbitControls } from '@react-three/drei';
+import { ErrorBoundary } from '@/components/ErrorBoundary';
 
 export type StationVariant = 'barber' | 'cosmetology' | 'esthetics' | 'nail';
 
@@ -147,6 +148,49 @@ const STATIONS: Record<StationVariant, { title: string; points: Point[] }> = {
   },
 };
 
+const COMMON_POINTS: Point[] = [
+  {
+    id: 'clean',
+    label: 'Clean tool tray',
+    description: 'Keep clean, processed tools protected from contaminated items until use.',
+    position: [-1.5, -0.3, 0.5],
+  },
+  {
+    id: 'used',
+    label: 'Used tool container',
+    description:
+      'Separate used implements pending their compatible cleaning and disinfection procedure.',
+    position: [1.5, -0.3, 0.5],
+  },
+  {
+    id: 'product',
+    label: 'Product information',
+    description:
+      'Verify the specific product directions, suitability and required precautions before service.',
+    position: [-1.2, 0.05, 0.3],
+  },
+];
+// The cosmetology workstation also supports consultation and facial observations.
+STATIONS.cosmetology.points.push(
+  {
+    id: 'crown',
+    label: 'Crown',
+    description: 'Observe growth direction and agree on a conservative plan before cutting.',
+    position: [0, 1.02, -0.35],
+  },
+  {
+    id: 'tzone',
+    label: 'T-zone',
+    description:
+      'Observe visible skin features without diagnosing a condition; defer uncertainty to a qualified supervisor.',
+    position: [0, 0.75, 0.62],
+  },
+);
+for (const station of Object.values(STATIONS)) {
+  for (const point of COMMON_POINTS)
+    if (!station.points.some((item) => item.id === point.id)) station.points.push(point);
+}
+
 function Head({ hair, long }: { hair: string; long?: boolean }) {
   return (
     <group>
@@ -192,6 +236,22 @@ function Tool({
       <boxGeometry args={size} />
       <meshStandardMaterial color={color} />
     </mesh>
+  );
+}
+
+function PracticeSupplies({ variant }: { variant: StationVariant }) {
+  return (
+    <group>
+      {variant !== 'nail' && (
+        <>
+          <Tool position={[-1.5, -0.3, 0.5]} color="#bfdbfe" size={[0.45, 0.1, 0.35]} />
+          <Tool position={[1.5, -0.3, 0.5]} color="#fecaca" size={[0.45, 0.1, 0.35]} />
+        </>
+      )}
+      {(variant === 'barber' || variant === 'nail') && (
+        <Tool position={[-1.2, 0.05, 0.3]} color="#ddd6fe" size={[0.22, 0.4, 0.22]} />
+      )}
+    </group>
   );
 }
 
@@ -291,7 +351,17 @@ function Marker({
 }
 
 /** Conceptual 3D rehearsal only; it never records hours, grades or practical sign-off. */
-export default function WorkbookStation3D({ variant }: { variant: StationVariant }) {
+export default function WorkbookStation3D({
+  variant,
+  selectedPointId,
+  onSelectPoint,
+  showControls = true,
+}: {
+  variant: StationVariant;
+  selectedPointId?: string | null;
+  onSelectPoint?: (pointId: string) => void;
+  showControls?: boolean;
+}) {
   const station = STATIONS[variant];
   const [active, setActive] = useState<Point | null>(null);
   const [visited, setVisited] = useState<Set<string>>(new Set());
@@ -300,8 +370,13 @@ export default function WorkbookStation3D({ variant }: { variant: StationVariant
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
     setReduceMotion(query.matches);
   }, []);
+  const selected =
+    selectedPointId === undefined
+      ? active
+      : (station.points.find((point) => point.id === selectedPointId) ?? null);
   const select = (point: Point) => {
     setActive(point);
+    onSelectPoint?.(point.id);
     setVisited((previous) => new Set(previous).add(point.id));
   };
   return (
@@ -317,56 +392,67 @@ export default function WorkbookStation3D({ variant }: { variant: StationVariant
         </p>
       </div>
       <div className="h-[340px] w-full bg-slate-100 sm:h-[400px]">
-        <Canvas camera={{ position: [2.4, 1.6, 2.6], fov: 45 }} gl={{ antialias: true }}>
-          <ambientLight intensity={0.6} />
-          <directionalLight position={[4, 6, 4]} intensity={1} />
-          <directionalLight position={[-3, 3, -2]} intensity={0.35} />
-          <Scene variant={variant} />
-          {station.points.map((point) => (
-            <Marker
-              key={point.id}
-              point={point}
-              active={active?.id === point.id}
-              visited={visited.has(point.id)}
-              onSelect={() => select(point)}
+        <ErrorBoundary
+          fallback={
+            <p role="status" className="my-4 rounded-xl bg-stone-100 p-4">
+              The 3D view could not load. Use the labeled area controls to continue this practice.
+            </p>
+          }
+        >
+          <Canvas camera={{ position: [2.4, 1.6, 2.6], fov: 45 }} gl={{ antialias: true }}>
+            <ambientLight intensity={0.6} />
+            <directionalLight position={[4, 6, 4]} intensity={1} />
+            <directionalLight position={[-3, 3, -2]} intensity={0.35} />
+            <Scene variant={variant} />
+            <PracticeSupplies variant={variant} />
+            {station.points.map((point) => (
+              <Marker
+                key={point.id}
+                point={point}
+                active={selected?.id === point.id}
+                visited={visited.has(point.id)}
+                onSelect={() => select(point)}
+              />
+            ))}
+            <OrbitControls
+              enablePan={false}
+              minDistance={2}
+              maxDistance={6}
+              autoRotate={!reduceMotion && !selected}
+              autoRotateSpeed={0.6}
             />
-          ))}
-          <OrbitControls
-            enablePan={false}
-            minDistance={2}
-            maxDistance={6}
-            autoRotate={!reduceMotion && !active}
-            autoRotateSpeed={0.6}
-          />
-        </Canvas>
+          </Canvas>
+        </ErrorBoundary>
       </div>
-      <div className="space-y-3 px-4 py-4">
-        <p className="text-sm font-semibold text-slate-700">
-          Areas explored: {visited.size} / {station.points.length}
-        </p>
-        <div className="flex flex-wrap gap-2">
-          {station.points.map((point) => (
-            <button
-              type="button"
-              key={point.id}
-              aria-pressed={active?.id === point.id}
-              onClick={() => select(point)}
-              className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold ${visited.has(point.id) ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-slate-400 bg-white text-slate-900'}`}
-            >
-              {point.label}
-            </button>
-          ))}
-        </div>
-        {active && (
-          <p
-            role="status"
-            aria-live="polite"
-            className="rounded-lg bg-slate-50 p-3 text-sm leading-relaxed"
-          >
-            <strong>{active.label}:</strong> {active.description}
+      {showControls && (
+        <div className="space-y-3 px-4 py-4">
+          <p className="text-sm font-semibold text-slate-700">
+            Areas explored: {visited.size} / {station.points.length}
           </p>
-        )}
-      </div>
+          <div className="flex flex-wrap gap-2">
+            {station.points.map((point) => (
+              <button
+                type="button"
+                key={point.id}
+                aria-pressed={selected?.id === point.id}
+                onClick={() => select(point)}
+                className={`min-h-11 rounded-lg border px-3 py-2 text-sm font-semibold ${visited.has(point.id) ? 'border-emerald-600 bg-emerald-50 text-emerald-900' : 'border-slate-400 bg-white text-slate-900'}`}
+              >
+                {point.label}
+              </button>
+            ))}
+          </div>
+          {selected && (
+            <p
+              role="status"
+              aria-live="polite"
+              className="rounded-lg bg-slate-50 p-3 text-sm leading-relaxed"
+            >
+              <strong>{selected.label}:</strong> {selected.description}
+            </p>
+          )}
+        </div>
+      )}
     </div>
   );
 }

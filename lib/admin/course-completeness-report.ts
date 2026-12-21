@@ -2,6 +2,12 @@ import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
 import {
+  evaluateProgramExperience,
+  type ExperienceLesson,
+  type ExperienceAssignment,
+  type ProgramExperienceCoverage,
+} from '@/lib/lms/program-experience-coverage';
+import {
   evaluateCourseCompleteness,
   type CompletenessLesson,
   type CourseCompleteness,
@@ -16,6 +22,7 @@ export type CourseCompletenessRow = {
   programTitle: string | null;
   enrollmentCount: number;
   completeness: CourseCompleteness;
+  learningExperience?: ProgramExperienceCoverage;
 };
 
 /**
@@ -33,9 +40,7 @@ export type CourseIdentityFindings = {
   orphanCourses: CourseCompletenessRow[];
 };
 
-export function findCourseIdentityIssues(
-  rows: CourseCompletenessRow[],
-): CourseIdentityFindings {
+export function findCourseIdentityIssues(rows: CourseCompletenessRow[]): CourseIdentityFindings {
   const byProgram = new Map<string, CourseCompletenessRow[]>();
   const orphanCourses: CourseCompletenessRow[] = [];
   for (const row of rows) {
@@ -84,7 +89,8 @@ export async function loadCourseCompletenessReport(
   let coursesQuery = db
     .from('courses')
     .select('id,title,status,is_active,program_id')
-    .order('title', { ascending: true });
+    .order('title', { ascending: true })
+    .order('id', { ascending: true });
   if (courseId) coursesQuery = coursesQuery.eq('id', courseId);
   const courses = await allRows<{
     id: string;
@@ -98,7 +104,9 @@ export async function loadCourseCompletenessReport(
   const programIds = [...new Set(courses.map((c) => c.program_id).filter(Boolean))] as string[];
   const programTitles = new Map<string, string>();
   if (programIds.length) {
-    const { data: programs } = await db.from('programs').select('id,title').in('id', programIds);
+    const programs = await allRows<{ id: string; title: string }>((from, to) =>
+      db.from('programs').select('id,title').in('id', programIds).order('id').range(from, to),
+    );
     for (const program of programs ?? []) programTitles.set(program.id, program.title);
   }
   const enrollmentCounts = new Map<string, number>();
@@ -112,27 +120,42 @@ export async function loadCourseCompletenessReport(
   }
 
   const courseIds = courses.map((c) => c.id);
-  const lessons: Array<CompletenessLesson & { course_id: string }> = [];
-  const assignments: Array<{ id: string; course_id: string }> = [];
+  const lessons: Array<CompletenessLesson & ExperienceLesson & { course_id: string }> = [];
+  const assignments: Array<ExperienceAssignment & { course_id: string }> = [];
+  const workbookSections: Array<{ id: string; course_id: string; lesson_id: string | null }> = [];
   for (let i = 0; i < courseIds.length; i += 100) {
     const slice = courseIds.slice(i, i + 100);
-    const [lessonRows, assignmentRows] = await Promise.all([
-      allRows<CompletenessLesson & { course_id: string }>((from, to) =>
+    const [lessonRows, assignmentRows, sectionRows] = await Promise.all([
+      allRows<CompletenessLesson & ExperienceLesson & { course_id: string }>((from, to) =>
         db
           .from('course_lessons')
           .select(
-            'id,course_id,title,is_published,duration_minutes,lesson_type,quiz_questions,learning_objectives,passing_score',
+            'id,course_id,title,is_published,duration_minutes,lesson_type,quiz_questions,learning_objectives,passing_score,content_json',
           )
           .in('course_id', slice)
           .order('id')
           .range(from, to),
       ),
-      allRows<{ id: string; course_id: string }>((from, to) =>
-        db.from('assignments').select('id,course_id').in('course_id', slice).order('id').range(from, to),
+      allRows<ExperienceAssignment & { course_id: string }>((from, to) =>
+        db
+          .from('assignments')
+          .select('id,course_id,lesson_id,title,instructions,description')
+          .in('course_id', slice)
+          .order('id')
+          .range(from, to),
+      ),
+      allRows<{ id: string; course_id: string; lesson_id: string | null }>((from, to) =>
+        db
+          .from('digital_workbook_sections')
+          .select('id,course_id,lesson_id')
+          .in('course_id', slice)
+          .order('id')
+          .range(from, to),
       ),
     ]);
     lessons.push(...lessonRows);
     assignments.push(...assignmentRows);
+    workbookSections.push(...sectionRows);
   }
 
   return courses.map((course) => ({
@@ -143,6 +166,11 @@ export async function loadCourseCompletenessReport(
     programId: course.program_id,
     programTitle: course.program_id ? (programTitles.get(course.program_id) ?? null) : null,
     enrollmentCount: enrollmentCounts.get(course.id) ?? 0,
+    learningExperience: evaluateProgramExperience({
+      lessons: lessons.filter((l) => l.course_id === course.id),
+      assignments: assignments.filter((a) => a.course_id === course.id),
+      workbookSections: workbookSections.filter((s) => s.course_id === course.id),
+    }),
     completeness: evaluateCourseCompleteness({
       lessons: lessons.filter((l) => l.course_id === course.id),
       assignments: assignments.filter((a) => a.course_id === course.id),

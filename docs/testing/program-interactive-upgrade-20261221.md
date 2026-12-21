@@ -1,0 +1,85 @@
+# Program interactive-learning upgrade
+
+Owner request: every program must include relevant 3D practice, simulations,
+interactive instruction, assignments, feedback and saved work. This document
+records implementation and acceptance separately; it is not a certification
+that the entire catalog is complete.
+
+## Source findings
+
+Baseline main: `98f41b129d46bb2d90ae9ec5e1487bdb46128a6c`.
+
+- The shared lesson player already supports authored scenarios and server-side
+  scoring. Its 3D workspace selector previously supported only the business and
+  bookkeeping scenario IDs; nine other authored scenarios received no workspace.
+- Beauty workbooks attached a single introductory activity only to section 1.
+  Barber workbooks repeated three guard/fade questions across eight sections,
+  including tool-maintenance and scissor topics. The standalone 3D mannequin
+  was not connected to the selected task.
+- Business retail already contains 20 interactive project labs with 3D workspaces
+  and saved attempts. Preserve these instead of building competing activities.
+- The course completeness report checked basic lesson/assignment presence but
+  did not inventory interactive-content or simulation coverage.
+
+## Corrections
+
+1. Add explicit, topic-matched beauty/barber activities with shared 3D area
+   selection, accessible equivalent controls, decision feedback, assignment
+   prompts and review criteria. Unsupported sections receive no generic repeat.
+2. Add six bookkeeping transfer/calculation cases alongside existing payroll,
+   business projects and month-end simulations. Block movements change the
+   numerical model, with equivalent controls when WebGL is unavailable.
+3. Expand known authored scenarios to domain-specific workspaces. This only
+   changes rendering of attached simulations, not their publication or scoring.
+4. Send new formative attempt summaries through the existing authenticated,
+   optimistic-versioned workbook writer. Append without truncating existing
+   answers; deduplicate retries; retain failed saves; respect read-only preview.
+5. Extend the existing admin completeness page/API with per-course authored
+   interactions, exercises, simulation specifications, source-wired 3D scenario
+   counts, practical rubrics, meaningful assignments and named lesson gaps.
+   Drafts, empty shells and `threeD` markers are not acceptance evidence.
+6. Apply simulation and interactive 3D checklist items to every future builder
+   publication, including non-trade programs. Only registered simulations count;
+   3D checks require known source wiring. Existing owner acknowledgement behavior
+   remains explicit, and no current learner access is changed.
+7. Correct the shared JSX error boundary to honor supplied fallback content.
+   Extensionless imports can resolve that file instead of the TypeScript file;
+   both paths must preserve accessible task controls after a scene fails.
+
+## Portfolio acceptance checklist
+
+For each active program/course, record exact course and lesson IDs before
+claiming readiness:
+
+- Curriculum: program objectives and every required domain covered by authored
+  instruction; any partner-delivered portions explicitly identified.
+- Practice: program-relevant 3D actions connected to decisions or calculations,
+  not a decorative object; relevant simulations and retry feedback.
+- Assignments: clear deliverable and rubric, student submission, instructor
+  feedback and grading where required; virtual self-check is not instructor approval.
+- Persistence: sign in as an authorized test learner, submit, leave, reopen,
+  compare saved work; verify errors, version conflicts and ownership isolation.
+- Access: keyboard alternatives, narrow mobile layout, reduced motion where
+  relevant, and meaningful behavior when WebGL or network access fails.
+- Release: protected CI, correct Google revision/image/SHA, authenticated
+  browser/GPU acceptance on the actual released revision.
+
+## Remaining boundaries
+
+The catalog has multiple records for some programs and records with no
+`course_lessons`; do not merge records, replace student progress, or assume a
+partner's delivery is absent merely from a zero count. The admin report exposes
+these distinctions for verification. Previously unpublished content remains
+unpublished. No practical hours, grades, credentials, student responses,
+payments or enrollment statuses are changed by this upgrade.
+
+Existing HVAC renderer/access work is in PR #3443. Do not duplicate that repair
+or treat its source tests as live student acceptance.
+
+## Validation record
+
+Record final test counts, check results, PR and runtime evidence in the final
+pull request. Injected-scene tests prove shared callbacks, task transport and
+fallback behavior; they do not prove that a physical browser GPU rendered a
+scene. The report must continue to display runtime verification as required
+until authenticated live acceptance exists.

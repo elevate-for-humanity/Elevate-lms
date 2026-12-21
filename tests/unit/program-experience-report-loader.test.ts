@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { loadCourseCompletenessReport } from '@/lib/admin/course-completeness-report';
+
+type Row = Record<string, unknown>;
+function database(data: Record<string, Row[]>, failedTable?: string) {
+  const calls: Array<{ table: string; from: number; to: number }> = [];
+  const db = {
+    from(table: string) {
+      let values = data[table] ?? [];
+      const query = {
+        select: () => query,
+        order: () => query,
+        eq(key: string, value: unknown) {
+          values = values.filter((row) => row[key] === value);
+          return query;
+        },
+        in(key: string, ids: unknown[]) {
+          values = values.filter((row) => ids.includes(row[key]));
+          return query;
+        },
+        async range(from: number, to: number) {
+          calls.push({ table, from, to });
+          return failedTable === table
+            ? { data: null, error: new Error(`Unable to read ${table}`) }
+            : { data: values.slice(from, to + 1), error: null };
+        },
+      };
+      return query;
+    },
+  };
+  return { db: db as unknown as SupabaseClient, calls };
+}
+const course = {
+  id: 'course-1',
+  title: 'Business',
+  status: 'published',
+  is_active: true,
+  program_id: 'program-1',
+};
+const base = () => ({
+  courses: [course],
+  programs: [{ id: 'program-1', title: 'Business program' }],
+  course_enrollments: [],
+  assignments: [
+    {
+      id: 'a',
+      course_id: 'course-1',
+      title: 'Budget',
+      instructions: 'Submit the budget and show working',
+    },
+  ],
+  digital_workbook_sections: [{ id: 's', course_id: 'course-1', lesson_id: 'lesson-0' }],
+  course_lessons: Array.from({ length: 501 }, (_, i) => ({
+    id: `lesson-${i}`,
+    course_id: 'course-1',
+    title: `Lesson ${i}`,
+    is_published: true,
+    duration_minutes: 15,
+    lesson_type: 'lesson',
+    quiz_questions: [],
+    learning_objectives: ['Explain the result'],
+    passing_score: null,
+    content_json: {
+      experience: { knowledgeChecks: [{ prompt: 'Which decision?', options: ['A', 'B'] }] },
+    },
+  })),
+});
+
+describe('course learning-evidence report loading', () => {
+  it('loads evidence after the first page and exposes it through the existing report without changing the basic gate', async () => {
+    const { db, calls } = database(base());
+    const [result] = await loadCourseCompletenessReport(db, 'course-1');
+    expect(result.completeness.complete).toBe(true);
+    expect(result.learningExperience).toMatchObject({
+      publishedLessons: 501,
+      interactiveLessons: 501,
+      linkedWorkbookSections: 1,
+      meaningfulAssignments: 1,
+      runtimeVerification: 'required',
+    });
+    expect(calls).toContainEqual({ table: 'course_lessons', from: 500, to: 999 });
+  });
+
+  it.each(['programs', 'course_lessons', 'assignments', 'digital_workbook_sections'])(
+    'fails closed when %s cannot be read rather than showing an empty passing inventory',
+    async (failedTable) => {
+      const { db } = database(base(), failedTable);
+      await expect(loadCourseCompletenessReport(db)).rejects.toThrow(
+        `Unable to read ${failedTable}`,
+      );
+    },
+  );
+
+  it('returns no evidence for an unknown course record', async () => {
+    const { db } = database(base());
+    expect(await loadCourseCompletenessReport(db, 'missing')).toEqual([]);
+  });
+});

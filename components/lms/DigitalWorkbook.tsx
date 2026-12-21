@@ -20,6 +20,7 @@ import HvacWorkbookTeaching from './HvacWorkbookTeaching';
 import WorkbookTeaching from './WorkbookTeaching';
 import BarberWorkbookSimulator from './BarberWorkbookSimulator';
 import BeautyWorkbookSimulator from './BeautyWorkbookSimulator';
+import BusinessWorkbookSimulator from './BusinessWorkbookSimulator';
 import BusinessRetailWorkbookLab from './BusinessRetailWorkbookLab';
 import BookkeepingPayrollWorkbookLab from './BookkeepingPayrollWorkbookLab';
 import { appendBusinessRetailAttempt, BUSINESS_RETAIL_WORKBOOK_SLUG } from '@/lib/lms/business-retail-workbook.mjs';
@@ -96,6 +97,20 @@ export function SectionEditor({
   const [step, setStep] = useState(0);
   const [moving, setMoving] = useState(false);
   const [editorReady, setEditorReady] = useState(false);
+  // Formative simulations use the same versioned, authenticated workbook
+  // writer as typed answers. Never replace a student's existing work or
+  // mark a chapter reviewed just because a virtual exercise was attempted.
+  async function recordPracticeAttempt(record: string): Promise<boolean> {
+    if (!editorReady || readOnly || moving) return false;
+    const previous = draft.answers.practice3;
+    const next = appendBusinessRetailAttempt(previous, record);
+    if (next === null) return false;
+    if (next !== previous) {
+      edit({ answers: { ...draft.answers, practice3: next }, reviewed: false });
+      onReviewSaved?.(section.id, false);
+    }
+    return save();
+  }
   const [selfCheckInput, setSelfCheckInput] = useState<string>();
   const initialSelfCheck = initial?.answers.selfCheck ?? '';
   const [savedSelfCheck, setSavedSelfCheck] = useState(initialSelfCheck);
@@ -558,18 +573,20 @@ export function SectionEditor({
                   </div>
                 )}
                 {!hidden &&
-                workbookSlug === 'prestige-elevation-barbering' &&
-                [15, 18, 22, 23, 24, 25, 26, 27].includes(section.section_number) ? (
-                  <BarberWorkbookSimulator sectionNumber={section.section_number} />
+                workbookSlug === 'prestige-elevation-barbering' ? (
+                  <BarberWorkbookSimulator key={section.id} sectionNumber={section.section_number} visible={slide.field === 'practice1'} readOnly={readOnly} onRecord={recordPracticeAttempt} />
                 ) : null}
                 {!hidden &&
-                section.section_number === 1 &&
                 [
                   'prestige-elevation-cosmetology',
                   'prestige-elevation-esthetics',
                   'prestige-elevation-nail-technology',
                 ].includes(workbookSlug) ? (
-                  <BeautyWorkbookSimulator slug={workbookSlug} />
+                  <BeautyWorkbookSimulator key={section.id} slug={workbookSlug} sectionNumber={section.section_number} visible={slide.field === 'practice1'} readOnly={readOnly} onRecord={recordPracticeAttempt} />
+                ) : null}
+
+                {!hidden && bookkeeping ? (
+                  <BusinessWorkbookSimulator key={section.id} workbookSlug={workbookSlug} sectionNumber={section.section_number} sectionTitle={section.title} visible={slide.field === 'practice1'} readOnly={readOnly} onRecord={recordPracticeAttempt} />
                 ) : null}
 
                 {!hidden && workbookSlug === BOOKKEEPING_WORKBOOK_SLUG && isBookkeepingLabSection(section.section_number) && section.course_id && section.lesson_id ? (

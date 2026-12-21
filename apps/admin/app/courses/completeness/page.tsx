@@ -2,7 +2,10 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { loadCourseCompletenessReport, findCourseIdentityIssues } from '@/lib/admin/course-completeness-report';
+import {
+  loadCourseCompletenessReport,
+  findCourseIdentityIssues,
+} from '@/lib/admin/course-completeness-report';
 
 export const dynamic = 'force-dynamic';
 
@@ -35,11 +38,18 @@ export default async function CourseCompletenessPage() {
           </Link>
           <h1 className="mt-2 text-2xl font-bold text-slate-900">Course completeness</h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            A course is complete only when every lesson is published with a nonzero duration, the
-            course carries at least one student-visible assignment, every assessment has saved
-            questions, and no lesson&apos;s objectives are bare codes.{' '}
-            {rows.length} courses checked · {incomplete.length} incomplete ·{' '}
-            {rows.length - incomplete.length} complete.
+            The basic content checklist requires every lesson to be published with a nonzero
+            duration, the course carries at least one student-visible assignment, every assessment
+            has saved questions, and no lesson&apos;s objectives are bare codes. {rows.length}{' '}
+            courses checked · {incomplete.length} incomplete · {rows.length - incomplete.length}{' '}
+            pass the basic checklist.
+          </p>
+          <p className="mt-3 max-w-3xl text-sm text-slate-700">
+            Interactive coverage inventories published authored content and linked workbooks. It
+            does not certify working 3D, grading, accessibility, or saved progress. Every program
+            still needs an authenticated learner run through its 3D tasks, assignments, and
+            save/reopen workflow. Missing records may reflect a partner-delivered course or a
+            course-identity issue; verify delivery before rebuilding.
           </p>
         </div>
       </section>
@@ -96,10 +106,11 @@ export default async function CourseCompletenessPage() {
               <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <th className="px-4 py-3">Course</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Completeness</th>
+                <th className="px-4 py-3">Basic content checklist</th>
                 <th className="px-4 py-3">Lessons (published / total)</th>
                 <th className="px-4 py-3">Assignments (visible / carried)</th>
                 <th className="px-4 py-3">Tests &amp; questions</th>
+                <th className="px-4 py-3">Interactive learning evidence</th>
                 <th className="px-4 py-3">Gaps</th>
               </tr>
             </thead>
@@ -118,7 +129,7 @@ export default async function CourseCompletenessPage() {
                     <td className="px-4 py-3">
                       {c.complete ? (
                         <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                          Complete
+                          Basic checklist passed
                         </span>
                       ) : (
                         <span className="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800">
@@ -140,10 +151,66 @@ export default async function CourseCompletenessPage() {
                         ? 'No assessments'
                         : c.assessments.map((a) => (
                             <span key={a.lessonId} className="block">
-                              {a.title}: {a.questionCount} question{a.questionCount === 1 ? '' : 's'}
+                              {a.title}: {a.questionCount} question
+                              {a.questionCount === 1 ? '' : 's'}
                               {a.passingScoreConfigured ? '' : ' · no passing score set'}
                             </span>
                           ))}
+                    </td>
+                    <td className="min-w-72 px-4 py-3 text-slate-700">
+                      {row.learningExperience ? (
+                        <div className="space-y-2">
+                          <p className="font-bold">Authored content only</p>
+                          <p>
+                            {row.learningExperience.interactiveLessons} /{' '}
+                            {row.learningExperience.publishedLessons} published lessons with
+                            supported interactions
+                          </p>
+                          <p>
+                            {row.learningExperience.exerciseLessons} guided-exercise lessons ·{' '}
+                            {row.learningExperience.simulationLessons} supported simulation
+                            specifications
+                          </p>
+                          <p>
+                            {row.learningExperience.sourceWired3DScenarioLessons} source-wired 3D
+                            scenario lessons (not runtime verified)
+                          </p>
+                          <p>
+                            {row.learningExperience.rubricLessons} practical rubrics ·{' '}
+                            {row.learningExperience.meaningfulAssignments} assignments with
+                            instructions
+                          </p>
+                          <p>
+                            {row.learningExperience.linkedWorkbookSections} workbook sections linked
+                            to published lessons
+                          </p>
+                          <p className="font-semibold text-amber-900">
+                            3D and save/reopen verification required
+                          </p>
+                          <details>
+                            <summary className="cursor-pointer font-semibold">
+                              Review learning-experience gaps ({row.learningExperience.gaps.length})
+                            </summary>
+                            <ul className="mt-2 list-disc space-y-2 pl-4">
+                              {row.learningExperience.gaps.map((gap, index) => (
+                                <li key={`${gap.kind}-${gap.lessonId ?? index}`}>
+                                  {gap.lessonTitle ? (
+                                    <span className="font-semibold">{gap.lessonTitle}: </span>
+                                  ) : null}
+                                  {gap.detail}
+                                  {gap.lessonId ? (
+                                    <span className="block break-all text-xs text-slate-500">
+                                      Lesson {gap.lessonId}
+                                    </span>
+                                  ) : null}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        </div>
+                      ) : (
+                        <p>Learning-experience evidence unavailable; verification required.</p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       {c.gaps.length === 0 ? (

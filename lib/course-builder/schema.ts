@@ -309,8 +309,9 @@ export interface ProgramBuilderTemplate {
   /** Workbook that ships with this course (a digital_workbooks row, linked through the program). */
   workbook?: CourseWorkbookRef | null;
   /**
-   * True when the trade involves machine/equipment work. The publish
-   * checklist then requires at least one simulation activity on a lesson.
+   * True when the trade involves machine/equipment work. Every program's
+   * publish checklist now checks simulation and interactive 3D practice;
+   * this flag retains the program's equipment-work classification.
    */
   handsOnTrade?: boolean;
   /**

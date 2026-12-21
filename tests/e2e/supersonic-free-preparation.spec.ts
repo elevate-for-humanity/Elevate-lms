@@ -5,7 +5,7 @@ const marketing = appOrigin('marketing');
 
 test('Supersonic advertises free simple returns and routes clients to the inquiry', async ({ page }) => {
   await page.goto(`${marketing}/tax`, { waitUntil: 'domcontentloaded' });
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('Your first W-2');
+  await expect(page.getByRole('heading', { level: 1 })).toContainText(/qualifying simple returns/i);
   await page.getByRole('link', { name: 'See free tax offers' }).click();
   const offers = page.getByRole('region', { name: 'Free tax preparation offers' });
   await expect(offers).toBeVisible();
@@ -21,4 +21,6 @@ test('Supersonic advertises free simple returns and routes clients to the inquir
   await expect(page.getByLabel('What help do you need?')).toHaveValue('free-preparation');
   await page.goto(`${marketing}/tax-software/pricing`, { waitUntil: 'domcontentloaded' });
   await expect(page.getByRole('region', { name: 'Free tax preparation offers' })).toBeVisible();
+  await expect(page.getByText(/owner to publish/i)).toHaveCount(0);
+  await expect(page.getByText(/fee are confirmed in the bank agreement/i)).toBeVisible();
 });

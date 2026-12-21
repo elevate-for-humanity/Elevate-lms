@@ -14,6 +14,8 @@ import { PortalStartChecklist } from '@/components/portal/PortalStartChecklist';
 import { CommunicationTodos } from '@/components/communications/CommunicationTodos';
 import { ProgramHolderPaymentAddendum } from './ProgramHolderPaymentAddendum';
 import { filterHolderStudents } from '@/lib/program-holder/roster-filter';
+import { StudentLessonDrilldown } from './StudentLessonDrilldown';
+import type { HolderStudentLessonDetail } from '@/lib/program-holder/workspace';
 import { isApprovedDocument, uploadedW9Status } from '@/lib/program-holder/document-review';
 import { programHolderDocumentStatus, programHolderRequirementStatus } from '@/lib/program-holder/document-requirements';
 import {
@@ -380,6 +382,7 @@ export async function ProgramHolderWorkspaceView({
           programs={data.programs}
           query={studentQuery}
           status={studentStatus}
+          lessonDetails={data.studentLessonDetails ?? {}}
         />
         <SchoolApplicantRoster
           rows={(data.schoolApplicants || []).filter((row) =>
@@ -396,6 +399,7 @@ export async function ProgramHolderWorkspaceView({
         programs={data.programs}
         query={studentQuery}
         status={studentStatus}
+        lessonDetails={data.studentLessonDetails ?? {}}
         rosterPath="/program-holder/students/at-risk"
         emptyMessage={
           studentQuery || studentStatus !== 'all'
@@ -834,10 +838,12 @@ function EnrollmentTable({
   rows,
   programs,
   emptyMessage = 'No confirmed student enrollments are linked.',
+  lessonDetails,
 }: {
   rows: any[];
   programs: any[];
   emptyMessage?: string;
+  lessonDetails?: Record<string, HolderStudentLessonDetail>;
 }) {
   return (
     <div className="mt-5 min-w-0">
@@ -870,6 +876,12 @@ function EnrollmentTable({
                   value={programTitle(programs, row.program_id, row.program_slug)}
                 />
                 <Row label="Completion" value={completionStatus(row)} />
+                {lessonDetails?.[row.id] && lessonDetails[row.id].totalLessons > 0 && (
+                  <Row
+                    label="Lessons this week"
+                    value={`${lessonDetails[row.id].completedThisWeek} of ${lessonDetails[row.id].pace.dueThisWeek} due completed`}
+                  />
+                )}
                 {isCompletionOverdue(row) && (
                   <p
                     role="alert"
@@ -1021,6 +1033,12 @@ function EnrollmentTable({
                   </td>
                   <td className="px-3 py-4 font-bold">
                     <p>{Number(row.progress_percent || 0)}%</p>
+                    {lessonDetails?.[row.id] && lessonDetails[row.id].totalLessons > 0 && (
+                      <p className="mt-1 text-xs font-bold text-slate-600">
+                        This week: {lessonDetails[row.id].completedThisWeek} of{' '}
+                        {lessonDetails[row.id].pace.dueThisWeek} due lessons done
+                      </p>
+                    )}
                     <Link
                       href={`/program-holder/reports?student=${encodeURIComponent(row.id)}#student-progress-report`}
                       className="mt-2 inline-flex min-h-11 items-center rounded-lg bg-blue-700 px-3 py-2 text-xs font-black text-white"
@@ -1111,6 +1129,7 @@ function Students({
   status = 'all',
   rosterPath = '/program-holder/students',
   emptyMessage,
+  lessonDetails,
 }: {
   title: string;
   rows: any[];
@@ -1119,6 +1138,7 @@ function Students({
   status?: string;
   rosterPath?: string;
   emptyMessage?: string;
+  lessonDetails?: Record<string, HolderStudentLessonDetail>;
 }) {
   const today = new Date().toISOString().slice(0, 10);
   const sevenDays = new Date(Date.now() + 7 * 86400000).toISOString().slice(0, 10);
@@ -1191,12 +1211,35 @@ function Students({
         <EnrollmentTable
           rows={rows}
           programs={programs}
+          lessonDetails={lessonDetails}
           emptyMessage={
             emptyMessage ||
             (query || status !== 'all' ? 'No enrolled students match these filters.' : undefined)
           }
         />
       </section>
+      {lessonDetails && rows.some((row) => lessonDetails[row.id]) && (
+        <section className="space-y-3">
+          <div>
+            <h2 className="text-xl font-black text-slate-950">Lesson progress &amp; weekly pace</h2>
+            <p className="mt-1 text-sm text-slate-600">
+              Open any student to see every lesson — completed, opened, or not started — grouped by
+              module, and to set how many lessons they should finish each week. Students without a
+              target you set follow the system default: the course divided evenly across 8 weeks.
+            </p>
+          </div>
+          {rows
+            .filter((row) => lessonDetails[row.id])
+            .map((row) => (
+              <StudentLessonDrilldown
+                key={row.id}
+                enrollmentId={row.id}
+                studentName={row.full_name || 'Student'}
+                detail={lessonDetails[row.id]}
+              />
+            ))}
+        </section>
+      )}
       <ProgramHolderStudentCloseoutForm enrollments={rows} />
     </div>
   );

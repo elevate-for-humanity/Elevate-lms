@@ -393,6 +393,12 @@ function Workspace() {
                       {i.label}: ${i.price.toFixed(2)}
                     </p>
                   ))}
+                  <p className="mt-3 text-sm">
+                    Electronic transmission: ${quote.transmissionFee.toFixed(2)}
+                  </p>
+                  <p className="mt-3 text-sm font-semibold">
+                    Total due when you file: ${quote.totalWithTransmission.toFixed(2)}
+                  </p>
                 </section>
                 <section className="rounded-2xl bg-amber-50 p-6">
                   <h2 className="font-bold">Filing status</h2>

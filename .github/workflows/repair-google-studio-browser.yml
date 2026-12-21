@@ -133,6 +133,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
+          fetch-depth: 0
           persist-credentials: false
       - uses: actions/setup-node@v6
         with:
@@ -169,6 +170,17 @@ jobs:
           NODE
           node scripts/gcp/require-approved-studio-release.mjs
           node scripts/gcp/repair-studio-browser-cloud-run.mjs
+      - name: Verify the public Studio route after protected runtime cutover
+        if: ${{ success() && !inputs.candidate_only }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GOOGLE_RELEASE_HOLD: ${{ vars.GOOGLE_RELEASE_HOLD }}
+          REQUESTED_SHA: ${{ inputs.requested_sha }}
+          STUDIO_CANDIDATE_ONLY: 'false'
+        run: |
+          node --test scripts/gcp/plan-approved-studio-release.test.mjs scripts/gcp/repair-studio-public-route.test.mjs scripts/gcp/studio-public-route-workflow.test.mjs
+          node scripts/gcp/require-approved-studio-release.mjs
+          node scripts/gcp/repair-studio-public-route.mjs
       - name: Preserve exact failed browser revision diagnostics
         if: failure()
         uses: actions/upload-artifact@v7
@@ -184,3 +196,4 @@ jobs:
         run: |
           node --test scripts/gcp/verify-studio-connected-runtime.test.mjs
           node scripts/gcp/verify-studio-connected-runtime.mjs --require-exact-source
+

@@ -24,12 +24,13 @@ const PINS: Record<string, Vec> = {
   scale: [2.15, 0.65, 0.9],
 };
 
-export default function RecoveryMachineScene({ selected, onSelect }: HvacSceneProps) {
+export default function RecoveryMachineScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D refrigerant recovery machine" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={6.4} viewHeight={5.0}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={6.4} viewHeight={5.0}>
       {/* Bench */}
       <Box at={[0, 0.55, 0.2]} size={[6.2, 0.18, 1.9]} color={dark} />
       {/* Machine case (front open so the compressor shows) */}

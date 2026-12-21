@@ -705,7 +705,7 @@ test.describe('Authenticated portal responsive design certification', () => {
   roleSuite(
     'Case Manager',
     'caseManager',
-    MARKETING_BASE,
+    BASE,
     [`${MARKETING_BASE}/case-manager/dashboard`],
     '/manifest-marketing.json',
   );
@@ -980,7 +980,11 @@ test.describe('Studio single-session access and composer', () => {
 test.describe('Admin PWA mobile keyboard clearance', () => {
   test.skip(!creds.admin[0] || !creds.admin[1], 'Disposable admin identity is required');
 
-  test('bottom dock clears focused form controls and returns after editing', async ({ page }) => {
+  test('bottom dock clears focused form controls and returns after editing', async ({ page }, testInfo) => {
+    // The shared sign-in contract permits bounded recovery from a dev-server
+    // restart. Give those existing three attempts room to complete before
+    // running the unchanged keyboard-clearance assertions.
+    testInfo.setTimeout(240_000);
     // No mobile project runs this spec in PR CI, so a phone-viewport skip
     // meant it never ran anywhere. Emulate the phone viewport in whichever
     // project picks it up instead of skipping.

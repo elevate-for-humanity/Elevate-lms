@@ -27,7 +27,7 @@ import { withRuntime } from '@/lib/api/withRuntime';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { VERIFIED_WORKFORCE_FUNDED_PROGRAMS } from '@/lib/programs/funding-registry';
 import { refreshSecrets } from '@/lib/secrets';
-import { aiChat } from '@/lib/ai/ai-service';
+import { aiChat, aiChatStream } from '@/lib/ai/ai-service';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
@@ -208,6 +208,66 @@ Ask about the exact program so staff can verify the correct requirements.`;
   return `I can help you find the correct program, application, funding guidance, or apprenticeship information. I will not guess about eligibility, funding awards, placement, wages, licensing, or program approvals. Start at https://${PLATFORM_DEFAULTS.canonicalDomain}/programs, or tell me the exact program you are asking about.`;
 }
 
+/**
+ * Stream a PARIS reply as server-sent events so the LMS chat shows the first
+ * words as soon as the model produces them, instead of staring at a spinner
+ * for the whole 700-token generation. This is the same envelope the marketing
+ * route produces (`data: {"delta": ...}` chunks plus a final
+ * `data: {"done": true, ...}` event) and the one ParisChat already parses.
+ * The JSON path below stays the default for non-stream clients and for the
+ * portal/learner error paths. On model failure the stream ends with the
+ * guided-fallback final event, mirroring marketing.
+ */
+function streamReplyResponse(
+  stream: AsyncIterable<string> | null,
+  lastUserMessage: string,
+  learnerContext?: TrustedLearnerContext | null,
+): Response {
+  const encoder = new TextEncoder();
+  const readable = new ReadableStream({
+    async start(controller) {
+      if (!stream) {
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ done: true, mode: 'guided', liveAiAvailable: false, reply: getSmartFallback(lastUserMessage, learnerContext) })}\n\n`,
+          ),
+        );
+        controller.close();
+        return;
+      }
+      let assembled = '';
+      try {
+        for await (const chunk of stream) {
+          if (!chunk) continue;
+          assembled += chunk;
+          controller.enqueue(encoder.encode(`data: ${JSON.stringify({ delta: chunk })}\n\n`));
+        }
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ done: true, mode: 'ai', liveAiAvailable: true, reply: assembled })}\n\n`,
+          ),
+        );
+        controller.close();
+      } catch (error) {
+        logger.error('PARIS stream error', normalizeError(error, 'PARIS stream failed'));
+        controller.enqueue(
+          encoder.encode(
+            `data: ${JSON.stringify({ done: true, mode: 'guided', liveAiAvailable: false, reply: getSmartFallback(lastUserMessage, learnerContext) })}\n\n`,
+          ),
+        );
+        controller.close();
+      }
+    },
+  });
+  return new Response(readable, {
+    headers: {
+      'Content-Type': 'text/event-stream',
+      'Cache-Control': 'no-store',
+      Connection: 'keep-alive',
+    },
+  });
+}
+
 async function _POST(req: NextRequest) {
   let learnerRequested = false;
   let portalRequested = false;
@@ -298,6 +358,20 @@ async function _POST(req: NextRequest) {
           .slice(-PARIS_CONVERSATION_CONTEXT_LIMIT)
           .map(turn => ({ role: turn.role, content: turn.content.slice(0, PARIS_CONTEXT_CHARS_PER_TURN) }))
       : portalRequested && !signedHolderPreview && isValidParisConversationId(body.context?.conversationId) ? [question] : messages;
+    const wantsStream = req.headers.get('accept')?.includes('text/event-stream') ?? false;
+    if (wantsStream) {
+      return streamReplyResponse(
+        aiChatStream({
+          messages: [{ role: 'system', content: systemPrompt }, ...modelMessages],
+          providerPolicy: 'owned-only',
+          temperature: 0.25,
+          maxTokens: 700,
+          signal: AbortSignal.timeout(110_000),
+        }),
+        messages.slice(-1)?.[0]?.content || '',
+        learnerContext,
+      );
+    }
 
     try {
       const result = await aiChat({

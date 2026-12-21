@@ -27,12 +27,13 @@ const PINS: Record<string, Vec> = {
   switch: [0.65, 1.8, 0.75],
 };
 
-export default function ElectricalBenchScene({ selected, onSelect }: HvacSceneProps) {
+export default function ElectricalBenchScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D electrical training bench" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={7.2} viewHeight={5.4}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={7.2} viewHeight={5.4}>
       {/* Backboard + bench top */}
       <Box at={[0, 2.35, -0.32]} size={[6.1, 4.3, 0.12]} color="#475a68" />
       <Box at={[0, 0.12, 0.55]} size={[6.3, 0.24, 2.1]} color={dark} />

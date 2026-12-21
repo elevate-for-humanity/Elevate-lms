@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { apiRequireAdmin } from '@/lib/admin/guards';
 import { safeInternalError } from '@/lib/api/safe-error';
+import { preparePayoutSchedule } from '@/lib/program-holder/prepare-payout-schedule';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 
 export const dynamic = 'force-dynamic';
@@ -87,4 +88,26 @@ export async function GET(request: NextRequest) {
   }));
 
   return NextResponse.json({ queue: enriched, total: enriched.length });
+}
+
+/** Admin-initiated preparation only. The existing payout approval endpoint stays separate. */
+export async function POST(request: NextRequest) {
+  const limited = await applyRateLimit(request, 'strict');
+  if (limited) return limited;
+  const auth = await apiRequireAdmin(request);
+  if (auth.error) return auth.error;
+  if (request.headers.get('content-type')?.split(';')[0]?.trim() !== 'application/json') {
+    return NextResponse.json({ error: 'Expected JSON.' }, { status: 415 });
+  }
+  const input = await request.json().catch(() => null);
+  try {
+    const db = await requireAdminClient();
+    if (!db) return NextResponse.json({ error: 'Database unavailable.' }, { status: 503 });
+    const result = await preparePayoutSchedule(db, auth.id, input);
+    return NextResponse.json(result.body, {
+      status: result.status, headers: { 'Cache-Control': 'private, no-store' },
+    });
+  } catch (error) {
+    return safeInternalError(error, 'Failed to prepare program holder schedule');
+  }
 }

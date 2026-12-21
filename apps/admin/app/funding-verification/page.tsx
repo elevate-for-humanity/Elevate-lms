@@ -13,13 +13,32 @@ export default async function FundingVerificationPage() {
   await requireRole(['admin', 'staff']);
   const supabase = await requireAdminClient();
 
-  // v_funding_verification_queue is defined in migration 20260503000013.
-  // Columns: enrollment_id, user_id, email, full_name, phone, program_slug,
-  //          enrollment_state, funding_source, enrolled_at, due_at, notes,
-  //          days_since_enrollment, days_until_due, sla_status,
-  //          has_open_escalation, flag_type, flagged_at
-  const { data: queue, error } = await supabase.from('v_funding_verification_queue').select('*');
-  // View is already ordered by SLA priority — no .order() needed
+  const { data: rows, error } = await supabase.from('v_funding_verification_queue').select('*');
+  // The current view returns id and can repeat an enrollment for each
+  // integrity flag. Keep the first row in the view's priority order.
+  const seen = new Set<string>();
+  const queue = (rows ?? []).flatMap((row) => {
+    const id = row.enrollment_id ?? row.id;
+    if (!id || seen.has(id)) return [];
+    seen.add(id);
+    const enrolled = row.enrolled_at ?? row.created_at;
+    return [{
+      enrollment_id: id,
+      user_id: row.user_id ?? row.student_id,
+      email: row.email,
+      full_name: row.full_name ?? [row.first_name, row.last_name].filter(Boolean).join(' '),
+      phone: row.phone ?? null,
+      program_slug: row.program_slug,
+      funding_source: row.funding_source,
+      enrolled_at: enrolled,
+      days_since_enrollment: row.days_since_enrollment ?? Math.floor((Date.now() - Date.parse(enrolled)) / 86400000),
+      due_at: row.due_at ?? null,
+      days_until_due: row.days_until_due ?? null,
+      sla_status: row.sla_status ?? (row.sla_escalated_at ? 'critical' : 'no_deadline'),
+      has_open_escalation: row.has_open_escalation ?? Boolean(row.sla_escalated_at),
+      flag_type: row.flag_type,
+    }];
+  });
 
   // Summary stats
   const { data: flags } = await supabase

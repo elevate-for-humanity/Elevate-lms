@@ -56,6 +56,16 @@ jobs:
           skip_install: true
       - name: Enable existing speech processing service
         run: gcloud services enable speech.googleapis.com --project=elegant-racer-299721 --quiet
+      - name: Grant Speech to the Admin and LMS runtime identities that transcribe voicemail
+        run: |
+          set -euo pipefail
+          for account in elevate-admin-runtime elevate-lms-runtime; do
+            for role in roles/speech.client roles/serviceusage.serviceUsageConsumer; do
+              gcloud projects add-iam-policy-binding elegant-racer-299721 \
+                --member="serviceAccount:${account}@elegant-racer-299721.iam.gserviceaccount.com" \
+                --role="$role" --condition=None --format='value(etag)' --quiet
+            done
+          done
       - name: Bind the existing private PBX identity to voicemail ingestion
         run: |
           node --input-type=module <<'NODE'

@@ -2,7 +2,8 @@
 
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { grantPaidEnrollmentAccess } from '@/lib/enrollment/paid-access.mjs';
+import { grantPaidEnrollmentAccess, paidAccessGrantFields } from '@/lib/enrollment/paid-access.mjs';
+import { isStateFunded } from '@/lib/learner/approved-paid-admission.mjs';
 import { revalidatePath } from 'next/cache';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
@@ -35,17 +36,34 @@ export async function verifyFunding(enrollmentId: string, note?: string) {
   const { db, adminId } = await requireAdmin();
 
   // Capture current state before mutation for structured audit trail
-  const { data: current } = await db
+  const { data: current, error: readError } = await db
     .from('program_enrollments')
-    .select('enrollment_state, status')
+    .select('enrollment_state,status,updated_at,funding_source,eligibility_status,access_granted_at,paused_at,revoked_at,cancelled_at,suspended_at,refunded_at')
     .eq('id', enrollmentId)
     .maybeSingle();
 
+  if (readError) throw new Error('Unable to check enrollment before verification.');
+  if (!current || current.enrollment_state !== 'pending_funding_verification') {
+    throw new Error('Enrollment state changed. Refresh before verifying funding.');
+  }
   const verifiedAt = new Date().toISOString();
-  const { data: changed, error } = await db
+  // Activate eligible state-funded rows in the same guarded update. The
+  // database provisions published courses only on transition to active.
+  const stateFunded = isStateFunded(current.funding_source);
+  const grant = stateFunded ? paidAccessGrantFields({
+    ...current, status: 'active', funding_verified: true,
+    approved_at: verifiedAt, approved_by: adminId,
+  }, verifiedAt) : null;
+  if (current.paused_at || (stateFunded && !grant)) {
+    throw new Error('Enrollment is ineligible for access. Review the funding and enrollment status.');
+  }
+  const nextState = grant ? 'active' : 'onboarding';
+  const update = db
     .from('program_enrollments')
     .update({
-      enrollment_state: 'onboarding',
+      ...grant,
+      enrollment_state: nextState,
+      updated_at: verifiedAt,
       status: 'active',
       funding_verified: true,
       funding_verified_at: verifiedAt,
@@ -63,8 +81,17 @@ export async function verifyFunding(enrollmentId: string, note?: string) {
       approved_by: adminId,
     })
     .eq('id', enrollmentId)
-    .eq('enrollment_state', 'pending_funding_verification')
-    .select('id').maybeSingle();
+    .eq('enrollment_state', 'pending_funding_verification');
+  if (current.updated_at) update.eq('updated_at', current.updated_at);
+  else update.is('updated_at', null);
+  if (stateFunded) {
+    update.eq('funding_source', current.funding_source)
+      .is('paused_at', null).is('revoked_at', null).is('cancelled_at', null)
+      .is('suspended_at', null).is('refunded_at', null);
+    if (current.eligibility_status == null) update.is('eligibility_status', null);
+    else update.eq('eligibility_status', current.eligibility_status);
+  }
+  const { data: changed, error } = await update.select('id').maybeSingle();
 
   if (error) throw new Error(`Failed to verify: ${error.message}`);
   if (!changed) throw new Error('Enrollment state changed. Refresh before verifying funding.');
@@ -76,7 +103,7 @@ export async function verifyFunding(enrollmentId: string, note?: string) {
   // gate's bounce logging.
   let accessGranted = false;
   try {
-    accessGranted = await grantPaidEnrollmentAccess(db, enrollmentId);
+    accessGranted = Boolean(grant) || await grantPaidEnrollmentAccess(db, enrollmentId);
   } catch {
     // The funding verification stands; access stamping is retryable via
     // the admin student-access repair and grant-access routes.
@@ -104,7 +131,7 @@ export async function verifyFunding(enrollmentId: string, note?: string) {
     resource_id: enrollmentId,
     metadata: {
       previous_state: current?.enrollment_state ?? null,
-      new_state: 'onboarding',
+      new_state: nextState,
       previous_status: current?.status ?? null,
       new_status: 'active',
       note: note?.trim() || null,

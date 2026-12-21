@@ -3,6 +3,7 @@
 import { useMemo, useState } from 'react';
 import { BookOpen, CheckCircle2, ShieldCheck } from 'lucide-react';
 import TimedPracticeExam, { type ExamQuestion } from '@/components/lms/TimedPracticeExam';
+import SpacedRepetitionReview from '@/components/lms/SpacedRepetitionReview';
 
 export type ElevatePracticeSection = {
   key: string;
@@ -74,7 +75,6 @@ export default function ElevatePracticeCenter({
         sectionName={section.label}
         timeMinutes={section.timeMinutes ?? 30}
         passingScore={section.passingScore ?? 70}
-        storageKey={`elevate-practice:${courseId}:${section.key}:missed`}
         sourceLabel={`Elevate ${title} — ${section.label}`}
         onComplete={(score, _passed, missed) => void saveAttempt(section, score, missed)}
       />
@@ -87,6 +87,7 @@ export default function ElevatePracticeCenter({
       <div className="flex items-center gap-3"><ShieldCheck className="h-7 w-7 text-orange-300" /><h1 className="text-2xl font-bold sm:text-3xl">{title}</h1></div>
       <p className="mt-3 max-w-3xl text-slate-200">{description}</p>
     </section>
+    <SpacedRepetitionReview />
     <div className="grid gap-4 md:grid-cols-2">
       {sections.map((item) => <button key={item.key} onClick={() => setSelected(item.key)} className="min-h-40 rounded-2xl border border-slate-200 bg-white p-5 text-left shadow-sm transition hover:border-blue-500 hover:shadow-md focus:outline-none focus:ring-2 focus:ring-blue-700">
         <div className="flex items-center justify-between"><h2 className="text-xl font-bold text-slate-950">{item.label}</h2><CheckCircle2 className="h-5 w-5 text-blue-700" /></div>

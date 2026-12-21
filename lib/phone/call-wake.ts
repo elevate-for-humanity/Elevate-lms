@@ -115,14 +115,15 @@ export function callWakeCallerLabel(input: CallWakeInput): string {
   return caller;
 }
 
-/** The phone page the notification opens, in wake mode, on the Admin app. */
+/** Absolute wake URL on the dedicated phone origin, so the tap lands in
+ * Elevate Phone no matter which origin's worker received the push (P3). */
 export function buildCallWakeUrl(input: CallWakeInput): string {
   const params = new URLSearchParams({
     wake: '1',
     call: input.callId,
     from: String(input.caller || 'unknown'),
   });
-  return `/phone/dial-pad?${params.toString()}`;
+  return `https://phone.elevateforhumanity.org/phone/dial-pad?${params.toString()}`;
 }
 
 export function buildCallWakeNotification(input: CallWakeInput): PushNotification {
@@ -130,8 +131,8 @@ export function buildCallWakeNotification(input: CallWakeInput): PushNotificatio
   return {
     title: `Incoming call — ${label}`,
     body: `Extension ${input.extension} is ringing now. Tap to open your phone and answer.`,
-    icon: '/icon-192.png',
-    badge: '/icon-96.png',
+    icon: '/icon-phone-192.png',
+    badge: '/icon-phone-192.png',
     url: buildCallWakeUrl(input),
     tag: `incoming-call-${input.callId}`,
     requireInteraction: true,

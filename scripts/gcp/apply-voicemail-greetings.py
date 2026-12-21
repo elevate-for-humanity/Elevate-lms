@@ -215,6 +215,7 @@ def read_authority():
     extensions = get(base + 'communication_extensions?select=extension,enabled,voicemail_greeting,voicemail_greeting_mode,voicemail_greeting_recording_path&workspace_id=eq.' + workspaces[0]['id'], headers)
     return {
         'system': systems[0],
+        'system_id': system_id,
         'extensions': extensions,
         'headers': headers,
         'base': config['SUPABASE_URL'].rstrip('/'),
@@ -272,6 +273,33 @@ def install_greeting(base, mailbox, audio, stamp):
     return restore
 
 
+def writeback(authority, status, revision=None, error=None):
+    """Close the apply loop (shell audit P4): terminal state on the newest
+    open voicemail-greeting job and on phone_systems. Best-effort only."""
+    import datetime
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    def patch(path, payload):
+        request = urllib.request.Request(path, data=json.dumps(payload).encode(), method='PATCH',
+            headers={**authority['headers'], 'Content-Type': 'application/json',
+                     'Prefer': 'return=minimal'})
+        with urllib.request.urlopen(request, timeout=20) as response:
+            response.read(65536)
+    try:
+        jobs = get(authority['base'] + '/rest/v1/phone_config_apply_jobs?select=id&phone_system_id=eq.'
+                   + authority['system_id']
+                   + '&kind=eq.voicemail_greeting&status=in.(pending,dispatched)&order=created_at.desc&limit=1',
+                   authority['headers'])
+        if jobs:
+            patch(authority['base'] + '/rest/v1/phone_config_apply_jobs?id=eq.' + jobs[0]['id'],
+                  {'status': status, 'revision': revision, 'error': error,
+                   'finished_at': now, 'updated_at': now})
+        if status == 'applied':
+            patch(authority['base'] + '/rest/v1/phone_systems?id=eq.' + authority['system_id'],
+                  {'apply_status': 'applied', 'apply_error': None,
+                   'applied_at': now, 'applied_revision': revision})
+    except Exception:
+        pass
+
 def apply_greetings():
     require_idle()
     authority = read_authority()
@@ -301,14 +329,18 @@ def apply_greetings():
                 'mode': 'stock' if greeting is None else greeting['mode'],
                 'audioSha256': None if audio is None else hashlib.sha256(audio).hexdigest(),
             }
-    except Exception:
+    except Exception as error:
         for restore in reversed(restores):
             try:
                 restore()
             except Exception:
                 pass
+        code = str(error) if isinstance(error, ValueError) and re.fullmatch(r'[a-z_]+', str(error)) else 'voicemail_greeting_apply_unavailable'
+        writeback(authority, 'failed', error=code)
         raise
-    return {'result': 'PASS', 'scope': 'voicemail_greetings', 'mailboxes': applied, 'callsPlaced': 0}
+    revision = hashlib.sha256(json.dumps(applied, sort_keys=True).encode()).hexdigest()[:16]
+    writeback(authority, 'applied', revision=revision)
+    return {'result': 'PASS', 'scope': 'voicemail_greetings', 'mailboxes': applied, 'callsPlaced': 0, 'appliedRevision': revision}
 
 
 if __name__ == '__main__':

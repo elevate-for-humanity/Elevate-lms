@@ -5,7 +5,16 @@ import { useEffect, useState } from 'react';
 /** Publish the portal target only after React has hydrated its empty container. */
 export function HvacVideoAssistanceDock() {
   const [ready, setReady] = useState(false);
-  useEffect(() => { setReady(true); }, []);
+  useEffect(() => {
+    // A native jump before hydration focuses the film section. The router's
+    // initial history replacement can discard that jump's fragment.
+    const film = document.getElementById('hvac-program-film');
+    if (film && document.activeElement === film && !window.location.hash) {
+      window.history.replaceState(window.history.state, '', '#hvac-program-film');
+      film.scrollIntoView();
+    }
+    setReady(true);
+  }, []);
   return (
     <div
       data-hvac-video-assistance={ready ? 'ready' : undefined}

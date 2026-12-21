@@ -1,3 +1,4 @@
+import { deliverInternalEmail } from '@/lib/email/send-internal';
 import { getTemplate as getNotificationTemplate } from '@/lib/notifications/templates';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
@@ -95,44 +96,7 @@ async function sendEmail(payload: EmailPayload): Promise<void> {
   // Get template content
   const template = getEmailTemplate(emailType, templateData);
 
-  const sendgridApiKey = process.env.SENDGRID_API_KEY;
-
-  if (sendgridApiKey) {
-    const fromRaw =
-      process.env.EMAIL_FROM || 'Elevate for Humanity <noreply@elevateforhumanity.org>';
-    const fromMatch = fromRaw.match(/^(.+?)\s*<(.+?)>$/);
-    const from = fromMatch
-      ? { name: fromMatch[1].trim(), email: fromMatch[2].trim() }
-      : { email: fromRaw.trim() };
-
-    const response = await fetch('https://api.sendgrid.com/v3/mail/send', {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${sendgridApiKey}`,
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({
-        personalizations: [{ to: [{ email: to }] }],
-        from,
-        subject: template.subject,
-        content: [{ type: 'text/html', value: template.html }],
-      }),
-    });
-
-    if (!response.ok) {
-      const error = await response.text();
-      throw new Error(`SendGrid API error: ${error}`);
-    }
-
-    return;
-  }
-
-  // Fallback: log email (development)
-  logger.info('Email would be sent (no provider configured)', {
-    to: maskEmail(to),
-    subject: template.subject,
-    emailType,
-  });
+  await deliverInternalEmail({to, subject: template.subject, html: template.html});
 }
 
 /**
@@ -201,7 +165,8 @@ function getEmailTemplate(
     },
   };
 
-  return templates[emailType] || templates.welcome;
+  if (!Object.hasOwn(templates,emailType)) throw new Error('Unknown email template');
+  return templates[emailType];
 }
 
 /**

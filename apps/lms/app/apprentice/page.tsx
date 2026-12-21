@@ -46,7 +46,6 @@ import {
 import { getApprenticeBillingAccess } from '@/lib/billing/apprentice-invoice-batch';
 import {
   loadLearnerBillingRequirement,
-  loadLearnerDocumentScope,
 } from '@/lib/billing/learner-billing-requirement';
 import { MandatoryBillingSetup } from '@/components/learner/MandatoryBillingSetup';
 import { TimeclockAttendanceNotice } from '@/components/timeclock/TimeclockAttendanceNotice';
@@ -355,12 +354,13 @@ export default async function ApprenticePortalPage({
     ),
   ).length;
   const totalDocs = docs?.length ?? 0;
-  const documentScope = await loadLearnerDocumentScope(db, subject.userId, { enrollmentId: runtime.enrollment.id });
+  // Funding-family paperwork is never a student checklist requirement
+  // (owner directive, Dec 14, 2026) — see apprentice/documents/page.tsx.
   const documentChecklist = apprenticeDocumentChecklist(
     documentRequirements || [],
     docs || [],
     Boolean(apprenticeshipAgreement?.accepted_at),
-    { programSlug, fundingDocumentsApply: documentScope.fundingDocumentsApply },
+    { programSlug, fundingDocumentsApply: false },
   );
   const missingDocumentCount = documentChecklist.missingCount;
 

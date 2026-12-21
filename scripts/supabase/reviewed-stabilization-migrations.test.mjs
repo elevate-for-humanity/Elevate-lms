@@ -12,7 +12,7 @@ const env={GITHUB_REPOSITORY:'elevate-for-humanity/Elevate-lms',GITHUB_REF:'refs
 const goodState={publication_table:true,save_function:true,publication_rls:true,publication_client_access:false,rpc_client_access:false,rpc_security_invoker:true,revision_actor_required:true,draft_generation_function_match:true,publication_cutover_guard:true,publication_functions_match:true,barber_discrepancy:0};
 import { studioReviewMigrations,studioReviewPolicy } from './studio-team-review-schema.mjs';
 const goodStudio={private_policy:true,private_view:true,completed_audit_index:true,session_identity:true};
-const goodStore={rpc_contracts:true,receipt_access:true,catalog_columns:true,tier_identity:true};
+const goodStore={rpc_contracts:true,receipt_access:true,catalog_columns:true,tier_identity:true,program_outbox:true,external_training:true};
 const goodPaperwork={learner_document_guard_enabled:true,learner_document_guard_matches:true,learner_document_classifier_matches:true,learner_document_verifier_matches:true};
 const canonical=reviewedMigrations.map(({version,name})=>({version,name}));
 const parisBaseline=canonical.filter(({version})=>version>='20261204112000'&&version<='20261204115500');
@@ -22,7 +22,39 @@ const mergeFenceBody='52badd3aa729e5d25590530047101ac514dcc03c2588c673505a6098c9
 const filename=item=>`${item.version}_${item.name}.sql`;
 const root=new URL('../..',import.meta.url).pathname;
 const goodPolicies=Array.from({length:9},(_,i)=>({table:i===8?'studio_runs':'scope_'+i,enabled:true,forced:false,policies:[]}));
-function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
+// The production program_external_courses rows behind the reviewed training
+// replacements approved by Elizabeth Greene on Dec 14, 2026 (see
+// training-replacements.mjs). The release fence evaluates the whole catalog,
+// so the default fixture carries the real approved source/target pairs.
+const extRow=(id,program_id,is_required,partner_name,external_url,title,cost_cents)=>({id,program_id,is_active:true,is_required,partner_name,external_url,title,description:'',credential_type:'',credential_name:'',enrollment_instructions:null,support_included:'[]',fee_label:'Elevate Guided Support Fee',cost_cents,payer_rule:'always_student',elevate_fee_cents:cost_cents});
+const productionCatalog=[
+ extRow('13f4c713-5641-4b80-a377-8b919ccb6930','4a14ba63-0a69-4106-a7ee-8e0f132763f5',false,'IBM SkillsBuild / Coursera','https://www.coursera.org/professional-certificates/ibm-cybersecurity-analyst','IBM Cybersecurity Analyst Professional Certificate',39900),
+ extRow('3590e901-9764-4f81-bbd7-95fea090c739','05f7256b-75d2-4f5e-9538-0158a3a3e46d',true,'Google / Coursera','https://grow.google/certificates/ai-essentials/','Google AI Essentials',19900),
+ extRow('7b00f596-c3c7-46ce-8a87-7a9572a79514','05f7256b-75d2-4f5e-9538-0158a3a3e46d',true,'Google / Coursera','https://grow.google/certificates/it-support/','Google IT Support Certificate',29900),
+ extRow('4bcb1fe6-1904-4a47-be77-d26d164b964c','18e2676e-dbb1-4640-9f11-628f1006839e',true,'Google / Coursera','https://grow.google/certificates/ai-essentials/','Google AI Essentials',19900),
+ extRow('cdcbaddf-2a14-402d-962e-64519240f8a6','18e2676e-dbb1-4640-9f11-628f1006839e',true,'Google / Coursera','https://grow.google/certificates/cybersecurity/','Google Cybersecurity Certificate',39900),
+ extRow('e8e30073-8eeb-4b98-aeb7-a4bc61f9f2a7','18e2676e-dbb1-4640-9f11-628f1006839e',true,'Google / Coursera','https://grow.google/certificates/it-support/','Google IT Support Certificate',29900),
+ extRow('ebf09b8d-27bb-4b58-b219-b8c7a221ebf2','18e2676e-dbb1-4640-9f11-628f1006839e',false,'Google / Coursera','https://grow.google/certificates/data-analytics/','Google Data Analytics Certificate',29900),
+ extRow('6c099ddf-8c5d-48bd-8e3b-c8e33a7d4411','7dd013ad-701a-4201-b039-1c028d192e74',false,'Google / Coursera','https://grow.google/certificates/data-analytics/','Google Data Analytics Certificate',29900),
+ extRow('f2b7771a-44c7-4982-879f-076d5bd0052a','7dd013ad-701a-4201-b039-1c028d192e74',true,'Google / Coursera','https://grow.google/certificates/ai-essentials/','Google AI Essentials',19900),
+ extRow('3fbbfae8-96be-4238-bbae-1ad8afec6f06','d6b182cb-6d57-40ef-b741-a87a7beeca28',false,'Google / Coursera','https://grow.google/certificates/ux-design/','Google UX Design Certificate',29900),
+ extRow('7013f94f-6c65-4826-b0b0-4b0d3ae5bd4c','3e229391-b10a-4c25-829b-6cb45fd67432',false,'Google / Coursera','https://grow.google/certificates/project-management/','Google Project Management Certificate',29900),
+ extRow('785b8d48-a381-4ee1-9850-f4120d3792d7','020c2916-b8c1-4496-8c41-869d8219bf83',false,'Google / Coursera','https://grow.google/certificates/ux-design/','Google UX Design Certificate',29900),
+ extRow('b6372328-30c1-4807-a121-24709af211f5','4a14ba63-0a69-4106-a7ee-8e0f132763f5',false,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/b1d4c974-bc30-4f2b-b1fc-4211983504a1','Elevate Cybersecurity Analyst',39900),
+ extRow('b2b0409b-cfbc-48eb-8004-7c572318884a','05f7256b-75d2-4f5e-9538-0158a3a3e46d',true,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/6442de2b-f014-45c8-8528-ae99cab63785','Elevate AI Essentials',19900),
+ extRow('b76a05a6-79f8-4660-ae89-0070fbb96ffa','05f7256b-75d2-4f5e-9538-0158a3a3e46d',true,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/6442de2b-f014-45c8-8528-ae99cab63785','Elevate IT Support Foundations',29900),
+ extRow('c42a2bd2-64a0-49b6-ab82-fe3c45cbfd59','18e2676e-dbb1-4640-9f11-628f1006839e',true,'Elevate for Humanity','https://www.elevateforhumanity.org/programs/information-technology','Elevate AI Essentials',19900),
+ extRow('a73ef648-b686-457d-ba37-04eefede6cdc','18e2676e-dbb1-4640-9f11-628f1006839e',true,'Elevate for Humanity','https://www.elevateforhumanity.org/programs/information-technology','Elevate Cybersecurity Foundations',39900),
+ extRow('2b69c49a-70bf-4586-a73b-dc83064e7806','18e2676e-dbb1-4640-9f11-628f1006839e',true,'Elevate for Humanity','https://www.elevateforhumanity.org/programs/information-technology','Elevate IT Support Foundations',29900),
+ extRow('1ada2432-bcf0-47fc-a071-49fc3869f2b4','18e2676e-dbb1-4640-9f11-628f1006839e',false,'Elevate for Humanity','https://www.elevateforhumanity.org/programs/information-technology','Elevate Data Analytics Foundations',29900),
+ extRow('e3b96ff6-c306-4d91-8611-624cc7526f5a','7dd013ad-701a-4201-b039-1c028d192e74',false,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/9bf72f3b-45aa-4739-a66d-185d99ec4088','Elevate Data Analytics',29900),
+ extRow('400eff9e-ac70-410e-9641-2a6b7d8438ab','7dd013ad-701a-4201-b039-1c028d192e74',true,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/9bf72f3b-45aa-4739-a66d-185d99ec4088','Elevate AI Essentials',19900),
+ extRow('87269114-3798-446d-8ce7-ef26747bd532','d6b182cb-6d57-40ef-b741-a87a7beeca28',false,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/13906a84-4f0f-466e-8ddb-4bde12296a77','Elevate UX Design Foundations',29900),
+ extRow('5d644ebb-9dfe-435d-ab0b-c3c11015039d','3e229391-b10a-4c25-829b-6cb45fd67432',false,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/9f5c4384-fc51-4131-ad27-f4fa04b9ca82','Elevate Project Management',29900),
+ extRow('70fcfe50-4031-4edf-ba57-4835fb9f530d','020c2916-b8c1-4496-8c41-869d8219bf83',false,'Elevate for Humanity','https://lms.elevateforhumanity.org/lms/courses/fd4cca2d-4b25-4be5-a4e4-19fcec3349c0','Elevate UX Design Foundations',29900),
+ {id:'existing',partner_name:'Cisco'},
+];
+function setup({catalog=productionCatalog,policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaused=true,fenceActive=false,parisBefore,parisAfter,failApply=false,initial=[...parisBaseline,{version:'20261126173000',name:'suppress_qa_fixture_alerts'},{version:'2026052600000100',name:'course_embeddings'}].sort((a,b)=>a.version.localeCompare(b.version)),paris={functions:true,columns:true,ledger_trigger:true},state=goodState,paperwork=goodPaperwork,store=goodStore,studio=goodStudio,studioPolicyAfter,council=true,cnaCdlWiring=true,qaGuard=true,terminalClaim=true,terminalAfter=true,recovery=true,recoveryPrerequisites=true,orientationPrerequisites=true,workbook=true,hvacInstructor=true,hvacPublication=true,hvacWritten=true,holderMou=true,projection=true,writer=true,coverage=0,badDryRun=false,drift=false,failCI=false,failCLI=false,failClassified=false,strictOrder=false,injectFile=false}={}){
  const commands=[];const phases=[];const dryBatches=[];const applyBatches=[];const installed=[];let historyReads=0;let policyReads=0;let temporary;
  const history=()=>[...initial,...installed].sort((a,b)=>a.version.localeCompare(b.version));
  const request=async(url,options)=>{
@@ -40,6 +72,7 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   assert.equal(options.headers.Authorization,'Bearer management-test-token');
   const query=JSON.parse(options.body).query;
   assert.match(query,/^select /);
+  if(query.includes('from public.program_external_courses order by id'))return Response.json(catalog);
   if(query.includes('select version,name')){historyReads++;return Response.json(drift&&historyReads===2?[...history(),{version:'20261129180000',name:'unrelated_change'}]:history());}
   if(query.includes('as reviewed_release_state'))return Response.json([{reviewed_release_state:state}]);
   assert.equal(JSON.parse(options.body).read_only,true);
@@ -80,9 +113,12 @@ function setup({policyAfter=goodPolicies,policyBeforePush=goodPolicies,fencePaus
   if(query.includes('as hvac_instructor_read_ready'))return Response.json([{hvac_instructor_read_ready:hvacInstructor}]);
   if(query.includes('as holder_program_course_read_ready'))return Response.json([{holder_program_course_read_ready:true}]);
   if(query.includes('as workbook_self_check_ready'))return Response.json([{workbook_self_check_ready:workbook}]);
-  if(query.includes('as store_release_state'))return Response.json([{store_release_state:store}]);
+  for(const key of ['external_training','program_outbox','rpc_contracts','receipt_access','catalog_columns','tier_identity'])
+    if(query.endsWith('as '+key))return Response.json([{[key]:store[key]}]);
   if(query.includes('as learner_paperwork_state'))return Response.json([{learner_paperwork_state:paperwork}]);
   if(query.includes('as enrollment_crm_projection_ready'))return Response.json([{enrollment_crm_projection_ready:state.enrollment_crm_projection_ready ?? true}]);
+  for(const key of ['marketing_shell_ready','shell_lms_real_data_ready','admin_store_shell_ready','phone_mail_studio_shell_ready','ai_lanes_drain_ready','subscriptions_cleaning_ready','tax_workspace_ready'])
+    if(query.includes('as '+key))return Response.json([{[key]:true}]);
   if(query.includes('as missing_publication_snapshots'))return Response.json([{missing_publication_snapshots:coverage}]);
   throw Error('Unexpected metadata query');
  };
@@ -232,10 +268,10 @@ test('official fetch retains history including legacy long versions and applies 
  const s=setup();const result=await s.run();assert.equal(result.baselineVerified,true);
  assert.equal(result.schemaVerified,false);assert.deepEqual(result.deferredMigrations,['20261207070400']);
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
- assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,31);
- assert.deepEqual(s.applyBatches.slice(-28),[
-  ['20261206010000','20261213120000'],
-  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500'],
+ assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,37);
+ assert.deepEqual(s.applyBatches.slice(-34),[
+  ['20261206010000','20261213120000','20261214014700','20261214051500','20261214051600','20261214122000','20261214122208'],
+  ['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957','20261215030000'],
   ['20261207070359'],
   ['20261207100023'],
   ['20261207112200'],
@@ -261,7 +297,13 @@ test('official fetch retains history including legacy long versions and applies 
   ['20261212070000'],
   ['20261212080000'],
   ['20261212234131'],
-  ['20261212130000'],
+  ['20261216010000'],
+  ['20261216010100'],
+  ['20261216010200'],
+  ['20261216010300'],
+  ['20261216010400'],
+  ['20261216010500'],
+  ['20261216010600'],
  ]);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'));
  assert.ok(s.commands.some(args=>args[0]==='db'&&args.includes('--include-all')));
@@ -316,6 +358,49 @@ test('already-applied canonical history never replays SQL and still requires act
  const broken=setup({initial:canonical,state:{...goodState,publication_table:false}});
  await assert.rejects(broken.run(),/SCHEMA_READBACK_FAILED/);
 });
+test('a transient Management API failure is retried instead of failing the release',async()=>{
+ const s=setup({initial:canonical});
+ let failed=false;
+ const flaky=async(url,options)=>{
+  if(!failed&&url.includes('/database/query')){failed=true;return new Response('unavailable',{status:503});}
+  return s.request(url,options);
+ };
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
+ assert.equal(failed,true);
+ assert.equal(result.baselineVerified,true);
+});
+test('a non-retryable Management API failure surfaces without retrying',async()=>{
+ const s=setup({initial:canonical});
+ let calls=0;
+ const failing=async(url,options)=>{
+  if(url.includes('/database/query')){calls++;return new Response('bad request',{status:400});}
+  return s.request(url,options);
+ };
+ await assert.rejects(runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}),/REVIEWED_MIGRATION_METADATA_HTTP_400/);
+ assert.equal(calls,1);
+ let caught;
+ try { await runReviewedMigrations({env,root,request:failing,runCLI:s.runCLI,readHead:()=>sha}); } catch (error) { caught = error; }
+ assert.equal(caught.message,'REVIEWED_MIGRATION_METADATA_HTTP_400');
+ assert.match(caught.reviewedStage,/^remote_history__/);
+});
+test('the stage-tagged failure line still matches the reviewed error pattern',()=>{
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:verify_ci'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:cli_link_fetch'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification__select_version_name_from_supabase_migr'),true);
+ assert.equal(reviewedErrorPattern.test('REVIEWED_MIGRATION_FAILED:final_verification__github_ci'),true);
+});
+test('a Management API response with an unparseable body is retried',async()=>{
+ const s=setup({initial:canonical});
+ let failed=false;
+ const flaky=async(url,options)=>{
+  if(!failed&&url.includes('/database/query')){failed=true;return new Response('<html>proxy</html>',{status:200,headers:{'Content-Type':'text/html'}});}
+  return s.request(url,options);
+ };
+ const result=await runReviewedMigrations({env,root,request:flaky,runCLI:s.runCLI,readHead:()=>sha});
+ assert.equal(failed,true);
+ assert.equal(result.baselineVerified,true);
+});
 test('production readback requires the installed learner paperwork guard and exact verifier',async()=>{
  for (const field of Object.keys(goodPaperwork)) {
   const s=setup({initial:canonical,paperwork:{...goodPaperwork,[field]:false}});
@@ -347,7 +432,7 @@ test('holder MOU migration requires installed receipt policies even when history
  assert.equal(drift.applyBatches.length,0);
 });
 test('Store migrations run in chronological order after prior phases and require actual schema and role grants',async()=>{
- const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000'];
+ const versions=['20261206054804','20261206054805','20261206054849','20261206055151','20261206212100','20261212180000','20261212190000','20261213090000','20261213093000','20261213094500','20261213113053','20261213115438','20261213125957'];
  const s=setup({initial:canonical.filter(item=>!versions.includes(item.version))});
  await s.run();
  assert.deepEqual(s.applyBatches,[versions]);
@@ -428,9 +513,9 @@ test('CLI out-of-order guard is satisfied only inside exact isolated history plu
  const initial=[...parisBaseline,{version:'20260526000001',name:'legacy_prefix_version'},{version:'2026052600000100',name:'legacy_long_version'},{version:'20261129210222',name:'learner_billing_release_read_access'}];
  const s=setup({initial,strictOrder:true});
  const result=await s.run();assert.equal(result.baselineVerified,true);
- const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,62);
+ const pushes=s.commands.filter(args=>args[0]==='db');assert.equal(pushes.length,74);
  assert.ok(pushes.every(args=>args.includes('--remote')&&args.includes('--skip-vault')));
- assert.equal(pushes.filter(args=>args.includes('--include-all')).length,56);
+ assert.equal(pushes.filter(args=>args.includes('--include-all')).length,54);
  assert.ok(s.commands.some(args=>args[0]==='migration'&&args[1]==='fetch'&&args.includes('--remote')));
  assert.deepEqual(result.migrations,canonical.filter(item=>item.version!=='20261207070400'&&!parisBaseline.some(old=>old.version===item.version)).map(item=>item.version));
  assert.ok(s.commands.every(args=>!args.includes('repair')&&!args.includes('--include-seed')&&!args.includes('--include-roles')));
@@ -646,3 +731,11 @@ test('missing onboarding columns stop the combined push before earlier phases ca
 
 
 
+
+test('missing course equivalence blocks all production migrations before the first CLI write',async()=>{
+ for (const catalog of [[],[{id:'old',program_id:'a',is_required:true,partner_name:'Coursera'}]]) {
+   const job=setup({catalog});
+   await assert.rejects(job.run(),/REVIEWED_MIGRATION_TRAINING_REPLACEMENTS_REQUIRED/);
+   assert.deepEqual(job.commands,[]);
+ }
+});

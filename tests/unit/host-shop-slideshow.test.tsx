@@ -41,6 +41,8 @@ describe('host shop slideshow playback', () => {
     try {
       expect(controls).toHaveLength(3);
       for (const control of controls) expect(control).toBeDisabled();
+      expect(container.querySelector('[aria-label="Pause slideshow"]')).toBeNull();
+      expect(container.querySelector('[aria-label="Loading slideshow"]')).toBeDisabled();
       await act(async () => { root = hydrateRoot(container, element); });
       for (const control of controls) expect(control).toBeEnabled();
       fireEvent.click(container.querySelector('button[aria-label="Pause slideshow"]')!);
@@ -49,6 +51,16 @@ describe('host shop slideshow playback', () => {
       if (root) act(() => root!.unmount());
       container.remove();
     }
+  });
+  it.each([true, false])('exposes the correct initial action with reduced motion (compact=%s)', compact => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: vi.fn(), removeEventListener: vi.fn() }));
+    renderVisible(<HostShopMediaCarousel shopName="Shop" items={items} compact={compact} />);
+    const button = screen.getByRole('button', { name: 'Play slideshow' });
+    expect(button).toBeEnabled();
+    fireEvent.click(button);
+    expect(button).toHaveAccessibleName('Pause slideshow');
+    fireEvent.click(button);
+    expect(button).toHaveAccessibleName('Play slideshow');
   });
   it('defers distant photos while retaining the loaded photo during a transition', () => {
     renderVisible(

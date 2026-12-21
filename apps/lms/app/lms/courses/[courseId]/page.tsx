@@ -24,9 +24,13 @@ import { getRegisteredProgramStandard } from '@/lib/apprenticeship/registered-pr
 import { TheoryWindowNotice } from '@/components/apprenticeship/TheoryWindowNotice';
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
+import { loadCourseReplacement } from '@/lib/lms/course-replacement';
+import ReplacedCourseBanner from '@/components/lms/ReplacedCourseBanner';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { canonicalBeautyApprenticeshipSlug, loadBeautyPaymentGate } from '@/lib/apprenticeship/beauty-payment-gate.mjs';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { loadBarberTheoryGateForCourse } from '@/lib/apprenticeship/barber-theory-gate';
+import { buildWeeklySyllabus, resolveSyllabusWeeks } from '@/lib/lms/weekly-syllabus';
 
 export const dynamic = 'force-dynamic';
 export const metadata: Metadata = {
@@ -72,7 +76,7 @@ export default async function CourseLandingPage({
   // Resolution is decided explicitly below via courseResolvesFor.
   const courseQuery = db
     .from('courses')
-    .select('id,title,slug,description,status,is_active,program_id,duration_hours,governing_standard_version')
+    .select('id,title,slug,description,status,is_active,program_id,duration_hours,duration_weeks,governing_standard_version')
     .eq(isUuid(courseId) ? 'id' : 'slug', courseId);
   const { data: course, error: courseError } = await courseQuery.maybeSingle();
   if (courseError) throw new Error('COURSE_LOOKUP_UNAVAILABLE');
@@ -90,6 +94,13 @@ export default async function CourseLandingPage({
     const adminDb = await requireAdminClient();
     const paymentGate = await loadBeautyPaymentGate(adminDb, user.id, user.email, beautySlug);
     if (paymentGate?.locked) redirect('/lms/enrollment-pending');
+    if (beautySlug === 'barber-apprenticeship') {
+      const theoryGate = await loadBarberTheoryGateForCourse(adminDb, {
+        userId: user.id,
+        courseSlug: course.slug,
+      });
+      if (theoryGate?.locked) redirect('/apprentice/theory');
+    }
   }
 
   const [moduleResult, lessonResult, heroResult, readinessResult] = await Promise.all([
@@ -213,6 +224,25 @@ export default async function CourseLandingPage({
   const completedIds = new Set(
     progressRows.map((row) => row.lesson_id).filter((id) => publishedIds.has(id)),
   );
+  // Display-only weekly syllabus for courses without a pacing plan: the
+  // pacing branch above already renders an N-week plan when a plan exists,
+  // so this section must not render alongside it. Lessons and completed
+  // flags come from the data already loaded on this page (lesson_progress
+  // via completedIds); nothing here locks or gates a lesson.
+  const weeklyPlan =
+    !pacing && publishedLessons.length > 0
+      ? buildWeeklySyllabus({
+          lessons: publishedLessons.map((lesson) => ({
+            id: lesson.id,
+            title: lesson.title,
+            completed: completedIds.has(lesson.id),
+          })),
+          totalWeeks: resolveSyllabusWeeks(
+            { duration_weeks: course.duration_weeks },
+            pacing?.totalWeeks ?? null,
+          ),
+        })
+      : null;
   const nextLesson = syllabusLessons.find(
     (lesson) =>
       (preview.active || lesson.published) && lesson.available && !completedIds.has(lesson.id),
@@ -236,12 +266,18 @@ export default async function CourseLandingPage({
   const registeredContract = course.slug ? getRegisteredProgramStandard(course.slug) : null;
   const courseWidth =
     course.id === 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201' ? 'w-full min-w-0' : 'mx-auto max-w-6xl';
+  const replacement = await loadCourseReplacement(db, course.id);
 
   return (
     <main className="min-h-screen bg-slate-50 text-slate-950">
       {preview.active ? (
         <div className="border-b border-slate-200 bg-white px-4 py-2 text-sm font-semibold text-slate-700">
           Administrator course view · All saved lessons are available
+        </div>
+      ) : null}
+      {replacement ? (
+        <div className={`${courseWidth} px-4 pt-6 sm:px-6`}>
+          <ReplacedCourseBanner replacement={replacement} />
         </div>
       ) : null}
       <section className="border-b border-slate-200 bg-white">
@@ -440,6 +476,53 @@ export default async function CourseLandingPage({
           ) : null}
         </div>
       </section>
+
+      {weeklyPlan ? (
+        <section
+          className={`${courseWidth} px-4 pt-8 sm:px-6`}
+          aria-labelledby="course-weekly-plan-heading"
+        >
+          <div className="rounded-2xl border border-slate-200 bg-white p-5 shadow-sm">
+            <h2 id="course-weekly-plan-heading" className="text-xl font-extrabold">
+              Your weekly plan
+            </h2>
+            <p className="mt-1 text-sm font-medium text-slate-600">
+              Your lessons spread across {weeklyPlan.totalWeeks} weeks — a guide for pacing your
+              study. Every lesson stays available from your course list below.
+            </p>
+            <div className="mt-5 grid gap-3 md:grid-cols-2">
+              {weeklyPlan.weeks.map((week) => (
+                <article
+                  key={week.week}
+                  className="rounded-xl border border-slate-200 bg-slate-50 p-4"
+                >
+                  <p className="text-sm font-extrabold text-slate-950">Week {week.week}</p>
+                  <ul className="mt-2 space-y-1.5 text-sm font-medium text-slate-700">
+                    {week.lessons.map((lesson) => (
+                      <li key={lesson.id} className="flex items-start gap-2">
+                        {lesson.completed ? (
+                          <CheckCircle2
+                            className="mt-0.5 h-4 w-4 shrink-0 text-emerald-700"
+                            aria-hidden
+                          />
+                        ) : (
+                          <BookOpen className="mt-0.5 h-4 w-4 shrink-0 text-slate-500" aria-hidden />
+                        )}
+                        <span>
+                          {lesson.title}
+                          {lesson.completed ? (
+                            <span className="sr-only"> (completed)</span>
+                          ) : null}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </article>
+              ))}
+            </div>
+          </div>
+        </section>
+      ) : null}
 
       {readiness.length > 0 ? (
         <section

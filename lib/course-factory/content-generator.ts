@@ -265,9 +265,9 @@ Return ONLY valid JSON with exactly this shape:
         {"start":240,"end":300,"text":"caption aligned to scene narration"},
         {"start":300,"end":360,"text":"caption aligned to scene narration"}
       ],
-      "events":[{"type":"question","id":"event-1","at":300,"questionId":"knowledge-check-1","required":true}],
+      "events":[{"type":"question","id":"event-1","at":240,"questionId":"knowledge-check-1","required":true},{"type":"question","id":"event-2","at":285,"questionId":"knowledge-check-2","required":true},{"type":"question","id":"event-3","at":330,"questionId":"knowledge-check-3","required":true}],
       "requiredWatchPercent":95,
-      "minimumSeatTimeSeconds":300,
+      "minimumSeatTimeSeconds":0,
       "preventSeekPastRequiredEvents":true,
       "resumeEnabled":true
     }
@@ -279,6 +279,7 @@ Quality requirements:
 - At least 6 lesson-specific flashcards.
 - At least 2 distinct short concept clips, each 1 to 5 minutes.
 - At least 3 experience knowledge checks.
+- The scenario and case study must each pose their own question, distinct from every knowledge check and from the quiz questions — never recycle a knowledge-check question as the scenario or case study.
 - At least 1 learn-by-doing exercise in every instructional lesson.
 - At least 2 usable learner resources per lesson.
 - At least 4 glossary terms.

@@ -4,16 +4,27 @@ import { redirect } from 'next/navigation';
 import Link from 'next/link';
 import type { Metadata } from 'next';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { isFundingVerificationPending } from '@/lib/enrollment/enrollment-flow';
 
 export const dynamic = 'force-dynamic';
 
 export const metadata: Metadata = {
   robots: { index: false, follow: false },
-  title: 'Funding Verification Pending | Elevate LMS',
+  title: 'Enrollment Processing | Elevate LMS',
 };
 
 type SearchParams = Promise<{ courseId?: string }>;
 
+/**
+ * This page used to tell students their course content was locked until an
+ * administrator confirmed their funding, and asked them for proof of
+ * funding. That is retired (owner directive, Dec 14, 2026): funding
+ * verification is a staff/agency back-office process, it is never the
+ * student's paperwork, and it never locks a student's access. Students who
+ * land here are sent straight to their course or dashboard; the notice
+ * below remains only for enrollments still being processed for reasons
+ * unrelated to funding.
+ */
 export default async function EnrollmentPendingPage({
   searchParams,
 }: {
@@ -30,25 +41,26 @@ export default async function EnrollmentPendingPage({
   const user = verifiedSession.user;
   if (!user) redirect('/login?redirect=/lms/enrollment-pending');
 
-  // Confirm the enrollment is actually in pending_funding_verification.
-  // If it has since been verified, redirect to the course.
-  if (courseId) {
-    const db = await requireAdminClient();
-    const { data: enrollment } = await db
-      .from('program_enrollments')
-      .select('enrollment_state, status')
-      .eq('user_id', user.id)
-      .eq('course_id', courseId)
-      .maybeSingle();
+  const db = await requireAdminClient();
+  const { data: enrollments } = await db
+    .from('program_enrollments')
+    .select('enrollment_state, status, course_id')
+    .eq('user_id', user.id);
 
-    if (
-      !enrollment ||
-      (enrollment.enrollment_state !== 'pending_funding_verification' &&
-        enrollment.status !== 'pending_funding_verification')
-    ) {
-      // Enrollment is active or not found — send them to the course
+  const rows = enrollments ?? [];
+  const fundingPending = rows.some((row) => isFundingVerificationPending(row));
+
+  if (courseId) {
+    const courseEnrollment = rows.find((row) => row.course_id === courseId);
+    // A funding-verification-pending enrollment has full access — send the
+    // student to the course, never to a funding lock page.
+    if (!courseEnrollment || fundingPending || isFundingVerificationPending(courseEnrollment)) {
       redirect(`/lms/courses/${courseId}`);
     }
+  }
+
+  if (fundingPending) {
+    redirect('/lms/dashboard');
   }
 
   const { data: profile } = await supabase
@@ -60,10 +72,9 @@ export default async function EnrollmentPendingPage({
   return (
     <main className="min-h-screen bg-white flex items-center justify-center px-4">
       <div className="max-w-lg w-full bg-white rounded-xl border border-slate-200 shadow-sm p-8 text-center">
-        {/* Status icon */}
-        <div className="w-16 h-16 bg-orange-100 rounded-full flex items-center justify-center mx-auto mb-6">
+        <div className="w-16 h-16 bg-brand-blue-100 rounded-full flex items-center justify-center mx-auto mb-6">
           <svg
-            className="w-8 h-8 text-orange-600"
+            className="w-8 h-8 text-brand-blue-600"
             fill="none"
             viewBox="0 0 24 24"
             stroke="currentColor"
@@ -72,55 +83,30 @@ export default async function EnrollmentPendingPage({
             <path
               strokeLinecap="round"
               strokeLinejoin="round"
-              d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126ZM12 15.75h.007v.008H12v-.008Z"
+              d="M12 6v6h4.5m4.5 0a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z"
             />
           </svg>
         </div>
 
-        <h1 className="text-2xl font-bold text-slate-900 mb-2">Funding Verification Required</h1>
+        <h1 className="text-2xl font-bold text-slate-900 mb-2">Your enrollment is being processed</h1>
 
-        <p className="text-slate-700 mb-1">
-          {profile?.full_name ? `Hi ${profile.full_name.split(' ')[0]}, your` : 'Your'} enrollment
-          is provisionally confirmed, but your funding source has not yet been verified.
-        </p>
         <p className="text-slate-700 mb-6">
-          Course content is locked until an administrator confirms your funding.
-        </p>
-
-        {/* What to do */}
-        <div className="bg-orange-50 border border-orange-200 rounded-lg p-4 text-left mb-6">
-          <p className="text-sm font-semibold text-orange-900 mb-2">What to do next</p>
-          <ul className="text-sm text-orange-800 space-y-1.5 list-disc list-inside">
-            <li>Reply to your enrollment confirmation email with proof of funding</li>
-            <li>Contact your program advisor directly</li>
-            <li>
-              Email{' '}
-              <a
-                href="mailto:admissions@elevateforhumanity.org"
-                className="underline hover:text-orange-900"
-              >
-                admissions@elevateforhumanity.org
-              </a>{' '}
-              with your name and program
-            </li>
-          </ul>
-        </div>
-
-        <p className="text-xs text-slate-700 mb-6">
-          SLA: administrators review funding verification requests within 14 days of enrollment. If
-          you have not heard back, please contact us directly.
+          {profile?.full_name ? `Hi ${profile.full_name.split(' ')[0]}, our` : 'Our'} team is
+          finishing your enrollment setup. Nothing is required from you — in particular, you never
+          need to provide funding paperwork. Funding is arranged directly between Elevate and the
+          funding agency, and it never holds up your course access.
         </p>
 
         <div className="flex flex-col sm:flex-row gap-3 justify-center">
           <Link
-            href="/lms/programs"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-slate-300 text-slate-900 text-sm font-medium hover:bg-slate-50"
+            href="/lms/dashboard"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-brand-blue-600 text-white text-sm font-medium hover:bg-brand-blue-700"
           >
-            Browse Programs
+            Go to My Dashboard
           </Link>
           <a
             href="mailto:admissions@elevateforhumanity.org"
-            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg bg-brand-blue-600 text-white text-sm font-medium hover:bg-brand-blue-700"
+            className="inline-flex items-center justify-center gap-2 px-5 py-2.5 rounded-lg border border-slate-300 text-slate-900 text-sm font-medium hover:bg-slate-50"
           >
             Contact Admissions
           </a>

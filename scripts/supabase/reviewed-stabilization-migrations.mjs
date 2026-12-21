@@ -1,3 +1,4 @@
+import {checkTrainingReplacements, trainingColumns} from './training-replacements.mjs';
 import { createHash } from 'node:crypto';
 import { execFileSync, spawnSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
@@ -37,6 +38,23 @@ const storeGuestRefundMigrations = Object.freeze([
   { version: '20261212180000', name: 'store_guest_paypal_refunds', sha256: '43779ba7901c27e213fff3a1a044ded7529f6487e59d3adef592883b130eaadb' },
   { version: '20261212190000', name: 'store_orders_provider_session_id', sha256: '135e30063213fe5a06b2555c634a33c45e444f35af35a89b071d466c01b30521' },
 ]);
+const tradeTuitionMigration = Object.freeze({
+  version: '20261213125957', name: 'align_trade_tuition_and_course_paths', sha256: '26c82b77be12dbafebe82b22079661a0ad063d1fabfc667960d0ae9572025004',
+});
+const externalTrainingMigration = Object.freeze({
+  version: '20261213115438', name: 'restrict_external_training', sha256: 'da5e6e4e8a8a7bf515f594f55587927b579a8f026124295d76630d8eeac245e5',
+});
+// The restrict_external_training predicate is read back through the
+// Management API during release verification; read-only API queries run
+// as supabase_read_only_user, which the original grant list omitted, so
+// every verification failed with permission denied. This migration
+// grants that role execute on the predicate.
+const restrictedSourceAdminGrantMigration = Object.freeze({
+  version: '20261215030000', name: 'grant_restricted_training_source_api_read', sha256: 'd83dcafb5390894a66321637601af2fa0ff00d5f85e6a6ce19c3fb415b247ac7',
+});
+const programOutboxMigration = Object.freeze({
+  version: '20261213113053', name: 'atomic_paid_program_outbox', sha256: '18cc996c29966a4fcc83177a86d8b5d9af40afc1c3e61e63f467e26b45358e82',
+});
 // Registered Dec 13, 2026 for the store checkout-paths work (EPA 608 bundle
 // activation, the checkout-attempts ledger, per-product usage events). They
 // carry higher versions than the guest-refund pair, so the flat
@@ -49,8 +67,7 @@ const storeCheckout20261213Migrations = Object.freeze([
 ]);
 // Registered Dec 13, 2026 for the stabilization work: microcourse paid
 // activation moves off the retired Stripe gate onto QuickBooks fulfillment.
-// Highest version in the reviewed set; the flat list appends it last and it
-// applies in the after-merge-fence phase.
+// Applies in the after-merge-fence phase.
 const microcourseQuickBooksActivationMigration = Object.freeze({
   version: '20261213120000', name: 'microcourse_paid_activation_quickbooks',
   sha256: 'f02cf8e9759ea142ebf4ede511bf36f6c5a83c44463cbe8dcb55cecafa780326',
@@ -153,11 +170,6 @@ export const recoveryDispositionQuery = `select exists (
     and not has_function_privilege('authenticated',p.oid,'EXECUTE')
     and has_function_privilege('service_role',p.oid,'EXECUTE')
   ) as recovery_disposition_ready`;
-// Tax workspace (2026-12-12): document metadata + tracker audit tables.
-// Companion 20261212130100 (private tax-documents storage bucket/policies)
-// is applied manually via Supabase Dashboard SQL Editor, same constraint as
-// 20260417000013, so it is deliberately not in this reviewed runner.
-const taxWorkspaceMigration = { version: '20261212130000', name: 'tax_workspace_documents_tracker', sha256: '1f3e78a77d7eb8816f19b3703c7ca1fab1b619c0d7d1bd4608499b3a6bd121b7' };
 const terminalClaimMigration = {
   version: '20261211123426', name: 'fence_terminal_ultimate_build_claims',
   sha256: '6244a7d4097b002e731709795607d44aec23faca6801a2ef49a4b6caf486f369',
@@ -226,6 +238,159 @@ export const qaSubmissionGuardQuery = readFileSync(
   join(dirname(fileURLToPath(import.meta.url)), 'qa-submission-guard-readback.sql'),
   'utf8',
 ).trim();
+const marketingShellMigration = {
+  version: '20261216010000', name: 'marketing_shell_intake_and_content',
+  sha256: 'd719fae1dbc11f1abfe1bf8a60464c440051080c6c1aa8d388bfaf045164a39c',
+};
+export const marketingShellQuery = `select (
+  select count(*)=5 from (values
+    ('compliance_reports'),('advising_requests'),('licensing_requests'),
+    ('event_registrations'),('discussion_likes')
+  ) as required(table_name)
+  join pg_class c on c.oid=to_regclass('public.'||required.table_name)
+  where c.relrowsecurity
+    and not has_table_privilege('anon',c.oid,'INSERT')
+    and not has_table_privilege('authenticated',c.oid,'INSERT')
+    and has_table_privilege('service_role',c.oid,'INSERT')
+) and exists (
+  select 1 from pg_proc p
+  where p.oid=to_regprocedure('public.increment_discussion_like(uuid,uuid)')
+    and p.prosecdef
+    and has_function_privilege('service_role',p.oid,'execute')
+    and not has_function_privilege('anon',p.oid,'execute')
+    and not has_function_privilege('authenticated',p.oid,'execute')
+) and exists (
+  select 1 from information_schema.columns
+  where table_schema='public' and table_name='ojt_hours_log' and column_name='review_status'
+) and exists (
+  select 1 from information_schema.columns
+  where table_schema='public' and table_name='program_discussion_replies' and column_name='thread_id'
+) as marketing_shell_ready`;
+const shellLmsRealDataMigration = {
+  version: '20261216010100', name: 'shell_lms_real_data',
+  sha256: 'e055f94c5c2b892350d701113aad0cf8ce1f9a5ff4949706cb35d16543a7cd3d',
+};
+export const shellLmsRealDataQuery = `select (
+  select count(*)=5 from pg_class c
+  join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relrowsecurity
+    and c.relname in ('portfolio_projects','portfolio_shares','support_ticket_replies','practice_missed_questions','user_preferences')
+) and (
+  select count(*)=13 from pg_class c
+  join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relrowsecurity
+    and c.relname in ('student_competency_progress','competencies','peer_review_assignments','peer_reviews','study_sessions','resource_bookmarks','support_tickets','content_library','portfolio_projects','portfolio_shares','support_ticket_replies','practice_missed_questions','user_preferences')
+) and (
+  select count(*)=21 from pg_policy pol
+  where pol.polname in (
+    'shell_competency_progress_select_own','shell_competencies_select_authenticated',
+    'shell_peer_assignments_select_own','shell_peer_reviews_select_party',
+    'shell_peer_reviews_insert_reviewer','shell_peer_reviews_update_reviewer',
+    'shell_study_sessions_select_host','shell_study_sessions_insert_host',
+    'shell_study_sessions_update_host','shell_study_sessions_delete_host',
+    'shell_resource_bookmarks_own','shell_support_tickets_select_own',
+    'shell_support_tickets_insert_own','shell_content_library_select_public',
+    'shell_external_completion_update_own','shell_portfolio_projects_own',
+    'shell_portfolio_shares_own','shell_support_replies_select_ticket_owner',
+    'shell_support_replies_insert_ticket_owner','shell_practice_missed_own',
+    'shell_user_preferences_own'
+  )
+) and exists (
+  select 1 from pg_indexes
+  where schemaname='public' and indexname='resource_bookmarks_user_resource_uidx'
+) as shell_lms_real_data_ready`;
+const phoneMailStudioShellMigration = {
+  version: '20261216010300', name: 'phone_mail_studio_shell_engines',
+  sha256: '85deeee64e0e0d5de026b58097e34474c1228766c46090584cc92e28b5eaac14',
+};
+export const phoneMailStudioShellQuery = `select (
+  select count(*)=3 from information_schema.columns
+  where table_schema='public' and table_name='push_subscriptions'
+    and column_name in ('app','origin','scope')
+) and (
+  select count(*)=4 from information_schema.columns
+  where table_schema='public' and table_name='phone_systems'
+    and column_name in ('applied_revision','applied_at','apply_status','apply_error')
+) and exists (
+  select 1 from pg_class c
+  where c.oid=to_regclass('public.phone_config_apply_jobs') and c.relrowsecurity
+    and not has_table_privilege('anon',c.oid,'INSERT')
+    and not has_table_privilege('authenticated',c.oid,'INSERT')
+    and has_table_privilege('service_role',c.oid,'INSERT')
+) and (
+  select count(*)=4 from information_schema.columns
+  where table_schema='public' and table_name='ai_deployments'
+    and column_name in ('workflow_run_id','target_sha','verified_at','verification')
+) as phone_mail_studio_shell_ready`;
+const aiLanesDrainMigration = {
+  version: '20261216010400', name: 'ai_lanes_drain_indexes',
+  sha256: '71a8068a5e554cfe39d872d801eb5a5e6f05993ae77f798bfd54fd54e57f0fb1',
+};
+export const aiLanesDrainQuery = `select (
+  select count(*)=2 from pg_index i
+  where i.indexrelid in (to_regclass('public.ai_tasks_lane_drain_idx'), to_regclass('public.job_queue_consumer_idx'))
+    and i.indisvalid
+) as ai_lanes_drain_ready`;
+
+// Shell/subscriptions/tax fold (Elizabeth, 2026-12-16): seven Dec-12 lanes
+// folded onto current main in one combined PR. Migration versions renumbered
+// after main's 20261215030000; admin entry + readback created here (the lane
+// never had one). Tax bucket companion 20261216010700 stays manual (Supabase
+// SQL editor), deliberately not in this reviewed runner.
+const adminStoreShellMigration = {
+  version: '20261216010200', name: 'admin_store_shell_fixes',
+  sha256: '9ae394c14f4c6278b938d3b7f2d93d82809a1987b6a8db224dad78f665802f07',
+};
+export const adminStoreShellQuery = `select (
+  select count(*)=2 from information_schema.columns
+  where table_schema='public' and table_name='website_pages'
+    and column_name in ('meta_title','meta_desc')
+) and (
+  select count(*)=3 from information_schema.columns
+  where table_schema='public' and table_name='workforce_board_cases'
+    and column_name in ('participant_name','subject','priority')
+) and exists (
+  select 1 from pg_class c
+  where c.oid=to_regclass('public.employer_partnerships') and c.relrowsecurity
+) and exists (
+  select 1 from information_schema.columns
+  where table_schema='public' and table_name='marketplace_products'
+    and column_name='price_cents'
+) as admin_store_shell_ready`;
+const subscriptionsCleaningMigration = {
+  version: '20261216010500', name: 'subscriptions_cleaning_recurring_dunning',
+  sha256: 'da98031c84a8739a4d45608877f938e470f0c7cfb817fc77947a9f10c8c6d7e6',
+};
+export const subscriptionsCleaningQuery = `select (
+  to_regclass('public.billing_dunning_events') is not null
+  and exists (select 1 from information_schema.columns where table_schema='public'
+    and table_name='cleaning_memberships' and column_name='paused_at')
+  and exists (select 1 from information_schema.columns where table_schema='public'
+    and table_name='billing_schedules' and column_name='dunning_status')
+  and to_regprocedure('public.cleaning_pause_membership(uuid,uuid)') is not null
+  and to_regprocedure('public.cleaning_resume_membership(uuid,uuid)') is not null
+  and not has_table_privilege('anon','public.billing_dunning_events','SELECT')
+  and not has_table_privilege('authenticated','public.billing_dunning_events','SELECT')
+  and has_table_privilege('service_role','public.billing_dunning_events','INSERT')
+) as subscriptions_cleaning_ready`;
+const taxWorkspaceMigration = {
+  version: '20261216010600', name: 'tax_workspace_documents_tracker',
+  sha256: '4ea0230fef87b221dc8413edb84307fad1669308aef2c6349174e6973e10b0e3',
+};
+export const taxWorkspaceQuery = `select (
+  select count(*)=2 from pg_class c
+  join pg_namespace n on n.oid=c.relnamespace
+  where n.nspname='public' and c.relrowsecurity
+    and c.relname in ('tax_return_documents','tax_return_events')
+) and not has_table_privilege('anon','public.tax_return_documents','SELECT')
+  and not has_table_privilege('anon','public.tax_return_events','SELECT')
+as tax_workspace_ready`;
+export const foldMigrations = Object.freeze([
+  marketingShellMigration, shellLmsRealDataMigration, adminStoreShellMigration,
+  phoneMailStudioShellMigration, aiLanesDrainMigration,
+  subscriptionsCleaningMigration, taxWorkspaceMigration,
+]);
+
 export const reviewedMigrations = Object.freeze([
   { version: '20261012045610', name: 'canonical_application_duplicates', sha256: 'd10ef645638fbcfbd2cb3bb2b8bab98d28baf3d282815504cb46fe7b72c97351' },
   { version: '20261129081500', name: 'reconcile_barber_catalog_total_cost', sha256: 'dd32d26e2ca3204808b1c0a6b54fe1bdf2fef84432c4595dc67aee441a9154ac' },
@@ -263,11 +428,20 @@ export const reviewedMigrations = Object.freeze([
   terminalClaimMigration,
   holderProgramCourseReadMigration,
   cnaCdlWiringMigration,
-  taxWorkspaceMigration,
   ...storeGuestRefundMigrations,
   qaSubmissionGuardMigration,
   ...storeCheckout20261213Migrations,
+  programOutboxMigration,
+  externalTrainingMigration,
   microcourseQuickBooksActivationMigration,
+  tradeTuitionMigration,
+  Object.freeze({version:'20261214014700',name:'employee_pay_rate_receipt',sha256:'59a9570141038cc9a7b4af53e5d33ec9156f6aa75254f5179e0a653ea456d5c6'}),
+  Object.freeze({version:'20261214051500',name:'host_shop_staff_review',sha256:'2cfe7c77dd52e9cc9124d081c98df35df1eb35adec44d7e298137a30d435e978'}),
+  Object.freeze({version:'20261214051600',name:'host_shop_approval_authority',sha256:'16bc4e15607e5c0725f273b03846e045970856ed0b8018e61fa534cad519a286'}),
+  Object.freeze({version:'20261214122000',name:'workbook_editor_release',sha256:'81ff5fa51ce909fa69e1d16915d42e44f98b7e4a39a5748a693cecbbf78205b5'}),
+  Object.freeze({version:'20261214122208',name:'silent_applications_inbox_copy',sha256:'fb3539d4be967693fb99014a4d7f3cec23cf0f355974789313e4aa6cb64746ed'}),
+  restrictedSourceAdminGrantMigration,
+  ...foldMigrations,
 ]);
 export const hvacWrittenQuery = `select (
   select count(*)=3 from (values
@@ -479,8 +653,36 @@ where not t.tgisinternal and t.tgenabled='O' and t.tgtype=expected.trigger_type 
   and not has_function_privilege('anon',p.oid,'execute')
   and not has_function_privilege('authenticated',p.oid,'execute')
   and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')=expected.body_digest`;
-export const storeSchemaQuery = `select jsonb_build_object(
-  'rpc_contracts', (select count(*)=5 and bool_and(
+// The store readback runs as six single-key queries: the combined
+// jsonb_build_object query is rejected by the Management API with an
+// HTTP 400 the SQL editor does not reproduce, so each key is read on
+// its own with the identical expression. requireStoreSchema semantics
+// are unchanged — every key must still read back true.
+const storeExternalTrainingCheck = `(
+    select count(distinct t.tgrelid)=5 and bool_and(t.tgenabled in ('O','A') and t.tgtype=23)
+    from pg_trigger t join pg_proc p on p.oid=t.tgfoid
+    where t.tgname='guard_external_training_source' and not t.tgisinternal
+      and t.tgrelid in ('public.program_external_courses'::regclass,'public.external_modules'::regclass,
+        'public.external_course_access'::regclass,'public.external_partner_modules'::regclass,
+        'public.external_course_completions'::regclass)
+      and p.oid=to_regprocedure('public.guard_external_training_source()') and not p.prosecdef
+      and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='53c724b4590c692fb8f26b382fe4a2fafcd7aabdc01eae80adf5985e2141a865'
+  ) and exists (
+    select 1 from pg_proc p where p.oid=to_regprocedure('public.restricted_training_source(jsonb)')
+      and not p.prosecdef and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='a51851461b9479bc924b5bd5d3db3c8377b7a29ea5d571462f8fb789e5b5716c'
+  ) and not exists (
+    select 1 from public.program_external_courses c where c.is_active and public.restricted_training_source(to_jsonb(c))
+  )`;
+const storeProgramOutboxCheck = `exists (
+    select 1 from pg_trigger t join pg_proc p on p.oid=t.tgfoid
+    where t.tgrelid=to_regclass('public.billing_invoices') and t.tgname='queue_confirmed_program_payment'
+      and t.tgenabled in ('O','A') and t.tgtype=21 and not t.tgisinternal
+      and p.oid=to_regprocedure('public.queue_confirmed_program_payment()') and not p.prosecdef
+      and not has_function_privilege('anon',p.oid,'execute')
+      and not has_function_privilege('authenticated',p.oid,'execute')
+      and has_table_privilege('service_role','public.billing_fulfillment_jobs','insert')
+      and encode(sha256(convert_to(p.prosrc,'UTF8')),'hex')='a3132bbf7db1d6a58b53a0113dae19419d501875b4c3a16865c78d7c6cbd5489')`;
+const storeRpcContractsCheck = `(select count(*)=5 and bool_and(
       not p.prosecdef and has_function_privilege('service_role',p.oid,'execute')
       and not has_function_privilege('anon',p.oid,'execute')
       and not has_function_privilege('authenticated',p.oid,'execute')
@@ -491,22 +693,37 @@ export const storeSchemaQuery = `select jsonb_build_object(
       ('public.save_admin_store_product(uuid,text,text,text,text[],jsonb)','97a4becea01276833284b9ab2d6b5e6a1280fe948ea31781a9a8e606d441c793'),
       ('public.schedule_paid_store_subscription(uuid)','3606ad655e18e3fc3ca91323b2590ad5acd2610455d6243b051f5808f8932eac'),
       ('public.apply_platform_subscription(uuid,uuid,text,text,text,text,text,timestamptz,timestamptz,text[],text,text,text,boolean,text)','477a020d06eac0b3abc9176dbb154f2bf5d4da1b122d964612a4bc7abd5a4c14')
-    ) expected(signature,body_hash) join pg_proc p on p.oid=to_regprocedure(expected.signature)),
-  'receipt_access', exists (select 1 from pg_class c where c.oid=to_regclass('public.implementation_payment_receipts')
+    ) expected(signature,body_hash) join pg_proc p on p.oid=to_regprocedure(expected.signature))`;
+const storeReceiptAccessCheck = `exists (select 1 from pg_class c where c.oid=to_regclass('public.implementation_payment_receipts')
     and c.relkind='r' and c.relrowsecurity
     and has_table_privilege('service_role',c.oid,'select') and has_table_privilege('service_role',c.oid,'insert')
     and not has_table_privilege('anon',c.oid,'select,insert,update,delete')
-    and not has_table_privilege('authenticated',c.oid,'select,insert,update,delete')),
-  'catalog_columns',(select count(*)=5 from (values
+    and not has_table_privilege('authenticated',c.oid,'select,insert,update,delete'))`;
+const storeCatalogColumnsCheck = `(select count(*)=5 from (values
     ('public.billing_schedules','store_checkout_invoice_id','uuid'), ('public.store_prices','admin_tier_key','text'),
     ('public.store_prices','tier_name','text'), ('public.store_prices','tier_features','text[]'),
     ('public.store_products','features','text[]')
   ) expected(relation,column_name,column_type) join pg_attribute a on a.attrelid=to_regclass(expected.relation)
-    and a.attname=expected.column_name and a.atttypid=to_regtype(expected.column_type) and not a.attisdropped),
-  'tier_identity',exists (select 1 from pg_index i where i.indexrelid=to_regclass('public.store_prices_admin_product_tier')
+    and a.attname=expected.column_name and a.atttypid=to_regtype(expected.column_type) and not a.attisdropped)`;
+const storeTierIdentityCheck = `exists (select 1 from pg_index i where i.indexrelid=to_regclass('public.store_prices_admin_product_tier')
     and i.indrelid=to_regclass('public.store_prices') and i.indisunique and i.indisvalid and i.indisready
     and i.indpred is null and i.indnkeyatts=2 and pg_get_indexdef(i.indexrelid,1,true)='product_id'
-    and pg_get_indexdef(i.indexrelid,2,true)='admin_tier_key')
+    and pg_get_indexdef(i.indexrelid,2,true)='admin_tier_key')`;
+export const storeSchemaQueries = [
+  ['external_training', `select (${storeExternalTrainingCheck}) as external_training`],
+  ['program_outbox', `select (${storeProgramOutboxCheck}) as program_outbox`],
+  ['rpc_contracts', `select (${storeRpcContractsCheck}) as rpc_contracts`],
+  ['receipt_access', `select (${storeReceiptAccessCheck}) as receipt_access`],
+  ['catalog_columns', `select (${storeCatalogColumnsCheck}) as catalog_columns`],
+  ['tier_identity', `select (${storeTierIdentityCheck}) as tier_identity`],
+];
+export const storeSchemaQuery = `select jsonb_build_object(
+  'external_training', ${storeExternalTrainingCheck},
+  'program_outbox', ${storeProgramOutboxCheck},
+  'rpc_contracts', ${storeRpcContractsCheck},
+  'receipt_access', ${storeReceiptAccessCheck},
+  'catalog_columns', ${storeCatalogColumnsCheck},
+  'tier_identity', ${storeTierIdentityCheck}
 ) as store_release_state`;
 export const councilReservationQuery = `select exists(select 1 from pg_proc p
   where p.oid=to_regprocedure('public.reserve_paid_inference_v1(text,uuid,uuid,uuid,uuid,uuid,uuid,text,text,text,text,text,bigint)')
@@ -643,32 +860,91 @@ export function runReviewedCLI(args, options, spawn = spawnSync) {
   return result.stdout + '\n' + result.stderr;
 }
 
+// One transient Management API or GitHub failure must not kill a release:
+// bounded retries with backoff absorb 429/5xx responses and network errors,
+// and the stage tag names where an unclassified failure stopped the run.
+export const reviewedRetryDelaysMs = [1000, 3000, 9000];
+export const isRetryableReviewedHttpStatus = (status) => status === 429 || status >= 500;
+let reviewedStage = 'startup';
+const markReviewedStage = (stage) => { reviewedStage = stage; };
+const reviewedStageOf = (error) => {
+  const stage = String(error?.reviewedStage || reviewedStage || 'unknown').toLowerCase().replace(/[^a-z_]/g, '_');
+  return stage || 'unknown';
+};
+
 export async function runReviewedMigrations({ env = process.env, root = process.cwd(), request = fetch,
   readHead = () => execFileSync('git',['rev-parse','HEAD'],{encoding:'utf8'}).trim(),
   runCLI = runReviewedCLI,
 } = {}) {
   validateReviewedIdentity(env,readHead());
   const verifyCI = async () => {
-    const result = await inspectExactMainCI({sha:env.GITHUB_SHA,token:env.GH_TOKEN,request});
+    let result;
+    try {
+      result = await inspectExactMainCI({sha:env.GITHUB_SHA,token:env.GH_TOKEN,request});
+    } catch (error) {
+      if (error && typeof error === 'object' && !error.reviewedStage) error.reviewedStage = `${reviewedStage}__github_ci`;
+      throw error;
+    }
     if (result.status !== 'verified') throw Error('REVIEWED_MIGRATION_EXACT_MAIN_CI_REQUIRED');
   };
+  markReviewedStage('verify_ci');
   await verifyCI();
+  markReviewedStage('source_files');
   const sources = new Map();
   for (const item of reviewedMigrations) {
     const sql = await readFile(join(root,'supabase','migrations',filename(item)));
     if (digest(sql) !== item.sha256) throw Error('REVIEWED_MIGRATION_SOURCE_HASH_MISMATCH');
     sources.set(item.version,sql);
   }
-  async function query(sql) {
-    const response = await request(`https://api.supabase.com/v1/projects/${productionProject}/database/query`,{
-      method:'POST',headers:{Authorization:`Bearer ${env.SUPABASE_ACCESS_TOKEN}`,'Content-Type':'application/json'},
-      body:JSON.stringify({query:sql,read_only:true}),redirect:'error',signal:AbortSignal.timeout(30000),
-    });
-    if (!response.ok) throw Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status);
-    const rows = await response.json();
+  const tagQueryError = (error, sql) => {
+    if (error && typeof error === 'object' && !error.reviewedStage) {
+      error.reviewedStage = `${reviewedStage}__${String(sql).toLowerCase().replace(/[^a-z]+/g, '_').slice(0, 48)}`;
+    }
+    return error;
+  };
+  async function query(sql, attempt = 0) {
+    let response;
+    try {
+      response = await request(`https://api.supabase.com/v1/projects/${productionProject}/database/query`,{
+        method:'POST',headers:{Authorization:`Bearer ${env.SUPABASE_ACCESS_TOKEN}`,'Content-Type':'application/json'},
+        body:JSON.stringify({query:sql,read_only:true}),redirect:'error',signal:AbortSignal.timeout(30000),
+      });
+    } catch (error) {
+      if (attempt < reviewedRetryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
+        return query(sql, attempt + 1);
+      }
+      throw tagQueryError(error, sql);
+    }
+    if (!response.ok) {
+      if (isRetryableReviewedHttpStatus(response.status) && attempt < reviewedRetryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
+        return query(sql, attempt + 1);
+      }
+      const httpError = tagQueryError(Error('REVIEWED_MIGRATION_METADATA_HTTP_' + response.status), sql);
+      // Carry the API's own error wording (scrubbed to letters/underscores)
+      // so a rejected query names its server-side reason in the log.
+      try {
+        const body = await response.text();
+        const scrubbed = String(body ?? '').replace(/[^a-zA-Z_ ]/g, '_').replace(/\s+/g, '_').slice(0, 160);
+        if (scrubbed) httpError.apiDetail = scrubbed;
+      } catch { /* body unreadable — the status line still reports */ }
+      throw httpError;
+    }
+    let rows;
+    try {
+      rows = await response.json();
+    } catch (error) {
+      if (attempt < reviewedRetryDelaysMs.length) {
+        await new Promise(resolve => setTimeout(resolve, reviewedRetryDelaysMs[attempt]));
+        return query(sql, attempt + 1);
+      }
+      throw tagQueryError(error, sql);
+    }
     if (!Array.isArray(rows)) throw Error('REVIEWED_MIGRATION_METADATA_INVALID');
     return rows;
   }
+  markReviewedStage('remote_history');
   let history = await query(historyQuery);
   const lateVersion = holderMouReceiptMigration.version;
   const phase = env.HOLDER_MOU_PHASE || 'before-web';
@@ -686,7 +962,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const missingBaseline = pending.filter(item=>originals.has(item.version));
   const checkpoint = pending.filter(item=>item.version===checkpointVersion);
   const mergeFence = pending.filter(item=>item.version===mergeFenceVersion);
-  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations].map(item=>item.version));
+  const storeVersions = new Set([...storeReviewedMigrations,...storeGuestRefundMigrations,...storeCheckout20261213Migrations,programOutboxMigration,externalTrainingMigration,tradeTuitionMigration,restrictedSourceAdminGrantMigration].map(item=>item.version));
   const storePending = pending.filter(item=>storeVersions.has(item.version));
   const other = pending.filter(item=>!storeVersions.has(item.version)&&!originals.has(item.version)&&item.version!==checkpointVersion&&item.version<mergeFenceVersion);
   const studioVersions = new Set(studioReviewMigrations.map(item=>item.version));
@@ -712,13 +988,24 @@ export async function runReviewedMigrations({ env = process.env, root = process.
   const holderCourseReadPending = pending.filter(item=>item.version===holderProgramCourseReadMigration.version);
   const cnaCdlWiringPending = pending.filter(item=>item.version===cnaCdlWiringMigration.version);
   const qaGuardPending = pending.filter(item => item.version === qaSubmissionGuardMigration.version);
-  const taxWorkspacePending = pending.filter(item=>item.version===taxWorkspaceMigration.version);
   const documentPolicyPending = pending.filter(item=>item.version===documentPolicyMigration.version);
   const interofficeAlertsPending = pending.filter(item=>item.version===interofficeAlertsMigration.version);
   const enrollmentRequirementsConvergencePending = pending.filter(item=>item.version===enrollmentRequirementsConvergenceMigration.version);
   const projectionPending = pending.filter(item=>item.version===holderMouProjectionMigration.version);
   const holderMouPending = pending.filter(item=>item.version===holderMouReceiptMigration.version);
-  const afterMergeFence = pending.filter(item=>item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==taxWorkspaceMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version>mergeFenceVersion);
+  const foldPending = pending.filter(item=>foldMigrations.some(m=>m.version===item.version));
+  const verifyFoldMigration = async (queryText, key, code) => {
+    const [row] = await query(queryText);
+    if (row?.[key] !== true) throw Error(code);
+  };
+  const verifyMarketingShell = () => verifyFoldMigration(marketingShellQuery,'marketing_shell_ready','REVIEWED_MIGRATION_MARKETING_SHELL_READBACK_FAILED');
+  const verifyShellLmsRealData = () => verifyFoldMigration(shellLmsRealDataQuery,'shell_lms_real_data_ready','REVIEWED_MIGRATION_SHELL_LMS_REAL_DATA_READBACK_FAILED');
+  const verifyAdminStoreShell = () => verifyFoldMigration(adminStoreShellQuery,'admin_store_shell_ready','REVIEWED_MIGRATION_ADMIN_STORE_SHELL_READBACK_FAILED');
+  const verifyPhoneMailStudioShell = () => verifyFoldMigration(phoneMailStudioShellQuery,'phone_mail_studio_shell_ready','REVIEWED_MIGRATION_PHONE_MAIL_STUDIO_SHELL_READBACK_FAILED');
+  const verifyAiLanesDrain = () => verifyFoldMigration(aiLanesDrainQuery,'ai_lanes_drain_ready','REVIEWED_MIGRATION_AI_LANES_DRAIN_READBACK_FAILED');
+  const verifySubscriptionsCleaning = () => verifyFoldMigration(subscriptionsCleaningQuery,'subscriptions_cleaning_ready','REVIEWED_MIGRATION_SUBSCRIPTIONS_CLEANING_READBACK_FAILED');
+  const verifyTaxWorkspace = () => verifyFoldMigration(taxWorkspaceQuery,'tax_workspace_ready','REVIEWED_MIGRATION_TAX_WORKSPACE_READBACK_FAILED');
+  const afterMergeFence = pending.filter(item=>!foldMigrations.some(m=>m.version===item.version)&&item.version!==holderMouProjectionMigration.version&&item.version!==holderMouReceiptMigration.version&&!storeVersions.has(item.version)&&!studioVersions.has(item.version)&&item.version!==councilReservationMigration.version&&!enrollmentRequirementsVersions.has(item.version)&&item.version!==orientationReconcileMigration.version&&item.version!==applicationSnagsMigration.version&&item.version!==hvacLearningPathSeedMigration.version&&item.version!==workbookSelfCheckMigration.version&&item.version!==workbookSelfCheckValidation.version&&item.version!==interofficeAlertsMigration.version&&item.version!==enrollmentRequirementsConvergenceMigration.version&&item.version!==barberWorkbookSectionMigration.version&&item.version!==videoClaimInspectionMigration.version&&item.version!==hostShopOrientationMigration.version&&item.version!==hvacInstructorReadMigration.version&&item.version!==hvacWrittenMigration.version&&item.version!==adminStudentProgressMigration.version&&item.version!==capstoneRecoveryMigration.version&&item.version!==icbpEmptyMediaMigration.version&&item.version!==documentPolicyMigration.version&&item.version!==holderProgramCourseReadMigration.version&&item.version!==cnaCdlWiringMigration.version&&item.version>mergeFenceVersion);
   const enrolled = new Set(history.map(row=>row.version));
   const prefixLength = parisMigrations.length-missingBaseline.length;
   if (parisMigrations.some((item,index)=>enrolled.has(item.version)!==(index<prefixLength)) ||
@@ -757,6 +1044,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     requireParisPolicyBaseline(expectedPolicies,current?.paris_policy_state??null);
   };
   const installedProfile=checkpoint.length?parisSchemaQuery:mergeFence.length?parisCheckpointSchemaQuery:parisMergeFenceSchemaQuery;
+  markReviewedStage('installed_schema');
   if (!missingBaseline.length) await assertInstalledPhase(installedProfile);
   const verifyMergeFenceQuiescence=async()=>{
     const [gate]=await query(`select jsonb_build_object(
@@ -782,6 +1070,12 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     }
   };
   const apply = env.APPLY_REVIEWED_MIGRATIONS === 'true';
+  // Stop before any migration CLI operation when retiring training would
+  // strand a program. The read-only audit and isolated SQL rehearsal remain available.
+  if (apply && pending.some(item=>item.version===externalTrainingMigration.version)) {
+    const catalog = await query(`select ${trainingColumns} from public.program_external_courses order by id`);
+    if (!checkTrainingReplacements(catalog).ok) throw Error('REVIEWED_MIGRATION_TRAINING_REPLACEMENTS_REQUIRED');
+  }
   const verifyOrientationPrerequisites = async () => {
     const [orientation] = await query(orientationPrerequisitesQuery);
     if (orientation?.orientation_prerequisites_ready !== true) {
@@ -814,6 +1108,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const [row] = await query(terminalClaimQuery(allowOriginal));
     if (row?.terminal_claim_ready !== true) throw Error('REVIEWED_MIGRATION_TERMINAL_CLAIM_READBACK_FAILED');
   };
+  markReviewedStage('release_preflight');
   await verifyTerminalClaim(terminalClaimPending.length > 0);
   await verifyRecoveryPrerequisites();
   if (!recoveryPending.length) await verifyRecoveryDisposition();
@@ -828,6 +1123,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const migrationDir = join(temporary,'supabase','migrations');
     await mkdir(migrationDir,{recursive:true});
     await writeFile(join(temporary,'supabase','config.toml'),`project_id = "${productionProject}"\n`);
+    markReviewedStage('cli_link_fetch');
     await cli(['link','--project-ref',productionProject]);
     await cli(['migration','fetch','--remote']);
     const fetched = await readdir(migrationDir);
@@ -933,13 +1229,21 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       [holderCourseReadPending,{before:parisMergeFenceSchemaQuery}],
       [cnaCdlWiringPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyCnaCdlWiring}],
       [qaGuardPending,{before:parisMergeFenceSchemaQuery,verifyApplied:verifyQaSubmissionGuard}],
-      [taxWorkspacePending,{before:parisMergeFenceSchemaQuery}],
+      [foldPending.filter(item=>item.version===marketingShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyMarketingShell}],
+      [foldPending.filter(item=>item.version===shellLmsRealDataMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyShellLmsRealData}],
+      [foldPending.filter(item=>item.version===adminStoreShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyAdminStoreShell}],
+      [foldPending.filter(item=>item.version===phoneMailStudioShellMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyPhoneMailStudioShell}],
+      [foldPending.filter(item=>item.version===aiLanesDrainMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyAiLanesDrain}],
+      [foldPending.filter(item=>item.version===subscriptionsCleaningMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifySubscriptionsCleaning}],
+      [foldPending.filter(item=>item.version===taxWorkspaceMigration.version),{before:parisMergeFenceSchemaQuery,verifyApplied:verifyTaxWorkspace}],
     ];
+    markReviewedStage('migration_phases');
     for (const [batch,checks] of phases) {
       if (!batch.length) continue;
       await runPhase(batch,checks);
       if (!apply) break;
     }
+    markReviewedStage('final_verification');
     if (apply || !pending.length) {
       if (requiredPending(await query(historyQuery)).length) throw Error('REVIEWED_MIGRATION_LEDGER_READBACK_FAILED');
       const [orientation] = await query(hostShopOrientationSchemaQuery);
@@ -959,6 +1263,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       await verifyTerminalClaim();
       await verifyCnaCdlWiring();
       await verifyQaSubmissionGuard();
+      await verifyMarketingShell();
+      await verifyShellLmsRealData();
+      await verifyAdminStoreShell();
+      await verifyPhoneMailStudioShell();
+      await verifyAiLanesDrain();
+      await verifySubscriptionsCleaning();
+      await verifyTaxWorkspace();
       const [documentPolicy] = await query(documentPolicyQuery);
       if (documentPolicy?.paris_document_policy_ready !== true) {
         throw Error('REVIEWED_MIGRATION_PARIS_DOCUMENT_POLICY_READBACK_FAILED');
@@ -990,9 +1301,13 @@ export async function runReviewedMigrations({ env = process.env, root = process.
       if (council?.council_reservation_ready !== true) throw Error('REVIEWED_MIGRATION_COUNCIL_RESERVATION_READBACK_FAILED');
       const [workbook] = await query(workbookSelfCheckQuery);
       if (workbook?.workbook_self_check_ready !== true) throw Error('REVIEWED_MIGRATION_WORKBOOK_SELF_CHECK_READBACK_FAILED');
-      const [store] = await query(storeSchemaQuery);
-      if (['rpc_contracts','receipt_access','catalog_columns','tier_identity'].some(
-        key => store?.store_release_state?.[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
+      const storeState = {};
+      for (const [key, sql] of storeSchemaQueries) {
+        const [row] = await query(sql);
+        storeState[key] = row?.[key];
+      }
+      if (['rpc_contracts','receipt_access','catalog_columns','tier_identity','program_outbox','external_training'].some(
+        key => storeState[key] !== true)) throw Error('REVIEWED_MIGRATION_STORE_SCHEMA_READBACK_FAILED');
       await assertInstalledPhase(parisMergeFenceSchemaQuery);
       await verifyStudioReview();
       await verifyPolicies();
@@ -1001,6 +1316,9 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     return {scope:'reviewed-2912',commit:env.GITHUB_SHA,mode:apply?'apply':'audit',
       migrations:pending.map(item=>item.version),dryRunMigrations,receiptPhase:phase,
       deferredMigrations:deferred?[lateVersion]:[],baselineVerified:apply || !pending.length,schemaVerified:!deferred && (apply || !pending.length)};
+  } catch (error) {
+    if (error && typeof error === 'object' && !error.reviewedStage) error.reviewedStage = reviewedStage;
+    throw error;
   } finally {
     // Fetched historical SQL can include sensitive literals. Never upload it.
     await rm(temporary,{recursive:true,force:true});
@@ -1008,7 +1326,22 @@ export async function runReviewedMigrations({ env = process.env, root = process.
 }
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   runReviewedMigrations().then(result=>console.log(JSON.stringify(result))).catch(error=>{
-    console.error(reviewedErrorPattern.test(error.message)?error.message:'REVIEWED_MIGRATION_FAILED');process.exitCode=1;
+    // Classify by prefix, not the digit-free pattern: classified messages
+    // legitimately end in an HTTP status (…_HTTP_503) or carry lowercase
+    // segments, and the pattern silently collapsed those to the generic
+    // line — hiding the owner-run failures behind REVIEWED_MIGRATION_FAILED.
+    const classified = typeof error?.message === 'string' && error.message.startsWith('REVIEWED_MIGRATION_');
+    console.error(classified?error.message:`REVIEWED_MIGRATION_FAILED:${reviewedStageOf(error)}`);process.exitCode=1;
+    if (error?.reviewedStage) console.error(`REVIEWED_MIGRATION_AT:${reviewedStageOf(error)}`);
+    if (error?.apiDetail) console.error(`REVIEWED_MIGRATION_API:${error.apiDetail}`);
+    if (!classified) {
+      // Diagnostics only: the classified line above stays the contract. The
+      // detail line carries the error class and wording with digits and
+      // punctuation stripped, plus the transport cause code when present, so
+      // an unclassified failure names itself without leaking values.
+      const scrub = value => String(value ?? '').replace(/[^a-zA-Z_ ]/g, '_').replace(/\s+/g, '_').slice(0, 120);
+      console.error(`REVIEWED_MIGRATION_DETAIL:${scrub(error?.name || 'Error')}:${scrub(error?.message || error)}:cause_${scrub(error?.cause?.code || error?.cause?.name || 'none')}`);
+    }
   });
 }
 

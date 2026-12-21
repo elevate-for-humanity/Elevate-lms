@@ -18,12 +18,6 @@ export const itHelpDeskBlueprint: CredentialBlueprint = {
   certiportExamCodes: ['ITS-NETWORKING', 'ITS-CYBERSECURITY'],
   externalCourses: [
     {
-      title: 'Google IT Support Certificate',
-      provider: 'Google',
-      url: 'https://grow.google/certificates/it-support/',
-      required: true,
-    },
-    {
       title: 'Microsoft Azure Fundamentals (AZ-900)',
       provider: 'Microsoft Learn',
       url: 'https://learn.microsoft.com/en-us/credentials/certifications/azure-fundamentals/',

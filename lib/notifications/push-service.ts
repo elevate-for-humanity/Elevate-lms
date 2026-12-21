@@ -6,6 +6,7 @@ import webpush from 'web-push';
 import { createClient } from '@/lib/supabase/server';
 import { logger } from '@/lib/logger';
 import { getSecrets } from '@/lib/secrets';
+import type { PwaApplication } from '@/lib/pwa/registry';
 // Runtime secrets may be hydrated after this module is imported. Resolve the
 // current signing identity at send time and keep it scoped to each request.
 async function vapidDetails() {
@@ -88,12 +89,18 @@ export class PushNotificationService {
     database: any,
     userId: string,
     notification: PushNotification,
+    // App-scoped delivery (shell audit P3): a call-wake reaches only the
+    // phone app, mail only Elevate Mail/Admin/LMS, student alerts only
+    // Admin/LMS. Legacy 'unknown' subscriptions receive nothing until the
+    // device re-registers from inside its app.
+    apps: readonly PwaApplication[] = ['admin', 'lms'],
   ): Promise<number> {
     const { data, error } = await database
       .from('push_subscriptions')
       .select('endpoint,p256dh,auth')
       .eq('user_id', userId)
-      .eq('active', true);
+      .eq('active', true)
+      .in('app', [...apps]);
     if (error || !data?.length) return 0;
     let sent = 0;
     for (const row of data) {

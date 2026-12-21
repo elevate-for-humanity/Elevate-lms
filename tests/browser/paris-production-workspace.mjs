@@ -40,6 +40,12 @@ async function verifyActor(context) {
     expectedEmail: email,
     projectUrl,
   });
+  guard(
+    sessionUser.id === process.env.PARIS_LEARNER_ID &&
+      verified.data.user.app_metadata.qa_run_id === runId &&
+      verified.data.user.app_metadata.paris_attempt === process.env.GITHUB_RUN_ATTEMPT,
+    "PARIS_QA_SESSION_OWNER_MISMATCH",
+  );
   return sessionUser.id;
 }
 

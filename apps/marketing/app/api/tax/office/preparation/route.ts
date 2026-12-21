@@ -8,6 +8,11 @@ import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { federalInputSchema } from '@/lib/tax-software/calculation/input-schema';
 import { prepareStoredFederalReturn2026 } from '@/lib/tax-software/calculation/financial-inputs';
 import { taxReturnSourceDigest } from '@/lib/tax-software/security/return-digest';
+import {
+  buildExpertOverview,
+  expertReturnStage,
+  w2CountFromReturnJson,
+} from '@/lib/tax-software/expert-overview';
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 const filing = z.enum([
@@ -159,7 +164,7 @@ export async function GET(req: NextRequest) {
         let returns = c.db
           .from('tax_returns')
           .select(
-            'id,client_id,office_id,preparer_user_id,tax_year,filing_status,status,updated_at',
+            'id,client_id,office_id,preparer_user_id,tax_year,filing_status,status,updated_at,return_json',
           )
           .eq('office_id', officeId)
           .eq('service_type', 'professional')
@@ -174,10 +179,17 @@ export async function GET(req: NextRequest) {
         return { clients: a.data ?? [], returns: b.data ?? [] };
       }),
     );
+    const clients = batches.flatMap((b) => b.clients);
+    const returns = batches.flatMap((b) => b.returns).map((r) => {
+      const { return_json: returnJson, ...rest } = r as typeof r & { return_json?: unknown };
+      const w2Count = w2CountFromReturnJson(returnJson);
+      return { ...rest, w2Count, stage: expertReturnStage({ status: r.status, w2Count }) };
+    });
     return taxJson({
       offices: c.offices,
-      clients: batches.flatMap((b) => b.clients),
-      returns: batches.flatMap((b) => b.returns),
+      clients,
+      returns,
+      overview: buildExpertOverview(returns, clients, new Date()),
     });
   } catch (e) {
     return fail(e);

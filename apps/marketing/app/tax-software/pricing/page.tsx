@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { SELF_FILE_BASE_PRICE, SELF_FILE_FORM_CHARGES } from '@/lib/tax-software/self-file-pricing';
+import { FreePreparationOffers } from '../_components/FreePreparationOffers';
 import { TaxSiteShell, taxButton } from '../_components/TaxSiteShell';
 export const metadata: Metadata = {
   title: 'Tax Preparation Pricing | Supersonic Fast Cash',
@@ -30,6 +31,7 @@ export default function Pricing() {
             Start my return →
           </Link>
         </section>
+        <FreePreparationOffers />
         <section className="px-6 pt-14 sm:px-10 lg:px-14" aria-labelledby="service-options">
           <h2 id="service-options" className="text-3xl font-bold">
             Choose how much help you want.
@@ -112,18 +114,15 @@ export default function Pricing() {
             <ul className="mt-3 list-disc space-y-2 pl-5 text-sm leading-6 text-slate-700">
               <li>
                 Professional preparation: quoted in writing after reviewing
-                your situation, before work begins. (Owner to publish a
-                starting price or range here.)
+                your situation, before work begins.
               </li>
               <li>
                 Refund Transfer / bank products: availability and the exact
                 fee are confirmed in the bank agreement before you enroll.
-                (Owner to publish the fee here.)
               </li>
               <li>
                 Preparer e-file handoff (Form 8879): any preparation or
                 transmission fee is quoted before you authorize filing.
-                (Owner to publish here.)
               </li>
             </ul>
             <p className="mt-3 text-sm leading-6 text-slate-600">

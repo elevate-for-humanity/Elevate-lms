@@ -1,4 +1,5 @@
 'use client';
+import LinkedLearningText from './LinkedLearningText';
 
 import { BOOKKEEPING_INSTRUCTOR, BOOKKEEPING_WORKBOOK_SLUG } from '@/lib/lms/bookkeeping-workbook-contract';
 import { useState, type ReactNode } from 'react';
@@ -128,7 +129,7 @@ export default function WorkbookTeaching({
           Instruction {active + 1} of {pages.length}
         </p>
         <h4 className="text-xl font-bold">{page.heading}</h4>
-        <p className="mt-3 max-w-prose leading-loose">{page.text}</p>
+        <p className="mt-3 max-w-prose leading-loose"><LinkedLearningText text={page.text} /></p>
         {!hideNarration && (
           <WorkbookNarration
             guideName={instructor?.name}

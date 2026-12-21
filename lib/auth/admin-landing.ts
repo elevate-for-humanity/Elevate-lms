@@ -1,7 +1,25 @@
 import { validateRedirect } from '@/lib/auth/validate-redirect';
+import { siteUrls } from '@/lib/utils/site-urls';
 
+const STUDENT_PORTAL_PATH = /^\/(?:lms|learner|student|apprentice)(?:\/|$)/;
+
+/**
+ * Admin sign-in must never land in the student portal (Elizabeth,
+ * 2026-12-15: "When I use the admin dashboard the student portal should
+ * not come up"). A requested redirect into learner routes or onto the
+ * LMS host falls back to the admin dashboard; learner-portal previews
+ * from Admin open in their own tab instead of replacing Admin.
+ */
 export function getSafeRedirect(raw: string | null | undefined): string {
-  return validateRedirect(raw, '/dashboard');
+  const target = validateRedirect(raw, '/dashboard');
+  try {
+    const parsed = new URL(target, siteUrls.admin);
+    if (parsed.hostname === 'lms.elevateforhumanity.org') return '/dashboard';
+    if (STUDENT_PORTAL_PATH.test(parsed.pathname)) return '/dashboard';
+  } catch {
+    return '/dashboard';
+  }
+  return target;
 }
 
 export type AdminLoginLandingResponse = {

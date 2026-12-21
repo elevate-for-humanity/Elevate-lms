@@ -39,7 +39,9 @@ export default function EnrollmentPage() {
     { id: 'application', title: 'Application', status: 'complete', description: `Application ${app.confirmation_number} submitted` },
     { id: 'interview', title: 'Interview & Review', status: app.interview_status === 'completed' ? 'complete' : 'in_progress', description: app.interview_status === 'completed' ? 'Paris AI interview complete' : 'In progress' },
     { id: 'binder', title: 'Document Binder', status: app.binder_status === 'approved' ? 'complete' : 'in_progress', description: app.binder_status === 'approved' ? 'Documents approved' : app.binder_status === 'complete' ? 'Documents submitted' : 'Upload required documents' },
-    { id: 'funding', title: 'Funding Verification', status: app.funding_status === 'approved' || app.funding_status === 'eligible' ? 'complete' : app.funding_status === 'screening' ? 'in_progress' : 'pending', description: app.funding_status === 'approved' ? 'Funding approved' : app.funding_source === 'self' ? 'Self-pay — BNPL available' : 'Verifying eligibility' },
+    // No funding step in the learner's tracker (owner directive,
+    // Dec 14, 2026): funding verification is a staff/agency record,
+    // never a step or status shown to the student.
     { id: 'agreement', title: 'Enrollment Agreement', status: app.agreement_status === 'signed' ? 'complete' : app.enrollment_status === 'approved' || app.enrollment_status === 'enrolled' ? 'in_progress' : 'pending', description: app.agreement_status === 'signed' ? 'Agreement signed' : 'Pending signature' },
     { id: 'orientation', title: 'Orientation', status: app.orientation_status === 'completed' ? 'complete' : app.enrollment_status === 'active' ? 'in_progress' : 'pending', description: app.orientation_status === 'completed' ? 'Orientation complete' : app.enrollment_status === 'active' ? 'Ready to start' : 'Pending enrollment' },
   ] : [];
@@ -66,7 +68,7 @@ export default function EnrollmentPage() {
               Start Your Training Journey
             </h1>
             <p className="text-slate-200 max-w-xl">
-              Complete your enrollment in 4 simple steps. Workforce funding may apply only when the participant and selected program are approved by the responsible agency in writing.
+              Complete your enrollment in 4 simple steps.
             </p>
           </div>
         </div>
@@ -81,7 +83,7 @@ export default function EnrollmentPage() {
                 <div>
                   <h2 className="text-lg font-bold">{app.program_name} — {app.confirmation_number}</h2>
                   <p className="text-sm text-slate-500 capitalize">
-                    Status: {app.enrollment_status?.replace(/_/g, ' ')} | Funding: {app.funding_source?.replace(/_/g, ' ') || 'Self-pay'}
+                    Status: {app.enrollment_status?.replace(/_/g, ' ')}
                   </p>
                 </div>
                 <span className={`text-xs font-bold px-3 py-1 rounded-full ${
@@ -159,7 +161,7 @@ export default function EnrollmentPage() {
                 <div className="w-10 h-10 bg-brand-blue-600 text-white rounded-full flex items-center justify-center font-bold shrink-0">1</div>
                 <div>
                   <h3 className="font-bold text-lg mb-1">Check Eligibility</h3>
-                  <p className="text-slate-600 text-sm">We screen for WIOA, Workforce Ready Grant, FSSA IMPACT, and Job Ready Indy funding.</p>
+                  <p className="text-slate-600 text-sm">We review your application and confirm your eligibility for your chosen program.</p>
                 </div>
               </div>
               <div className="flex gap-4 p-5 bg-slate-50 rounded-xl">
@@ -190,7 +192,7 @@ export default function EnrollmentPage() {
           <div className="bg-gradient-to-r from-brand-blue-700 to-brand-blue-900 rounded-2xl p-8 text-center text-white mb-8">
             <h3 className="text-2xl font-bold mb-3">Ready to Get Started?</h3>
             <p className="text-blue-100 mb-6 max-w-xl mx-auto">
-              Most eligible Indiana residents pay $0 in tuition through WIOA and state workforce funding programs.
+              Our admissions team will review your application and confirm your next steps.
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <Link href="/apply" className="bg-brand-orange-600 text-white font-bold py-3 px-8 rounded-lg hover:bg-brand-orange-700 inline-flex items-center justify-center gap-2">
@@ -213,8 +215,8 @@ export default function EnrollmentPage() {
             </div>
             <div className="bg-white rounded-xl p-6 shadow">
               <DollarSign className="w-8 h-8 text-brand-green-600 mb-3" />
-              <h4 className="font-bold mb-2">Most Pay $0</h4>
-              <p className="text-sm text-slate-600">Eligible participants receive fully funded training through workforce programs.</p>
+              <h4 className="font-bold mb-2">Admissions Support</h4>
+              <p className="text-sm text-slate-600">Our admissions team reviews every application and confirms your next steps.</p>
             </div>
             <div className="bg-white rounded-xl p-6 shadow">
               <CheckCircle2 className="w-8 h-8 text-brand-orange-600 mb-3" />

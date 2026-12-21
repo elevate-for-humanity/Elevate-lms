@@ -94,12 +94,17 @@ export default function LoginPage() {
     const fragment = window.location.hash;
     // Browsers carry the original fragment to /login, outside the redirect
     // parameter: fragments are never sent to the middleware.
-    if (/^#section-[a-z0-9_-]+$/i.test(fragment)) {
+    if (fragment) {
       const key = params.get('next') ? 'next' : 'redirect';
       const requested = validateRedirect(params.get(key), '');
       if (requested) {
         const target = new URL(requested, siteUrls.lms);
-        if (target.origin === siteUrls.lms && /^\/workbooks\/[a-z0-9_-]+\/?$/i.test(target.pathname) && !target.hash) {
+        const workbookSection = /^\/workbooks\/[a-z0-9_-]+\/?$/i.test(target.pathname) &&
+          /^#section-[a-z0-9_-]+$/i.test(fragment);
+        const holderForm =
+          (target.pathname === '/program-holder/documents' && ['#acknowledgements', '#required-documents'].includes(fragment)) ||
+          (target.pathname === '/program-holder/handbook' && fragment === '#sign-handbook');
+        if (target.origin === siteUrls.lms && !target.hash && (workbookSection || holderForm)) {
           params.set(key, requested + fragment);
         }
       }
@@ -241,7 +246,7 @@ export default function LoginPage() {
           </h1>
           <p className="mt-3 text-sm text-slate-600">
             {builder ? `Sign in to continue to ${builder.name}. New customers can create an account below.` : isProgramHolderLogin
-              ? 'Access onboarding, enrolled students, training records, documents, and payouts.'
+              ? 'Use the same email and password you use for Student and Partner Login. Sign in to open your Program Holder page.'
               : 'Access courses, progress, credentials, apprenticeship records, and portal tools.'}
           </p>
         </div>

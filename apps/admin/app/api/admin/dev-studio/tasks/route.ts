@@ -27,6 +27,10 @@ export async function GET(request: NextRequest) {
   const view = request.nextUrl.searchParams.get('view') ?? 'all';
   if (!['all', 'current', 'openhands-history'].includes(view)) return safeError('Unknown task view', 400);
   const status = request.nextUrl.searchParams.get('status');
+  const queue = request.nextUrl.searchParams.get('queue');
+  if (queue && (view !== 'current' || !['open', 'closed'].includes(queue))) {
+    return safeError('Select the open or closed Studio queue', 400);
+  }
   const conversationId = request.nextUrl.searchParams.get('conversationId')?.trim() || null;
 
   try {
@@ -40,8 +44,8 @@ export async function GET(request: NextRequest) {
       .limit(limit);
 
     if (view === 'current') query = query.isDistinct('tool_name', RETIRED_OPENHANDS_TOOL);
-    if (view === 'openhands-history') {
-      query = query.eq('tool_name', RETIRED_OPENHANDS_TOOL);
+    if (view === 'openhands-history') query = query.eq('tool_name', RETIRED_OPENHANDS_TOOL);
+    if (view === 'openhands-history' || queue) {
       const scope = await resolveStudioAgentActivityScope(auth, resolveStudioActivityTenantIdForUser);
       if (scope.kind === 'tenant') {
         // Older PARIS receipts carry the operator's user ID and a null tenant.
@@ -54,13 +58,22 @@ export async function GET(request: NextRequest) {
     if (status) query = query.eq('status', status);
     if (conversationId) query = query.eq('conversation_id', conversationId);
 
+    let builds = db.from('agentic_build_runs')
+      .select('id,project_id,prompt,status,credits_used,error,created_at,started_at,completed_at')
+      .order('created_at', { ascending: false })
+      .limit(limit);
+    // Filter both sources before pagination. A burst of completion receipts
+    // must never push older approvals or failed tasks out of the work list.
+    if (queue === 'open') {
+      query = query.not('status', 'in', '(completed,cancelled,canceled)');
+      builds = builds.not('status', 'in', '(completed,canceled)');
+    } else if (queue === 'closed') {
+      query = query.in('status', ['completed', 'cancelled', 'canceled']);
+      builds = builds.in('status', ['completed', 'canceled']);
+    }
     const [{ data, error }, { data: agenticRuns, error: agenticError }] = await Promise.all([
       query,
-      view === 'openhands-history' ? { data: [], error: null } : db
-        .from('agentic_build_runs')
-        .select('id,project_id,prompt,status,credits_used,error,created_at,started_at,completed_at')
-        .order('created_at', { ascending: false })
-        .limit(limit),
+      view === 'openhands-history' ? { data: [], error: null } : builds,
     ]);
     if (error) {
       if (isMissingTable(error)) return tableNotReadyResponse();

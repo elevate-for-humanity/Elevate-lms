@@ -43,7 +43,7 @@ describe('site coordinator role contract', () => {
     );
     expect(approval).toContain('accountRoleForApprovedRole');
     expect(approval).toContain("normalized.includes('site coordinator')");
-    expect(approval).toContain('findOrCreateUser(db, email, contactName, accountRole)');
+    expect(approval).toContain('findOrCreateUser(db, email, contactName, accountRole, application.tenant_id)');
     expect(approval).toContain("role: accountRole");
     expect(approval).toContain("...(privilegedRole ? {} : { role: accountRole })");
     expect(approval).not.toContain("onboarding_contract_version: '2026-09-gary-site-coordinator'");

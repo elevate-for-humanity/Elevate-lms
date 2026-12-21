@@ -11,8 +11,8 @@
 import { normalizeLessonType, type LessonType } from '@/lib/curriculum/lesson-types';
 import {
   normalizeLessonContent,
-  type LessonContent,
 } from '@/lib/curriculum/normalize-lesson-content';
+import type { LessonContent } from '@/lib/curriculum/lesson-content-schema';
 
 // ─── Render modes ─────────────────────────────────────────────────────────────
 

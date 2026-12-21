@@ -358,7 +358,7 @@ export function UniversalProfilePhotoEditor({
                 type="checkbox"
                 checked={acknowledged}
                 onChange={(event) => setAcknowledged(event.target.checked)}
-                className="mt-1 h-4 w-4"
+                className="h-8 w-8 shrink-0"
               />
               I have read the release, understand the selected permission, and electronically sign
               using the legal name entered above.

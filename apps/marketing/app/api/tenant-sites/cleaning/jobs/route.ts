@@ -19,8 +19,7 @@ export async function POST(request:NextRequest){return cleaningHandler(async()=>
   const input=z.object({id:z.uuid()}).parse(raw);
   const {data:job,error}=await db.from('cleaning_jobs').select('*').eq('id',input.id).eq('website_id',CLEANING_SITE).eq('customer_id',actor.id).maybeSingle();if(error)throw error;
   if(!job||job.status!=='quoted'||Date.parse(job.quote_expires_at)<=Date.now())throw new CleaningError('This quote is unavailable. Contact 2Exclusive for an updated quote.',409);
-  const {data:providers,error:pe}=await db.from('cleaning_providers').select('id').eq('website_id',CLEANING_SITE).eq('eligibility','eligible').eq('opted_in',true).contains('zips',[job.zip]).contains('services',[job.service]).lte('hourly_cents',job.hourly_cents).limit(1);if(pe)throw pe;
-  if(!providers?.length)throw new CleaningError('A matching provider must be available before this quote can be paid. Contact 2Exclusive.',409);
+  // No eligible-provider pre-block: a paid job with no matching provider still reaches the operator via the cleaning outbox after verified payment.
   return reply(await cleaningInvoice(db,{key:`cleaning-job:${job.id}`,email:actor.email,name:job.customer_name,amount:job.customer_cents,type:'cleaning_job',recordId:job.id}));
  }
  const input=z.object({requestKey:z.uuid(),name:z.string().trim().min(2).max(160),service:serviceSchema,zip:z.string().regex(/^\d{5}$/),startsAt:z.iso.datetime(),details:z.string().trim().min(10).max(4000)}).parse(raw);

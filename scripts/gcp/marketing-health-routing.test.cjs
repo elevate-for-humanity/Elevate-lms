@@ -14,6 +14,7 @@ function compile(path, imports = {}) {
 }
 const routing = compile('lib/tenant/middleware-tenant-routing.ts');
 const identity = compile('lib/health/public-runtime-service.ts');
+const internalOrigin = compile('lib/routing/internal-origin.ts');
 const { middleware } = compile('apps/marketing/middleware.ts', {
   '@/lib/auth/resolve-session': compile('lib/auth/resolve-session.ts', {
     '@/lib/supabase/auth-errors': compile('lib/supabase/auth-errors.ts'),
@@ -24,7 +25,10 @@ const { middleware } = compile('apps/marketing/middleware.ts', {
   '@/lib/health/public-runtime-service': identity,
   '@/lib/tenant/middleware-tenant-routing': routing,
   '@/lib/routing/portal-map': compile('lib/routing/portal-map.ts', {
-    './lms-host': compile('lib/routing/lms-host.ts'),
+    './lms-host': compile('lib/routing/lms-host.ts', {
+      './internal-origin': internalOrigin,
+    }),
+    './internal-origin': internalOrigin,
     '@/lib/rbac/role-matrix': compile('lib/rbac/role-matrix.ts'),
   }),
   '@/lib/supabase/middleware': {

@@ -9,7 +9,6 @@ import { z } from 'zod';
 import { DOT_CODES } from '@/lib/compliance/rapids-integration';
 import { RAPIDS_CONFIG, getRAPIDSEnrollmentData } from '@/lib/compliance/rapids-config';
 import { auditLog, AuditAction, AuditEntity } from '@/lib/logging/auditLog';
-import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export const runtime = 'nodejs';
@@ -39,10 +38,16 @@ const barberApplicationSchema = z.object({
 
 export async function POST(req: Request) {
   try {
-    const rateLimited = await applyRateLimit(req, 'strict');
-    if (rateLimited) return rateLimited;
+    // Deliberately NO rate limit: this adapter is part of the application
+    // flow and must never be able to 429 an applicant (Dec 14 2026). See
+    // the note in apps/marketing/app/api/applications/wioa/route.ts.
 
     const validated = barberApplicationSchema.parse(await req.json());
+    // The canonical route's funding vocabulary is underscored ('self_pay',
+    // 'wioa', 'wrg', …). Legacy callers send 'self-pay'; normalize before
+    // forwarding so a funded or self-pay value is never rejected downstream
+    // for spelling alone.
+    const fundingSource = (validated.fundingSource || 'self_pay').replaceAll('-', '_');
     const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl;
     const canonicalUrl = new URL('/api/applications', siteUrl);
 
@@ -67,8 +72,8 @@ export async function POST(req: Request) {
         zip: validated.zipCode,
         program: 'barber-apprenticeship',
         programSlug: 'barber-apprenticeship',
-        fundingType: validated.fundingSource || 'self-pay',
-        fundingSource: validated.fundingSource || 'self-pay',
+        fundingType: fundingSource,
+        fundingSource,
         hasHostShop: validated.hasHostShop,
         hostShopName: validated.hostShopName || null,
         source: 'barber-apply-form',
@@ -122,16 +127,23 @@ export async function POST(req: Request) {
       .eq('id', canonical.id)
       .maybeSingle();
 
+    // The canonical application is already saved. Failing to attach the
+    // Barber-specific details must never be reported as a failed
+    // application (the previous 500s did exactly that, and a retry then
+    // hit the canonical dedupe). Continue with the saved application,
+    // flag the unattached details, and log for staff follow-up.
+    let detailsAttached = true;
     if (readError || !application) {
-      return NextResponse.json(
-        { error: 'Application saved, but Barber Apprenticeship details could not be verified.' },
-        { status: 500 },
-      );
+      detailsAttached = false;
+      logger.error('[barber/apply] application read-back failed after save', {
+        applicationId: canonical.id,
+        message: readError?.message,
+      });
     }
 
     const marker = `Barber Intake Fingerprint: ${detailFingerprint}`;
-    const supportNotes = String(application.support_notes || '');
-    if (!supportNotes.includes(marker)) {
+    const supportNotes = String(application?.support_notes || '');
+    if (application && !supportNotes.includes(marker)) {
       const barberNotes = [
         marker,
         'Program type: apprenticeship',
@@ -175,10 +187,11 @@ export async function POST(req: Request) {
         .eq('id', canonical.id);
 
       if (updateError) {
-        return NextResponse.json(
-          { error: 'Application saved, but Barber Apprenticeship details could not be attached.' },
-          { status: 500 },
-        );
+        detailsAttached = false;
+        logger.error('[barber/apply] detail attach failed after save', {
+          applicationId: canonical.id,
+          message: updateError.message,
+        });
       }
     }
 
@@ -222,7 +235,7 @@ export async function POST(req: Request) {
         metadata: {
           program: 'barber-apprenticeship',
           email: validated.email,
-          fundingSource: validated.fundingSource || 'self-pay',
+          fundingSource,
           rapidsProgram: RAPIDS_CONFIG.programNumber,
           canonicalAuthority: 'applications',
         },
@@ -237,6 +250,7 @@ export async function POST(req: Request) {
       applicationId: canonical.id,
       referenceNumber: canonical.referenceNumber,
       existing: Boolean(canonical.existing),
+      detailsAttached,
       canonicalAuthority: 'applications',
       rapidsPreRegistration: existingRapids?.program_number || RAPIDS_CONFIG.programNumber,
       message: canonical.existing

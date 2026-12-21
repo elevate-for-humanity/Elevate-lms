@@ -24,8 +24,9 @@ ENDPOINT_B = 'pwa-' + 'b' * 40
 
 class PbxFixture:
     def __init__(self, admin='100', *, fallback=None, generated=None, mailboxes=None,
-                 missing_prompt=None, failed_cli=None):
+                 missing_prompt=None, failed_cli=None, paris_env=None):
         self.admin = admin
+        self.paris_env = paris_env
         self.calls = []
         self.missing_prompt = missing_prompt
         self.failed_cli = failed_cli
@@ -119,6 +120,7 @@ class PbxFixture:
     def inspect_preflight(self):
         with patch.object(preflight, 'run', self.preflight_run), \
              patch.object(preflight, 'paris_application_registered', return_value=True), \
+             patch.object(preflight, 'paris_env_operator_extension', lambda: self.paris_env), \
              patch.object(preflight.Path, 'is_file', return_value=False), \
              patch.object(preflight.subprocess, 'run', self.prompt_run):
             return preflight.preflight()
@@ -189,8 +191,53 @@ class OperatorPreflightTests(unittest.TestCase):
         self.assertFalse(PbxFixture('100', missing_prompt='digits/1').inspect_preflight()['operatorVoicemailPromptsReady'])
         self.assertTrue(PbxFixture('0', missing_prompt='digits/1').inspect_preflight()['operatorVoicemailPromptsReady'])
 
+    def test_paris_env_operator_target_must_agree_with_live_dialplan(self):
+        # All three operator-target sources agree: the live route rings 100
+        # and the PARIS service env names 100.
+        result = PbxFixture(paris_env='100').inspect_preflight()
+        self.assertEqual(result['operatorParisEnvExtension'], '100')
+        self.assertTrue(result['operatorTargetMatchesParisEnv'])
+        # The admin extension moved but only some flows re-ran: the live
+        # route still rings 100 while PARIS was written 101, so the probe
+        # fails loudly instead of reporting a healthy operator route.
+        with self.assertRaisesRegex(ValueError, '^PHONE_OPERATOR_TARGET_MISMATCH$'):
+            PbxFixture(paris_env='101').inspect_preflight()
+        with self.assertRaisesRegex(ValueError, '^PHONE_OPERATOR_TARGET_MISMATCH$'):
+            PbxFixture(admin='0', paris_env='100').inspect_preflight()
+        # A missing env value is unknown, not agreement: reported, not fatal.
+        result = PbxFixture().inspect_preflight()
+        self.assertIsNone(result['operatorParisEnvExtension'])
+        self.assertIsNone(result['operatorTargetMatchesParisEnv'])
+
 
 class VoicemailDiagnosticsTests(unittest.TestCase):
+    def test_inbound_rows_are_counted_by_destination_without_exposing_callers(self):
+        def row(caller, target='4632401404', context='elevate-paris-inbound', status='ANSWERED'):
+            return ','.join(['', caller, target, context, '"PRIVATE_CALLER,NAME"', 'channel',
+                             '', 'Stasis', 'PRIVATE_ARGS', '', '', '', '', '', status])
+        history = '\n'.join([row('+12025550123'), row('anonymous', 's', status='NO ANSWER'),
+                            row('4632401404', '+14632401404'), row('14632401404', '14632401404'),
+                            row('4632401404', '0', 'internal'), row('+12025550123', '999'),
+                            row('+12025550123', context='internal'), 'truncated,row'])
+        result = diagnostics.inbound_counts(history)
+        self.assertEqual(result['cdrRowsExamined'], 8)
+        groups = result['ingress']
+        self.assertEqual(groups['otherCallerId'], {'rows': 1, 'answered': 1, 'lastApplicationStasis': 1})
+        self.assertEqual(groups['unknownCallerId']['rows'], 1)
+        self.assertEqual(groups['unknownCallerId']['answered'], 0)
+        self.assertEqual(groups['businessCallerId']['rows'], 2)
+        self.assertNotRegex(json.dumps(result), r'PRIVATE|[0-9]{7}|anonymous')
+
+    def test_unavailable_cdr_does_not_claim_zero_outside_calls(self):
+        fixture = PbxFixture()
+        original = fixture.response
+        fixture.response = lambda args, **kw: ((1, 'PRIVATE_ERROR') if args[-1].endswith('Master.csv')
+                                                 else original(args, **kw))
+        result = fixture.inspect_diagnostics()
+        self.assertIsNone(result['carrierCdrTail'])
+        self.assertNotIn('PRIVATE_ERROR', json.dumps(result))
+        self.assertEqual(result['callsPlaced'], 0)
+
     def test_mailbox_permissions_and_execution_follow_live_admin(self):
         for admin in ['100', '0']:
             with self.subTest(admin=admin):

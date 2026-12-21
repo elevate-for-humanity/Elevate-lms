@@ -26,6 +26,21 @@ export function isInternalOrigin(value: string | null | undefined): boolean {
 }
 
 /**
+ * True when `value` is the container's wildcard bind address (0.0.0.0 or ::).
+ * This is the F-13 defect signature: the address the server binds to, which
+ * is never a deliberately configured, browser-reachable origin.
+ */
+export function isWildcardBindOrigin(value: string | null | undefined): boolean {
+  if (!value) return false;
+  try {
+    const hostname = new URL(value).hostname.trim().toLowerCase();
+    return hostname === '0.0.0.0' || hostname === '::' || hostname === '[::]';
+  } catch {
+    return false;
+  }
+}
+
+/**
  * Return `value` when it is a usable public origin, otherwise `fallback`.
  * Rejects empty, unparseable, and internal bind origins.
  */
@@ -40,4 +55,21 @@ export function sanitizePublicOrigin(
   } catch {
     return fallback;
   }
+}
+
+/** An explicitly configured loopback service is reachable in isolated Next dev
+ * runs. Never infer this exception from a request or forwarded host, and never
+ * allow a wildcard bind address or a production runtime to use it. */
+export function configuredServiceOrigin(value: string | null | undefined, fallback: string): string {
+  if (process.env.NODE_ENV === 'development' && value) {
+    try {
+      const url = new URL(value);
+      if (['http:', 'https:'].includes(url.protocol) &&
+          ['localhost', '127.0.0.1', '[::1]'].includes(url.hostname) &&
+          !url.username && !url.password && url.pathname === '/' && !url.search && !url.hash) {
+        return url.origin;
+      }
+    } catch { /* Invalid configuration uses the public fallback. */ }
+  }
+  return sanitizePublicOrigin(value, fallback);
 }

@@ -76,6 +76,19 @@ it('reports the policy-granted automatic approval for a PARIS corrective repair 
   expect(body.autoApproval).toEqual(autoApproval);
 });
 
+it.each([
+  ['open', 'not.in'],
+  ['closed', 'in'],
+])('filters both sources before limiting the %s queue', async (queue, operator) => {
+  expect((await taskList('view=current&queue=' + queue + '&limit=8')).ok).toBe(true);
+  expect(taskQuery().get('status')).toBe(operator + '.(completed,cancelled,canceled)');
+  expect(taskQuery().get('user_id')).toBe('eq.operator');
+  expect(taskQuery().get('tenant_id')).toBe('is.null');
+  const builds = requests.find(url => url.pathname.endsWith('/agentic_build_runs'))!;
+  expect(builds.searchParams.get('status')).toBe(operator + '.(completed,canceled)');
+  expect(builds.searchParams.get('limit')).toBe('8');
+});
+
 it('filters before limiting current tasks, keeping current course builds and untyped tasks', async () => {
   expect((await taskList('view=current&conversationId=conversation&limit=20')).ok).toBe(true);
   expect(taskQuery().get('tool_name')).toBe('isdistinct.openhands.execute');

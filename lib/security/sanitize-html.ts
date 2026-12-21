@@ -1,15 +1,35 @@
 import sanitizeHtml from 'sanitize-html';
+import { learningTextParts } from '@/lib/lms/learning-links';
 
 /**
  * Sanitize user-generated or DB-sourced HTML for safe rendering.
  * Allows basic formatting tags, strips scripts, event handlers, and dangerous attributes.
  */
-export function sanitizeRichHtml(input: string): string {
-  return sanitizeHtml(input, {
+export function sanitizeRichHtml(input: string, linkLearningText = false): string {
+  const ancestors: string[] = [];
+  const sanitized = sanitizeHtml(input, {
+    ...(linkLearningText ? {
+      // Run only over already-sanitized markup; keep entity-containing URLs
+      // in one text chunk. The final pass uses normal entity decoding.
+      parser: { decodeEntities: false },
+      onOpenTag: (name: string) => { ancestors.push(name); },
+      onCloseTag: () => { ancestors.pop(); },
+      textFilter: (text: string) => {
+        if (ancestors.some(tag => ['a', 'code', 'pre'].includes(tag))) return text;
+        // sanitize-html supplies escaped text. Decode ampersands for query
+        // strings, then escape the attribute again; never decode arbitrary HTML.
+        return learningTextParts(text).map(part => {
+          if (!part.href || /&(?:#\w+|[a-z]+);/i.test(part.href.replaceAll('&amp;', '&'))) return part.text;
+          const href = part.href.replaceAll('&amp;', '&').replaceAll('&', '&amp;').replaceAll('"', '&quot;').replaceAll("'", '&#39;');
+          return `<a href="${href}">${part.text}</a>`;
+        }).join('');
+      },
+    } : {}),
     allowedTags: [
       'p',
       'br',
       'strong',
+      'b',
       'em',
       'u',
       's',
@@ -28,6 +48,13 @@ export function sanitizeRichHtml(input: string): string {
       'pre',
       'span',
       'div',
+      'section',
+      'article',
+      'details',
+      'summary',
+      'dl',
+      'dt',
+      'dd',
       'table',
       'thead',
       'tbody',
@@ -40,10 +67,15 @@ export function sanitizeRichHtml(input: string): string {
       'sup',
     ],
     allowedAttributes: {
+      '*': ['id'],
       a: ['href', 'title', 'target', 'rel'],
       img: ['src', 'alt', 'width', 'height'],
       span: ['class', 'style'],
       div: ['class', 'style'],
+      section: ['class', 'aria-label'],
+      article: ['class'],
+      details: ['class', 'open'],
+      summary: ['class'],
       code: ['class'],
       pre: ['class'],
       // Table styling — lesson content uses inline styles for borders and spacing.
@@ -98,7 +130,18 @@ export function sanitizeRichHtml(input: string): string {
       },
     },
     transformTags: {
-      a: sanitizeHtml.simpleTransform('a', { rel: 'noopener noreferrer', target: '_blank' }),
+      a: (_name, attributes) => {
+        const { target: _target, ...rest } = attributes;
+        const internal = rest.href?.startsWith('#') || (rest.href?.startsWith('/') && !rest.href.startsWith('//'));
+        return { tagName: 'a', attribs: { ...rest, rel: 'noopener noreferrer', ...(internal ? {} : { target: '_blank' }) } };
+      },
     },
   });
+  // Reapply the normal sanitizer to generated anchors as well as authored HTML.
+  return linkLearningText ? sanitizeRichHtml(sanitized) : sanitized;
+}
+
+/** Lesson prose can contain pasted URLs as well as existing authored anchors. */
+export function sanitizeLessonHtml(input: string): string {
+  return sanitizeRichHtml(sanitizeRichHtml(input), true);
 }

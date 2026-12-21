@@ -20,17 +20,19 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
 
   const { data: app, error: fetchErr } = await db
     .from('applications')
-    .select('id, status')
+    .select('id, status, funding_type')
     .eq('id', id)
     .maybeSingle();
 
   if (fetchErr) return safeDbError(fetchErr, 'Lookup failed');
   if (!app) return safeError('Requested application is unavailable', 404);
-  if (!['pending_workone', 'funding_review', 'submitted'].includes(app.status)) {
+  const referred = app.status === 'pending_admin_review' &&
+    ['wioa', 'wrg', 'workone'].includes(app.funding_type);
+  if (!referred && !['pending_workone', 'funding_review', 'submitted'].includes(app.status)) {
     return safeError(`Cannot confirm WorkOne on application with status: ${app.status}`, 409);
   }
 
-  const { error } = await db
+  const update = db
     .from('applications')
     .update({
       has_workone_approval: true,
@@ -40,9 +42,13 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
       status: 'under_review',
       updated_at: new Date().toISOString(),
     })
-    .eq('id', id);
+    .eq('id', id)
+    .eq('status', app.status);
+  if (referred) update.eq('funding_type', app.funding_type);
+  const { data: confirmed, error } = await update.select('id').maybeSingle();
 
   if (error) return safeDbError(error, 'Failed to confirm WorkOne approval');
+  if (!confirmed) return safeError('Application changed. Refresh before confirming funding.', 409);
 
   return NextResponse.json({ ok: true });
 }

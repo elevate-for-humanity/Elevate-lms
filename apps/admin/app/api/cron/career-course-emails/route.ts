@@ -1,3 +1,4 @@
+import { deliverInternalEmail } from '@/lib/email/send-internal';
 import { NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import {
@@ -107,14 +108,6 @@ async function _GET(req: Request) {
 }
 
 async function sendEmail(to: string, subject: string, html: string) {
-  const response = await fetch(`${process.env.NEXT_PUBLIC_SITE_URL}/api/email/send`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ to, subject, html }),
-  });
-
-  if (!response.ok) {
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
+  await deliverInternalEmail({to,subject,html});
 }
 export const GET = withRuntime(withApiAudit('/api/cron/career-course-emails', _GET));

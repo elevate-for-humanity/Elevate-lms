@@ -36,6 +36,15 @@ describe('public program page availability', () => {
     expect(loaded?.synthesized).toBe(false);
   });
 
+  it('preserves governed applications when the public client cannot initialize', async () => {
+    createPublicClient.mockImplementation(() => { throw new Error('SUPABASE_CONFIGURATION_MISSING'); });
+    for (const slug of ['cosmetology-apprenticeship', 'esthetician-apprenticeship', 'hvac-technician']) {
+      expect((await loadProgramForPage(slug))?.program.slug).toBe(slug);
+    }
+    await expect(loadProgramForPage('bookkeeping')).resolves.toBeNull();
+    await expect(loadProgramForPage('not-a-governed-program')).resolves.toBeNull();
+  });
+
   it('keeps a confirmed missing publication unavailable', async () => {
     const query = programQuery({ data: null, error: null });
     createPublicClient.mockReturnValue({ from: vi.fn().mockReturnValue(query) });

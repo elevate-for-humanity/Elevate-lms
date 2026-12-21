@@ -1,7 +1,10 @@
+import {checkTrainingReplacements,trainingColumns} from '../supabase/training-replacements.mjs';
 import {writeFileSync,mkdirSync} from 'node:fs';
 import {execFileSync} from 'node:child_process';
 import {reconcileCanonicalReleases} from './canonical-release-reconciliation.mjs';
 import {productionWorkScope} from './production-work-scope.mjs';
+import {repairCoverage,paidProgramCoverage,trainingLinkCoverage} from './production-receipts.mjs';
+import {GATE_ROW_COLUMNS} from '../../lib/enrollment/paid-access.mjs';
 const PROJECT='elegant-racer-299721',DB='https://cuxzzpsyufcewtmicszk.supabase.co';
 const key=process.env.SUPABASE_SERVICE_ROLE_KEY;
 if(!key)throw Error('PRODUCTION_SUPABASE_AUTH_REQUIRED');
@@ -49,7 +52,7 @@ try{
  const result=JSON.parse(output);add('five_worker_digest_and_identity',result.verified===true,{workers:result.workers?.length||0});
 }catch(e){add('five_worker_digest_and_identity',false,{reason:String(e.message).slice(0,160).replace(/Bearer\s+\S+/gi,'[redacted]')});}
 const jobs=await get('ultimate_build_jobs','id,status,attempts,max_attempts,monitor,heartbeat_at,lease_expires_at,build:ultimate_course_builds(status,owner_paused:profile->>ownerPaused)');
-const {counts,eligible,paused,actionableFailed,actionableQueued,actionableRunning}=productionWorkScope(jobs.rows);
+const {counts,eligible,paused,unknownPause,actionableFailed,actionableQueued,actionableRunning}=productionWorkScope(jobs.rows);
 const unmonitored=eligible.filter(j=>['failed','queued','running'].includes(j.status)&&j.monitor?.enabled!==true).length;
 const stale=jobs.rows.filter(j=>j.status==='running'&&(!j.heartbeat_at||!Number.isFinite(Date.parse(j.heartbeat_at))||Date.now()-Date.parse(j.heartbeat_at)>300000||!j.lease_expires_at||Date.parse(j.lease_expires_at)<=Date.now())).length;
 const exhausted=actionableFailed.filter(j=>j.attempts>=j.max_attempts).length;
@@ -58,13 +61,36 @@ add('worker_heartbeat',stale===0,{stale});
 add('failed_jobs_reconciled',actionableFailed.length===0,{failed:actionableFailed.length,historicalOrPausedFailures:counts.failed-actionableFailed.length,exhausted});
 add('queue_drained',actionableQueued.length===0&&actionableRunning.length===0,
  {queued:actionableQueued.length,running:actionableRunning.length,ownerPaused:paused.length});
-const repairs=await get('paris_code_repairs','id,status');
-const blocked=repairs.rows.filter(r=>r.status==='blocked').length;
-add('paris_code_repairs',blocked===0,{blocked});
+const unresolvedPause=unknownPause.filter(job=>job.status!=='completed'&&!['published','archived','cancelled'].includes(job.build.status));
+add('course_job_ownership',unresolvedPause.length===0,{unresolved:unresolvedPause.length});
+const repairs=await get('paris_code_repairs','id,status,release_sha,source_job_id,verification');
+const repairResult=repairCoverage(repairs.rows);
+add('paris_code_repairs',repairResult.ok,repairResult);
+const paid=await get('billing_invoices','id,provider_invoice_id,customer_external_key,paid_at,total_cents,fulfillment_payload',
+ 'status=eq.paid&fulfillment_type=eq.program_enrollment');
+// Restrict the service-role read to the invoice sample's enrollment keys.
+const enrollments=[];
+const ids=[...new Set(paid.rows.map(i=>i.fulfillment_payload?.enrollment_id)
+ .filter(id=>typeof id==='string'&&/^[a-f0-9]{8}(-[a-f0-9]{4}){3}-[a-f0-9]{12}$/i.test(id)))];
+for(let start=0;start<ids.length;start+=50){
+ const batch=await get('program_enrollments',GATE_ROW_COLUMNS+',student_id,program_id','id=in.('+ids.slice(start,start+50).join(',')+')');
+ enrollments.push(...batch.rows);
+}
+const deliveries=await get('billing_fulfillment_jobs','id,billing_invoice_id,fulfillment_type,status','fulfillment_type=eq.program_enrollment');
+const schoolOrders=await get('school_invoice_orders','id,billing_invoice_id,enrollment_id,student_id,program_holder_id,program_id');
+const paidResult=paidProgramCoverage(paid.rows,deliveries.rows,enrollments,schoolOrders.rows);
+add('paid_program_delivery',paidResult.ok,paidResult);
 const courses=await get('courses','id,title,status','status=eq.published');
 const releases=await get('ultimate_release_versions','id,course_id,status','status=eq.released');
 const allReleases=await get('ultimate_release_versions','id,course_id,status,package');
 const allLessons=await get('course_lessons','id,course_id,status,is_published,video_status,video_url,order_index,media_attachment:content_json->mediaAttachment');
+const activePrograms=await get('programs','id,status','status=eq.active');
+const programLinks=await get('program_courses','id,program_id,course_id,is_required');
+const externalCatalog=await get('program_external_courses',trainingColumns);
+const replacements=checkTrainingReplacements(externalCatalog.rows);
+add('approved_training_replacements',replacements.ok,replacements);
+const trainingResult=trainingLinkCoverage(activePrograms.rows,programLinks.rows,courses.rows,allLessons.rows,externalCatalog.rows);
+add('active_program_training_links',trainingResult.ok,trainingResult);
 const missing=[];
 const incremental=[];
 for(const course of courses.rows){

@@ -70,7 +70,7 @@ jobs:
     defaults:
       run:
         shell: bash
-    timeout-minutes: 35
+    timeout-minutes: 45
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -114,14 +114,31 @@ jobs:
       - name: Wait for server
         run: |
           set -euo pipefail
+          # Every probe is bounded (--max-time 10, --connect-timeout 5):
+          # one hung SSR homepage request used to block an attempt
+          # indefinitely, and the old "120 seconds" message misstated the
+          # budget. Worst case here is 60 x (10s probe + 2s sleep) = 12
+          # minutes. Readiness requires 3 consecutive successes, then the
+          # routes the first tests hit are warmed so they do not run
+          # against a still-compiling server.
+          consecutive=0
           for attempt in $(seq 1 60); do
-            if curl --fail --silent --show-error http://127.0.0.1:3000/ >/dev/null; then
-              echo 'Marketing server is ready.'
-              exit 0
+            if curl --fail --silent --show-error --max-time 10 --connect-timeout 5 http://127.0.0.1:3000/ >/dev/null; then
+              consecutive=$(( consecutive + 1 ))
+              echo "Marketing server responded ($consecutive/3 consecutive)."
+              if (( consecutive >= 3 )); then
+                echo 'Marketing server is ready.'
+                for route in / /programs /apply; do
+                  curl --fail --silent --show-error --max-time 10 --connect-timeout 5 "http://127.0.0.1:3000${route}" >/dev/null || true
+                done
+                exit 0
+              fi
+            else
+              consecutive=0
             fi
             sleep 2
           done
-          echo '::error::Marketing server did not become ready within 120 seconds.'
+          echo '::error::Marketing server did not become ready within 60 bounded attempts (up to 12 minutes).'
           exit 1
       - name: Run canonical application-flow tests
         run: pnpm exec playwright test tests/e2e/canonical-application-flow.spec.ts --config playwright.config.ts --reporter=line,html --max-failures=1
@@ -156,7 +173,7 @@ jobs:
     defaults:
       run:
         shell: bash
-    timeout-minutes: 35
+    timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
       - uses: pnpm/action-setup@v6
@@ -200,14 +217,31 @@ jobs:
       - name: Wait for server
         run: |
           set -euo pipefail
+          # Every probe is bounded (--max-time 10, --connect-timeout 5):
+          # one hung SSR homepage request used to block an attempt
+          # indefinitely, and the old "120 seconds" message misstated the
+          # budget. Worst case here is 60 x (10s probe + 2s sleep) = 12
+          # minutes. Readiness requires 3 consecutive successes, then the
+          # routes the first tests hit are warmed so they do not run
+          # against a still-compiling server.
+          consecutive=0
           for attempt in $(seq 1 60); do
-            if curl --fail --silent --show-error http://127.0.0.1:3000/ >/dev/null; then
-              echo 'Marketing server is ready.'
-              exit 0
+            if curl --fail --silent --show-error --max-time 10 --connect-timeout 5 http://127.0.0.1:3000/ >/dev/null; then
+              consecutive=$(( consecutive + 1 ))
+              echo "Marketing server responded ($consecutive/3 consecutive)."
+              if (( consecutive >= 3 )); then
+                echo 'Marketing server is ready.'
+                for route in / /programs /apply; do
+                  curl --fail --silent --show-error --max-time 10 --connect-timeout 5 "http://127.0.0.1:3000${route}" >/dev/null || true
+                done
+                exit 0
+              fi
+            else
+              consecutive=0
             fi
             sleep 2
           done
-          echo '::error::Marketing server did not become ready within 120 seconds.'
+          echo '::error::Marketing server did not become ready within 60 bounded attempts (up to 12 minutes).'
           exit 1
       - name: Run accessibility tests
         run: |

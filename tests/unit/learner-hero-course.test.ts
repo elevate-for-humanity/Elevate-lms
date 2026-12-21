@@ -172,6 +172,116 @@ describe('dashboard hero course selection', () => {
     }
   });
 
+  // Dec 17, 2026 — activity ranking. Kimberly's verified live shape: her
+  // program enrollment in ICBP was touched Dec 17 by an administrative
+  // (instructor assignment) write, while her actual coursework sits in
+  // QBCU (43 lessons touched, 10 completed, last activity Dec 16). The
+  // hero flipped to ICBP on the admin timestamp alone and told her to go
+  // to a course she had barely opened. Activity must win over
+  // enrollment-row freshness within the tier.
+  it('ranks the course the learner actually worked in over a fresher administrative enrollment touch (Kimberly, Dec 17)', () => {
+    const icbpProgramEnrollment: HeroEnrollmentLike = {
+      ...kimberlyProgramEnrollment,
+      progress: 12.35,
+      activity_lessons_touched: 1,
+      activity_lessons_completed: 0,
+      last_activity_at: '2026-12-17T15:19:30.000Z',
+      updated_at: '2026-12-17T15:44:56.000Z',
+    };
+    const qbcuCourseEnrollment: HeroEnrollmentLike = {
+      enrollment_id: 'af7c6010-f934-4320-9382-171fcdf0a72e',
+      source_table: 'course_enrollments',
+      course_id: QBCU,
+      course_inferred: false,
+      status: 'active',
+      created_at: '2026-12-07T18:46:01.000Z',
+      updated_at: '2026-12-09T19:17:15.000Z',
+      progress: 0,
+      activity_lessons_touched: 43,
+      activity_lessons_completed: 10,
+      last_activity_at: '2026-12-16T21:55:30.000Z',
+    };
+    for (const order of permutations([icbpProgramEnrollment, qbcuCourseEnrollment])) {
+      expect(selectHeroEnrollment(order)?.course_id).toBe(QBCU);
+    }
+  });
+
+  // Crystal Simms's verified live shape (Dec 17, 2026): an active
+  // course_enrollments row points at a DRAFT course she has never opened
+  // (created Dec 15, zero activity), while her lesson activity sits in
+  // QBCU (16 touched) and ICBP (2 touched). The hero must never land on
+  // the zero-activity draft course.
+  it('never lands on a zero-activity not-ready course when the learner has activity elsewhere (Crystal, Dec 17)', () => {
+    const draftTax: HeroEnrollmentLike = {
+      enrollment_id: '6e181b2d-86fd-433a-831f-fd7a92e7adbb',
+      source_table: 'course_enrollments',
+      course_id: '6b34ea9c-b425-4d78-9f43-2cd994907d2a',
+      course_inferred: false,
+      status: 'active',
+      created_at: '2026-12-15T04:48:29.000Z',
+      updated_at: '2026-12-15T04:48:29.000Z',
+      progress: 0,
+      activity_lessons_touched: 0,
+      activity_lessons_completed: 0,
+      last_activity_at: null,
+      course_ready: false,
+    };
+    const icbpCourseEnrollment: HeroEnrollmentLike = {
+      enrollment_id: 'ca2b7ddb-0d51-420b-8ba3-317c3e38a39c',
+      source_table: 'course_enrollments',
+      course_id: ICBP,
+      course_inferred: false,
+      status: 'active',
+      created_at: '2026-11-17T16:16:29.000Z',
+      updated_at: '2026-11-17T16:16:29.000Z',
+      progress: 0,
+      activity_lessons_touched: 2,
+      activity_lessons_completed: 0,
+      last_activity_at: '2026-12-17T00:53:09.000Z',
+      course_ready: true,
+    };
+    const qbcuCourseEnrollment: HeroEnrollmentLike = {
+      enrollment_id: '6252028c-48be-486c-8851-3fde7b1113d8',
+      source_table: 'course_enrollments',
+      course_id: QBCU,
+      course_inferred: false,
+      status: 'active',
+      created_at: '2026-10-20T21:41:21.000Z',
+      updated_at: '2026-10-20T21:41:21.000Z',
+      progress: 0,
+      activity_lessons_touched: 16,
+      activity_lessons_completed: 0,
+      last_activity_at: '2026-12-15T03:50:46.000Z',
+      course_ready: true,
+    };
+    for (const order of permutations([draftTax, icbpCourseEnrollment, qbcuCourseEnrollment])) {
+      expect(selectHeroEnrollment(order)?.course_id).toBe(QBCU);
+    }
+    for (const order of permutations([draftTax, icbpCourseEnrollment])) {
+      expect(selectHeroEnrollment(order)?.course_id).toBe(ICBP);
+    }
+    // A not-ready course still surfaces when it is the only candidate —
+    // ranking reorders, it does not hide the learner's sole assignment.
+    expect(selectHeroEnrollment([draftTax])?.course_id).toBe(draftTax.course_id);
+  });
+
+  it('keeps tier order above activity: an inferred course with activity never displaces an enrolled course without', () => {
+    const inferredWithActivity: HeroEnrollmentLike = {
+      ...programInferredSibling,
+      activity_lessons_touched: 20,
+      activity_lessons_completed: 5,
+      last_activity_at: '2026-12-16T00:00:00.000Z',
+    };
+    const hero = selectHeroEnrollment([inferredWithActivity, kimberlyCourseEnrollment]);
+    expect(hero?.course_id).toBe(ICBP);
+  });
+
+  it('does not open the replacement when its enrollment is inactive or merely inferred', () => {
+    const legacy = { ...kimberlyCourseEnrollment, course_id: QBCU };
+    expect(selectHeroEnrollment([legacy, { ...kimberlyProgramEnrollment, status: 'withdrawn' }])?.course_id).toBe(QBCU);
+    expect(selectHeroEnrollment([legacy, { ...kimberlyProgramEnrollment, course_inferred: true }])?.course_id).toBe(QBCU);
+  });
+
   it('does not mutate the input array', () => {
     const rows = Object.freeze([programInferredSibling, kimberlyProgramEnrollment]);
     expect(selectHeroEnrollment(rows)?.course_id).toBe(ICBP);

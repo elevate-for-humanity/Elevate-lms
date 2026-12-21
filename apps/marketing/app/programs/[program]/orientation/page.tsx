@@ -17,6 +17,7 @@ export default function BeautyOrientationPage() {
 
   const [currentSection, setCurrentSection] = useState(0);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   if (!cfg || !orientationCfg) {
@@ -199,15 +200,19 @@ export default function BeautyOrientationPage() {
 
   const handleComplete = async () => {
     if (!acknowledged) return;
+    setSaveError('');
     setSubmitting(true);
     try {
-      await fetch('/api/enrollment/complete-orientation', {
+      const response = await fetch('/api/enrollment/complete-orientation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ program: cfg.slug }),
+        body: JSON.stringify({ acknowledged, program: cfg.slug }),
       });
+      if (!response.ok || !(await response.json()).enrollmentId) throw new Error('Save failed');
     } catch {
-      // Non-fatal — proceed regardless
+      setSaveError('Could not save orientation. Try again.');
+      setSubmitting(false);
+      return;
     }
     router.push(`/programs/${cfg.slug}/documents`);
   };
@@ -265,6 +270,7 @@ export default function BeautyOrientationPage() {
           )}
 
           <div className="px-6 pb-6 flex items-center justify-between">
+              {saveError && <p role="alert" className="text-red-700">{saveError}</p>}
             <button
               onClick={() => setCurrentSection(s => s - 1)}
               disabled={currentSection === 0}

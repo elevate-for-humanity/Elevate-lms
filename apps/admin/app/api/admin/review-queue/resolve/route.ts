@@ -65,6 +65,11 @@ export async function POST(req: Request) {
       return NextResponse.json({ error: 'Queue item not found' }, { status: 404 });
     }
 
+    // Host decisions must commit with the application, partner and membership.
+    if (item.subject_type === 'host_shop_application' || item.queue_type === 'host_shop_review') {
+      return NextResponse.json({ error: 'Use the Host Shop review action.' }, { status: 409 });
+    }
+
     const reasonCodes: string[] = [];
     const inputSnapshot: Record<string, any> = {
       queue_item_id,

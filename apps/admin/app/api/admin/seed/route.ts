@@ -9,7 +9,12 @@ export async function POST(request: NextRequest) {
 
   // Dev-only bypass: allow seeding without auth in local development.
   // In all other environments, require admin role.
+  // Shell audit 2026-12-12: this inserts invented people; never in
+  // production, even for admins, unless explicitly enabled for a demo env.
   const isDev = process.env.NODE_ENV === 'development';
+  if (!isDev && process.env.ALLOW_ADMIN_SEED !== 'true') {
+    return NextResponse.json({ error: 'Seed endpoint is disabled outside development' }, { status: 403 });
+  }
   if (!isDev) {
     const auth = await apiRequireAdmin(request);
     if (auth.error) return auth.error;

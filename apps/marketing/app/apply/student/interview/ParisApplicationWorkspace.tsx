@@ -101,10 +101,23 @@ async function withInterviewDeadline<T>(
 async function resumeInterview() {
   try {
     return await withInterviewDeadline(15000, async (signal) => {
-      const response = await fetch('/api/paris/application-interview', {
-        cache: 'no-store',
-        signal,
-      });
+      // The resume GET is idempotent. A transient abort/network failure
+      // (slow first compile of the interview route, a dev-server restart)
+      // is not evidence the service is unavailable, so retry the fetch
+      // once on a transport throw. An HTTP error response still throws
+      // below without a second attempt.
+      let response: Response;
+      try {
+        response = await fetch('/api/paris/application-interview', {
+          cache: 'no-store',
+          signal,
+        });
+      } catch {
+        response = await fetch('/api/paris/application-interview', {
+          cache: 'no-store',
+          signal,
+        });
+      }
       if (!response.ok) throw new Error(resumeUnavailable);
       return await response.json();
     });
@@ -116,15 +129,33 @@ async function resumeInterview() {
   }
 }
 
-async function requestInterview(body: Record<string, unknown>): Promise<InterviewResponse> {
+async function requestInterview(
+  body: Record<string, unknown>,
+  options?: { retryTransportOnce?: boolean },
+): Promise<InterviewResponse> {
   return withInterviewDeadline(30000, async (signal) => {
-    const response = await fetch('/api/paris/application-interview', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      cache: 'no-store',
-      signal,
-      body: JSON.stringify(body),
-    });
+    // Only a thrown fetch (network drop / abort before any response) may be
+    // retried, and only where the caller opts in: an HTTP error response is a
+    // server decision and throws below without a second attempt.
+    let response: Response;
+    try {
+      response = await fetch('/api/paris/application-interview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        signal,
+        body: JSON.stringify(body),
+      });
+    } catch (error) {
+      if (!options?.retryTransportOnce) throw error;
+      response = await fetch('/api/paris/application-interview', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        cache: 'no-store',
+        signal,
+        body: JSON.stringify(body),
+      });
+    }
     const data = await response.json().catch(() => null);
     const session = interviewSession.safeParse(data);
     if (!response.ok || !session.success) {
@@ -239,6 +270,10 @@ export default function ParisApplicationWorkspace({
     let alive = true;
     (async () => {
       try {
+        // resumeInterview retries the idempotent resume GET once on a
+        // transport failure and throws resumeUnavailable on any failure —
+        // a failed resume is not evidence that a saved interview is absent,
+        // so no replacement session is started when the service is down.
         const resumed = await resumeInterview();
         const session = interviewSession.safeParse(resumed);
         if (session.success) {
@@ -250,7 +285,13 @@ export default function ParisApplicationWorkspace({
         }
         // Only the successful no-session response permits a new interview.
         if (!alive) return;
-        const data = await requestInterview({ action: 'start', locale: 'en' });
+        // Starting a session is the composer's only mount path. A transport
+        // abort on that POST (the agentic-events circuit breaker tripping
+        // under load, a dev-server restart) used to strand the interview on
+        // the error panel with no composer at all; retry the start once on
+        // a transport failure, mirroring the resume GET retry above. An
+        // HTTP error from the route still fails on the first response.
+        const data = await requestInterview({ action: 'start', locale: 'en' }, { retryTransportOnce: true });
         if (alive) setSession(data);
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : 'Unable to start the application interview.');
@@ -327,7 +368,14 @@ export default function ParisApplicationWorkspace({
     if (!value || sending) return;
 
     if (session?.state.pendingConfirmation) {
+      const pendingAnswer = session.state.pendingConfirmation;
       const normalized = value.toLowerCase();
+      if (normalized === pendingAnswer.value.trim().toLowerCase()) {
+        setInput('');
+        setDraftInputMode('text');
+        await chooseAction('confirm');
+        return;
+      }
       if (['yes', 'y', 'confirm', 'correct', 'sí', 'si', 'confirmar', 'correcto'].includes(normalized)) {
         setInput('');
         setDraftInputMode('text');
@@ -340,11 +388,13 @@ export default function ParisApplicationWorkspace({
         await chooseAction('change');
         return;
       }
-      setError(
-        locale === 'es'
-          ? 'Escriba Sí para confirmar o Cambiar para corregir la respuesta.'
-          : 'Type Yes to confirm or Change to correct the answer.',
-      );
+      // A typed value while a confirmation is pending replaces that pending
+      // answer instead of dead-ending on a red error. The corrected value is
+      // sent as a fresh answer, so the interview engine re-gates it with its
+      // own pending confirmation before anything is saved.
+      setInput('');
+      setDraftInputMode('text');
+      await sendAnswer(value, draftInputMode);
       return;
     }
 

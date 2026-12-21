@@ -121,8 +121,11 @@ export default function SelfFilePage() {
           </Link>
           <h1 className="mt-8 text-4xl font-bold">Let’s get your taxes ready</h1>
           <p className="mt-4 text-lg text-slate-600">
-            Answer a few questions, add your documents, and review your information. This workspace
-            prepares your return; it does not submit it to the IRS.
+            Answer the guided interview, upload your documents securely,
+            review your full return line by line, and sign. This workspace
+            prepares your return; it does not submit it to the IRS. Finish by
+            print/sign/mail, or authorize a preparer to e-file with Form
+            8879, then track your return here.
           </p>
           {accountEmail && (
             <p className="mt-5 break-words text-sm text-slate-700">
@@ -245,6 +248,24 @@ export default function SelfFilePage() {
                   )}
                 </section>
               )}
+              <section className="mt-6 rounded-2xl bg-white p-8">
+                <h2 className="text-2xl font-bold">Track your return and refund</h2>
+                <p className="mt-3 text-slate-600">
+                  Open a return to see its tracker: in progress, calculated,
+                  signed, packet downloaded, mailed or preparer-filed, and
+                  refund received. Steps after filing are reported by you or
+                  your preparer — the IRS is the source of truth for refund
+                  status.
+                </p>
+                <a
+                  href="https://www.irs.gov/refunds"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="mt-4 inline-flex font-semibold text-sky-800 underline"
+                >
+                  IRS Where&apos;s My Refund →
+                </a>
+              </section>
             </>
           )}
           {error && (

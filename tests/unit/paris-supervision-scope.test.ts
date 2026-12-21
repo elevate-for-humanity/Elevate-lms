@@ -38,3 +38,12 @@ it('fails closed when a count or certification inventory is unavailable',async()
  h.countError=false;h.receipts=[{id:'legacy',status:'verified'}];h.truncate=true;
  expect((await GET(new NextRequest('https://admin.example/api/paris/supervision'))).status).toBe(503);
 });
+
+it('scopes counts and certification pages to the same selected job IDs as the visible repairs',async()=>{
+  h.receipts=[{id:'legacy',status:'verified',release_sha:null}];
+  const response=await GET(new NextRequest('https://admin.example/api/paris/supervision?buildId=00000000-0000-4000-8000-000000000001'));
+  expect(response.status).toBe(200);
+  const queries=h.queries.filter(q=>q.table==='paris_code_repairs');
+  expect(queries.length).toBeGreaterThan(9);
+  for(const query of queries)expect(query.filters).toContainEqual(['source_job_id',['selected-job']]);
+});

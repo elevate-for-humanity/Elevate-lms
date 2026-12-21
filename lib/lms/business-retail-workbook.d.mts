@@ -7,3 +7,4 @@ export const businessRetailProjects: BusinessRetailProject[];
 export function businessRetailCase(kind:string|null,variant?:number): {facts:string;checks:[string,number,string][]};
 export function checkBusinessRetailNumber(value:string,expected:number): boolean;
 export function businessRetailSections(): {section_number:number;title:string;unit:string;lesson_slug:string;prompts:string[]}[];
+export function appendBusinessRetailAttempt(previous:string,record:string): string|null;

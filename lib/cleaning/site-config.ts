@@ -12,7 +12,7 @@ export function prepareCleaningProviderOnboardingConfig(
   for (const section of application.sections) {
     if (section.type !== 'contact_form' || !Array.isArray(section.content.fields)) continue;
     const fields = section.content.fields as Array<Record<string, unknown>>;
-    if (fields.some(field => field.name === 'requested_hourly_rate')) continue;
+    if (fields.some(field => field.name === 'requested_hourly_rate' || field.name === 'rate_estimate')) continue;
     if (fields.length >= 20) throw new Error('Application field limit reached. Review before adding hourly pay.');
     fields.push({ name: 'requested_hourly_rate', type: 'provider_rate', label: 'Requested pay per cleaner-hour (USD)', required: false });
   }

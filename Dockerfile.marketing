@@ -176,6 +176,7 @@ RUN ln -s apps/marketing/public /app/public && \
     test -f /app/public/manifest-marketing.json && \
     test -f /app/apps/marketing/public/manifest-marketing.json && \
     test -f /app/apps/marketing/server.js && \
+    node -e "const PDFDocument = require('pdfkit'); const doc = new PDFDocument(); doc.resume(); doc.font('Helvetica-Bold').text('WorkOne'); doc.end()" && \
     test -f /app/apps/marketing/node_modules/next/dist/server/next.js && \
     node -e "require.resolve('styled-jsx/style',{paths:['/app/apps/marketing']})" && \
     test -s /app/public/data/hero-banners.json && \

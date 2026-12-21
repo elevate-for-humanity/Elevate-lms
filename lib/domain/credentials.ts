@@ -547,7 +547,7 @@ export function getNextAction(state: CredentialLifecycleState): string {
     case 'payment_required':
       return 'Pay your exam fee to schedule your exam.';
     case 'payment_pending':
-      return 'Your funding request is under review. Check back soon.';
+      return 'Your exam fee is being processed. Check back soon.';
     case 'payment_approved':
       return 'Payment confirmed. Schedule your exam.';
     case 'scheduled':

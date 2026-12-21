@@ -4,6 +4,8 @@ import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireRoles } from '@/lib/admin/guards';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { sendEmail } from '@/lib/email/sendgrid';
+import { shouldSuppressIsolatedQaApprovalNotifications } from '@/lib/enrollment/qa-notification-safety';
+import { primaryProfileTenant } from '@/lib/enrollment/primary-tenant';
 import { logger } from '@/lib/logger';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { isActiveProgramHolderScopeProgram, programHolderApplicationScope, programHolderProgramSlugs, programHolderScopeReview, unresolvedProgramHolderInterest, PROGRAM_HOLDER_SCOPE_INTAKE_FIELDS } from '@/lib/program-holder/program-interest';
@@ -52,6 +54,7 @@ async function findOrCreateUser(
   email: string,
   fullName: string,
   accountRole: 'program_holder' | 'site_coordinator',
+  applicationTenantId: string | null,
 ) {
   const normalizedEmail = email.toLowerCase().trim();
   const { data: existingProfile, error: profileError } = await db
@@ -68,14 +71,21 @@ async function findOrCreateUser(
     };
   }
 
-  const { data: listed, error: usersError } = await db.auth.admin.listUsers({ page: 1, perPage: 1000 });
-  if (usersError) throw usersError;
-  const users = (listed?.users ?? []) as AuthUserSummary[];
-  const existingAuthUser = users.find(
-    (candidate) => candidate.email?.toLowerCase() === normalizedEmail,
-  );
-  if (existingAuthUser?.id) {
-    return { userId: existingAuthUser.id, isNewUser: false, existingRole: '' };
+  // Existing profiles retain their tenant. Only new profiles require a
+  // server-resolved tenant, and we need it before creating an Auth account.
+  const tenantId = applicationTenantId || await primaryProfileTenant(db);
+  const perPage = 1000;
+  for (let page = 1; ; page++) {
+    const { data: listed, error: usersError } = await db.auth.admin.listUsers({ page, perPage });
+    if (usersError) throw usersError;
+    const users = (listed?.users ?? []) as AuthUserSummary[];
+    const existingAuthUser = users.find(
+      (candidate) => candidate.email?.toLowerCase() === normalizedEmail,
+    );
+    if (existingAuthUser?.id) {
+      return { userId: existingAuthUser.id, isNewUser: false, existingRole: '', tenantId };
+    }
+    if (users.length < perPage) break;
   }
 
   const tempPassword = `${crypto.randomUUID().replace(/-/g, '')}Aa1!`;
@@ -89,7 +99,7 @@ async function findOrCreateUser(
   if (error || !data.user?.id) {
     throw new Error(error?.message || 'Unable to create Program Holder account.');
   }
-  return { userId: data.user.id, isNewUser: true, existingRole: '' };
+  return { userId: data.user.id, isNewUser: true, existingRole: '', tenantId };
 }
 
 async function secureAccessLink(
@@ -172,6 +182,12 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     if (applicationError) throw applicationError;
     if (!application)
       return NextResponse.json({ error: 'Application not found.' }, { status: 404 });
+    if (application.status === 'approved' && application.user_id) {
+      return NextResponse.json(
+        { error: 'This application is already approved. Refresh the application list.' },
+        { status: 409 },
+      );
+    }
     if (application.status === 'rejected') {
       return NextResponse.json(
         { error: 'Rejected applications must be reopened before approval.' },
@@ -237,7 +253,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
       }
     }
 
-    const identity = await findOrCreateUser(db, email, contactName, accountRole);
+    const identity = await findOrCreateUser(db, email, contactName, accountRole, application.tenant_id);
     const holderSelect = 'id,user_id,status,approved_at,mou_signed,mou_signed_at,mou_status,mou_holder_signed_at,mou_admin_signed_at,mou_type,features,updated_at';
     const [users, emails] = await Promise.all([
       db.from('program_holders').select(holderSelect).eq('user_id', identity.userId).limit(2),
@@ -254,6 +270,19 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
       return NextResponse.json({ error: 'Conflicting Program Holder records. Reconcile the account and email before approval.' }, { status: 409 });
     }
     const existingHolder = holderByUser ?? holderByEmail;
+    const { data: profile, error: profileLookupError } = await db
+      .from('profiles')
+      .select('id, role, program_holder_id')
+      .eq('id', identity.userId)
+      .maybeSingle();
+    if (profileLookupError) throw profileLookupError;
+    const privilegedRole = ['admin', 'super_admin', 'staff', 'org_admin'].includes(
+      profile?.role ?? identity.existingRole,
+    );
+    if (profile?.program_holder_id && profile.program_holder_id !== existingHolder?.id) {
+      return NextResponse.json({ error: 'Profile already belongs to a different holder.' }, { status: 409 });
+    }
+    if (!profile?.id && !identity.tenantId) throw new Error('Program Holder profile changed during approval.');
     const now = new Date().toISOString();
     const alreadySigned = Boolean(existingHolder && holderHasSignedMou(existingHolder));
     if (!alreadySigned && existingHolder && holderMouCountersigned(existingHolder)) {
@@ -315,14 +344,6 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
     }
 
     const { firstName, lastName } = splitName(contactName);
-    const privilegedRole = ['admin', 'super_admin', 'staff', 'org_admin'].includes(
-      identity.existingRole,
-    );
-    const { data: profile } = await db
-      .from('profiles')
-      .select('id')
-      .eq('id', identity.userId)
-      .maybeSingle();
     if (profile?.id) {
       const { error } = await db
         .from('profiles')
@@ -342,7 +363,7 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
         phone: application.phone || null,
         role: accountRole,
         program_holder_id: holderId,
-        tenant_id: application.tenant_id || null,
+        tenant_id: identity.tenantId,
       });
       if (error) throw error;
     }
@@ -389,6 +410,13 @@ export async function POST(_request: NextRequest, { params }: { params: Promise<
       .eq('id', id);
     if (appUpdateError) throw appUpdateError;
 
+    if (shouldSuppressIsolatedQaApprovalNotifications(email)) {
+      return NextResponse.json({
+        success: true, applicationId: id, programHolderId: holderId, userId: identity.userId,
+        mouSigned: alreadySigned, emailStatus: 'suppressed',
+        quickbooksContractor: { linked: false, reason: 'Isolated QA account' },
+      });
+    }
     const contractorSync = await ensureProgramHolderQuickBooksContractor(db, holderId).catch(
       () => ({ linked: false, reason: 'QuickBooks contractor setup is pending reconciliation.' }),
     );

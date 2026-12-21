@@ -25,7 +25,21 @@ import { chromium, type FullConfig, type Page } from '@playwright/test';
 import { E2E_APPS, type E2EApp } from './helpers/app-origins';
 import { provisionedIdentity } from './helpers/qa-identity';
 
-const ADMIN_ROUTES = ['/dashboard', '/applications', '/programs', '/analytics', '/users', '/settings'];
+// '/studio/courses' is the heaviest Admin graph (UnifiedCourseBuilder +
+// Ellie chat + preview panels) and Admin has the lowest dev heap ceiling
+// (playwright.config.ts: 4096 MB, restart at ~3.3 GiB). Leaving it cold
+// meant its compile — and any memory-threshold restart it triggers —
+// landed inside the shard-4 portal/course-builder tests instead of here,
+// where a dropped warm-up request is only a warning.
+const ADMIN_ROUTES = [
+  '/dashboard',
+  '/applications',
+  '/programs',
+  '/analytics',
+  '/users',
+  '/settings',
+  '/studio/courses',
+];
 
 // Public Marketing routes the public-site shard compiles first and most
 // often; fetched (no session needed) so their compiles land in setup.
@@ -35,6 +49,7 @@ const MARKETING_WARM_ROUTES = [
   '/programs/bookkeeping',
   '/programs/barber-apprenticeship/apply',
   '/apply',
+  '/apply/student/interview?intent=inquiry',
 ];
 
 // Authenticated LMS surfaces per role, warmed with the run's provisioned
@@ -102,8 +117,14 @@ async function loginAndWarm(
 }
 
 async function warmLms(origin: string) {
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
+    // Serialize the role warm-ups: running three authenticated contexts
+    // concurrently compiles three LMS route families at once in one dev
+    // process, spiking its heap toward the restart threshold before any
+    // test runs (and competing with the marketing/admin servers for the
+    // runner's 16 GiB). Peak memory, not setup wall-clock, is the scarce
+    // resource in the shard.
     for (const warmup of LMS_ROLE_WARMUPS) {
       const identity = firstProvisionedIdentity(warmup.envPairs);
       if (!identity) {
@@ -126,6 +147,10 @@ async function warmLms(origin: string) {
 }
 
 async function warmMarketing(origin: string) {
+  // Warm serially: five parallel fetches compile five marketing route
+  // families concurrently in one dev process, spiking heap/CPU at the
+  // exact moment the other two servers are also starting. Serial
+  // compiles retain the same routes with a far lower peak.
   for (const route of MARKETING_WARM_ROUTES) {
     try {
       await fetch(`${origin}${route}`, {
@@ -151,7 +176,10 @@ function originsInRun(config: FullConfig): Map<E2EApp, string> {
 
 async function reachable(url: string): Promise<boolean> {
   try {
-    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(180_000) });
+    // Playwright's webServer already waits up to 300s for readiness; this
+    // pre-check only decides whether warm-up is worth attempting, so a
+    // 30s bound keeps a hung server from stalling setup for 180s per app.
+    const response = await fetch(url, { redirect: 'manual', signal: AbortSignal.timeout(30_000) });
     return response.status < 500;
   } catch {
     return false;
@@ -170,7 +198,7 @@ async function warmAdmin(origin: string) {
     return;
   }
 
-  const browser = await chromium.launch({ args: ['--no-sandbox'] });
+  const browser = await chromium.launch({ args: ['--no-sandbox', '--disable-dev-shm-usage'] });
   try {
     const page = await (await browser.newContext()).newPage();
     await loginAndWarm(page, origin, 'admin', identity.email, identity.password, ADMIN_ROUTES);

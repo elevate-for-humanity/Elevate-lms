@@ -1,29 +1,90 @@
+import { test, expect, type Page } from '@playwright/test';
+import { createClient } from '@supabase/supabase-js';
 import { appOrigin } from './helpers/app-origins';
+
 /**
- * Jordan White — authenticated student flow via magic link.
+ * Disposable-learner magic-link student portal access.
  *
- * Uses a pre-generated magic link token to authenticate as Jordan
- * and verify the full student portal access path.
- *
- * Run:
- *   PLAYWRIGHT_BASE_URL=https://www.elevateforhumanity.org \
- *   MAGIC_LINK_URL="<generated_url>" \
- *   pnpm exec playwright test tests/e2e/jordan-magic-link.spec.ts
+ * Replaces the stale personal test that required a hand-generated
+ * MAGIC_LINK_URL for a named student and therefore skipped every CI run.
+ * The desktop-chrome workflow provisions a disposable QA learner and the
+ * isolated QA Supabase project, so each test mints its own single-use
+ * magic link for that learner and follows it through /auth/callback
+ * (token_hash verification) exactly as an emailed link would.
+ * Filename kept: playwright.config.ts lists this spec by name.
  */
 
-import { test, expect } from '@playwright/test';
-
 const BASE = appOrigin('lms');
-const MAGIC_LINK = process.env.MAGIC_LINK_URL || '';
 
-test.describe('Jordan White — student portal access', () => {
-  test.skip(!MAGIC_LINK, 'Set MAGIC_LINK_URL to run');
+// A navigation the LMS dev server drops mid-flight (its memory-threshold
+// restart exits the process and resets in-flight connections) surfaces
+// as a transport error from page.goto, not as a page state. Mirror the
+// portal specs: on a transport-shaped failure, poll the cheap
+// /api/version route until the server answers again (bounded), then
+// navigate once more. Any other error, or a server that never answers,
+// fails exactly as before.
+const NAVIGATION_TRANSIENT_MESSAGE =
+  /ERR_ABORTED|ERR_CONNECTION_(?:RESET|CLOSED|REFUSED)|ERR_EMPTY_RESPONSE|ECONNRESET|ECONNREFUSED|socket hang up/i;
 
+async function waitForLmsReady(page: Page): Promise<boolean> {
+  const deadline = Date.now() + 45_000;
+  while (Date.now() < deadline) {
+    try {
+      const response = await page.request.get(`${BASE}/api/version`, { timeout: 5_000 });
+      const ready = response.status() < 500;
+      await response.dispose();
+      if (ready) return true;
+    } catch {
+      // Server is down or still restarting; keep polling.
+    }
+    await new Promise((resolve) => setTimeout(resolve, 2_000));
+  }
+  return false;
+}
+
+async function gotoWithRestartTolerance(page: Page, url: string) {
+  try {
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+  } catch (error) {
+    const message = error instanceof Error ? error.message : String(error);
+    if (!NAVIGATION_TRANSIENT_MESSAGE.test(message)) throw error;
+    if (!(await waitForLmsReady(page))) throw error;
+    await page.goto(url, { waitUntil: 'domcontentloaded' });
+  }
+}
+
+const SUPABASE_URL = process.env.NEXT_PUBLIC_SUPABASE_URL || '';
+const SERVICE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const LEARNER_EMAIL = process.env.TEST_STUDENT_EMAIL || process.env.E2E_LEARNER_EMAIL || '';
+
+test.describe('Disposable learner — magic-link student portal access', () => {
   test.beforeEach(async ({ page }) => {
-    // Follow the magic link — Supabase verifies the token and redirects to /auth/callback
-    // then the callback route redirects to the final destination.
-    // Use networkidle to wait for the full redirect chain to settle.
-    await page.goto(MAGIC_LINK, { waitUntil: 'networkidle', timeout: 30000 });
+    if (SUPABASE_URL.includes('cuxzzpsyufcewtmicszk')) {
+      throw new Error('Magic-link fixture must never mint links against production Supabase');
+    }
+    if (!SUPABASE_URL || !SERVICE_KEY || !LEARNER_EMAIL) {
+      if (process.env.CI) {
+        throw new Error(
+          'Disposable QA learner / Supabase env not provisioned for magic-link spec',
+        );
+      }
+      test.skip(true, 'Disposable QA Supabase env not provisioned locally');
+    }
+    const supabase = createClient(SUPABASE_URL, SERVICE_KEY, {
+      auth: { autoRefreshToken: false, persistSession: false },
+    });
+    const { data, error } = await supabase.auth.admin.generateLink({
+      type: 'magiclink',
+      email: LEARNER_EMAIL,
+    });
+    if (error) throw error;
+    const tokenHash = data.properties?.hashed_token;
+    expect(tokenHash, 'generateLink returned no hashed_token').toBeTruthy();
+    await page.goto(
+      `${BASE}/auth/callback?token_hash=${encodeURIComponent(tokenHash!)}&type=magiclink&redirect=${encodeURIComponent('/learner/dashboard')}`,
+      { waitUntil: 'domcontentloaded', timeout: 30_000 },
+    );
+    await page.waitForURL(/\/(learner\/dashboard|lms|onboarding)/, { timeout: 30_000 });
   });
 
   test('1. login does not land on /unauthorized', async ({ page }) => {
@@ -74,9 +135,12 @@ test.describe('Jordan White — student portal access', () => {
   });
 
   test('8. /onboarding/learner?reason=profile_missing renders (not /unauthorized)', async ({ page }) => {
-    await page.goto(`${BASE}/onboarding/learner?reason=profile_missing`, {
-      waitUntil: 'domcontentloaded',
-    });
+    // Run 50302612861 shard 4/4: this goto died with net::ERR_ABORTED
+    // while the LMS dev server logged repeated "[Error: aborted]
+    // ECONNRESET" unhandled rejections — the server reset the
+    // connection mid-navigation. One ready-gated retry (see
+    // gotoWithRestartTolerance above); the URL assertion is unchanged.
+    await gotoWithRestartTolerance(page, `${BASE}/onboarding/learner?reason=profile_missing`);
     expect(page.url()).not.toContain('/unauthorized');
   });
 });

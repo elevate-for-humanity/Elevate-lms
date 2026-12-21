@@ -18,8 +18,20 @@ const matrix = evaluate('lib/rbac/role-matrix.ts', {}, [
 ]);
 // The VM intentionally strips imports; bind the real resolver instead of
 // silently evaluating portal-map with a missing production dependency.
-const { resolveLmsHost } = evaluate('lib/routing/lms-host.ts', {}, ['resolveLmsHost']);
-const { PORTAL_MAP } = evaluate('lib/routing/portal-map.ts', { ...matrix, resolveLmsHost, process: { env: {} } }, ['PORTAL_MAP']);
+const productionEnv = { process: { env: { NODE_ENV: 'production' } }, URL };
+const origins = evaluate('lib/routing/internal-origin.ts', productionEnv, [
+  'configuredServiceOrigin', 'isInternalOrigin', 'isWildcardBindOrigin',
+]);
+const { resolveLmsHost } = evaluate('lib/routing/lms-host.ts', { ...productionEnv, ...origins }, ['resolveLmsHost']);
+const { PORTAL_MAP } = evaluate('lib/routing/portal-map.ts', { ...matrix, ...productionEnv, ...origins, resolveLmsHost }, ['PORTAL_MAP']);
+test('portal registry preserves explicit development service origins without admitting production bind addresses', () => {
+  const dev = { process: { env: { NODE_ENV: 'development' } }, URL };
+  const developmentOrigins = evaluate('lib/routing/internal-origin.ts', dev, ['configuredServiceOrigin']);
+  const fallback = 'https://www.elevateforhumanity.org';
+  assert.equal(developmentOrigins.configuredServiceOrigin('http://127.0.0.1:3000', fallback), 'http://127.0.0.1:3000');
+  assert.equal(developmentOrigins.configuredServiceOrigin('http://0.0.0.0:3000', fallback), fallback);
+  assert.equal(origins.configuredServiceOrigin('http://127.0.0.1:3000', fallback), fallback);
+});
 test('workforce portal admits organization administrators without changing their default destination', () => {
   assert.deepEqual(Array.from(PORTAL_MAP.workforce.accessRoles), Array.from(matrix.WORKFORCE_PORTAL_ACCESS_ROLES));
   assert.ok(PORTAL_MAP.workforce.accessRoles.includes('org_admin'));

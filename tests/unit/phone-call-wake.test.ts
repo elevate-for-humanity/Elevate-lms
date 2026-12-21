@@ -114,7 +114,7 @@ describe('countLiveDevices presence derivation', () => {
 describe('call-wake notification payload', () => {
   it('builds the wake URL onto the phone page with the call identity', () => {
     const url = buildCallWakeUrl(CALL);
-    expect(url.startsWith('/phone/dial-pad?')).toBe(true);
+    expect(url.startsWith('https://phone.elevateforhumanity.org/phone/dial-pad?')).toBe(true);
     const params = new URLSearchParams(url.split('?')[1]);
     expect(params.get('wake')).toBe('1');
     expect(params.get('call')).toBe(CALL.callId);

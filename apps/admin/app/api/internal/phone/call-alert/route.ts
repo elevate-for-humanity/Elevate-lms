@@ -117,7 +117,7 @@ export async function POST(request: Request) {
       db,
       extension,
       { callId: body.id, extension: dialedExtension, caller: body.caller, callerName: callerName || null },
-      (profileId, notification) => push.sendToUserWithDatabase(db, profileId, notification),
+      (profileId, notification) => push.sendToUserWithDatabase(db, profileId, notification, ['phone']),
     );
     return NextResponse.json({
       alerted: result.sent,

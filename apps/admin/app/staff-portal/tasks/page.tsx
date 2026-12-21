@@ -19,6 +19,7 @@ import {
   CheckCircle,
   XCircle,
 } from 'lucide-react';
+import ShellActionButton from '@/components/admin/ShellActionButton';
 
 export const metadata: Metadata = {
   title: 'Tasks | Staff Portal',
@@ -133,10 +134,10 @@ export default async function StaffTasksPage() {
               <h1 className="text-2xl font-bold text-slate-900">Tasks</h1>
               <p className="text-slate-600 mt-1">Manage your staff tasks and to-do items</p>
             </div>
-            <button className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
+            <ShellActionButton action="staff-task-create" prompts={[{ key: 'title', label: 'Task title', required: true }, { key: 'description', label: 'Description (optional)' }, { key: 'priority', label: 'Priority: low, medium, high, urgent', initial: 'medium' }]} className="flex items-center gap-2 bg-blue-600 text-white px-4 py-2 rounded-lg hover:bg-blue-700">
               <Plus className="w-4 h-4" />
               New Task
-            </button>
+            </ShellActionButton>
           </div>
         </div>
       </div>
@@ -237,9 +238,9 @@ export default async function StaffTasksPage() {
                         }`}>
                           {task.priority}
                         </span>
-                        <button className="p-1 hover:bg-slate-200 rounded">
-                          <MoreVertical className="w-4 h-4 text-slate-400" />
-                        </button>
+                        {task.status !== 'completed' && task.id !== 'assigned-applicant-queue' ? (
+                          <ShellActionButton action="staff-task-complete" payload={{ id: task.id }} confirmText="Mark this task complete?" className="text-xs text-blue-600 hover:underline">Complete</ShellActionButton>
+                        ) : null}
                       </div>
                     </div>
                     <div className="flex items-center gap-4 mt-2 text-sm text-slate-500">

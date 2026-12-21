@@ -1,5 +1,6 @@
 import { CareerPlan } from '@/components/career/CareerPlan';
 import { loadCareerPlan } from '@/lib/career/plan';
+import { resumeHasContent } from '@/lib/career/resume-import';
 import { createClient } from '@/lib/supabase/server';
 import { CareerOnboarding } from '@/components/career/CareerOnboarding';
 import Link from 'next/link';
@@ -27,11 +28,11 @@ export default async function CareerPage({ searchParams }: { searchParams?: Prom
     getLearnerCareerMatches(user.id, 8, zip),
     loadCareerPlan(db, user.id),
     db.from('student_credential_uploads').select('id', { count: 'exact', head: true }).eq('user_id', user.id),
-    db.from('resumes').select('id').eq('user_id', user.id).limit(1).maybeSingle(),
+    db.from('resumes').select('id,resume_data').eq('user_id', user.id).limit(1).maybeSingle(),
   ]);
   const done: CareerStep[] = [];
   if (!credential.error && credential.count) done.push('credential');
-  if (!resume.error && resume.data) done.push('resume');
+  if (!resume.error && resumeHasContent(resume.data?.resume_data)) done.push('resume');
   if (zip) done.push('zip');
   const progressUnavailable = Boolean(credential.error || resume.error);
   const current: CareerStep = progressUnavailable

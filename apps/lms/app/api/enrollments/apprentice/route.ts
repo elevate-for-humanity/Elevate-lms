@@ -1,3 +1,4 @@
+import { deliverInternalEmail, escapeMailValue } from '@/lib/email/send-internal';
 import { logger } from '@/lib/logger';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 import { NextRequest, NextResponse } from 'next/server';
@@ -86,26 +87,19 @@ async function _POST(request: NextRequest) {
 
     // Send notification email (non-blocking)
     try {
-      await fetch(
-        `${process.env.NEXT_PUBLIC_SITE_URL || PLATFORM_DEFAULTS.siteUrl}/api/email/send`,
-        {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
+      await deliverInternalEmail({
             to: 'elevate4humanityedu@gmail.com',
             subject: `New Barber Apprentice Application: ${intake.fullName}`,
             html: `
               <h2>New Barber Apprenticeship Application</h2>
-              <p><strong>Name:</strong> ${intake.fullName}</p>
-              <p><strong>Email:</strong> ${intake.email}</p>
-              <p><strong>Phone:</strong> ${intake.phone}</p>
-              <p><strong>City:</strong> ${intake.city || 'Not provided'}</p>
+              <p><strong>Name:</strong> ${escapeMailValue(intake.fullName)}</p>
+              <p><strong>Email:</strong> ${escapeMailValue(intake.email)}</p>
+              <p><strong>Phone:</strong> ${escapeMailValue(intake.phone)}</p>
+              <p><strong>City:</strong> ${escapeMailValue(intake.city || 'Not provided')}</p>
               <p><strong>Agreement Signed:</strong> Yes (${agreement.key})</p>
               <p><a href="${PLATFORM_DEFAULTS.siteUrl}/portal/admin/apprentices">View in Admin Portal</a></p>
             `,
-          }),
-        },
-      );
+          });
     } catch (err) {
       logger.error('Unhandled error', err instanceof Error ? err : undefined);
     }

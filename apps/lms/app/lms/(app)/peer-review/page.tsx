@@ -27,6 +27,21 @@ export default async function PeerReviewPage() {
     redirect('/login?redirect=/lms/peer-review');
   }
 
+  const [assignmentsRes, givenRes, receivedRes] = await Promise.all([
+    supabase.from('peer_review_assignments').select('id,assignment_id').eq('user_id', user.id),
+    supabase.from('peer_reviews').select('id,assignment_id,rating').eq('reviewer_id', user.id),
+    supabase.from('peer_reviews').select('id').eq('reviewee_id', user.id),
+  ]);
+  const given = givenRes.data ?? [];
+  const reviewedIds = new Set(given.map((r: any) => r.assignment_id).filter(Boolean));
+  const pendingCount = (assignmentsRes.data ?? []).filter(
+    (a: any) => !a.assignment_id || !reviewedIds.has(a.assignment_id),
+  ).length;
+  const ratings = given.map((r: any) => r.rating).filter((r: any) => typeof r === 'number');
+  const avgRating = ratings.length
+    ? (ratings.reduce((s: number, r: number) => s + r, 0) / ratings.length).toFixed(1)
+    : '--';
+
   return (
     <div className="min-h-screen bg-white">
       {/* Breadcrumbs */}
@@ -58,7 +73,7 @@ export default async function PeerReviewPage() {
                 <Clock className="w-6 h-6 text-yellow-600" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-slate-900">0</div>
+                <div className="text-2xl font-bold text-slate-900">{pendingCount}</div>
                 <div className="text-slate-700 text-sm">Pending Reviews</div>
               </div>
             </div>
@@ -69,7 +84,7 @@ export default async function PeerReviewPage() {
                 <span className="text-slate-400 flex-shrink-0">•</span>
               </div>
               <div>
-                <div className="text-2xl font-bold text-slate-900">0</div>
+                <div className="text-2xl font-bold text-slate-900">{given.length}</div>
                 <div className="text-slate-700 text-sm">Completed</div>
               </div>
             </div>
@@ -80,8 +95,8 @@ export default async function PeerReviewPage() {
                 <FileText className="w-6 h-6 text-brand-blue-600" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-slate-900">0</div>
-                <div className="text-slate-700 text-sm">My Submissions</div>
+                <div className="text-2xl font-bold text-slate-900">{(receivedRes.data ?? []).length}</div>
+                <div className="text-slate-700 text-sm">Reviews Received</div>
               </div>
             </div>
           </div>
@@ -91,54 +106,8 @@ export default async function PeerReviewPage() {
                 <Star className="w-6 h-6 text-brand-blue-600" />
               </div>
               <div>
-                <div className="text-2xl font-bold text-slate-900">--</div>
+                <div className="text-2xl font-bold text-slate-900">{avgRating}</div>
                 <div className="text-slate-700 text-sm">Avg. Rating Given</div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div className="grid lg:grid-cols-2 gap-8">
-          {/* Assignments to Review */}
-          <div className="bg-white rounded-xl shadow-sm border">
-            <div className="p-6 border-b">
-              <h2 className="font-semibold text-slate-900 flex items-center gap-2">
-                <Eye className="w-5 h-5 text-brand-blue-600" />
-                Assignments to Review
-              </h2>
-            </div>
-            <div className="p-6">
-              <div className="text-center py-8">
-                <FileText className="w-12 h-12 text-slate-700 mx-auto mb-4" />
-                <h3 className="font-medium text-slate-900 mb-2">No pending reviews</h3>
-                <p className="text-slate-700 text-sm">
-                  When assignments are available for peer review, they'll appear here
-                </p>
-              </div>
-            </div>
-          </div>
-
-          {/* My Submissions */}
-          <div className="bg-white rounded-xl shadow-sm border">
-            <div className="p-6 border-b">
-              <h2 className="font-semibold text-slate-900 flex items-center gap-2">
-                <FileText className="w-5 h-5 text-brand-green-600" />
-                My Submissions
-              </h2>
-            </div>
-            <div className="p-6">
-              <div className="text-center py-8">
-                <span className="text-slate-400 flex-shrink-0">•</span>
-                <h3 className="font-medium text-slate-900 mb-2">No submissions yet</h3>
-                <p className="text-slate-700 text-sm mb-4">
-                  Submit assignments in your courses to receive peer feedback
-                </p>
-                <Link
-                  href="/lms/courses"
-                  className="text-brand-blue-600 hover:text-brand-blue-700 font-medium text-sm"
-                >
-                  Go to My Programs →
-                </Link>
               </div>
             </div>
           </div>

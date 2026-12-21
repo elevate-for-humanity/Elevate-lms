@@ -11,6 +11,7 @@ export default function EstheticianOrientationPage() {
   const router = useRouter();
   const [currentSection, setCurrentSection] = useState(0);
   const [acknowledged, setAcknowledged] = useState(false);
+  const [saveError, setSaveError] = useState('');
   const [submitting, setSubmitting] = useState(false);
 
   const sections = [
@@ -164,16 +165,18 @@ export default function EstheticianOrientationPage() {
 
   const handleComplete = async () => {
     if (!acknowledged) return;
+    setSaveError('');
     setSubmitting(true);
     try {
       const response = await fetch('/api/enrollment/complete-orientation', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ program: 'esthetician-apprenticeship' }),
+        body: JSON.stringify({ acknowledged, program: 'esthetician-apprenticeship' }),
       });
-      if (!response.ok) throw new Error('Orientation completion was not saved');
+      if (!response.ok || !(await response.json()).enrollmentId) throw new Error('Orientation completion was not saved');
       router.push('/programs/esthetician-apprenticeship/documents');
     } catch {
+      setSaveError('Could not save orientation. Try again.');
       setSubmitting(false);
     }
   };
@@ -230,6 +233,7 @@ export default function EstheticianOrientationPage() {
           )}
 
           <div className="px-6 pb-6 flex items-center justify-between">
+              {saveError && <p role="alert" className="text-red-700">{saveError}</p>}
             <button
               onClick={handlePrevious}
               disabled={currentSection === 0}

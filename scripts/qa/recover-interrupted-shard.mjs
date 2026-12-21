@@ -10,8 +10,10 @@ const syntheticWorkflow = '.github/workflows/application-snags-synthetic.yml';
 
 export function recoveryPlan(run, jobs, {runId, attempt}) {
   const synthetic = run.path === syntheticWorkflow;
+  const verifyOnly = synthetic && run.head_branch === 'stabilization/six-systems-20261213' &&
+    run.event === 'workflow_dispatch';
   const trustedWorkflow = synthetic
-    ? run.head_branch === 'main' && ['schedule','workflow_dispatch'].includes(run.event)
+    ? verifyOnly || (run.head_branch === 'main' && ['schedule','workflow_dispatch'].includes(run.event))
     : run.path === workflow && ['pull_request','workflow_dispatch'].includes(run.event);
   if (!/^[1-9]\d{0,17}$/.test(runId) || !/^[1-9]\d{0,5}$/.test(attempt) ||
       String(run.id) !== runId || String(run.run_attempt) !== attempt || !trustedWorkflow ||
@@ -29,13 +31,19 @@ export function recoveryPlan(run, jobs, {runId, attempt}) {
     if (String(job.run_id) !== runId || String(job.run_attempt) !== attempt || job.status !== 'completed' || slots.has(slot))
       throw Error('Unverified or duplicate source shard');
     slots.add(slot);
-    if (job.conclusion === 'skipped') continue;
+    if (job.conclusion === 'skipped' && !verifyOnly) continue;
     if (!Array.isArray(job.steps)) throw Error('Source shard step evidence unavailable');
     const steps = job.steps;
     const names = [];
     for (const [name, group] of Object.entries(groups)) {
       if (synthetic && name === 'remaining') continue;
       const provision = steps.find(s => s.name === 'Provision disposable ' + group.label);
+      if (verifyOnly) {
+        const cleanup = steps.find(s => s.name === 'Clean up disposable ' + group.label);
+        if (![provision, cleanup].every(step => step?.status === 'completed' && step.conclusion === 'success'))
+          throw Error('Isolated synthetic run lacks verified cleanup; privileged recovery is main-only');
+        continue;
+      }
       if (!provision || provision.conclusion === 'skipped' || provision.status === 'pending' || provision.status === 'queued') continue;
       if (steps.find(s => s.name === 'Clean up disposable ' + group.label)?.conclusion === 'success') continue;
       names.push(name);
@@ -44,6 +52,7 @@ export function recoveryPlan(run, jobs, {runId, attempt}) {
     const checkpoint = steps.find(s => s.name === 'Save sealed QA teardown receipt before browser execution');
     plan.push({owner: runId + '-' + attempt + '-' + slot, names, hasReceipt: checkpoint?.conclusion === 'success'});
   }
+  if (verifyOnly && !slots.has('snags')) throw Error('Missing isolated synthetic job');
   return plan;
 }
 

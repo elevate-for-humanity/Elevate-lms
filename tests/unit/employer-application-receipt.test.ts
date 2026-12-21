@@ -17,16 +17,31 @@ beforeEach(() => {
   };
   state.notify.mockResolvedValue({ applicant: 'sent', staff: 'sent' });
   state.admin.mockResolvedValue({
-    from: () => ({
-      insert: () => ({
-        select: () => ({
-          maybeSingle: async () => ({ data: { id: 'saved-intake' }, error: null }),
+    from: (table: string) => {
+      if (table === 'employer_applications') {
+        // This fixture has no live duplicate; model the real PostgREST filter chain.
+        const lookup = {
+          select: () => lookup,
+          eq: () => lookup,
+          in: () => lookup,
+          order: () => lookup,
+          limit: () => lookup,
+          maybeSingle: async () => ({ data: null, error: null }),
+        };
+        return lookup;
+      }
+      if (table !== 'application_intake') throw new Error(`Unexpected table: ${table}`);
+      return {
+        insert: () => ({
+          select: () => ({
+            maybeSingle: async () => ({ data: { id: 'saved-intake' }, error: null }),
+          }),
         }),
-      }),
-      select: () => ({
-        eq: () => ({ single: async () => ({ data: state.receipt, error: null }) }),
-      }),
-    }),
+        select: () => ({
+          eq: () => ({ single: async () => ({ data: state.receipt, error: null }) }),
+        }),
+      };
+    },
   });
 });
 function request() {

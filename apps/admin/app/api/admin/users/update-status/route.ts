@@ -1,6 +1,9 @@
-// Toggle a user's active/inactive status. Called by UserManagementTable.
-// Accepts { userId, status: 'active' | 'inactive' }.
-// Requires admin or admin.
+// Set a user's account status. Called by the student detail page
+// (apps/admin/app/students/[id]/page.tsx) via StudentStatusControls.
+// Accepts { userId, status: 'active' | 'inactive' | 'suspended' }.
+// Requires admin or super_admin. Writes the guard columns the LMS auth
+// guards check (suspended / is_active) via resolveProfileAccessUpdate —
+// profiles.status alone does not block LMS access.
 import { logger } from '@/lib/logger';
 import { NextRequest, NextResponse } from 'next/server';
 import { requireAdminClient } from '@/lib/supabase/admin';

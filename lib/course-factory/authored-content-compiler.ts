@@ -18,6 +18,7 @@ const GENERIC_MARKERS = [
 ];
 
 type AuthoredQuestion = {
+  type: 'multiple_choice' | 'true_false';
   id?: string;
   question: string;
   options: string[];
@@ -93,6 +94,7 @@ function normalizeQuestion(
   }
   return {
     id: clean(question.id) || `authored-q${index + 1}`,
+    type: (question.type ?? question.questionType) === 'true_false' ? 'true_false' : 'multiple_choice',
     question: questionText,
     options,
     correctAnswer: correct,
@@ -249,6 +251,66 @@ function normalizedTerms(
     .slice(0, 8);
 }
 
+function sectionSentences(body: string): string[] {
+  return unique(
+    (body.match(/[^.!?]+[.!?]+|[^.!?]+$/g) ?? [])
+      .map(clean)
+      .filter((sentence) => sentence.length >= 40),
+  );
+}
+
+/**
+ * Build an applied question out of a lesson section's own evidence when the
+ * authored question bank is too small to give the scenario and case study
+ * questions of their own. The correct option is a statement drawn from the
+ * target section; the distractors are statements drawn from the lesson's
+ * other sections, so the learner must actually use the named section's
+ * evidence. The question is never a recycled knowledge-check question.
+ */
+function evidenceQuestion(input: {
+  id: string;
+  prompt: string;
+  target: { heading: string; body: string };
+  others: Array<{ heading: string; body: string }>;
+  fallbackText: string;
+  explanation: string;
+}): AuthoredQuestion {
+  const targetSentences = sectionSentences(input.target.body);
+  const correct =
+    targetSentences.sort((a, b) => b.length - a.length)[0] ??
+    clean(input.target.body).slice(0, 200);
+  const distractors: string[] = [];
+  for (const other of input.others) {
+    for (const sentence of sectionSentences(other.body)) {
+      if (sentence !== correct && !distractors.includes(sentence)) distractors.push(sentence);
+      if (distractors.length >= 3) break;
+    }
+    if (distractors.length >= 3) break;
+  }
+  if (distractors.length < 3) {
+    for (const chunk of textChunks(input.fallbackText, 6)) {
+      const sentence = clean(chunk);
+      if (sentence && sentence !== correct && !distractors.includes(sentence)) {
+        distractors.push(sentence);
+      }
+      if (distractors.length >= 3) break;
+    }
+  }
+  const ordered = [correct, ...distractors.slice(0, 3)];
+  // Deterministically rotate so the correct statement is not always first.
+  const shift =
+    input.id.split('').reduce((sum, char) => sum + char.charCodeAt(0), 0) % ordered.length;
+  const options = ordered.map((_, index) => ordered[(index + shift) % ordered.length]!);
+  return {
+    id: input.id,
+    type: 'multiple_choice',
+    question: input.prompt,
+    options,
+    correctAnswer: options.indexOf(correct),
+    explanation: input.explanation,
+  };
+}
+
 export function compileAuthoredLessonExperience(input: AuthoredLessonInput): {
   experience: CourseExperience;
   objectives: string[];
@@ -321,8 +383,8 @@ export function compileAuthoredLessonExperience(input: AuthoredLessonInput): {
 
   const [section0, section1, section2] = sections;
   const [objective0, objective1] = objectives;
-  const [question0, question1] = questions;
-  if (!section0 || !section1 || !section2 || !objective0 || !objective1 || !question0 || !question1) {
+  const [question0] = questions;
+  if (!section0 || !section1 || !section2 || !objective0 || !objective1 || !question0) {
     throw new Error(`${input.lessonTitle}: authored lesson structure is incomplete`);
   }
 
@@ -363,6 +425,33 @@ export function compileAuthoredLessonExperience(input: AuthoredLessonInput): {
           ? String(question.explanation)
           : `Review ${sections[index % sections.length]?.heading ?? section0.heading} and compare this choice with the lesson evidence.`,
     }));
+  // The scenario and case study must pose their own questions. With at least
+  // five authored questions they take questions four and five; with only
+  // three or four they are built from section evidence instead. Recycling a
+  // knowledge-check question here is what made every self-check, scenario,
+  // and case study in a lesson the same question.
+  const scenarioQuestion =
+    questions.length >= 5
+      ? questions[3]!
+      : evidenceQuestion({
+          id: `${input.lessonSlug}-scenario-evidence`,
+          prompt: `You are applying this lesson in a real work setting. Based on the evidence in “${section1.heading}”, which statement best guides your next step?`,
+          target: section1,
+          others: [section0, section2],
+          fallbackText: sourceText,
+          explanation: `The scenario is answered from the evidence in ${section1.heading}; the other statements come from different parts of the lesson.`,
+        });
+  const caseStudyQuestion =
+    questions.length >= 5
+      ? questions[4]!
+      : evidenceQuestion({
+          id: `${input.lessonSlug}-case-evidence`,
+          prompt: `Review the case evidence in “${section2.heading}”. Which conclusion does that evidence support?`,
+          target: section2,
+          others: [section0, section1],
+          fallbackText: sourceText,
+          explanation: `The case conclusion must be supported by the evidence in ${section2.heading}; the other statements come from different parts of the lesson.`,
+        });
   const summary = clean(`${section0.body} ${section1.body}`).slice(0, 700);
   const narrationScript = clean(
     `${input.lessonTitle}. ${objectives.join(' ')} ${sections.map((section) => `${section.heading}. ${section.body}`).join(' ')}`,
@@ -428,7 +517,16 @@ export function compileAuthoredLessonExperience(input: AuthoredLessonInput): {
     endTime: (index + 1) * 60,
   }));
 
+  // A partial authored experience may contain the only copy of the practical
+  // activity. Preserve its grading keys, while rebuilding the teaching timeline.
+  const authoredActivities = Object.fromEntries(
+    ['simulation', 'manufacturingSimulation', 'hotspots', 'dragDrop', 'matching',
+      'decisionTree', 'plannedMinutes', 'actualHoursAwardedByContent']
+      .filter((key) => Object.hasOwn(existingRecord, key))
+      .map((key) => [key, existingRecord[key]]),
+  );
   const experience = CourseExperienceSchema.parse({
+    ...authoredActivities,
     readingGuide: {
       title: `${input.lessonTitle} learning guide`,
       summary,
@@ -451,14 +549,14 @@ export function compileAuthoredLessonExperience(input: AuthoredLessonInput): {
     scenario: {
       title: `${input.lessonTitle}: applied decision`,
       context: section1.body,
-      question: question0.question,
-      options: optionSet(question0),
+      question: scenarioQuestion.question,
+      options: optionSet(scenarioQuestion),
     },
     caseStudy: {
       title: `${input.lessonTitle}: evidence case`,
       context: section2.body,
-      question: question1.question,
-      options: optionSet(question1),
+      question: caseStudyQuestion.question,
+      options: optionSet(caseStudyQuestion),
     },
     exercises: [
       {
@@ -526,17 +624,22 @@ export function compileAuthoredLessonExperience(input: AuthoredLessonInput): {
         end: scene.endTime,
         text: scene.narration,
       })),
-      events: [
-        {
-          type: 'question',
-          id: `${input.lessonSlug}-timeline-check`,
-          at: 300,
-          questionId: question0.id ?? `${input.lessonSlug}-q1`,
-          required: true,
-        },
-      ],
+      // One question event per knowledge check, so the timeline checkpoints
+      // walk through all three checks instead of asking the first question
+      // a third time.
+      events: checks.map((_, index) => ({
+        type: 'question' as const,
+        id: `${input.lessonSlug}-timeline-check-${index + 1}`,
+        at: 240 + index * 45,
+        questionId: questions[index]?.id ?? `${input.lessonSlug}-q${index + 1}`,
+        required: true,
+      })),
       requiredWatchPercent: 95,
-      minimumSeatTimeSeconds: 300,
+      // 0 = no compiler-imposed seat time. The completion route still
+      // applies the platform floor for the lesson type; the schema requires
+      // the field, so it is set to 0 rather than omitted. (The previous
+      // hard-coded 300s floor blocked learners with an unexplained refusal.)
+      minimumSeatTimeSeconds: 0,
       preventSeekPastRequiredEvents: true,
       resumeEnabled: true,
     },
@@ -618,6 +721,7 @@ function compileBlueprintLesson(
     }),
     quizQuestions: compiled.questions.map((question, index) => ({
       id: question.id ?? `${lesson.slug}-q${index + 1}`,
+      type: question.type,
       question: question.question,
       options: question.options,
       correctAnswer: Number(question.correctAnswer),

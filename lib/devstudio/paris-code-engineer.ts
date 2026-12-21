@@ -2,15 +2,15 @@ import {applyExactRepairEdit} from './paris-exact-edit.mjs';
 import {githubApiFetch} from './github-api-transport.mjs';
 import {AsyncLocalStorage} from 'node:async_hooks';
 const repairRequestDeadline = new AsyncLocalStorage<number>();
-import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, checkBarredEditSource, recordBarredRepeat, barredRepeatTripped, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
+import {applyAnchoredRepairEdit, checkReplaceBudget, clearReplaceHistoryForPath, correctiveSourceSpan, literalEscapeCandidates, normalizeEscapedProposal, initialStrategyStopState, recordStrategyStop, strategyBreakerTripped, recordBarredEdit, checkBarredEditSource, recordBarredRepeat, groundedReplaceAnchor, anchorExistsInSource, clearBarredEditsForPath, seedBarredEditsFromHistory} from './paris-edit-recovery.mjs';
 import {courseDiagnosticQuery} from './paris-course-repair-evidence.mjs';
-import {rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
+import {needsSurfaceDiscovery,rankSourcePaths,rememberSourcePaths,focusedSourceExcerpt,workflowLogPathReferences,workflowLogSourcePaths} from './paris-source-discovery.mjs';
 import {missingRepairDeliverables,isApplicationSourceCorrection,isRegressionTestPath} from './paris-repair-deliverables.mjs';
 import {extractGoalParts,addressedGoalPartsAfterWrite,missingGoalParts,goalPartsDirective,outstandingGoalTurn} from './paris-goal-parts.mjs';
 import {rememberVerifiedRepairSource,discardChangedRepairSource,repairPlannerObservations} from './paris-source-evidence.mjs';
 import {failedWorkflowLogExcerpt,failedWorkflowJobGuidance} from './paris-workflow-evidence.mjs';
 import {checkInspectionBudget,recoverRepeatedInspection,recoverRepeatedDirectoryInspection,restoreInspectionHistory,invalidateInspectionPath} from './paris-inspection-budget.mjs';
-import {hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
+import {rememberApplicationReads, failedLearnerPreflight, hasApplicationSourceCorrection,nextRepairActionConstraint,assertCommittedWriteReadback,restoreNewRegressionTests,plannerProgressGate,plannerWriteOnlyMode,writeOnlyActionConstraint,recordVerifiedReadPath,verifiedApplicationReadCount,PARIS_PLANNER_NO_WRITE_PROGRESS} from './paris-action-loop.mjs';
 import {bindRepairWorkflowInspection,bindVerifiedFailedWorkflowInspection,isCompleteWorkflowJobInventory,isMissingWorkflowApiError} from './paris-workflow-target.mjs';
 import {normalizeAttemptLedger,recordRefusedAttempt,refusedAttemptDecision,summarizeRefusedAttempts} from './paris-attempt-ledger.mjs';
 import {resolveOwnedModelConnection} from '@/lib/ai/providers/owned-model-config.mjs';
@@ -28,7 +28,7 @@ import { classifySearchFailure, type SearchFallback } from './github-search-fall
 import { getGitHubAppToken } from '@/lib/devstudio/github-app-token';
 import { logger } from '@/lib/logger';
 import { PARIS_SYSTEM_IDENTITY } from '@/lib/ai/paris-identity';
-import { PARIS_REPAIR_ACTION_POLICY } from './paris-repair-action-policy.mjs';
+import { PARIS_REPAIR_ACTION_POLICY, PARIS_REPAIR_WRITE_ONLY_POLICY } from './paris-repair-action-policy.mjs';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -412,8 +412,10 @@ export type ParisRepairCheckpoint = {
   inspectionHistory?: string[]; editHistory?: string[]; strategyStop?: {stops:number}; discoveredFiles?: string[]; sourceEvidence?: Record<string, unknown>;
   barredEdits?: {entries:{key:string;path:string;lines:string[];recheckSource?:boolean}[];repeats:number}; goalPartsAddressed?: number[]; lastIncompleteGoal?: string;
   zeroWriteCorrectionUsed?: boolean;
+  surfaceDiscoverySha?: string;
   attemptLedger?: {entries:{key:string;kind:string;path:string;reason:string;reasonClass:string;at?:string}[]};
   inferenceStrikes?: number; forcedWriteTurns?: number;
+  verifiedReadPaths?: string[];
   verifiedSourceExcerpts?: Array<{path:string;sha:string;excerpt:string}>;
   commits: string[]; writes: number; summary: string; complete: boolean;
 };
@@ -548,11 +550,17 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     (saved?.observations ?? []).some(value => typeof value === 'string' && value.startsWith('READ '));
   let discoveredFiles: string[] = rememberSourcePaths(saved?.discoveredFiles ?? []);
   let verifiedSourceExcerpts = Array.isArray(saved?.verifiedSourceExcerpts) ? saved.verifiedSourceExcerpts : [];
-  if ((!saved || evidenceChanged) &&
+  let verifiedReadPaths = rememberApplicationReads(saved?.verifiedReadPaths, verifiedSourceExcerpts);
+  let surfaceDiscoverySha = saved?.surfaceDiscoverySha;
+  const refreshSurfaces = saved && saved.writes === 0 && surfaceDiscoverySha !== headSha &&
+    needsSurfaceDiscovery(task, discoveredFiles, inspectionHistory);
+  if ((!saved || evidenceChanged || refreshSurfaces) &&
       (/REPAIR_PRODUCER_UNCHANGED/.test(task) || Boolean(sourceEvidence?.blockedStep) ||
        /(?:failed production release|failed check|workflow)/i.test(task))) {
     const tree = await githubJson(`/git/trees/${headSha}?recursive=1`);
-    discoveredFiles = rememberSourcePaths(discoveredFiles, suggestedSourcePaths(courseDiagnosticQuery(task,sourceEvidence), tree.tree, task));
+    const query = refreshSurfaces ? task : courseDiagnosticQuery(task,sourceEvidence);
+    discoveredFiles = rememberSourcePaths(discoveredFiles, suggestedSourcePaths(query, tree.tree, task));
+    if (query === task) surfaceDiscoverySha = headSha;
   }
   const commits: string[] = saved?.commits ?? [];
   let writes = saved?.writes ?? 0;
@@ -570,9 +578,9 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
     const ref = await githubJson(`/git/ref/heads/${encodeURIComponent(branch)}`);
     headSha = String(ref.object?.sha ?? '');
     if (!/^[a-f0-9]{40}$/.test(headSha)) throw Error('PARIS_REPAIR_CHECKPOINT_SHA_REQUIRED');
-    await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,
+    await continuation.save({version:1,boundedCpuEdits:true,startedAt,branch,baseSha,headSha,nextTurn,surfaceDiscoverySha,
       observations:observations.slice(-8),discoveredFiles,sourceEvidence,changedFiles:[...changedFiles],inspectionHistory:[...inspectionHistory],editHistory:editHistory.slice(-30),strategyStop,barredEdits,attemptLedger,lastIncompleteGoal,zeroWriteCorrectionUsed,goalPartsAddressed:[...goalPartsAddressed],
-      newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
+      verifiedReadPaths,newRegressionTests:[...newRegressionTests],commits,writes,summary,complete,verifiedSourceRead,verifiedSourceExcerpts,inferenceStrikes,forcedWriteTurns});
   };
 
   try {
@@ -588,6 +596,12 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
       }
       try {
       const outstanding = outstandingGoalTurn(goalParts, goalPartsAddressed, lastIncompleteGoal, writes, MAX_WRITES);
+      // Write-only mode (inspection closed): show only the write/complete
+      // schema, drop discovery inventories from the prompt so the CPU
+      // turn's decode allowance goes to the edit itself, and state the
+      // directive as the action constraint instead of offering another
+      // read the gate would refuse to execute.
+      const writeOnly = plannerWriteOnlyMode({writes, verifiedSourceExcerpts, verifiedReadPaths, forcedWriteTurns});
       const remainingPartNumbers = outstanding.numbers;
       const needsMoreSource = remainingPartNumbers.length > 0 && !missingRepairDeliverables(changedFiles, newRegressionTests);
       const ownedTier = provider === 'elevate' ? resolveOwnedModelConnection().tier : undefined;
@@ -597,28 +611,32 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
           {
             role: 'system',
             content:
-              PARIS_SYSTEM_IDENTITY + '\n' + PARIS_REPAIR_ACTION_POLICY,
+              PARIS_SYSTEM_IDENTITY + '\n' + (writeOnly ? PARIS_REPAIR_WRITE_ONLY_POLICY : PARIS_REPAIR_ACTION_POLICY),
           },
           {
             role: 'user',
             content: JSON.stringify({
               task,
-              sourceEvidence,
+              ...(writeOnly ? {} : {sourceEvidence}),
               turn: turn + 1,
               writes,
               maximumWrites: MAX_WRITES,
               observations: repairPlannerObservations(observations,verifiedSourceExcerpts),
-              discoveredFiles,
+              discoveredFiles: writeOnly ? [] : discoveredFiles,
               changedFiles: [...changedFiles],
-              inspectionAlreadyPerformed: [...new Set(inspectionHistory)].slice(-20),
+              inspectionAlreadyPerformed: writeOnly ? [] : [...new Set(inspectionHistory)].slice(-20),
               blockedEditsAlreadyAttempted: [...new Set(editHistory)].slice(-20),
               refusedEditsAlreadyAttempted: summarizeRefusedAttempts(attemptLedger),
               ...(barredEdits.entries.length ? {barredEditPaths: [...new Set(barredEdits.entries.map(entry => entry.path))].slice(-20)} : {}),
               ...(remainingPartNumbers.length ? {goalPartsOutstanding: remainingPartNumbers} : {}),
-              nextActionConstraint: (needsMoreSource
+              nextActionConstraint: (writeOnly
+                ? writeOnlyActionConstraint(verifiedApplicationReadCount(verifiedSourceExcerpts, verifiedReadPaths))
+                : needsMoreSource
                 ? 'Continue with the outstanding numbered parts of the original task. Use verified source before editing.'
                 : nextRepairActionConstraint(verifiedSourceRead,writes,[...changedFiles],newRegressionTests,verifiedSourceExcerpts)) +
-                ' Do not repeat an inspectionAlreadyPerformed action. Do not repeat a blockedEditsAlreadyAttempted edit: an identical blocked edit is rejected and requires a strategy change (re-read the file and anchor on different current text, or repair differently). Do not repeat a refusedEditsAlreadyAttempted edit: a safeguard refusal is final for that path and is never relaxed; rotate strategy (different file decomposition or a different tool path through allowed code) or complete as blocked. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.',
+                (writeOnly
+                  ? ' Do not repeat a blockedEditsAlreadyAttempted or refusedEditsAlreadyAttempted edit. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.'
+                  : ' Do not repeat an inspectionAlreadyPerformed action. Do not repeat a blockedEditsAlreadyAttempted edit: an identical blocked edit is rejected and requires a strategy change (re-read the file and anchor on different current text, or repair differently). Do not repeat a refusedEditsAlreadyAttempted edit: a safeguard refusal is final for that path and is never relaxed; rotate strategy (different file decomposition or a different tool path through allowed code) or complete as blocked. Every write must pass GitHub commit readback. No authorized modification means a blocked repair, never success.'),
             }),
           },
         ],
@@ -702,18 +720,39 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
 
       let action: AgentAction;
       try { action = parseAction(jsonObject(result.content)); }
-      catch { observations.push('ACTION_REJECTED: return one valid JSON action from the allowed schema; no write occurred.'); continue; }
+      catch {
+        // A repeated parse failure used to consume the remaining turns and
+        // evict the original workflow evidence from the bounded checkpoint.
+        const rejected = 'ACTION_REJECTED: return one valid JSON action from the allowed schema; no write occurred.';
+        if (observations.at(-1) === rejected) {
+          return NextResponse.json({
+            error: 'PARIS_PLANNER_REPEATED_INVALID_ACTION',
+            repository: REPOSITORY, branch: { name: branch },
+            base_sha: baseSha, changed_files: [...changedFiles], observations: observations.slice(-6),
+          }, { status: 422 });
+        }
+        observations.push(rejected);
+        continue;
+      }
       // Do not conceal upstream authorization failures as malformed planner JSON.
       // Verified run/job lookup is operational evidence, not a model action.
       action = await bindVerifiedFailedWorkflowInspection(task, action, inspectionHistory,
         async runId => githubJson('/actions/runs/'+runId),
         async runId => githubJson('/actions/runs/'+runId+'/jobs?per_page=100')) as AgentAction;
+      // A path identified as a file on this branch can be read directly.
+      // Listing it as a directory or searching its literal name wastes a turn.
+      const requestedFile = action.type === 'list' ? action.path :
+        action.type === 'search' ? action.query : null;
+      if (requestedFile && discoveredFiles.includes(requestedFile) && !blockedPath(requestedFile) &&
+          checkInspectionBudget(inspectionHistory, {type:'read',path:requestedFile}).decision === 'inspect') {
+        action = {type:'read',path:requestedFile};
+      }
       // Write-progress gate (2026-12-11): after enough verified source
       // reads with zero writes, inspection actions stop executing. The
       // planner must propose a write (or complete with a limitation);
       // spending the forced turns still inspecting settles the repair
       // blocked instead of burning MAX_TURNS reading files.
-      const progressGate = plannerProgressGate({writes, verifiedSourceExcerpts, forcedWriteTurns, actionType: action.type});
+      const progressGate = plannerProgressGate({writes, verifiedReadPaths, verifiedSourceExcerpts, forcedWriteTurns, actionType: action.type});
       if (progressGate.decision === 'settle') {
         observations.push(`NO_WRITE_PROGRESS: ${progressGate.verifiedReads} verified source files read, zero writes, forced write turns exhausted. Settling blocked instead of inspecting further.`);
         await checkpoint();
@@ -817,6 +856,13 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         }
         if(!response.ok)throw Error('PARIS_WORKFLOW_LOG_READ_HTTP_'+response.status);
         const body=await response.text();
+        if (!historical && !writes && failedLearnerPreflight(job.steps, body)) {
+          observations.push('Protected scripts/qa/paris-workspace-fixture.mjs preflight failed learner attestation before application execution. Review the fixture and repeat acceptance on the serving revision.');
+          return NextResponse.json({
+            error: 'PARIS_PROTECTED_QA_LEARNER_ATTESTATION_FAILED',
+            branch: {name: branch}, changed_files: [], observations: observations.slice(-6),
+          }, {status: 422});
+        }
         const excerpt=failedWorkflowLogExcerpt(body);
         observations.push((historical?'HISTORICAL_WORKFLOW_LOG (verify current source before proposing a patch) ':'WORKFLOW_LOG ')+'run '+action.runId+' failed job '+action.jobId+
           ' ('+String(job.name??'job').slice(0,120)+'): '+excerpt+
@@ -837,6 +883,21 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         continue;
       }
       if (action.type === 'search') {
+        // A search naming an already verified/discovered exact file is a
+        // grounding failure, not discovery (2026-12-16: planner searched
+        // for its hallucinated anchor inside the target page, fell into
+        // search fallback and candidate filenames, then read wrong files).
+        // Redirect to re-reading that exact file; never candidate-walk.
+        const mentionedPath = [...verifiedReadPaths, ...discoveredFiles]
+          .find(path => typeof path === 'string' && path.length > 0 && action.query.includes(path));
+        if (mentionedPath && !blockedPath(mentionedPath)) {
+          const file = await readFile(mentionedPath, branch, task + JSON.stringify(sourceEvidence ?? {}));
+          verifiedSourceRead = true;
+          verifiedSourceExcerpts = rememberVerifiedRepairSource(verifiedSourceExcerpts,file);
+          verifiedReadPaths = recordVerifiedReadPath(verifiedReadPaths, file.path);
+          observations.push(`ANCHOR_NOT_GROUNDED: search named exact file ${file.path}; re-read it instead of searching. Copy a replace anchor only from this ACTUAL CURRENT TEXT (sha ${file.sha}):\n${file.excerpt}`);
+          continue;
+        }
         const { matches, searchFallback } = await searchCode(action.query);
         if (searchFallback !== 'none') {
           observations.push(`${searchFallback}: GitHub code search was unavailable for this repair; using authenticated tree/contents reads instead. Do not retry code search.`);
@@ -862,6 +923,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
             const file = await readFile(action.path, branch, task + JSON.stringify(sourceEvidence ?? {}));
             verifiedSourceRead = true;
             verifiedSourceExcerpts = rememberVerifiedRepairSource(verifiedSourceExcerpts,file);
+            verifiedReadPaths = recordVerifiedReadPath(verifiedReadPaths, file.path);
             observations.push(`READ ${file.path} (sha ${file.sha}):\n${file.excerpt}`);
           }
         } catch (error) {
@@ -893,13 +955,37 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
         const {barred, source: variantSource, edit: verifiedEdit} = await checkBarredEditSource(
           barredEdits, action, (path: string) => readFile(path, branch));
         if (barred) {
+          // Barred repeat forces recovery, never settle (2026-12-16 proof
+          // a2428889 settled here with zero writes): re-read the actual
+          // file, refresh verified evidence, and require a NEW grounded
+          // anchor copied from its real bytes. Turn/attempt budgets still
+          // bound a planner that never adapts.
           barredEdits = recordBarredRepeat(barredEdits);
-          if (barredRepeatTripped(barredEdits)) {
-            return NextResponse.json({error:'PARIS_PLANNER_BARRED_EDIT_REPEAT',branch:{name:branch},changed_files:[...changedFiles],observations:observations.slice(-6)}, {status:422});
-          }
-          observations.push(`REPLACE BARRED ${action.path}: this exact edit (or a line-identical variant of it) is permanently barred in this repair — it was already blocked repeatedly and repeating it cannot succeed. Do not submit it again in any form.` +
+          const file = await readFile(action.path, branch, task + JSON.stringify(sourceEvidence ?? {}));
+          verifiedSourceRead = true;
+          verifiedSourceExcerpts = rememberVerifiedRepairSource(verifiedSourceExcerpts,file);
+          verifiedReadPaths = recordVerifiedReadPath(verifiedReadPaths, file.path);
+          observations.push(`REPLACE BARRED ${action.path}: this exact edit is permanently barred and repeating it cannot succeed. Re-read the actual file; your NEXT replace must use a different anchor copied verbatim from this ACTUAL CURRENT TEXT (sha ${file.sha}):\n${file.excerpt}` +
             (goalPartsDirective(goalParts, goalPartsAddressed) ? ' ' + goalPartsDirective(goalParts, goalPartsAddressed) : ''));
           continue;
+        }
+        // Real anchors only: an anchor absent from the verified excerpt
+        // for its path is hallucinated or stale. Do not execute it and do
+        // not burn replace budget/barred state on it — re-read the actual
+        // file; proceed only if the anchor truly exists in full content
+        // (real anchor outside the truncated excerpt), otherwise show
+        // real text and require a new grounded anchor.
+        let groundedFile = null;
+        if (!verifiedEdit?.ok && !groundedReplaceAnchor(action, verifiedSourceExcerpts).grounded) {
+          const file = await readFile(action.path, branch, task + JSON.stringify(sourceEvidence ?? {}));
+          verifiedSourceRead = true;
+          verifiedSourceExcerpts = rememberVerifiedRepairSource(verifiedSourceExcerpts,file);
+          verifiedReadPaths = recordVerifiedReadPath(verifiedReadPaths, file.path);
+          if (!anchorExistsInSource(file.content, action)) {
+            observations.push(`ANCHOR_NOT_GROUNDED ${action.path}: proposed anchor does not appear in the verified source for this file and was not executed. Copy a SHORT exact contiguous anchor verbatim from this ACTUAL CURRENT TEXT (sha ${file.sha}), then replace:\n${file.excerpt}`);
+            continue;
+          }
+          groundedFile = file;
         }
         const budget = checkReplaceBudget(editHistory, action);
         if (budget.decision === 'stop' && !verifiedEdit?.ok) {
@@ -917,7 +1003,7 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
           if (goalPartsDirective(goalParts, goalPartsAddressed)) observations.push(goalPartsDirective(goalParts, goalPartsAddressed));
           continue;
         }
-        let file = variantSource ?? await readFile(action.path, branch);
+        let file = variantSource ?? groundedFile ?? await readFile(action.path, branch);
         let current = file;
         let edit = verifiedEdit ?? applyExactRepairEdit(file.content, action.old, action.replacement);
         let recovered = false;
@@ -979,7 +1065,9 @@ async function stageParisCodeRepairWithinRequest(task: string, repairId?: string
             if (span) {
               blockedFeedback += ` ACTUAL CURRENT TEXT of ${current.path}, lines ${span.fromLine}-${span.toLine} (copy from these exact bytes):\n${span.text}`;
             } else {
-              blockedFeedback += ' No bounded unique source anchor was found; re-read the file before editing.';
+              const focused = await readFile(current.path, branch, task + JSON.stringify(sourceEvidence ?? {}));
+              verifiedSourceExcerpts = rememberVerifiedRepairSource(verifiedSourceExcerpts,focused);
+              blockedFeedback += ` No bounded unique source anchor was found. ACTUAL CURRENT TEXT of ${current.path} (copy a new anchor verbatim from these bytes):\n${focused.excerpt}`;
             }
           } else if (budget.decision === 'redirect') {
             blockedFeedback += ' STRATEGY CHANGE REQUIRED: re-read the file and choose a different unique block.';

@@ -1,8 +1,10 @@
+import { primaryProfileTenant } from '@/lib/enrollment/primary-tenant';
 import type { SupabaseClient } from '@supabase/supabase-js';
 
 type CanonicalHostShopInput = {
   db: SupabaseClient;
   partnerId: string;
+  pendingReview?: boolean;
   ownerId?: string | null;
   businessName: string;
   businessType?: string | null;
@@ -35,15 +37,7 @@ function partnershipBusinessType(value: string | null | undefined) {
  */
 export async function ensureCanonicalHostShopInfrastructure(input: CanonicalHostShopInput) {
   const { db } = input;
-  const { data: tenant, error: tenantError } = await db
-    .from('tenants')
-    .select('id')
-    .eq('name', 'Elevate for Humanity')
-    .order('created_at', { ascending: true })
-    .limit(1)
-    .maybeSingle();
-  if (tenantError || !tenant?.id) throw tenantError || new Error('ELEVATE_TENANT_NOT_FOUND');
-
+  const tenantId = await primaryProfileTenant(db);
   const shopPayload = {
     name: input.businessName,
     ein: input.ein || null,
@@ -55,7 +49,7 @@ export async function ensureCanonicalHostShopInfrastructure(input: CanonicalHost
     phone: input.contactPhone || null,
     email: input.contactEmail?.toLowerCase().trim() || null,
     active: true,
-    tenant_id: tenant.id,
+    tenant_id: tenantId,
     owner_id: input.ownerId || null,
     partner_id: input.partnerId,
     updated_at: new Date().toISOString(),
@@ -91,7 +85,7 @@ export async function ensureCanonicalHostShopInfrastructure(input: CanonicalHost
     contact_name: input.contactName || null,
     contact_email: input.contactEmail?.toLowerCase().trim() || null,
     contact_phone: input.contactPhone || null,
-    status: 'active',
+    status: input.pendingReview ? 'pending' : 'active',
     partner_tier: 'free',
     portal_access_enabled: true,
     portal_access_at: new Date().toISOString(),

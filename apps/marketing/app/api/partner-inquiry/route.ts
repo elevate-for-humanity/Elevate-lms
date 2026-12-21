@@ -19,6 +19,16 @@ async function _POST(request: NextRequest) {
     if (rateLimited) return rateLimited;
 
     const data = await parseBody<Record<string, any>>(request);
+    const fullName = String(data.fullName ?? '').trim();
+    const email = String(data.email ?? '').trim();
+    if (!fullName || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+      return NextResponse.json(
+        { success: false, error: 'Enter your full name and a valid email address so we can record and answer your inquiry.' },
+        { status: 400 },
+      );
+    }
+    data.fullName = fullName;
+    data.email = email;
     const supabase = await createClient();
 
     // Store in database
@@ -36,12 +46,15 @@ async function _POST(request: NextRequest) {
       submitted_at: new Date().toISOString(),
     });
 
+    const dbSaved = !dbError;
     if (dbError) {
-      // Error: $1
-      // Continue even if DB fails - we'll send email
+      // The staff notification email below is the fallback record. If that
+      // also fails, the inquiry exists nowhere and success must not be claimed.
+      logger.error('[partner-inquiry] Database insert failed:', dbError);
     }
 
     // Send notification email
+    let staffEmailSent = false;
     try {
       await sendEmail({
         to: process.env.NOTIFY_EMAIL_TO || 'elevate4humanityedu@gmail.com',
@@ -57,6 +70,7 @@ async function _POST(request: NextRequest) {
           `<strong>Agreement Ack:</strong> ${data.writtenAgreement}</p>` +
           `<p><strong>Additional Info:</strong><br>${data.additionalInfo || '-'}</p>`,
       });
+      staffEmailSent = true;
 
       // SMS alert via AT&T email-to-SMS gateway (only if configured)
       if (process.env.ADMIN_SMS_GATEWAY) {
@@ -81,6 +95,13 @@ async function _POST(request: NextRequest) {
       logger.error(
         '[partner-inquiry] Email failed:',
         emailError instanceof Error ? emailError : undefined,
+      );
+    }
+
+    if (!dbSaved && !staffEmailSent) {
+      return NextResponse.json(
+        { success: false, error: 'We could not record your inquiry. Please try again or contact us directly.' },
+        { status: 500 },
       );
     }
 

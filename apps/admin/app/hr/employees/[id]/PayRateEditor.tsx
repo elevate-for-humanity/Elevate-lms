@@ -17,6 +17,7 @@ interface Props {
   paymentType: string | null;
   payoutMethod: string | null;
   payrollProvider: string | null;
+  linkedAccount: boolean;
   w9OnFile: boolean;
   history: PayRateHistory[];
 }
@@ -57,6 +58,7 @@ export default function PayRateEditor({
   paymentType: initialType,
   payoutMethod: initialPayout,
   payrollProvider: initialProvider,
+  linkedAccount,
   w9OnFile,
   history: initialHistory,
 }: Props) {
@@ -72,6 +74,8 @@ export default function PayRateEditor({
   const [history, setHistory] = useState<PayRateHistory[]>(initialHistory);
   const [showHistory, setShowHistory] = useState(false);
 
+  const [current,setCurrent] = useState({rate:initialRate,type:initialType,method:initialPayout,provider:initialProvider});
+
   async function save() {
     setSaving(true);
     setError('');
@@ -83,21 +87,17 @@ export default function PayRateEditor({
         body: JSON.stringify({
           rate: rate ? parseFloat(rate) : undefined,
           payment_type: paymentType,
-          payout_method: payoutMethod,
-          payroll_provider: payrollProvider,
+          payout_method: linkedAccount ? payoutMethod : undefined,
+          payroll_provider: linkedAccount ? payrollProvider : undefined,
           effective_date: effectiveDate,
           notes: notes || undefined,
         }),
       });
       const d = await res.json();
-      if (!res.ok) { setError(d.error ?? 'Save failed'); return; }
+      if (!res.ok || !d.ok || !d.receipt?.id) { setError(d.error ?? 'Save could not be confirmed'); return; }
+      setHistory(prev=>[d.receipt,...prev].slice(0,10));
+      setCurrent({rate:Number(d.receipt.rate),type:d.receipt.payment_type,method:d.receipt.payout_method,provider:linkedAccount?payrollProvider:null});
       setSaved(true);
-      // Refresh history
-      const hr = await fetch(`/api/admin/hr/employees/${employeeId}/pay-rate`);
-      if (hr.ok) {
-        const hd = await hr.json();
-        setHistory(hd.history ?? []);
-      }
       setTimeout(() => setSaved(false), 3000);
     } catch { setError('Network error'); }
     finally { setSaving(false); }
@@ -139,12 +139,12 @@ export default function PayRateEditor({
           <div>
             <p className="text-xs text-green-600 font-medium uppercase tracking-wide">Current Rate</p>
             <p className="text-2xl font-bold text-green-800">
-              {fmt(initialRate, initialType)}
+              {fmt(current.rate,current.type)}
             </p>
-            {initialPayout && (
+            {current.method && (
               <p className="text-xs text-green-600 mt-0.5">
-                via {PAYOUT_METHODS.find(m => m.value === initialPayout)?.label ?? initialPayout}
-                {initialProvider && ` · ${initialProvider}`}
+                via {PAYOUT_METHODS.find(m => m.value === current.method)?.label ?? current.method}
+                {current.provider && ` · ${current.provider}`}
               </p>
             )}
           </div>
@@ -190,7 +190,7 @@ export default function PayRateEditor({
               Payout Method
             </label>
             <select
-              value={payoutMethod}
+              disabled={!linkedAccount} value={payoutMethod}
               onChange={(e) => setPayoutMethod(e.target.value)}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-blue-500 focus:outline-none"
             >
@@ -205,7 +205,7 @@ export default function PayRateEditor({
               Payroll Provider
             </label>
             <select
-              value={payrollProvider}
+              disabled={!linkedAccount} value={payrollProvider}
               onChange={(e) => setPayrollProvider(e.target.value)}
               className="w-full border border-slate-200 rounded-lg px-3 py-2 text-sm focus:ring-2 focus:ring-brand-blue-500 focus:outline-none"
             >

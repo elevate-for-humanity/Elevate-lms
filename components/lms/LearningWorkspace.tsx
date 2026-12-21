@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from 'react';
 import { createPortal } from 'react-dom';
 import styles from './LearningWorkspace.module.css';
+import { LESSON_SCENE_EVENT, lessonVideoTargetId } from '@/lib/lms/lesson-video-navigation';
 
 const PreviewTarget = createContext<HTMLElement | null | undefined>(undefined);
 
@@ -57,6 +58,28 @@ export default function LearningWorkspace({
     }
   }, [activityFragment, completionFragment, view, workbookFragment]);
   useEffect(() => {
+    const openScene = (event: Event) => {
+      const lessonId = (event as CustomEvent).detail?.lessonId;
+      if (typeof lessonId !== 'string') return;
+      const target = document.getElementById(lessonVideoTargetId(lessonId));
+      // Reveal only this workspace's player, including repeated clicks on
+      // the same fragment after returning to the workbook panel.
+      if (target && document.getElementById(`${id}-preview`)?.contains(target)) {
+        setView('preview');
+      }
+    };
+    window.addEventListener(LESSON_SCENE_EVENT, openScene);
+    return () => window.removeEventListener(LESSON_SCENE_EVENT, openScene);
+  }, [id]);
+  useEffect(() => {
+    const fragment = window.location.hash.slice(1);
+    const target = fragment.startsWith('lesson-video-') ? document.getElementById(fragment) : null;
+    if (view === 'preview' && target && document.getElementById(`${id}-preview`)?.contains(target)) {
+      target.scrollIntoView?.({ block: 'start' });
+      target.focus();
+    }
+  }, [id, view]);
+  useEffect(() => {
     if (!expanded) return;
     const close = (event: KeyboardEvent) => {
       if (event.key === 'Escape') setExpanded(false);
@@ -76,6 +99,23 @@ export default function LearningWorkspace({
         data-view={view}
         data-video-first={videoFirst || undefined}
         data-expanded={expanded ? 'true' : 'false'}
+        onClickCapture={(event) => {
+          if (event.defaultPrevented || event.button !== 0 || event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+          const anchor = (event.target as Element).closest?.('a');
+          const href = anchor?.getAttribute('href');
+          if (!href?.startsWith('#') || href.length < 2) return;
+          let target: HTMLElement | null;
+          try { target = document.getElementById(decodeURIComponent(href.slice(1))); } catch { return; }
+          if (!target || !event.currentTarget.contains(target)) return;
+          const instructionsPanel = document.getElementById(`${id}-instructions`);
+          const previewPanel = document.getElementById(`${id}-preview`);
+          if (instructionsPanel?.contains(target)) { setView('instructions'); setExpanded(false); }
+          else if (previewPanel?.contains(target)) setView('preview');
+          // A repeat click on the same hash does not emit hashchange. Wait for
+          // the panel to be visible, then move to the real target without
+          // unmounting workbook drafts or the video.
+          requestAnimationFrame(() => target?.scrollIntoView?.({ block: 'start' }));
+        }}
       >
         <div
           className={`${styles.views} mb-4 gap-2`}

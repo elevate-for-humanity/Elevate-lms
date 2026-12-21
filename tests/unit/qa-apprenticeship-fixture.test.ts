@@ -1,3 +1,4 @@
+import { verifyRetiredAuth } from '../../scripts/qa/verify-retired-auth.mjs';
 // @vitest-environment node
 import { readFileSync } from 'node:fs';
 import { randomBytes, randomUUID } from 'node:crypto';
@@ -112,7 +113,7 @@ function fixtureHarness(runId = '12345-2-4') {
   };
   const run = (action = 'provision', overrides: Record<string, string> = {}) => runInNewContext(
     `(async () => { ${fixtureBody}\n })()`, {
-      createClient: () => db, createQaAuthUser, attestApprenticeshipCleanupOwner, requireApprenticeshipQaRunId, assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert, randomBytes, URL, setTimeout,
+      verifyRetiredAuth, createClient: () => db, createQaAuthUser, attestApprenticeshipCleanupOwner, requireApprenticeshipQaRunId, assertQaApprenticeshipEnrollment, scopeQaHolderAssignmentAlert, randomBytes, URL, setTimeout,
       process: { argv: ['node', 'provision-apprenticeship-e2e.mjs', action], env: {
         NEXT_PUBLIC_SUPABASE_URL: 'https://isdgjcdabhxxozarmxta.supabase.co', SUPABASE_SERVICE_ROLE_KEY: 'offline-test-key',
         GITHUB_RUN_ID: '12345', QA_PORTAL_E2E_RUN_ID: runId, GITHUB_ENV: 'github-env', ...overrides,
@@ -132,6 +133,43 @@ function fixtureHarness(runId = '12345-2-4') {
 }
 
 describe('isolated apprentice and Host Shop fixtures used by desktop shards', () => {
+  it('recovers a synthetic shift after an interrupted clock-in without touching another site', async () => {
+    const fixture = fixtureHarness('12345-1-snags');
+    await fixture.run();
+    const { placementId, apprentice, enrollmentId, shopId, partnerId } = fixture.state();
+    expect(fixture.tables.shops[0]).toMatchObject({
+      id: shopId, latitude: expect.any(Number), longitude: expect.any(Number),
+    });
+    expect(fixture.tables.apprentices[0]).toMatchObject({
+      id: placementId, user_id: apprentice.id, enrollment_id: enrollmentId,
+      shop_id: shopId, program_id: programId, status: 'active',
+    });
+    fixture.tables.apprentice_sites = [
+      { id: shopId, shop_id: shopId, partner_id: partnerId }, { id: 'other-site' },
+    ];
+    fixture.tables.progress_entries = [
+      { apprentice_id: placementId, submitted_by: apprentice.id, site_id: shopId,
+        partner_id: partnerId, status: 'submitted' },
+      { id: 'other-shift', site_id: 'other-site' },
+    ];
+    await fixture.run('cleanup');
+    expect(fixture.tables.progress_entries).toEqual([{ id: 'other-shift', site_id: 'other-site' }]);
+    expect(fixture.tables.apprentices).toEqual([]);
+    expect(fixture.tables.apprentice_sites).toEqual([{ id: 'other-site' }]);
+  });
+
+  it('retains the clock record and ownership chain when hours are already linked', async () => {
+    const fixture = fixtureHarness('12345-2-snags');
+    await fixture.run();
+    const { placementId, apprentice, shopId, partnerId } = fixture.state();
+    fixture.tables.progress_entries = [{ apprentice_id: placementId, submitted_by: apprentice.id,
+      site_id: shopId, partner_id: partnerId, status: 'submitted', hour_entry_id: 'linked' }];
+    await expect(fixture.run('cleanup')).rejects.toThrow('retention review required');
+    expect(fixture.tables.progress_entries).toHaveLength(1);
+    expect(fixture.tables.apprentices).toHaveLength(1);
+    expect(fixture.tables.shops).toHaveLength(1);
+  });
+
   it('provisions both dedicated roles before every affected browser suite and retains independent cleanup', () => {
     const workflow: any = load(readFileSync('.github/workflows/e2e-desktop-chrome.yml', 'utf8'));
     const job = workflow.jobs['desktop-chrome-shard'];
@@ -276,6 +314,19 @@ describe('isolated apprentice and Host Shop fixtures used by desktop shards', ()
     await fixture.run('cleanup');
     expect(fixture.writes).toHaveLength(writes);
     expect(fixture.users.every(user => Boolean(user.deleted_at))).toBe(true);
+  });
+
+  it('preserves the profile on a false Auth success and refuses changed ownership on resume', async () => {
+    const fixture = fixtureHarness(); await fixture.run();
+    const owner = fixture.state().apprentice.id;
+    fixture.db.auth.admin.deleteUser.mockResolvedValueOnce({error:null});
+    await expect(fixture.run('cleanup')).rejects.toThrow('Auth retirement not verified');
+    const retained=fixture.tables.profiles.find(row=>row.id===owner);
+    expect(retained).toBeDefined();
+    retained!.email='other-fixture@example.invalid';
+    const writes=fixture.writes.length;
+    await expect(fixture.run('cleanup')).rejects.toThrow('non-fixture profile');
+    expect(fixture.writes).toHaveLength(writes);
   });
 
   it('resumes Auth cleanup after an interrupted delete without repeating dependency deletes', async () => {

@@ -22,7 +22,7 @@
  * origin must come through here — never from `request.url` directly.
  */
 
-import { isInternalOrigin, sanitizePublicOrigin } from './internal-origin';
+import { isInternalOrigin, configuredServiceOrigin } from './internal-origin';
 
 function canonicalDomain(): string {
   const normalized = String(process.env.NEXT_PUBLIC_CANONICAL_DOMAIN || '')
@@ -35,7 +35,7 @@ function canonicalDomain(): string {
 }
 
 export function getPublicOrigin(request: Request, canonicalOrigin: string): string {
-  const fallback = sanitizePublicOrigin(
+  const fallback = configuredServiceOrigin(
     canonicalOrigin,
     'https://www.elevateforhumanity.org',
   );

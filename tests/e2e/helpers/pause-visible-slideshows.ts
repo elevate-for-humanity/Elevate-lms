@@ -7,11 +7,16 @@ export async function pauseVisibleSlideshows(page: Page, timeoutMs = 15_000) {
   const deadline = Date.now() + timeoutMs;
   function timeLeft() {
     const remaining = deadline - Date.now();
-    if (remaining <= 0) throw Error('Slideshow controls did not settle before the deadline');
+    if (remaining <= 0) throw Error('Timeout: slideshow controls did not settle before the deadline');
     return remaining;
   }
 
-  while (await playing.count()) {
+  // A server-rendered gallery cannot identify the visitor's motion preference.
+  // Fail if it never finishes loading, then pin the actual enabled action.
+  const loading = main.getByRole('button', { name: 'Loading slideshow', exact: true });
+  while (true) {
+    await expect(loading).toHaveCount(0, { timeout: timeLeft() });
+    if (!(await playing.count())) break;
     // Pin the actual element being clicked. A different gallery may appear
     // anywhere in the DOM while the browser scrolls to this control.
     const control = await playing.first().elementHandle({ timeout: timeLeft() });

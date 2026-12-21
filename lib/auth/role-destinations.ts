@@ -93,6 +93,15 @@ export function resolveRoleRoute(
   role: string | null | undefined,
   effectiveRoles?: string[],
 ): RoleRouteConfig {
+  // The primary profile role owns the home portal. Secondary grants in
+  // user_roles widen what a user may access, but they must never hijack
+  // where the user lands: a program holder who also holds an instructor
+  // grant still belongs on the program-holder portal, not the Admin-host
+  // instructor portal. The priority list below only breaks ties among
+  // secondary grants when the primary role has no destination of its own.
+  const primaryConfig = role ? ROLE_ROUTE_CONFIG[role] : undefined;
+  if (primaryConfig) return primaryConfig;
+
   const roles = (effectiveRoles?.length ? effectiveRoles : [role]).filter(Boolean) as string[];
 
   for (const priorityRole of ROLE_ROUTE_PRIORITY) {

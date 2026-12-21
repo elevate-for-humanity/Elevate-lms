@@ -1,45 +1,36 @@
 'use client';
-import { logger } from '@/lib/logger';
 
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import Link from 'next/link';
 import { FileText, Send } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
 
-import { createBrowserClient } from '@/lib/supabase/client';
 export default function ComplianceReportPage() {
-  const [dbRows, setDbRows] = useState<any[]>([]);
-  useEffect(() => {
-    const supabase = createBrowserClient();
-    supabase
-      .from('compliance_audits')
-      .select('*')
-      .limit(50)
-      .then(({ data }) => {
-        if (data) setDbRows(data);
-      });
-  }, []);
-
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const [contact, setContact] = useState('');
   const [formData, setFormData] = useState({ type: '', description: '', anonymous: false });
   const [submitted, setSubmitted] = useState(false);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (busy) return;
+    setBusy(true);
+    setError('');
     try {
       const res = await fetch('/api/compliance/report', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
+        body: JSON.stringify({...formData, contact: formData.anonymous ? '' : contact}),
       });
-      // Proceed to success state regardless — compliance reports must not block on API errors
-      if (!res.ok) {
-        const data = await res.json().catch(() => ({}));
-        logger.error('Compliance report submission error:', data.error);
-      }
+      const receipt = await res.json();
+      if (!res.ok || !receipt.ok || !receipt.id) throw new Error('No receipt');
+      setSubmitted(true);
     } catch {
-      // Fail silently — user sees success state either way
+      setError('Submission could not be confirmed. Your text is still here. Please retry or contact compliance@elevateforhumanity.org.');
+    } finally {
+      setBusy(false);
     }
-    setSubmitted(true);
   };
 
   if (submitted) {
@@ -49,7 +40,7 @@ export default function ComplianceReportPage() {
           <span className="text-slate-500 flex-shrink-0">•</span>
           <h1 className="text-2xl font-bold text-slate-900 mb-2">Report Submitted</h1>
           <p className="text-slate-700 mb-6">
-            Thank you for your report. Our compliance team will review it promptly.
+            Your report was accepted for delivery to the compliance team.
           </p>
           <Link href="/" className="text-brand-blue-600 font-medium">
             Return to Home
@@ -116,7 +107,11 @@ export default function ComplianceReportPage() {
               />
               <span className="ml-2 text-slate-900">Submit anonymously</span>
             </label>
-            <button
+            {!formData.anonymous && <label className="block">Contact email
+              <input className="block w-full rounded border p-3" type="email" required value={contact} onChange={event => setContact(event.target.value)} />
+            </label>}
+            {error && <p role="alert">{error}</p>}
+            <button disabled={busy}
               type="submit"
               className="w-full bg-brand-red-600 hover:bg-brand-red-700 text-white py-4 rounded-lg font-bold transition flex items-center justify-center"
             >

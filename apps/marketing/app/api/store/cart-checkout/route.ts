@@ -3,7 +3,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
-import { catalogUnitPriceCents, hasCartStock, isOneTimeCartProduct, requiresCartShipping } from '@/lib/store/cart-product';
+import { catalogUnitPriceCents, hasCartStock, isPurchasableCartProduct, requiresCartShipping } from '@/lib/store/cart-product';
 import { quickBooksPaymentHref } from '@/lib/store/customer-billing';
 import { dedicatedPurchasePath } from '@/lib/store/assisted-purchase';
 import { readCartShippingAddress } from '@/lib/store/shipping-address';
@@ -34,6 +34,7 @@ type CartProduct = {
   type: string | null;
   is_active: boolean | null;
   billing_type: string | null;
+  recurring_interval?: string | null;
   requires_approval: boolean | null;
   requires_shipping: boolean | null;
   track_inventory: boolean | null;
@@ -139,7 +140,7 @@ export async function POST(request: NextRequest) {
     const { data: resolvedProducts, error: productError } = await db
       .from('products')
       .select(
-        'id, slug, name, description, price, price_cents, currency, type, billing_type, requires_approval, is_active, requires_shipping, track_inventory, inventory_quantity',
+        'id, slug, name, description, price, price_cents, currency, type, billing_type, recurring_interval, requires_approval, is_active, requires_shipping, track_inventory, inventory_quantity',
       )
       .in('slug', requestedSlugs);
 
@@ -174,7 +175,7 @@ export async function POST(request: NextRequest) {
       .from('cart_items')
       .select(
         `id, quantity, updated_at, product:products(
-          id, slug, name, description, price, price_cents, currency, type, billing_type, requires_approval,
+          id, slug, name, description, price, price_cents, currency, type, billing_type, recurring_interval, requires_approval,
           is_active, requires_shipping, track_inventory, inventory_quantity
         )`,
       )
@@ -197,9 +198,9 @@ export async function POST(request: NextRequest) {
     const quantity = Number(row.quantity || 0);
     const destination = product?.is_active && dedicatedPurchasePath(product);
     if (destination) return NextResponse.json({ error: 'This item uses a dedicated purchase or delivery process.', productUrl: destination }, { status: 409 });
-    if (!product?.id || !isOneTimeCartProduct(product)) {
+    if (!product?.id || !isPurchasableCartProduct(product)) {
       return NextResponse.json(
-        { error: 'One or more products are unavailable for one-time checkout.' },
+        { error: 'One or more products are unavailable for checkout.' },
         { status: 409 },
       );
     }
@@ -236,6 +237,8 @@ export async function POST(request: NextRequest) {
       unit_price_cents: catalogUnitPriceCents(item)!,
       quantity,
       type: item.type,
+      billing_type: item.billing_type,
+      recurring_interval: item.recurring_interval ?? null,
       requires_shipping: requiresCartShipping(item),
       track_inventory: Boolean(item.track_inventory),
     };

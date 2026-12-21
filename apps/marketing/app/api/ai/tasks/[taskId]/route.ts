@@ -1,108 +1,42 @@
-/**
- * AI Gateway - Task Status Endpoint
- * 
- * GET /api/ai/tasks/[taskId] - Get task status
- */
-
+/** Durable ai_tasks row read/cancel — replaces in-memory orchestrator. */
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
-import { getTaskOrchestrator } from '@/lib/ai/task-orchestrator';
-import { TaskStatus } from '@/lib/ai/types';
+import { requireAdminClient } from '@/lib/supabase/admin';
 
-export async function GET(
-  request: NextRequest,
-  { params }: { params: Promise<{ taskId: string }> }
-) {
-  try {
-    const auth = await apiRequireDevStudio(request);
-    if (auth.error) return auth.error;
-    const { taskId } = await params;
-    const orchestrator = getTaskOrchestrator();
-    const task = orchestrator.getTask(taskId);
+const COLUMNS = 'id,agent_type,status,title,description,command,tool_name,attempts,error_message,result_json,requested_by,created_at,updated_at,started_at,completed_at';
 
-    if (!task) {
-      return NextResponse.json(
-        { error: 'Task not found', taskId },
-        { status: 404 }
-      );
-    }
-
-    return NextResponse.json({
-      task,
-      metadata: {
-        duration: task.completedAt 
-          ? task.completedAt - (task.startedAt || task.createdAt)
-          : task.startedAt 
-            ? Date.now() - task.startedAt
-            : null,
-        isComplete: task.status === TaskStatus.COMPLETED || task.status === TaskStatus.FAILED,
-      },
-    });
-  } catch (error) {
-    console.error('Error fetching task:', error);
-    return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
-    );
-  }
+export async function GET(request: NextRequest, { params }: { params: Promise<{ taskId: string }> }) {
+  const auth = await apiRequireDevStudio(request);
+  if (auth.error) return auth.error;
+  const { taskId } = await params;
+  const db = await requireAdminClient();
+  if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+  const { data, error } = await db.from('ai_tasks').select(COLUMNS).eq('id', taskId).maybeSingle();
+  if (error) return NextResponse.json({ error: 'Failed to read AI task' }, { status: 500 });
+  if (!data) return NextResponse.json({ error: 'Task not found', taskId }, { status: 404 });
+  return NextResponse.json({ task: data });
 }
 
-export async function PATCH(
-  request: NextRequest,
-  { params }: { params: Promise<{ taskId: string }> }
-) {
-  try {
-    const auth = await apiRequireDevStudio(request);
-    if (auth.error) return auth.error;
-    const { taskId } = await params;
-    const body = await request.json();
-    const orchestrator = getTaskOrchestrator();
-    const task = orchestrator.getTask(taskId);
-
-    if (!task) {
-      return NextResponse.json(
-        { error: 'Task not found', taskId },
-        { status: 404 }
-      );
-    }
-
-    if (body.status) {
-      switch (body.status) {
-        case 'IN_PROGRESS':
-          orchestrator.startTask(taskId);
-          break;
-        case 'COMPLETED':
-          orchestrator.completeTask(taskId, body.result);
-          break;
-        case 'FAILED':
-          orchestrator.failTask(taskId, body.error || 'Task failed');
-          break;
-        case 'PENDING_APPROVAL':
-          orchestrator.pendingApproval(taskId);
-          break;
-        case 'QUEUED':
-          if (task.status !== TaskStatus.IN_PROGRESS) {
-            orchestrator.updateTask(taskId, { status: TaskStatus.QUEUED });
-          }
-          break;
-      }
-    }
-
-    if (body.priority) {
-      orchestrator.updateTask(taskId, { priority: body.priority });
-    }
-
-    if (body.cancel) {
-      orchestrator.cancelTask(taskId);
-    }
-
-    const updatedTask = orchestrator.getTask(taskId);
-    return NextResponse.json({ task: updatedTask });
-  } catch (error) {
-    console.error('Error updating task:', error);
+export async function PATCH(request: NextRequest, { params }: { params: Promise<{ taskId: string }> }) {
+  const auth = await apiRequireDevStudio(request);
+  if (auth.error) return auth.error;
+  const { taskId } = await params;
+  const body = await request.json().catch(() => null) as Record<string, unknown> | null;
+  // Only cancellation of not-yet-running work is a safe generic write.
+  // Status is owned by the lane engine; faking COMPLETED is refused.
+  if (body?.cancel !== true && body?.status !== 'cancelled') {
     return NextResponse.json(
-      { error: 'Internal server error' },
-      { status: 500 }
+      { error: 'Only cancellation is supported; task status is written by the executing lane, not by API callers.' },
+      { status: 400 },
     );
   }
+  const db = await requireAdminClient();
+  if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
+  const { data, error } = await db.from('ai_tasks')
+    .update({ status: 'cancelled', completed_at: new Date().toISOString(), updated_at: new Date().toISOString() })
+    .eq('id', taskId).in('status', ['queued', 'planning', 'awaiting_approval'])
+    .select(COLUMNS).maybeSingle();
+  if (error) return NextResponse.json({ error: 'Failed to cancel AI task' }, { status: 500 });
+  if (!data) return NextResponse.json({ error: 'Task not found or already running/terminal', taskId }, { status: 409 });
+  return NextResponse.json({ task: data });
 }

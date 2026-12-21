@@ -18,7 +18,9 @@ test('CPU planner immutable policy preserves protected boundaries and does not i
     assert.ok(PARIS_REPAIR_ACTION_POLICY.includes('"type":"'+action+'"'));
   }
   const engine=readFileSync(new URL('../../lib/devstudio/paris-code-engineer.ts',import.meta.url),'utf8');
-  assert.match(engine,/PARIS_SYSTEM_IDENTITY \+ '\\n' \+ PARIS_REPAIR_ACTION_POLICY/);
+  // Normal turns carry the full action policy; write-only turns (gate
+  // closed inspection) carry the write-only policy instead.
+  assert.match(engine,/PARIS_SYSTEM_IDENTITY \+ '\\n' \+ \(writeOnly \? PARIS_REPAIR_WRITE_ONLY_POLICY : PARIS_REPAIR_ACTION_POLICY\)/);
   assert.match(engine,/budgetRepairTurn\(/);
   assert.match(engine,/verifyGitHubBranchAuthority/);
 });

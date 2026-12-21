@@ -4,6 +4,7 @@ Run on the existing PBX using the protected Google deployment identity.
 Never emit settings, secrets, caller data, or provider responses.
 """
 import base64
+import hashlib
 import json
 import os
 from pathlib import Path
@@ -58,7 +59,89 @@ def settings(system, extensions, menu_options=None):
     if len(opening) > 1200:
         raise ValueError('PARIS_SAVED_MENU_GREETING_TOO_LONG')
     result['PARIS_MENU_OPTIONS'] = json.dumps(menu, separators=(',', ':'))
+    # Extended dashboard settings (shell audit P1): every field the Admin
+    # form saves is rendered into the live PARIS environment and consumed by
+    # turn-adapter.mjs / ari-media.mjs. Absent columns keep safe defaults so
+    # a pre-migration row still applies exactly as before.
+    def text_field(field, default, limit):
+        value = system.get(field)
+        if value is None:
+            return default
+        if not isinstance(value, str) or len(value) > limit or '\0' in value:
+            raise ValueError('PARIS_SAVED_SETTINGS_INVALID')
+        return value.strip() or default
+    result['PARIS_AFTER_HOURS_MESSAGE'] = text_field('after_hours_message', '', 1200)
+    result['PARIS_TIMEZONE'] = text_field('timezone', 'America/Indiana/Indianapolis', 64)
+    routing = text_field('routing_mode', 'menu', 32)
+    if routing not in ('menu', 'ai_receptionist'):
+        raise ValueError('PARIS_SAVED_SETTINGS_INVALID')
+    result['PARIS_ROUTING_MODE'] = routing
+    hours = system.get('business_hours')
+    if hours is None:
+        hours = {}
+    if not isinstance(hours, dict) or any(
+            key not in ('mon','tue','wed','thu','fri','sat','sun') or
+            not isinstance(value, list) or len(value) != 2 or
+            any(not isinstance(t, str) or not re.fullmatch(r'([01][0-9]|2[0-3]):[0-5][0-9]', t) for t in value)
+            for key, value in hours.items()):
+        raise ValueError('PARIS_SAVED_SETTINGS_INVALID')
+    result['PARIS_BUSINESS_HOURS'] = json.dumps(hours, separators=(',', ':'), sort_keys=True)
+    queue = system.get('max_queue_seconds')
+    if queue is None:
+        queue = 90
+    if type(queue) is not int or not 15 <= queue <= 600:
+        raise ValueError('PARIS_SAVED_SETTINGS_INVALID')
+    result['PARIS_MAX_QUEUE_SECONDS'] = str(queue)
+    result['PARIS_AI_NAME'] = text_field('ai_name', 'PARIS', 80)
+    result['PARIS_AI_VOICE'] = text_field('ai_voice', 'natural', 64)
+    result['PARIS_AI_LANGUAGE'] = text_field('ai_language', 'en-US', 16)
+    result['PARIS_RECORDING_DISCLOSURE'] = text_field('recording_disclosure', '', 600)
+    for key, field, default in [
+            ('PARIS_VOICEMAIL_ENABLED', 'voicemail_enabled', True),
+            ('PARIS_VOICEMAIL_TRANSCRIPTION_ENABLED', 'voicemail_transcription_enabled', True),
+            ('PARIS_RECORDING_ENABLED', 'call_recording_enabled', False),
+            ('PARIS_AI_ALLOW_INTERRUPTIONS', 'ai_allow_interruptions', True),
+            ('PARIS_AI_HUMAN_HANDOFF_ENABLED', 'ai_human_handoff_enabled', True)]:
+        value = system.get(field)
+        if value is None:
+            value = default
+        if type(value) is not bool:
+            raise ValueError('PARIS_SAVED_SETTINGS_INVALID')
+        result[key] = 'true' if value else 'false'
     return result
+
+def operator_target(text):
+    """The single extension an operator route rings and falls back to voicemail for.
+
+    Both the PWA ring target and the voicemail box must name the same
+    extension; an ambiguous, split, or missing route is unverified, never a
+    default. Accepts either the elevate-operator.conf file text or a
+    `dialplan show s@elevate-operator` readback.
+    """
+    ring = re.findall(r'Gosub\(elevate-pwa-extensions,([0-9]+),1\)', text)
+    mailbox = re.findall(r'VoiceMail\(([0-9]+)@elevate,u\)', text)
+    if len(ring) != 1 or len(mailbox) != 1 or ring[0] != mailbox[0]:
+        raise ValueError('PARIS_OPERATOR_TARGET_UNVERIFIED')
+    return ring[0]
+
+def check_operator_target(admin_extension, operator_text, env_extension):
+    """Fail loudly when the three operator-target sources disagree.
+
+    admin_extension is phone_systems.admin_extension (the database), the
+    operator route text is the live elevate-operator.conf file or its loaded
+    dialplan readback, and env_extension is the PARIS_OPERATOR_EXTENSION
+    value about to be written for the PARIS service. The settings flow
+    derives the env value from admin_extension in the same run, so the live
+    route comparison is the real check and the env comparison guards any
+    future flow that supplies it independently. The error names all three
+    values so the drift is visible without re-reading three sources.
+    """
+    live = operator_target(operator_text)
+    if live != admin_extension or env_extension != admin_extension:
+        raise ValueError('PARIS_OPERATOR_TARGET_MISMATCH admin_extension=' + admin_extension +
+                         ' live_operator_target=' + live +
+                         ' PARIS_OPERATOR_EXTENSION=' + env_extension)
+    return live
 
 def environment_text(values):
     # systemd EnvironmentFile supports literal newlines inside double quotes.
@@ -85,6 +168,39 @@ def directory_text(values):
                   ' same => n(done),Hangup()']
     return '\n'.join(lines) + '\n'
 
+_WRITEBACK = {}
+
+def _patch(path, headers, payload):
+    request = urllib.request.Request(path, data=json.dumps(payload).encode(), method='PATCH',
+        headers={**headers, 'Content-Type': 'application/json', 'Prefer': 'return=minimal'})
+    with urllib.request.urlopen(request, timeout=20) as response:
+        response.read(65536)
+
+def writeback(status, revision=None, error=None):
+    """Close the apply loop (P1): terminal state on the newest open job row
+    and on phone_systems, so Admin shows applied only on PBX confirmation.
+    Best-effort: a writeback failure never rolls back a verified apply."""
+    context = _WRITEBACK
+    if not context:
+        return
+    import datetime
+    now = datetime.datetime.now(datetime.timezone.utc).isoformat()
+    try:
+        jobs = get(context['base'] + '/rest/v1/phone_config_apply_jobs?select=id&phone_system_id=eq.'
+                   + context['system_id'] + '&status=in.(pending,dispatched)&order=created_at.desc&limit=1',
+                   context['headers'])
+        if jobs:
+            _patch(context['base'] + '/rest/v1/phone_config_apply_jobs?id=eq.' + jobs[0]['id'],
+                   context['headers'],
+                   {'status': status, 'revision': revision, 'error': error,
+                    'finished_at': now, 'updated_at': now})
+        _patch(context['base'] + '/rest/v1/phone_systems?id=eq.' + context['system_id'],
+               context['headers'],
+               {'apply_status': status, 'apply_error': error,
+                **({'applied_at': now, 'applied_revision': revision} if status == 'applied' else {})})
+    except Exception:
+        pass
+
 def read_authority():
     config = {}
     for line in Path('/etc/elevate-pbx/provisioner.conf').read_text().splitlines():
@@ -102,7 +218,8 @@ def read_authority():
     key = base64.b64decode(secret['payload']['data']).decode().strip()
     headers = {'apikey': key, 'Authorization': 'Bearer ' + key}
     base = config['SUPABASE_URL'].rstrip('/') + '/rest/v1/'
-    systems = get(base + 'phone_systems?select=status,ai_enabled,greeting,ai_instructions,admin_extension&id=eq.' + system_id, headers)
+    _WRITEBACK.update({'base': config['SUPABASE_URL'].rstrip('/'), 'headers': headers, 'system_id': system_id})
+    systems = get(base + 'phone_systems?select=status,ai_enabled,greeting,ai_instructions,admin_extension,after_hours_message,timezone,routing_mode,business_hours,max_queue_seconds,voicemail_enabled,voicemail_transcription_enabled,call_recording_enabled,recording_disclosure,ai_name,ai_voice,ai_language,ai_allow_interruptions,ai_human_handoff_enabled&id=eq.' + system_id, headers)
     workspaces = get(base + 'communication_workspaces?select=id&phone_system_id=eq.' + system_id, headers)
     if len(systems) != 1 or len(workspaces) != 1:
         raise ValueError('PARIS_SETTINGS_SCOPE_UNVERIFIED')
@@ -132,6 +249,15 @@ def repair(source):
     original_main = main.read_text()
     if directory.exists() and not directory.read_text().startswith('; Managed PARIS approved extension calls and voicemail'):
         raise ValueError('PARIS_DIRECTORY_OWNERSHIP_UNVERIFIED')
+    # The operator target is resolved from three sources (database admin
+    # extension, live elevate-operator.conf, PARIS env value). Cross-check
+    # them before changing anything: if the live route still rings the old
+    # target after an admin_extension change, ARI would validate against the
+    # new value while the dialplan rings the old one.
+    operator_path = asterisk / 'elevate-operator.conf'
+    if not operator_path.is_file() or operator_path.is_symlink():
+        raise ValueError('PARIS_OPERATOR_ROUTE_UNVERIFIED')
+    check_operator_target(values['PARIS_OPERATOR_EXTENSION'], operator_path.read_text(), values['PARIS_OPERATOR_EXTENSION'])
     users = run(['docker', 'exec', 'pbx_asterisk_1', 'asterisk', '-rx', 'voicemail show users'])
     for extension in filter(None, values['PARIS_ALLOWED_EXTENSIONS'].split(',')):
         if not re.search(r'^\s*elevate\s+' + extension + r'\s+', users, re.M):
@@ -169,6 +295,10 @@ def repair(source):
             plan = run(['docker', 'exec', 'pbx_asterisk_1', 'asterisk', '-rx', 'dialplan show ' + extension + '@elevate-paris-directory'])
             if not re.search(r"^\s*'" + extension + r"'\s*=>\s*1\.", plan, re.M) or 'VoiceMail(' + extension + '@elevate,u)' not in plan:
                 raise ValueError('PARIS_CALLER_ROUTE_NOT_LOADED')
+        # The loaded dialplan, not just the file on disk, must ring the same
+        # target the settings flow just wrote for PARIS.
+        operator_plan = run(['docker', 'exec', 'pbx_asterisk_1', 'asterisk', '-rx', 'dialplan show s@elevate-operator'])
+        check_operator_target(values['PARIS_OPERATOR_EXTENSION'], operator_plan, values['PARIS_OPERATOR_EXTENSION'])
         run(['systemctl', 'daemon-reload'])
         require_idle()
         for unit in UNITS:
@@ -193,13 +323,21 @@ def repair(source):
         for unit in UNITS:
             run(['systemctl', 'restart', unit])
         raise
-    return {'result': 'PASS', 'scope': 'paris_saved_settings_and_reviewed_source', 'carrierRoutingChanged': False, 'liveCallAcceptance': 'NOT_TESTED'}
+    revision = hashlib.sha256(environment_text(values).encode()).hexdigest()[:16]
+    writeback('applied', revision=revision)
+    return {'result': 'PASS', 'scope': 'paris_saved_settings_and_reviewed_source', 'carrierRoutingChanged': False, 'liveCallAcceptance': 'NOT_TESTED', 'appliedRevision': revision}
 
 if __name__ == '__main__':
     import sys
     try:
         print(json.dumps(repair(sys.argv[1])))
     except Exception as error:
-        reason=str(error) if isinstance(error,ValueError) and re.fullmatch(r'PARIS_[A-Z_]+',str(error)) else 'PARIS_SETTINGS_REPAIR_NOT_CONFIRMED'
-        print(json.dumps({'result': 'FAIL', 'code': reason}))
+        text = str(error) if isinstance(error, ValueError) else ''
+        match = re.fullmatch(r'(PARIS_[A-Z_]+)(?: (.*))?', text, re.S)
+        output = {'result': 'FAIL', 'code': match.group(1) if match else 'PARIS_SETTINGS_REPAIR_NOT_CONFIRMED'}
+        if match and match.group(2):
+            output['detail'] = match.group(2)
+        # Fold union: lane's failure writeback, main's detailed output.
+        writeback('failed', error=output['code'])
+        print(json.dumps(output))
         sys.exit(1)

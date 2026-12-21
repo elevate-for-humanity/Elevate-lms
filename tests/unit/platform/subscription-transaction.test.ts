@@ -61,6 +61,7 @@ create table billing_invoices(id uuid primary key,provider text,provider_invoice
       cadence text,next_invoice_date date,status text,amount_cents bigint, collection_mode text default 'automatic',
       collection_provider text default 'paypal',provider_subscription_id text, provider_approval_url text,
       provider_status text default 'not_configured',fulfillment_type text,fulfillment_payload jsonb,updated_at timestamptz,
+      dunning_status text not null default 'none',grace_ends_at timestamptz,suspended_at timestamptz,last_dunning_at timestamptz,
       unique(provider,customer_external_key,canonical_product_key));
 
 CREATE TABLE tenants(id uuid PRIMARY KEY);

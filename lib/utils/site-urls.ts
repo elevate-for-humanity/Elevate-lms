@@ -7,7 +7,7 @@ import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
  */
 
 import { resolveLmsHost } from '../routing/lms-host';
-import { sanitizePublicOrigin } from '../routing/internal-origin';
+import { configuredServiceOrigin } from '../routing/internal-origin';
 
 /** Registrable/root domain used when code derives service hosts such as admin.*. */
 function canonicalDomain(value: string): string {
@@ -25,7 +25,7 @@ function canonicalDomain(value: string): string {
 // Env-provided origins are sanitized: an internal bind origin
 // (0.0.0.0/localhost) set by mistake falls back to the canonical origin
 // instead of leaking into every redirect derived from these values.
-const SITE_URL = sanitizePublicOrigin(
+const SITE_URL = configuredServiceOrigin(
   process.env.NEXT_PUBLIC_SITE_URL,
   'https://www.elevateforhumanity.org',
 );
@@ -33,7 +33,7 @@ const APP_URL = resolveLmsHost(
   process.env.NEXT_PUBLIC_LMS_URL,
   process.env.NEXT_PUBLIC_APP_URL,
 );
-const ADMIN_URL = sanitizePublicOrigin(
+const ADMIN_URL = configuredServiceOrigin(
   process.env.NEXT_PUBLIC_ADMIN_URL,
   'https://admin.elevateforhumanity.org',
 );

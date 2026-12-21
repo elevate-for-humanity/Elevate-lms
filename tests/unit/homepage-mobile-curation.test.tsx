@@ -42,8 +42,10 @@ describe('homepage curation', () => {
       expect(card?.querySelector('img')?.getAttribute('alt')).toBeTruthy();
     }
     const photo = root.querySelector(
-      'img[alt="Illustrative nursing assistant providing supervised patient care"]',
+      'img[alt="Nursing assistant in blue scrubs reviewing a chart at a clinic desk"]',
     )!;
+    expect(photo.getAttribute('src')).toContain('cna-vitals.webp');
+    expect(root.querySelector('a[href="/programs/web-development"] img')?.getAttribute('src')).toContain('web-development.webp');
     expect(beauty.contains(photo)).toBe(false);
     expect(photo.className).toContain('object-contain');
     for (const photo of beauty.querySelectorAll('[data-beauty-programs] img')) {

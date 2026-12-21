@@ -3,7 +3,11 @@ import { NAV_ITEMS } from '@/lib/navigation';
 
 describe('public navigation discoverability', () => {
   it('keeps a compact menu and makes founder and staff discoverable', () => {
-    expect(NAV_ITEMS.length).toBeLessThanOrEqual(8);
+    // Cap raised 8 -> 9 on Dec 13, 2026: Elizabeth Greene directed a
+    // visible top-level Micro Courses link (pinned by
+    // tests/microcourses-flow.node.test.mjs). The cap still guards against
+    // unbounded top-level growth beyond the directed set.
+    expect(NAV_ITEMS.length).toBeLessThanOrEqual(9);
     const about = NAV_ITEMS.find(item => item.id === 'about');
     expect(about?.subItems).toEqual(expect.arrayContaining([
       expect.objectContaining({ href: '/about/team' }),

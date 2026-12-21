@@ -23,16 +23,15 @@ function GlobalSearchContent() {
       data: { user },
     } = await supabase.auth.getUser();
 
-    // Log search to history
+    // Log search to history (best effort; suggestions work without it)
     await supabase.from('search_history').insert({
       user_id: user?.id,
       query: searchQuery,
       search_type: 'global',
       searched_at: new Date().toISOString(),
-    });
+    }).then(() => {}, () => {});
 
-    // Update search analytics
-    await supabase.rpc('increment_search_count', { search_query: searchQuery });
+    await supabase.rpc('increment_search_count', { search_query: searchQuery }).then(() => {}, () => {});
   }
 
   // Load search suggestions from DB + search index
@@ -92,6 +91,25 @@ function GlobalSearchContent() {
             e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>,
           ) => setQuery(e.target.value)}
         />
+        {suggestions.length > 0 && (
+          <ul className="absolute left-0 right-0 top-full z-20 mt-2 overflow-hidden rounded-xl border border-slate-200 bg-white shadow-lg">
+            {suggestions.map((suggestion) => (
+              <li key={suggestion}>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setQuery(suggestion);
+                    setSuggestions([]);
+                    router.push(`/lms/courses?q=${encodeURIComponent(suggestion)}`);
+                  }}
+                  className="block w-full px-4 py-2.5 text-left text-sm text-slate-800 hover:bg-slate-50"
+                >
+                  {suggestion}
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
         <button
           type="submit"
           aria-label="Search"

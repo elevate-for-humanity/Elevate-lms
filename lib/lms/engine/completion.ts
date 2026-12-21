@@ -33,6 +33,10 @@ export async function recordStepCompletion(
       enrollment_id: enrollmentId,
       completed: true,
       completed_at: now,
+      // A completed lesson is at 100%. Without this the row keeps whatever
+      // partial percent the watch-evidence rollup last wrote (it caps at
+      // 99), so dashboards showed finished lessons stuck at 99% forever.
+      progress_percent: 100,
       time_spent_seconds: Math.max(0, timeSpentSeconds),
       updated_at: now,
     },

@@ -112,6 +112,7 @@ export async function startCanonicalCourse(db: SupabaseClient, body: StartCourse
         ownerPaused: false,
         mediaAcquisitionOwnerId: actorId,
         publicationPolicy: 'automatic-quality-verified',
+        publishCompletedLessons: body.acceptanceBuild !== true,
         ...(instructionalAuthoring ? { instructionalAuthoring } : {}),
       };
 

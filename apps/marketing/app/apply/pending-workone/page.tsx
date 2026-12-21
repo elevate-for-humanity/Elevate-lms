@@ -12,7 +12,6 @@ import {
   ExternalLink,
 } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import WorkOneChecklist from '@/components/workone/WorkOneChecklist';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export const metadata: Metadata = {
@@ -89,7 +88,6 @@ export default function PendingWorkOnePage({
   searchParams?: { ref?: string; funding?: string };
 }) {
   const referenceNumber = searchParams?.ref ?? null;
-  const fundingSource = searchParams?.funding ?? 'workone';
 
   return (
     <div className="min-h-screen bg-white">
@@ -133,15 +131,10 @@ export default function PendingWorkOnePage({
           </p>
         </div>
 
-        {/* Checklist */}
-        <div className="mb-8">
-          <h2 className="text-xl font-bold text-slate-900 mb-1">Track your progress</h2>
-          <p className="text-sm text-black mb-4">
-            Check off each step as you complete it. Add notes like appointment dates, advisor names,
-            and authorization codes so nothing gets lost.
-          </p>
-          <WorkOneChecklist pendingWorkone={true} fundingSource={fundingSource} />
-        </div>
+        {/* No student funding checklist (owner directive, Dec 14, 2026):
+            funding steps are tracked between Elevate and the funder, never
+            assigned to the student as a checklist. The guidance below is
+            informational only. */}
 
         {/* What to bring */}
         <div className="bg-white rounded-xl shadow-sm border p-6 mb-6">

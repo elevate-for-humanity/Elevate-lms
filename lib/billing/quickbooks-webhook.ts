@@ -22,8 +22,11 @@ export function normalizeQuickBooksInvoiceStatus(invoice: { Balance?: number; Tx
 
 /** Provider and ledger must describe the same explicit checkout revision. */
 export function quickBooksRevisionMatches(invoice: { PrivateNote?: unknown }, payload?: Record<string, unknown> | null): boolean {
-  const marker = typeof invoice.PrivateNote === 'string' ? invoice.PrivateNote.match(/checkout-revision=[a-f0-9]{64}/)?.[0] : undefined;
-  return marker === undefined || marker === payload?.checkout_revision_marker;
+  const note = typeof invoice.PrivateNote === 'string' ? invoice.PrivateNote : '';
+  const expected = payload?.checkout_revision_marker;
+  if (!note.includes('checkout-revision=')) return expected == null || expected === '';
+  const markers = note.match(/checkout-revision=[a-f0-9]{64}\b/g);
+  return note.split('checkout-revision=').length === 2 && markers?.length === 1 && markers[0] === expected;
 }
 
 function record(value: unknown): Record<string, unknown> {

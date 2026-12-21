@@ -1,3 +1,4 @@
+import { Suspense } from 'react';
 import { connection } from 'next/server';
 import HeroPicture from '@/components/marketing/HeroPicture';
 import { getProgramHeroImage } from '@/lib/images/programImages';
@@ -68,7 +69,11 @@ export default async function CosmetologyApprenticeshipPage() {
             programLabel={program.title}
           />
         }
-        visualContent={<HostShopPlacementGuide programSlug="cosmetology-apprenticeship" />}
+        visualContent={
+          <Suspense fallback={<p role="status">Loading approved host shops…</p>}>
+            <HostShopPlacementGuide programSlug="cosmetology-apprenticeship" />
+          </Suspense>
+        }
         featuredContent={
           <>
             <ApprenticeshipExperienceGuide

@@ -24,7 +24,6 @@ import {
 } from 'lucide-react';
 import { HVAC_QUIZ_BANKS } from '@/lib/courses/hvac-quiz-banks';
 
-const STORAGE_KEY = 'hvac-missed-questions';
 
 const SECTIONS = [
   {
@@ -132,28 +131,18 @@ export default function UniversalPracticeExam() {
     };
   }, [state, finish]);
 
-  // Save missed questions on results
+  // Save missed questions to the server-side review queue on results.
+  const savedRef = React.useRef(false);
   useEffect(() => {
-    if (state !== 'results') return;
+    if (state !== 'results' || savedRef.current) return;
+    savedRef.current = true;
     const missed = EXAM_QUESTIONS.filter((q) => answers[q.globalIndex] !== q.answer);
     if (!missed.length) return;
-    try {
-      const existing = JSON.parse(localStorage.getItem(STORAGE_KEY) || '[]');
-      const now = Date.now();
-      const newEntries = missed.map((q) => ({
-        ...q,
-        missedAt: now,
-        reviewAfter: now + 24 * 60 * 60 * 1000,
-        source: `EPA 608 Universal — ${q.sectionLabel}`,
-      }));
-      const merged = [
-        ...existing.filter((e: any) => !newEntries.some((n: any) => n.question === e.question)),
-        ...newEntries,
-      ];
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(merged));
-    } catch {
-      /* ignore */
-    }
+    fetch('/api/learner/practice-missed', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ questions: missed, source: 'EPA 608 Universal Practice' }),
+    }).catch(() => {});
   }, [state, answers]);
 
   // Per-section scores

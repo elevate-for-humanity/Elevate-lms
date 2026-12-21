@@ -111,3 +111,47 @@ self.addEventListener('fetch', (event) => {
   if (!isStaticAsset) return;
   event.respondWith(staleWhileRevalidate(request).then((response) => response || fetch(request)));
 });
+
+// Push (shell audit M1): Elevate Mail receives its own app-scoped alerts.
+// Payloads come from lib/notifications/pwa-alert-delivery.ts; the tap opens
+// the exact mailbox/thread in /mail.
+self.addEventListener('push', (event) => {
+  if (!event.data) return;
+  let data;
+  try {
+    data = event.data.json();
+  } catch {
+    data = { title: 'Elevate Mail', body: event.data.text() };
+  }
+  const options = {
+    body: data.body || 'You have new mail.',
+    silent: data.silent === true,
+    icon: '/install/email-192.png',
+    badge: '/install/email-192.png',
+    ...(data.silent === true ? {} : { vibrate: data.vibrate || [100, 50, 100] }),
+    tag: data.tag || 'elevate-mail',
+    renotify: true,
+    requireInteraction: data.requireInteraction === true || data.important === true,
+    data: { url: data.url || '/mail' },
+  };
+  event.waitUntil(self.registration.showNotification(data.title || 'Elevate Mail', options));
+});
+
+self.addEventListener('notificationclick', (event) => {
+  event.notification.close();
+  const target = new URL(event.notification.data?.url || '/mail', self.location.origin).href;
+  event.waitUntil(
+    (async () => {
+      const windows = await self.clients.matchAll({ type: 'window', includeUncontrolled: true });
+      for (const client of windows) {
+        const url = new URL(client.url);
+        if (url.origin === self.location.origin && url.pathname.startsWith('/mail')) {
+          await client.focus();
+          if ('navigate' in client) await client.navigate(target).catch(() => {});
+          return;
+        }
+      }
+      await self.clients.openWindow(target);
+    })(),
+  );
+});

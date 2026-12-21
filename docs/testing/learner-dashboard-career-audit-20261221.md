@@ -36,6 +36,8 @@ A full authenticated disposable-learner navigation regression now covers all 21 
 - 61 focused tests across 12 files passed: locality fallback, cached-job isolation, keywords/pay/experience, upload redirects and confirmed receipt, resume save/import preservation, enrollment ownership, preview authority and career-plan data.
 - 44 Node admission/transport/access checks passed, including completed, pending, revoked, foreign and incomplete ownership evidence.
 - Scoped LMS compiler graph: 2,289 imported files, zero diagnostics; scoped ESLint and diff checks passed. Full LMS typecheck passed before the final narrow route/read-only additions; the exact final head remains subject to protected CI.
+- 652 workbook, simulation, 3D, lesson-progress and course-access tests passed across 69 suites. Fourteen scene-library/hotspot assertions and four barber workbook alignment assertions passed; the latter require the tsx alias-aware Node loader.
+- Browser CI initially failed during discovery because a shared HVAC JSON import lacked Node's required import attribute. Existing repair PR #3445 is incorporated as a dependency, preserving its commit. Exact-head discovery is verified before another browser run; runtime acceptance is still pending.
 - Existing PR #3443 is extended; no duplicate feature PR or production deployment is created.
 
 USAJOBS source contract: https://developer.usajobs.gov/api-reference/get-api-search (LocationName/Radius and remuneration amount/interval description). Employer text locations are matched as tokens; this is not geocoded radius matching. ZIP-radius searching applies only to the live government provider; unknown cached ZIP positions are excluded.

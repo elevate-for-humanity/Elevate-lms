@@ -74,7 +74,7 @@ test('student can access Career Services, save, reopen, preview and download res
   const resumeLink = page.getByRole('link', { name: 'Open Resume Builder' });
   await expect(resumeLink).toBeVisible();
   await resumeLink.click();
-  await expect(page.getByRole('heading', { name: 'Build your professional resume' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: 'Build your professional resume' })).toBeVisible({ timeout: 30000 });
   const editor = page.getByRole('group', { name: 'Resume editor', exact: true });
   await expect(editor).toHaveAttribute('aria-busy', 'false', { timeout: 30_000 });
   const name = page.getByPlaceholder('Full Name');

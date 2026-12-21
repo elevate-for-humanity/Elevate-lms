@@ -492,7 +492,6 @@ export default function EnrollPage() {
                 <div className="mb-6 rounded-xl border border-green-300 bg-green-50 p-5">
                   <h2 className="text-xl font-bold">No deposit required</h2>
                   <p className="mt-2">Continue to the full application. It will be submitted to Admissions for review{fundingPath === 'employer' ? ' while we verify your employer sponsorship' : ' while we verify your funding with the agency'}. You will not be asked for payment on this path.</p>
-                  <button type="button" onClick={goFundedApplication} className="mt-4 rounded-xl bg-blue-700 px-5 py-3 font-bold text-white">Continue to funded application</button>
                 </div>
               ) : null}
               {paymentUrl && <div className="mb-6 rounded-xl border border-green-300 p-5">
@@ -747,9 +746,14 @@ export default function EnrollPage() {
                   <p className="mt-3 text-sm leading-6">Indiana beauty-school pathways differ: cosmetology school generally requires 1,500 school hours and covers broad beauty services; manicuring school generally requires 450 school hours and focuses on nails. A qualifying U.S. Department of Labor registered apprenticeship is a separate training pathway recognized in Indiana. Completing training does not automatically grant a state license. The Indiana licensing board determines eligibility and examination requirements. <a href="https://www.in.gov/pla/professions/cosmetology-and-barber-home/cosmetology-and-barber-licensing-information/" target="_blank" rel="noopener noreferrer" className="font-semibold underline">Review Indiana licensing requirements</a>.</p>
                   <p className="mt-3 text-sm leading-6">Tuition covers program instruction and training administration; it is not a personal-expense allowance. Apprentices are responsible for their own required tools, supplies, transportation and personal expenses. {/nail/i.test(program.slug || '') && <strong>No starter kit is supplied with the Nail Technician Apprenticeship.</strong>} Your program-specific required materials and any examination or licensing fees must be reviewed separately.</p>
                   <p className="mt-3 text-sm leading-6"><strong>Payment choices:</strong> Pay full tuition, or pay the displayed initial deposit and arrange the remaining balance under the school's installment schedule. For most apprenticeship programs this is three monthly remaining-balance payments; barbering may have different terms. QuickBooks installment payments are not Buy Now, Pay Later. Affirm, when offered, is separate third-party financing subject to the provider's decision and terms. Check the precise amount, balance, schedule and any fees before paying.</p>
-                  <p className="mt-3 text-sm leading-6">After your self-pay deposit or tuition payment is verified, use the same account to submit your full enrollment application and activate dashboard access. Complete orientation, required documents, and Host Shop placement before training starts.</p>
+                  <p className="mt-3 text-sm leading-6">{fundingPath === 'employer' || fundingPath === 'funded'
+                    ? 'Submit your application for Admissions review. Funding must be verified before activation.'
+                    : 'After your self-pay deposit or tuition payment is verified, use the same account to submit your full enrollment application and activate dashboard access.'} Complete orientation, required documents, and Host Shop placement before training starts.</p>
                   <label className="mt-4 flex cursor-pointer items-start gap-3 rounded-lg border border-blue-300 bg-white p-4 text-sm font-semibold">
-                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-blue-700" checked={apprenticeshipDisclosureAccepted} onChange={(event) => setApprenticeshipDisclosureAccepted(event.target.checked)} />
+                    <input type="checkbox" className="mt-1 h-5 w-5 shrink-0 accent-blue-700" checked={apprenticeshipDisclosureAccepted} onChange={(event) => {
+                      setApprenticeshipDisclosureAccepted(event.target.checked);
+                      if (event.target.checked && message?.startsWith('Please review and acknowledge')) setMessage('');
+                    }} />
                     <span>I have reviewed the differences between school and apprenticeship training, payment choices, licensing, and what materials I must provide.</span>
                   </label>
                 </section>

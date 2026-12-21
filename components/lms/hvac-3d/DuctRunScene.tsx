@@ -22,12 +22,13 @@ const PINS: Record<string, Vec> = {
   'coil-plenum': [-2.9, 3.35, 0.8],
 };
 
-export default function DuctRunScene({ selected, onSelect }: HvacSceneProps) {
+export default function DuctRunScene({ selected, onSelect, onPartInteract, identifiedPartIds, attachedPartIds, disabled }: HvacSceneProps) {
   const c = (id: string, base: string) => pick(selected, id, base);
   const pins = getSceneParts(SCENE_ID).map((p) => ({ id: p.id, label: p.label, position: PINS[p.id] }));
   return (
     <HvacSceneShell sceneId={SCENE_ID} label="3D duct run" pins={pins}
-      selected={selected} onSelect={onSelect} viewWidth={7.8} viewHeight={5.0}>
+      selected={selected} onSelect={onSelect} onPartInteract={onPartInteract}
+      identifiedPartIds={identifiedPartIds} attachedPartIds={attachedPartIds} disabled={disabled} viewWidth={7.8} viewHeight={5.0}>
       {/* Coil plenum at the left, trunks running right */}
       <Box at={[-2.55, 2.9, 0]} size={[0.95, 1.5, 1.35]} color={c('coil-plenum', teal)} />
       <Bank size={[0.06, 1.3, 1.15]} color={steel}

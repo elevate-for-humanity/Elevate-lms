@@ -376,7 +376,7 @@ export default async function ApprenticePortalPage({
     if (courseRes.error) throw courseRes.error;
     courseTitle = courseRes.data?.title || courseTitle;
     courseHref = subject.previewing
-      ? `https://admin.elevateforhumanity.org/api/admin/course-builder/preview?courseId=${runtime.enrollment.course_id}`
+      ? `https://admin.elevateforhumanity.org/api/admin/ultimate-course-builder/learner-preview?courseId=${runtime.enrollment.course_id}`
       : courseOverviewPath(runtime.enrollment.course_id);
     totalLessons = lessonProgress.totalLessons;
     completedLessons = lessonProgress.completedLessons;

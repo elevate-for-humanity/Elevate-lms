@@ -79,7 +79,7 @@ async function mockCourseInventory(page: Page, onRead?: () => void) {
   // cold-compile real Admin routes and query for fake UUIDs while the
   // selector assertion is polling. Neither surface is under test here;
   // isolate them like the inventory itself.
-  await page.route('**/api/admin/course-builder/preview*', (route) =>
+  await page.route('**/api/admin/ultimate-course-builder/learner-preview*', (route) =>
     route.fulfill({ status: 200, contentType: 'text/html', body: '<title>Preview</title>' }),
   );
   await page.route('**/api/admin/courses/health', (route) =>

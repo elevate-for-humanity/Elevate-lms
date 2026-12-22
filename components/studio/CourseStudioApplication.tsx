@@ -269,7 +269,7 @@ export function CourseStudioApplication({
   const [browserMode, setBrowserMode] = useState<'learner' | 'cloud'>('learner');
   const [cloudBrowserVisited, setCloudBrowserVisited] = useState(false);
   const { state } = useCourse();
-  const previewUrl = `/api/admin/course-builder/preview?courseId=${encodeURIComponent(state.course.id)}`;
+  const previewUrl = `/api/admin/ultimate-course-builder/learner-preview?courseId=${encodeURIComponent(state.course.id)}`;
 
   return (
     <div

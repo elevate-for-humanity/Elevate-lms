@@ -17,6 +17,8 @@
  * published or re-published from the builder.
  */
 import type { BuilderLesson, ProgramBuilderTemplate } from './schema';
+import { getSimulation } from '@/lib/simulations/registry';
+import { scenarioEnvironment } from '@/lib/lms/immersive-lab.mjs';
 
 export type PublishFixTarget =
   | { section: 'alignment' }
@@ -70,8 +72,20 @@ export function courseHasAssignment(lessons: readonly BuilderLesson[]): boolean 
 
 export function lessonHasSimulation(lesson: BuilderLesson): boolean {
   return lessonActivities(lesson).some(
-    (activity) => activity.type === 'simulation' && nonEmpty(activity.simulationId),
+    (activity) => activity.type === 'simulation' && Boolean(getSimulation(activity.simulationId)),
   );
+}
+
+/** Source wiring only; the owner still needs learner/GPU/save acceptance. */
+export function lessonHas3DPractice(lesson: BuilderLesson): boolean {
+  return lessonActivities(lesson).some((activity) => {
+    if (activity.type !== 'simulation') return false;
+    const module = getSimulation(activity.simulationId);
+    return Boolean(
+      module &&
+      (scenarioEnvironment(module.id) || module.component === 'BusinessRetailWorkbookLab'),
+    );
+  });
 }
 
 export function templateLessons(template: ProgramBuilderTemplate): BuilderLesson[] {
@@ -85,9 +99,7 @@ export function tuitionSatisfied(template: ProgramBuilderTemplate): boolean {
   return typeof tuition.costDollars === 'number' && tuition.costDollars > 0;
 }
 
-export function evaluatePublishChecklist(
-  template: ProgramBuilderTemplate,
-): PublishChecklistItem[] {
+export function evaluatePublishChecklist(template: ProgramBuilderTemplate): PublishChecklistItem[] {
   const items: PublishChecklistItem[] = [];
   const regulatory = template.regulatory ?? ({} as ProgramBuilderTemplate['regulatory']);
   const alignment: PublishFixTarget = { section: 'alignment' };
@@ -180,10 +192,7 @@ export function evaluatePublishChecklist(
     detail: hasAssignment
       ? 'Course has at least one required assignment (a required assignment on a lesson).'
       : 'No lesson in this course has a required assignment yet. Every course needs at least one assignment — mark an assignment required on a lesson in the builder.',
-    fix:
-      allLessons.length > 0
-        ? { section: 'lessons', lessonSlug: allLessons[0].slug }
-        : alignment,
+    fix: allLessons.length > 0 ? { section: 'lessons', lessonSlug: allLessons[0].slug } : alignment,
   });
 
   const workbookOk = nonEmpty(template.workbook?.workbookId);
@@ -197,15 +206,28 @@ export function evaluatePublishChecklist(
     fix: { section: 'workbook' },
   });
 
-  if (template.handsOnTrade === true) {
+  // Every program needs applied simulation, including business and other
+  // concept-heavy programs. This checklist is prospective and never changes
+  // enrollment, access, existing grades or published lesson state.
+  {
     const simulationOk = templateLessons(template).some(lessonHasSimulation);
     items.push({
       key: 'simulation.attached',
-      label: 'Hands-on simulation attached',
+      label: 'Program simulation attached',
       satisfied: simulationOk,
       detail: simulationOk
-        ? 'A simulation activity is attached to a lesson.'
-        : 'This is a machine/equipment trade but no lesson has a simulation activity attached.',
+        ? 'A registered simulation activity is attached to a lesson.'
+        : 'Attach a registered simulation relevant to this program; an arbitrary ID or title is not a working simulation.',
+      fix: { section: 'simulation' },
+    });
+    const threeDOk = allLessons.some(lessonHas3DPractice);
+    items.push({
+      key: 'simulation.3d',
+      label: 'Interactive 3D practice attached',
+      satisfied: threeDOk,
+      detail: threeDOk
+        ? 'A simulation with a source-wired 3D workspace is attached. Verify program relevance, accessible controls, and authenticated save/reopen before claiming readiness.'
+        : 'Attach program-relevant interactive 3D practice. A 2D simulation alone does not meet the 3D requirement; a separately linked workbook requires explicit verification.',
       fix: { section: 'simulation' },
     });
   }
@@ -213,8 +235,6 @@ export function evaluatePublishChecklist(
   return items;
 }
 
-export function missingPublishItems(
-  template: ProgramBuilderTemplate,
-): PublishChecklistItem[] {
+export function missingPublishItems(template: ProgramBuilderTemplate): PublishChecklistItem[] {
   return evaluatePublishChecklist(template).filter((item) => !item.satisfied);
 }

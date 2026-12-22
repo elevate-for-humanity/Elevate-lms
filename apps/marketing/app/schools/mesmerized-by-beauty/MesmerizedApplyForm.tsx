@@ -139,7 +139,7 @@ export default function MesmerizedApplyForm() {
         {status === 'submitting' ? 'Submitting…' : 'Submit Application'}
       </button>
 
-      <p className="text-xs text-slate-500 text-center">By submitting, you agree to be contacted by Mesmerized by Beauty and {PLATFORM_DEFAULTS.orgName} regarding your application.</p>
+      <p className="text-xs text-slate-500 text-center">By submitting, you agree to be contacted by {PLATFORM_DEFAULTS.orgName} regarding your application.</p>
     </form>
   );
 }

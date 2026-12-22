@@ -620,67 +620,25 @@ test.describe('application entry audit', () => {
     await expect(page.getByRole('link', { name: 'Start Host Site Application' })).toBeVisible();
   });
 
-  for (const route of ['/apply/student']) {
-    test(`${route} exposes an actionable application experience`, async ({ page }) => {
-      test.setTimeout(300_000);
-      await assertNoRuntimeFailure(page, route);
-      if (route === '/apply') {
-        // /apply is the approved application chooser. Follow its real business
-        // application path and require a working form at the destination.
-        await expect(
-          page.getByRole('heading', { name: 'Choose your application', exact: true }),
-        ).toBeVisible();
-        const holderApplication = page.getByRole('link', { name: /^Program Holder/ });
-        await expect(holderApplication).toHaveAttribute('href', '/apply/program-holder');
-        await expect(page.getByRole('link', { name: /^Employer/ })).toHaveAttribute(
-          'href',
-          '/apply/employer',
-        );
-        await expect(page.getByRole('link', { name: /^Intake Application/ })).toHaveAttribute(
-          'href',
-          '/apply/student?intent=inquiry',
-        );
-        await holderApplication.click();
-        await expect(page).toHaveURL(/\/apply\/program-holder$/);
-        await expect(page.getByLabel('Email *', { exact: true })).toBeVisible();
-        await expect(
-          page.getByRole('button', { name: 'Submit Program Holder Application', exact: true }),
-        ).toBeEnabled();
-      }
-      if (route === '/programs/barber-apprenticeship/apply') {
-        await expect(
-          page.getByRole('heading', { name: 'Choose the correct Barber application', exact: true }),
-        ).toBeVisible();
-        const hostApplication = page.getByRole('link', {
-          name: 'Start Host Site Application',
-          exact: true,
-        });
-        await expect(hostApplication).toHaveAttribute(
-          'href',
-          '/partners/host-shop/apply?program=barber',
-        );
-        await expect(
-          page.getByRole('link', { name: 'Submit Free Inquiry', exact: true }),
-        ).toHaveAttribute('href', '/programs/barber-apprenticeship/request-info');
-        await expect(
-          page.getByRole('link', { name: 'Start Enrollment', exact: true }),
-        ).toHaveAttribute(
-          'href',
-          '/enroll/barber-apprenticeship',
-        );
-        await hostApplication.click();
-        await expect(page).toHaveURL(/\/partners\/host-shop\/apply\?program=barber$/);
-        await expect(
-          page.getByRole('textbox', { name: 'Legal business name *', exact: true }),
-        ).toBeVisible();
-        await expect(
-          page.getByRole('button', { name: 'Submit Host Site Application', exact: true }),
-        ).toBeEnabled();
-      }
-      const control = page.locator('form, input, select, textarea, button[type="submit"]').first();
-      await expect(control, `${route} has no actionable application control`).toBeVisible();
+  test('/apply/student exposes an actionable application experience', async ({ page }) => {
+    test.setTimeout(300_000);
+    await assertNoRuntimeFailure(page, '/apply/student');
+    await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/);
+    // PARIS intentionally offers the accessible standard form even when its
+    // interview service is unavailable. Follow that actual application path;
+    // requiring a composer here incorrectly rejects the working recovery UI.
+    const standardForm = page.getByRole('link', {
+      name: 'Use standard form instead',
+      exact: true,
     });
-  }
+    await expect(standardForm).toHaveAttribute('href', '/apply/student/form?intent=inquiry');
+    await standardForm.click();
+    await expect(page).toHaveURL(/\/apply\/student\/form\?intent=inquiry$/, { timeout: 30_000 });
+    await expect(page.getByRole('textbox', { name: 'First Name', exact: true })).toBeVisible({
+      timeout: 30_000,
+    });
+    await expect(page.getByRole('button', { name: 'Continue', exact: true })).toBeEnabled();
+  });
 
   test('Barber enrollment retains the selected program and paid enrollment intent', async ({
     page,

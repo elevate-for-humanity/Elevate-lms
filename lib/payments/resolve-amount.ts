@@ -21,7 +21,7 @@ interface ProgramPricing {
 /** Canonical price map per program. Add new programs here. */
 const PROGRAM_PRICING: Record<string, ProgramPricing> = {
   'barber-apprenticeship': {
-    deposit: BARBER_PRICING.setupFee, // $1,743
+    deposit: BARBER_PRICING.setupFee, // $600 deposit (derived from BARBER_PRICING.minDownPayment)
     full: BARBER_PRICING.fullPrice, // $4,980
     max: BARBER_PRICING.fullPrice, // Cap at full tuition
   },

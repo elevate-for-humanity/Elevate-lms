@@ -23,6 +23,7 @@ type QuizQuestion = {
 };
 
 interface Props {
+  timeLimitMinutes?: number | null;
   savedPassingScore?: number | null;
   initiallyCompleted?: boolean;
   continueAfterSave?: { href: string; label: string };
@@ -36,6 +37,7 @@ interface Props {
 }
 
 export default function LessonProgressClient({
+  timeLimitMinutes = null,
   savedPassingScore = null,
   initiallyCompleted = false,
   continueAfterSave,
@@ -57,6 +59,12 @@ export default function LessonProgressClient({
   >([]);
   const [completed, setCompleted] = useState(initiallyCompleted);
   const [retaking, setRetaking] = useState(false);
+  const timedAssessment = Number.isFinite(timeLimitMinutes) && Number(timeLimitMinutes) > 0;
+  const [timedExamStarted, setTimedExamStarted] = useState(!timedAssessment);
+  const [secondsRemaining, setSecondsRemaining] = useState(
+    timedAssessment ? Number(timeLimitMinutes) * 60 : 0,
+  );
+  const [timeExpired, setTimeExpired] = useState(false);
   const clock = useTheoryTimeclock(courseId, lessonId, theoryClockEnabled);
   const [clockTarget, setClockTarget] = useState<HTMLElement | null>(null);
   useEffect(() => {
@@ -64,6 +72,16 @@ export default function LessonProgressClient({
   }, []);
 
   const isGated = ['checkpoint', 'quiz', 'exam'].includes(lessonType);
+  useEffect(() => {
+    if (!timedAssessment || !timedExamStarted || timeExpired || completed) return;
+    if (secondsRemaining <= 0) {
+      setTimeExpired(true);
+      setResult('Time expired. Review your work and start a new timed attempt.');
+      return;
+    }
+    const timer = window.setTimeout(() => setSecondsRemaining((seconds) => seconds - 1), 1000);
+    return () => window.clearTimeout(timer);
+  }, [timedAssessment, timedExamStarted, timeExpired, completed, secondsRemaining]);
   const normalized = useMemo(
     () =>
       questions.map((q, index) => ({
@@ -165,6 +183,10 @@ export default function LessonProgressClient({
   }
 
   async function submitCheckpoint() {
+    if (timeExpired) {
+      setResult('Time expired. Start a new timed attempt before submitting.');
+      return;
+    }
     if (displayQuestions.length === 0) {
       setResult('This assessment has no questions configured. Contact your instructor.');
       return;
@@ -299,6 +321,32 @@ export default function LessonProgressClient({
         )}
         {(isGated || displayQuestions.length > 0) && (savedPassingScore === null || retaking) && (
           <>
+            {timedAssessment && !timedExamStarted ? (
+              <div className="rounded-xl border border-cyan-300 bg-cyan-50 p-5">
+                <h2 className="text-xl font-extrabold text-slate-950">Timed readiness assessment</h2>
+                <p className="mt-2 font-medium text-slate-800">
+                  You will have {timeLimitMinutes} minutes. The timer starts when you select Start timed assessment.
+                </p>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setTimedExamStarted(true);
+                    setTimeExpired(false);
+                    setSecondsRemaining(Number(timeLimitMinutes) * 60);
+                    startedAt.current = Date.now();
+                  }}
+                  className="mt-4 min-h-11 rounded-lg bg-cyan-700 px-5 py-3 font-bold text-white"
+                >
+                  Start timed assessment
+                </button>
+              </div>
+            ) : null}
+            {timedAssessment && timedExamStarted ? (
+              <p role="timer" className={`mb-4 rounded-lg px-4 py-3 font-extrabold ${timeExpired ? 'bg-red-50 text-red-900' : 'bg-cyan-50 text-cyan-950'}`}>
+                Time remaining: {formatStudyTime(secondsRemaining)}
+              </p>
+            ) : null}
+            {(!timedAssessment || timedExamStarted) ? <>
             <h2 className="text-xl font-extrabold text-slate-950">
               {lessonType === 'exam'
                 ? 'Final exam'
@@ -356,12 +404,30 @@ export default function LessonProgressClient({
             <button
               type="button"
               onClick={submitCheckpoint}
-              disabled={saving || completed}
+              disabled={saving || completed || timeExpired}
               className="mt-6 inline-flex min-h-11 items-center justify-center rounded-lg bg-cyan-700 px-6 py-3 font-bold text-white hover:bg-cyan-800 disabled:cursor-not-allowed disabled:opacity-60"
             >
               {saving ? <Loader2 className="mr-2 h-4 w-4 animate-spin" /> : null}
               {completed ? 'Completed' : 'Submit assessment'}
             </button>
+            {timeExpired ? (
+              <button
+                type="button"
+                onClick={() => {
+                  setTimedExamStarted(false);
+                  setTimeExpired(false);
+                  setSecondsRemaining(Number(timeLimitMinutes) * 60);
+                  setAnswers({});
+                  setFeedback([]);
+                  setResult('');
+                  setQuickCheckAttempt((attempt) => attempt + 1);
+                }}
+                className="mt-4 min-h-11 rounded-lg border border-red-700 px-4 py-2 font-bold text-red-900"
+              >
+                Start a new timed attempt
+              </button>
+            ) : null}
+            </> : null}
           </>
         )}
         {!isGated && (

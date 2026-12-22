@@ -60,7 +60,10 @@ describe('publish checklist — build standard', () => {
       ],
     });
     expect(lessonHasRequiredWork(withWork.modules[0].lessons[0])).toBe(true);
-    expect(missingPublishItems(withWork)).toEqual([]);
+    expect(missingPublishItems(withWork).map((item) => item.key)).toEqual([
+      'simulation.attached',
+      'simulation.3d',
+    ]);
   });
 
   it('an assessed lesson (quiz) counts its own assessment as required work', () => {
@@ -78,7 +81,10 @@ describe('publish checklist — build standard', () => {
         },
       ],
     });
-    expect(missingPublishItems(quiz)).toEqual([]);
+    expect(missingPublishItems(quiz).map((item) => item.key)).toEqual([
+      'simulation.attached',
+      'simulation.3d',
+    ]);
   });
 
   it('names every missing alignment field, itemized', () => {
@@ -118,7 +124,10 @@ describe('publish checklist — build standard', () => {
         },
       ],
     });
-    expect(missingPublishItems(withAssignment)).toEqual([]);
+    expect(missingPublishItems(withAssignment).map((item) => item.key)).toEqual([
+      'simulation.attached',
+      'simulation.3d',
+    ]);
   });
 
   it('an optional assignment alone does not satisfy the lesson', () => {
@@ -145,7 +154,7 @@ describe('publish checklist — build standard', () => {
     ).toContain('alignment.tuition');
   });
 
-  it('hands-on trades require a simulation activity; others do not', () => {
+  it('every program requires a registered simulation and separately checks 3D source wiring', () => {
     const tradeNoSim = template({
       handsOnTrade: true,
       modules: [
@@ -182,9 +191,68 @@ describe('publish checklist — build standard', () => {
         },
       ],
     });
-    expect(missingPublishItems(tradeWithSim)).toEqual([]);
+    // The legacy equipment simulator is registered, but its name alone does
+    // not establish the separate guided 3D lab is attached to this template.
+    expect(missingPublishItems(tradeWithSim).map((item) => item.key)).toEqual(['simulation.3d']);
 
     const nonTrade = evaluatePublishChecklist(template({ handsOnTrade: false }));
-    expect(nonTrade.map((i) => i.key)).not.toContain('simulation.attached');
+    expect(nonTrade.map((i) => i.key)).toContain('simulation.attached');
+    expect(nonTrade.map((i) => i.key)).toContain('simulation.3d');
+  });
+
+  it('does not count a made-up simulation ID as working practice', () => {
+    const state = template({
+      modules: [
+        {
+          title: 'Core',
+          slug: 'core',
+          lessons: [
+            lesson({
+              activities: [
+                {
+                  type: 'simulation',
+                  label: '3D lab',
+                  required: true,
+                  simulationId: 'invented-3d-model',
+                },
+              ],
+            }),
+          ],
+        },
+      ],
+    });
+    expect(missingPublishItems(state).map((item) => item.key)).toEqual(
+      expect.arrayContaining(['simulation.attached', 'simulation.3d']),
+    );
+  });
+
+  it('recognizes a supported scenario workspace without claiming runtime acceptance', () => {
+    const state = template({
+      title: 'Business',
+      handsOnTrade: false,
+      modules: [
+        {
+          title: 'Core',
+          slug: 'core',
+          lessons: [
+            lesson({
+              activities: [
+                {
+                  type: 'simulation',
+                  label: 'Business operations',
+                  required: true,
+                  simulationId: 'business-operations-lab',
+                },
+              ],
+              assignments: [{ title: 'Business case report', required: true }],
+            }),
+          ],
+        },
+      ],
+    });
+    expect(missingPublishItems(state)).toEqual([]);
+    expect(
+      evaluatePublishChecklist(state).find((item) => item.key === 'simulation.3d')?.detail,
+    ).toContain('authenticated save/reopen');
   });
 });

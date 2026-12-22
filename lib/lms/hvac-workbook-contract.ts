@@ -1,4 +1,4 @@
-import workbookContent from './hvac-workbook-content.json';
+import workbookContent from './hvac-workbook-content.json' with { type: 'json' };
 
 export const HVAC_COURSE_ID = 'd48c61c4-8880-4d9d-9ab5-fab4dd51b201';
 /**

@@ -838,6 +838,7 @@ export default async function LessonPage({
                     {instructorDemoRef ? null : (
                       <LessonProgressClient
                         key={lesson.id}
+                        timeLimitMinutes={Number((lesson.content_json as any)?.readinessPolicy?.durationMinutes) || null}
                         savedPassingScore={savedAssessment.data?.score ?? null}
                         initiallyCompleted={savedCompletion.data?.completed === true}
                         continueAfterSave={hvacLearner ? {

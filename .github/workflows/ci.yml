@@ -136,6 +136,25 @@ jobs:
       - name: Course preview identity isolation regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/worker/course-preview-identity.test.mjs
+      - name: Program simulations, assignments and saved-practice regressions
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: >-
+          pnpm exec vitest run
+          tests/unit/beauty-practice-activity.test.tsx
+          tests/unit/beauty-workbook-practice.test.ts
+          tests/unit/business-workbook-practice.test.ts
+          tests/unit/business-workbook-simulator.test.tsx
+          tests/unit/business-workbook-preview.test.tsx
+          tests/unit/program-experience-coverage.test.ts
+          tests/unit/program-experience-report-loader.test.ts
+          tests/unit/program-delivery-inventory.test.ts
+          tests/unit/program-workbook-practice-recording.test.tsx
+          tests/unit/scenario-domain-workspaces.test.tsx
+          tests/unit/shared-error-boundary-fallback.test.tsx
+          tests/unit/learning-workspace.test.tsx
+          tests/unit/hvac-3d-scene-adapter.test.tsx
+          tests/unit/course-builder/publish-checklist.test.ts
+          --maxWorkers=2
       - name: Student funding and permission regression tests
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-

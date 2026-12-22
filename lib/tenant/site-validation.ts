@@ -215,7 +215,29 @@ export function validateHeroBackdropFields(input: unknown): SiteValidationIssue[
   return issues;
 }
 
-export function validateSiteConfig(input: TenantSiteConfig): SiteValidationResult {
+/** Drafts remain editable; premium projects cannot publish a bare scaffold or
+ * unresolved image brief as a finished customer website. */
+function scanPremiumPublication(config: TenantSiteConfig, issues: SiteValidationIssue[]) {
+  const pages = (config.pages || []).filter(page => page.showInNavigation !== false);
+  const landing = config.meta?.siteStructure === 'landing';
+  if (!landing && pages.length < 3) issues.push({ severity: 'error', code: 'premium_incomplete_site', message: 'Complete the website’s interior pages before publishing.' });
+  const home = pages.find(page => page.slug === '/');
+  const visible = (page: TenantSitePage) => page.sections.filter(section => section.visible !== false);
+  if (home && visible(home).length < 5) issues.push({ severity: 'error', code: 'premium_incomplete_home', message: 'The homepage needs a complete story, services and next steps, not only a hero.', page: '/' });
+  const compositions = new Set(home ? visible(home).map(section => ['services', 'features', 'team', 'pricing'].includes(section.type) ? 'cards' : section.type === 'rich_text' && section.settings?.layout === 'split' ? 'editorial' : section.type) : []);
+  if (compositions.size < 3) issues.push({ severity: 'error', code: 'premium_repetitive_layout', message: 'Use distinct hero, editorial, service or next-step compositions before publishing.', page: '/' });
+  const homeImage = home && visible(home).some(section => text(section.content.image) || (Array.isArray(section.content.items) && section.content.items.some(item => item && typeof item === 'object' && text((item as Record<string, unknown>).image))));
+  if (!homeImage) issues.push({ severity: 'error', code: 'premium_missing_image', message: 'Add an approved, resolved homepage image before publishing.', page: '/' });
+  for (const page of pages) {
+    const sections = visible(page);
+    if (sections.length < 3 || !sections.some(section => section.type === 'hero')) issues.push({ severity: 'error', code: 'premium_incomplete_page', message: 'Each page needs a hero, substantive content and a next step.', page: page.slug });
+    for (const section of sections) {
+      if (text(section.content.imageBrief) && !text(section.content.image)) issues.push({ severity: 'error', code: 'premium_unresolved_image', message: 'Resolve the approved image for this section before publishing.', page: page.slug, sectionId: section.id });
+    }
+  }
+}
+
+export function validateSiteConfig(input: TenantSiteConfig, options: { forPublication?: boolean } = {}): SiteValidationResult {
   const issues = [...validateHeroBackdropFields(input), ...validateFooterContactFields(input), ...validateFooterPresentationFields(input)];
   if (issues.length) return { valid: false, errors: issues, warnings: [], pageCount: Array.isArray(input.pages) ? input.pages.length : 0, sectionCount: 0 };
   const config = ensureComposableSiteConfig(input);
@@ -269,6 +291,7 @@ export function validateSiteConfig(input: TenantSiteConfig): SiteValidationResul
   scanWellnessClaims(config, issues);
   scanProductDestinations(config, issues);
   scanPublishedClaims(config, issues);
+  if (options.forPublication && config.meta?.designQuality === 'premium') scanPremiumPublication(config, issues);
 
   const errors = issues.filter((issue) => issue.severity === 'error');
   const warnings = issues.filter((issue) => issue.severity === 'warning');

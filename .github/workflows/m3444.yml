@@ -1,6 +1,9 @@
 name: PR 3444 Merge Resolver
 
 on:
+  push:
+    branches: [fix/enrollment-exam-validation-20261221]
+    paths: ['.github/workflows/m3444.yml']
   workflow_dispatch:
 
 permissions:
@@ -23,10 +26,10 @@ jobs:
           ref: fix/enrollment-exam-validation-20261221
           fetch-depth: 0
 
-      - name: Merge main into the branch and resolve the three conflicts
+      - name: Merge main and resolve conflicts
         run: bash scripts/merge-3444-fix.sh
 
-      - name: Re-trigger CI on the new merge commit
+      - name: Re-trigger CI on the merge commit
         env:
           GH_TOKEN: ${{ github.token }}
         run: |

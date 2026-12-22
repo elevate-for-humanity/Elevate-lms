@@ -8,7 +8,9 @@ export function TheoryWindowNotice({ access }: { access: any }) {
         ? 'Your weekly theory allowance is complete. Return during your next eligible week.'
         : access.reason === 'OJL_OVERLAP'
           ? 'Clock out of OJL before starting theory.'
-          : 'Theory is available only during your scheduled study blocks.';
+          : access.reason === 'THEORY_NOT_STARTED'
+            ? 'Theory opens on your program start date.'
+            : 'Theory is available only during your scheduled study blocks.';
   return (
     <section
       aria-label="Theory access schedule"
@@ -25,7 +27,9 @@ export function TheoryWindowNotice({ access }: { access: any }) {
       <p className="mt-2">
         {!access.allowed
           ? reason
-          : 'Follow your assigned study times and lesson releases.'}
+          : access.flexibleStudy
+            ? 'Study released lessons at any time, seven days a week. The weekly limit resets Sunday at midnight Eastern.'
+            : 'Follow your assigned study times and lesson releases.'}
       </p>
       <p className="mt-2">
         Finish assigned weekly work by Sunday at 11:59 PM ({access.timezone}). Theory and OJL hours
@@ -34,7 +38,7 @@ export function TheoryWindowNotice({ access }: { access: any }) {
       </p>
       {!access.allowed && access.nextOpensAt && access.scheduled ? (
         <p className="mt-2">
-          Next scheduled block:{' '}
+          {access.flexibleStudy ? 'Access opens' : 'Next scheduled block'}{' '}
           {new Date(access.nextOpensAt).toLocaleString('en-US', { timeZone: access.timezone })}.
         </p>
       ) : null}

@@ -136,7 +136,7 @@ export function TrainingVisualGuide({ courseHref }: { courseHref?: string }) {
           <p className="mt-4 text-sm text-slate-600">Choose your own downtime outside shop hours. Your personal target appears on your schedule.</p>
           <Link href="/apprentice/theory-schedule" className="mt-5 inline-flex min-h-12 items-center rounded-xl bg-teal-800 px-5 py-3 font-semibold text-white hover:bg-teal-900">Set my study times →</Link>
           <details className="mt-5 border-t border-slate-200 pt-4"><summary className="cursor-pointer font-semibold">How weekly access works</summary>
-            <p className="mt-3 text-sm leading-6 text-slate-600">Your 40 lessons follow your 52-week plan. Existing students keep their original training dates. Released lessons and linked workbook sections open during saved study windows. Future lessons and time above your weekly limit remain locked. Finish weekly work by Sunday at 11:59 PM in your schedule’s time zone. Lessons newly released today are not overdue.</p>
+            <p className="mt-3 text-sm leading-6 text-slate-600">Your 40 lessons follow your 52-week plan. Existing students keep their original training dates. In barbering, cosmetology, esthetics and nail technology, you can study released lessons any day, at any time outside shop shifts. Future lessons and time above your weekly limit remain locked. Finish weekly work by Sunday at 11:59 PM in your schedule’s time zone. Lessons newly released today are not overdue.</p>
           </details>
         </div>}
         {active === 1 && <div>

@@ -120,33 +120,13 @@ export default function LessonProgressClient({
     explanation: typeof q.explanation === 'string' ? q.explanation : '',
   }));
 
-  // Seat-time refusals carry the server's required/actual seconds. Surface
-  // them as a live remaining-time message instead of the raw error string —
-  // the completion gate itself is unchanged.
-  const [seatTime, setSeatTime] = useState<{
-    required: number;
-    actual: number;
-    receivedAt: number;
-  } | null>(null);
-  const [, setSeatTimeTick] = useState(0);
-  const seatTimeRemaining = seatTime
-    ? Math.max(
-        0,
-        seatTime.required -
-          seatTime.actual -
-          Math.floor((Date.now() - seatTime.receivedAt) / 1000),
-      )
-    : 0;
-  useEffect(() => {
-    if (!seatTime || seatTimeRemaining <= 0) return;
-    const timer = window.setInterval(() => setSeatTimeTick((tick) => tick + 1), 1000);
-    return () => window.clearInterval(timer);
-  }, [seatTime, seatTimeRemaining]);
+  // Saving stops the clock. Only the server can confirm new active study time.
+  const [seatTime, setSeatTime] = useState<{ required: number; actual: number } | null>(null);
 
   function captureSeatTime(error: unknown): boolean {
     const info = (error as { seatTime?: { required: number; actual: number } } | null)?.seatTime;
     if (!info) return false;
-    setSeatTime({ required: info.required, actual: info.actual, receivedAt: Date.now() });
+    setSeatTime(info);
     return true;
   }
 
@@ -496,9 +476,13 @@ export default function LessonProgressClient({
             role="status"
             className="mt-4 rounded-lg bg-amber-50 px-4 py-3 text-sm font-bold text-amber-950"
           >
-            {seatTimeRemaining > 0
-              ? `About ${formatStudyTime(seatTimeRemaining)} of study time remaining — keep this lesson open, then select ${continueAfterSave ? '“Save & continue”' : '“Mark lesson complete”'} again.`
-              : `Your study time is met — select ${continueAfterSave ? '“Save & continue”' : '“Mark lesson complete”'} again to save your completion.`}
+            At your last save, you needed {formatStudyTime(Math.max(0, seatTime.required - seatTime.actual))} more active study time.{' '}
+            {theoryClockEnabled && clock.theoryStatus !== 'untracked'
+              ? clock.theoryStatus === 'active'
+                ? 'Keep studying with the timeclock running.'
+                : 'Select “Start theory timeclock” and continue studying.'
+              : 'Continue reviewing this lesson.'}{' '}
+            Then try saving again.
           </p>
         ) : null}
       </section>

@@ -1257,7 +1257,7 @@ function TheorySchedulePanel({
           <p className="text-xs font-semibold uppercase tracking-[0.15em] text-teal-800">
             Your weekly theory plan
           </p>
-          <h2 className="mt-2 break-words text-2xl font-semibold text-slate-950">{days}</h2>
+          <h2 className="mt-2 break-words text-2xl font-semibold text-slate-950">Planned study days · {days}</h2>
           <p className="mt-2 font-bold text-slate-800">
             {time(schedule.start_time)}–{time(schedule.end_time)} · {schedule.timezone}
           </p>
@@ -1272,7 +1272,8 @@ function TheorySchedulePanel({
             <strong>
               {Math.min(schedule.weekly_max_minutes, 600) / 60} theory hours in a full week
             </strong>
-            . Your assigned study times take effect automatically.
+            . In barbering, cosmetology, esthetics and nail technology, these times are reminders.
+            You can study released lessons any time outside your shop shifts.
           </p>
           <div className="mt-4 rounded-xl border border-slate-200 bg-white p-4 text-sm text-slate-800">
             <p className="font-semibold">Theory schedule and eligibility</p>

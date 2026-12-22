@@ -98,7 +98,11 @@ export async function POST(request: NextRequest) {
   }
   if (pacing?.theoryWindow?.allowed === false) {
     return NextResponse.json({
-      error: 'Playback tracking is unavailable outside your saved theory study times.',
+      error: pacing.theoryWindow.reason === 'WEEKLY_THEORY_LIMIT_REACHED'
+        ? 'You reached your weekly theory limit.'
+        : pacing.theoryWindow.reason === 'OJL_OVERLAP'
+          ? 'Clock out of the shop before starting theory.'
+          : 'Theory tracking is currently unavailable. Check your theory access details.',
       code: pacing.theoryWindow.reason || 'THEORY_WINDOW_CLOSED',
     }, { status: 403 });
   }

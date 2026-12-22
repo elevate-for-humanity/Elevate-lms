@@ -1,6 +1,6 @@
 'use client';
 
-import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import type {
   Hvac3dAction,
   Hvac3dScenePart,
@@ -220,7 +220,9 @@ export function Hvac3dTaskPlayer({ courseId, lessonId, simulationId, renderScene
     });
   }, [data, onStateChange]);
 
-  useEffect(() => {
+  // Reset task-local controls before the new task is announced or accepts
+  // input; a passive reset can erase a pin selection made after the commit.
+  useLayoutEffect(() => {
     const next = data?.simulation.task?.id ?? null;
     if (currentTask.current && next && next !== currentTask.current) {
       taskHeading.current?.focus();

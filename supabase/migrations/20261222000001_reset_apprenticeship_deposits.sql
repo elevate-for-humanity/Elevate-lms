@@ -3,6 +3,9 @@
 --
 -- Corrects the seeded defaults from 20260427000007_program_pricing.sql, where
 -- deposit_default_cents was 35% of tuition (barber $1,743) and deposit_min_cents was $600.
+--
+-- Only rows still carrying the 35% default are rewritten. The nail-technician row already
+-- records the $600 deposit confirmation (2026-11-07) and its note must stay intact.
 
 UPDATE public.program_pricing
 SET
@@ -14,10 +17,13 @@ WHERE program_slug IN (
   'cosmetology-apprenticeship',
   'nail-technician-apprenticeship',
   'esthetician-apprenticeship'
-);
+)
+AND deposit_default_cents <> 60000;
 
--- Notes currently read "<n>-hour apprenticeship. Deposit = 35% of tuition." — make the
--- correction explicit for any row whose note did not match the exact string above.
+-- Normalize any note still phrased "Deposit = 35% of tuition." that the REPLACE above
+-- did not catch — literal "Deposit = 35%" only, so the "35-percent" wording in the
+-- nail-technician confirmation note is not matched.
+
 UPDATE public.program_pricing
 SET notes = 'Registered apprenticeship. Self-pay. $600 deposit, then weekly payments.'
 WHERE program_slug IN (
@@ -26,4 +32,4 @@ WHERE program_slug IN (
   'nail-technician-apprenticeship',
   'esthetician-apprenticeship'
 )
-AND notes ILIKE '%35%';
+AND notes ILIKE '%Deposit = 35%';

@@ -3,16 +3,20 @@ import {NextRequest} from 'next/server';
 const tick=vi.hoisted(()=>vi.fn());
 const authorized=vi.hoisted(()=>vi.fn(async()=>true));
 const deployDiagnostic=vi.hoisted(()=>vi.fn(async()=>false));
+// The route now also requires the signed paris-code-repair workflow
+// identity for tick/prepare/publish/failure phases (execution-lease
+// hardening): model the worker identity the signed workflow presents.
+const worker=vi.hoisted(()=>vi.fn(async()=>({runId:7,event:'workflow_dispatch'})));
 const openhands=vi.hoisted(()=>vi.fn());
 const enqueue=vi.hoisted(()=>vi.fn());
 const getJob=vi.hoisted(()=>vi.fn());
 const runWorker=vi.hoisted(()=>vi.fn());
 vi.mock('@/lib/devstudio/paris-openhands-readiness',()=>({probeOpenHandsReadiness:openhands}));
-vi.mock('@/lib/paris-workflow-identity',()=>({authorizeParisWorkflow:authorized,authorizeParisDeploymentAppDiagnostic:deployDiagnostic}));
-vi.mock('@/lib/ai/runtime/code-repair',()=>({tickParisCodeRepairs:tick,prepareParisRepair:vi.fn(),publishParisRepair:vi.fn(),reportParisRepairFailure:vi.fn()}));
+vi.mock('@/lib/paris-workflow-identity',()=>({authorizeParisWorkflow:authorized,authorizeParisDeploymentAppDiagnostic:deployDiagnostic,readParisRepairWorker:worker,readParisProtectedMergeWorkflow:vi.fn(async()=>null)}));
+vi.mock('@/lib/ai/runtime/code-repair',()=>({tickParisCodeRepairs:tick,prepareParisRepair:vi.fn(),publishParisRepair:vi.fn(),reportParisRepairFailure:vi.fn(),reportParisDispatchFailure:vi.fn(),diagnoseParisGitHubCredential:vi.fn(),recordParisMergeResult:vi.fn(),authorizeParisProtectedMerge:vi.fn()}));
 vi.mock('@/lib/ai/runtime/repair-phase-worker',()=>({enqueueParisRepairPhase:enqueue,getParisRepairPhaseJob:getJob,runParisRepairPhaseJob:runWorker}));
 import {POST} from '@/apps/admin/app/api/cron/paris-code-repair/route';
-afterEach(()=>{vi.unstubAllEnvs();vi.restoreAllMocks();tick.mockReset();openhands.mockReset();authorized.mockReset();authorized.mockResolvedValue(true);deployDiagnostic.mockReset();deployDiagnostic.mockResolvedValue(false);enqueue.mockReset();getJob.mockReset();runWorker.mockReset();});
+afterEach(()=>{vi.unstubAllEnvs();vi.restoreAllMocks();tick.mockReset();openhands.mockReset();authorized.mockReset();authorized.mockResolvedValue(true);deployDiagnostic.mockReset();deployDiagnostic.mockResolvedValue(false);worker.mockReset();worker.mockResolvedValue({runId:7,event:'workflow_dispatch'});enqueue.mockReset();getJob.mockReset();runWorker.mockReset();});
 it('returns an actionable safe credential code to the trusted monitor',async()=>{
  vi.spyOn(console,'error').mockImplementation(()=>{});tick.mockRejectedValue(Error('PARIS_GITHUB_HTTP_401'));
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only'},body:JSON.stringify({phase:'tick'})}));expect(response.status).toBe(502);expect(await response.json()).toMatchObject({errorCode:'PARIS_GITHUB_HTTP_401'});

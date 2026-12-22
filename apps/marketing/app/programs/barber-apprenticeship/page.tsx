@@ -27,6 +27,7 @@ import { loadProgramForPage } from '@/lib/programs/load-program-page';
 import heroBanners from '@/content/heroBanners';
 
 import { BeautyEnrollmentPromotion } from '@/components/promotions/BeautyEnrollmentPromotion';
+import EngagementReelSection from '../EngagementReelSection';
 export const dynamic = 'force-dynamic';
 export const revalidate = 0;
 export const fetchCache = 'force-no-store';
@@ -432,6 +433,15 @@ export default async function BarberApprenticeshipPage() {
 
       <BeautyTheoryDailyPolicy programTitle="Barber Apprenticeship" />
       <BeautyApprenticeshipAuthority program={program} />
+
+      <EngagementReelSection
+        heading="Watch: that chair is a business"
+        src="/videos/engagement/barber-apprenticeship-reel.mp4"
+        poster="/images/engagement/barber-apprenticeship-reel.webp"
+        title="Elevate for Humanity — Barber Apprenticeship reel"
+        caption="That chair is a business. 💈 Barber Apprenticeship at Elevate for Humanity — train in a real host shop, learn from working barbers, and earn while you learn your way to a credential. Indianapolis. Start at www.elevateforhumanity.org Follow this page for training that opens doors. Would you let a student barber cut your hair with a master barber right there? Yes or no — tell us."
+        hashtags="#Barbering #BarberLove #BarberTalk #ClipperCut #BarberApprenticeship #TradeSchool #IndianapolisIN #SkilledTrades #CareerTraining #ElevateForHumanity"
+      />
 
       <section className="border-t border-sky-200 bg-white px-4 py-9 text-slate-950">
         <div className="mx-auto max-w-7xl">

@@ -14,6 +14,7 @@ import ApprenticeshipExperienceGuide from '@/components/programs/beauty/Apprenti
 import heroBanners from '@/content/heroBanners';
 import { loadProgramForPage } from '@/lib/programs/load-program-page';
 import { getStaticProgram } from '@/data/programs';
+import EngagementReelSection from '../EngagementReelSection';
 
 export const revalidate = 3600;
 
@@ -85,6 +86,14 @@ export default async function CosmetologyApprenticeshipPage() {
       >
         <BeautyApprenticeshipAuthority program={program} />
       </ProgramDetailPage>
+      <EngagementReelSection
+        heading="Watch: she does everybody's hair"
+        src="/videos/engagement/cosmetology-apprenticeship-reel.mp4"
+        poster="/images/engagement/cosmetology-apprenticeship-reel.webp"
+        title="Elevate for Humanity — Cosmetology Apprenticeship reel"
+        caption="She does everybody's hair — from a kitchen chair. 💇‍♀️ Cosmetology Apprenticeship at Elevate for Humanity in Indianapolis: that talent trains in a real salon and becomes a real credential. Start at www.elevateforhumanity.org Follow this page for training that opens doors. Who's the friend in your circle who does everybody's hair? Tag them — should they get licensed?"
+        hashtags="#HairTransformation #HairstylistLife #CosmetologyApprenticeship #HairEducation #BeautyProfessional #SalonLife #IndianapolisIN #Apprenticeship #WorkforceDevelopment #ElevateForHumanity"
+      />
     </>
   );
 }

@@ -4,6 +4,7 @@ import ProgramDetailPage from '@/components/programs/ProgramDetailPage';
 import heroBanners from '@/content/heroBanners';
 import { notFound } from 'next/navigation';
 import Link from 'next/link';
+import EngagementReelSection from '../EngagementReelSection';
 
 export const revalidate = 3600;
 
@@ -82,6 +83,14 @@ export default async function CdlTrainingPage() {
             </div>
           </section>
         }
+      />
+      <EngagementReelSection
+        heading="Watch: warehouse floor or truck keys?"
+        src="/videos/engagement/cdl-training-reel.mp4"
+        poster="/images/engagement/cdl-training-reel.webp"
+        title="Elevate for Humanity — CDL training reel"
+        caption="Same hours. Two different lives. 🚛 CDL training at Elevate for Humanity — real trucks, yard practice, and pre-trip inspections with instructors beside you. Indianapolis, the Crossroads of America. Start at www.elevateforhumanity.org Follow this page for training that opens doors. Warehouse job or truck keys — which are you picking, and why?"
+        hashtags="#CDLTraining #TruckingJobs #SemiTruck #PreTrip #CDLSchool #IndianapolisIN #Apprenticeship #SkilledTrades #WorkforceDevelopment #ElevateForHumanity"
       />
       <section className="border-t border-slate-200 bg-slate-950 px-4 py-12 text-white">
         <div className="mx-auto flex max-w-6xl flex-col gap-5 sm:flex-row sm:items-center sm:justify-between">

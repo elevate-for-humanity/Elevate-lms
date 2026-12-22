@@ -9,6 +9,7 @@ import {
 } from '@/lib/programs/public-programs-page';
 import { WORKONE_INDY_INTAKE_URL } from '@/lib/programs/funding-registry';
 import { ProgramsExplorer } from './ProgramsExplorer';
+import EngagementReelSection from './EngagementReelSection';
 import PublicCatalogCard from '@/components/programs/PublicCatalogCard';
 import { HomeProgramShowcase } from '@/components/home/HomeProgramShowcase';
 
@@ -105,6 +106,15 @@ export default async function ProgramsPage() {
           </div>
         </section>
       )}
+
+      <EngagementReelSection
+        heading="Watch: what if school paid you?"
+        src="/videos/engagement/apprenticeships-earn-while-you-learn.mp4"
+        poster="/images/engagement/apprenticeships-earn-while-you-learn.webp"
+        title="Elevate for Humanity apprenticeships — earn while you learn"
+        caption="What if school paid you? 💰 Elevate for Humanity apprenticeships in Indianapolis put you inside real shops and salons, earning while you learn toward a real credential. Start at www.elevateforhumanity.org Follow this page for training that opens doors. What trade would you pick if you got paid while you learned it? Drop yours below."
+        hashtags="#WorkforceDevelopment #TradeSchool #CareerChange #Apprenticeship #SkilledTrades #IndianapolisIN #CareerTraining #AdultEducation #IndyJobs #ElevateForHumanity"
+      />
 
       <section className="bg-slate-950 py-14 text-white">
         <div className="mx-auto max-w-4xl px-6 text-center">

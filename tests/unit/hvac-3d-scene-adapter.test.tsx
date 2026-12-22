@@ -30,7 +30,7 @@ vi.mock('@react-three/drei', () => ({
   RoundedBox: ({ children }: { children?: ReactNode }) => <div>{children}</div>,
 }));
 
-import Hvac3dTaskPlayer from '@/components/lms/Hvac3dTaskPlayer';
+import Hvac3dTaskPlayer, { type Hvac3dPlayerState } from '@/components/lms/Hvac3dTaskPlayer';
 import {
   buildHvac3dTaskView,
   replayHvac3dActions,
@@ -214,6 +214,47 @@ describe('toHvacSceneProps', () => {
 });
 
 describe('Hvac3dTaskPlayer with a real library scene through the adapter', () => {
+  it('keeps the first pin selection made when the next saved task is announced', async () => {
+    let selections = 0;
+    const selectWhenReady = (state: Hvac3dPlayerState) => {
+      if (state.task?.id !== 'connect-detector') return;
+      // The new task is observable after its DOM commits. Exercise an input
+      // at that boundary without a sleep or waiting for a later effect.
+      selections += 1;
+      pin(document.body, 'hose-center').click();
+    };
+    const { container } = render(
+      <Hvac3dTaskPlayer
+        courseId={courseId}
+        lessonId={definition.lessonId}
+        simulationId={definition.id}
+        renderScene={(props) => renderHvac3dScene('manifold-gauge-set', props)}
+        onStateChange={selectWhenReady}
+      />,
+    );
+    expect(await screen.findByText('Find the low-side gauge')).toBeTruthy();
+    fireEvent.click(pin(container, 'low-gauge'));
+    expect(await screen.findByText('Connect the leak detector')).toBeTruthy();
+
+    expect(selections).toBe(1);
+    expect(pin(container, 'hose-center').getAttribute('aria-pressed')).toBe('true');
+    expect(postedRequests()).toHaveLength(1);
+    const attach = screen.getByRole('button', { name: 'Attach Leak detector' });
+    expect(attach).toBeEnabled();
+    fireEvent.click(attach);
+    expect(await screen.findByText('Find the high-side gauge')).toBeTruthy();
+    expect(postedRequests()).toHaveLength(2);
+    expect(postedRequests()[1]).toMatchObject({
+      expectedRevision: 1,
+      action: {
+        type: 'attach-tool',
+        taskId: 'connect-detector',
+        toolId: 'leak-detector',
+        partId: 'hose-center',
+      },
+    });
+  });
+
   it('plays the manifold exercise end to end on scene pins', async () => {
     const { container } = render(
       <Hvac3dTaskPlayer

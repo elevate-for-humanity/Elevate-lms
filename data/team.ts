@@ -40,20 +40,6 @@ export const TEAM: TeamMember[] = [
     ],
   },
   {
-    id: '2',
-    name: 'Jozanna George',
-    title: 'Director of Enrollment & Beauty Industry Programs',
-    orgRole: 'Nail & Esthetics Industry Leadership',
-    bio: 'Jozanna George is a multi-licensed beauty professional holding Nail Technician, Nail Instructor, and Esthetician licenses. Through Mesmerized by Beauty Cosmetology Academy, she leads beauty-industry education and brings hands-on experience in nail care, skincare, sanitation, client consultation, salon and spa professionalism, technical skill development, and student preparation. At Elevate for Humanity, she directs enrollment and beauty-industry programs and supports Nail Technician and Esthetician apprentices from application through career readiness.',
-    headshotSrc: '/images/jozanna-george.jpg',
-    email: 'jozanna@elevateforhumanity.org',
-    credentials: [
-      'Indiana Nail Technician License',
-      'Indiana Nail Instructor License',
-      'Indiana Esthetician License',
-    ],
-  },
-  {
     id: '3',
     name: 'Dr. Carlina Wilkes',
     title: 'Executive Director of Financial Operations & Organizational Compliance',
@@ -186,6 +172,6 @@ Her teaching emphasizes hands-on learning, digital literacy, problem-solving, co
 
 export const FOUNDER = TEAM[0];
 
-/** Members to show in the homepage preview (founder + 3 others) */
-export const TEAM_PREVIEW = [TEAM[0], TEAM[2], TEAM[1], TEAM[3]];
+/** Public preview: keep the founder and the two remaining established members. */
+export const TEAM_PREVIEW = TEAM.filter((member) => ['1', '3', '5'].includes(member.id));
 

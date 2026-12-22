@@ -35,13 +35,6 @@ const faculty: Card[] = [
     image: '/images/hvac-training-vibrant-2026.webp',
     imageAlt: 'Illustrative HVAC training scene; not a portrait of David Nazario',
   },
-  {
-    name: 'Jozanna George', role: 'Program holder and independent host-shop partner',
-    area: 'Esthetics and nail technology',
-    offerings: ['Esthetics supervision and coordination', 'Nail technology supervision and coordination', 'Supervised host-shop training'],
-    image: '/images/jozanna-george.jpg', imageAlt: 'Jozanna George', portrait: true,
-    href: '/about/team/jozanna-george',
-  },
 ];
 
 const coordinators: Card[] = [
@@ -76,11 +69,6 @@ const hostShops: Card[] = [
     name: 'Salon Saloon LLC', role: 'Independent host-shop partner', area: 'Beauty trades',
     offerings: ['Supervised beauty-trade workplace experience'],
     image: '/images/partners/salon-saloon-official.webp', imageAlt: 'Salon Saloon promotional image',
-  },
-  {
-    name: 'Mesmerized by Beauty', role: 'Independent host-shop partner', area: 'Esthetics and nails',
-    offerings: ['Supervised esthetics workplace experience', 'Supervised nail technology workplace experience'],
-    image: '/images/partners/mesmerized-by-beauty/downtown-esthetician-program.webp', imageAlt: 'Mesmerized by Beauty esthetics training space',
   },
 ];
 

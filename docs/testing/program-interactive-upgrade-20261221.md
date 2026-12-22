@@ -127,3 +127,8 @@ until authenticated live acceptance exists.
 ### Workbook schema relationship correction
 
 The exact-head repository integrity check detected an invalid `digital_workbook_sections.course_id` query in the new report. Sections belong to lessons through `lesson_id`; the loader now follows the loaded canonical lesson IDs in bounded batches and attributes sections to their lesson's course. A real-schema fixture covers a section linked to a lesson beyond page one and excludes unrelated/unlinked sections. The three affected suites pass (28 tests); the repository schema-drift audit exits successfully with no new signatures. No database migration or learner data change is required.
+
+
+### Explicit beauty WebGL fallback
+
+Hosted Chromium showed that a missing WebGL context can fail outside React's render error path before the beauty activity displays its learner fallback. The beauty station now checks WebGL support before mounting Three/Fiber. When unavailable it renders the existing status and leaves the labeled keyboard/touch controls usable; it does not create a canvas, grade work, award hours or change learner records. The existing real-browser fallback cases remain the acceptance proof.

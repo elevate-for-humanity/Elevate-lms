@@ -366,9 +366,16 @@ export default function WorkbookStation3D({
   const [active, setActive] = useState<Point | null>(null);
   const [visited, setVisited] = useState<Set<string>>(new Set());
   const [reduceMotion, setReduceMotion] = useState(false);
+  const [webglReady, setWebglReady] = useState<boolean | null>(null);
   useEffect(() => {
     const query = window.matchMedia('(prefers-reduced-motion: reduce)');
     setReduceMotion(query.matches);
+    const canvas = document.createElement('canvas');
+    try {
+      setWebglReady(Boolean(canvas.getContext('webgl2') ?? canvas.getContext('webgl')));
+    } catch {
+      setWebglReady(false);
+    }
   }, []);
   const selected =
     selectedPointId === undefined
@@ -392,13 +399,18 @@ export default function WorkbookStation3D({
         </p>
       </div>
       <div className="h-[340px] w-full bg-slate-100 sm:h-[400px]">
-        <ErrorBoundary
-          fallback={
+        {webglReady === null ? (
+          <p role="status" className="p-4">
+            Checking 3D support… The labeled area controls remain available.
+          </p>
+        ) : webglReady ? (
+          <ErrorBoundary
+            fallback={
             <p role="status" className="my-4 rounded-xl bg-stone-100 p-4">
               The 3D view could not load. Use the labeled area controls to continue this practice.
             </p>
-          }
-        >
+            }
+          >
           <Canvas camera={{ position: [2.4, 1.6, 2.6], fov: 45 }} gl={{ antialias: true }}>
             <ambientLight intensity={0.6} />
             <directionalLight position={[4, 6, 4]} intensity={1} />
@@ -422,7 +434,13 @@ export default function WorkbookStation3D({
               autoRotateSpeed={0.6}
             />
           </Canvas>
-        </ErrorBoundary>
+
+          </ErrorBoundary>
+        ) : (
+            <p role="status" className="my-4 rounded-xl bg-stone-100 p-4">
+              The 3D view could not load. Use the labeled area controls to continue this practice.
+            </p>
+        )}
       </div>
       {showControls && (
         <div className="space-y-3 px-4 py-4">

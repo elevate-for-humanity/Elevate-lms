@@ -125,7 +125,7 @@ test('checkpoint polling returns all canonical lessons without producer artifact
  const result=await loadCheckpointPage(db,id(8));assert.equal(result.ultimate_lesson_builds.length,2);
  assert.deepEqual(result.publishedItems.map(x=>x.id),[id(2),id(4),id(5),id(6)]);
  assert.equal(result.publishedItems[3].type,'quiz');
- assert.equal(result.publishedItems[2].previewUrl,'/api/admin/course-builder/preview?courseId='+id(1)+'&lessonId='+id(5));
+ assert.equal(result.publishedItems[2].previewUrl,'/api/admin/ultimate-course-builder/learner-preview?courseId='+id(1)+'&lessonId='+id(5));
  assert.equal(result.ultimate_lesson_builds[1].hasCheckpoint,false);
  assert.ok(result.ultimate_lesson_builds.every(row=>row.preview.videoUrl));
  assert.ok(selections[0].includes('competencies:profile->competencies,canonicalLessonIds:profile->canonicalLessonIds'));

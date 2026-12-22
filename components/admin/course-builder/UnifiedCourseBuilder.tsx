@@ -432,7 +432,7 @@ export default function UnifiedCourseBuilder({
           </header>
           <div ref={setPreviewTarget} className="min-h-0 flex-1 overflow-auto">
             {!currentBuildId && selectedCourse && <iframe loading="lazy" title={selectedCourse.title+' — learner preview'}
-              src={'/api/admin/course-builder/preview?'+new URLSearchParams({courseId:selectedCourse.id,revision:String(previewRevision),...(requestedLessonId?{lessonId:requestedLessonId}:{})})}
+              src={'/api/admin/ultimate-course-builder/learner-preview?'+new URLSearchParams({courseId:selectedCourse.id,revision:String(previewRevision),...(requestedLessonId?{lessonId:requestedLessonId}:{})})}
               className="h-full min-h-0 w-full border-0 bg-white" allow="autoplay; fullscreen" />}
           </div>
         </section>}

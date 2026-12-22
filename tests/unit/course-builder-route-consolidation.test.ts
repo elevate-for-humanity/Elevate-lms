@@ -65,7 +65,7 @@ describe('Admin UI route consolidation', () => {
       'utf8',
     );
     const previewRoute = readFileSync(
-      path.join(root, 'apps/admin/app/api/admin/course-builder/preview/route.ts'),
+      path.join(root, 'apps/admin/app/api/admin/ultimate-course-builder/learner-preview/route.ts'),
       'utf8',
     );
     const lmsPreviewRoute = readFileSync(

@@ -74,6 +74,7 @@ overrides:
   onnxruntime-node>adm-zip: 0.6.1
   onnxruntime-web>protobufjs: 7.6.5
   path-to-regexp: ^8.4.2
+  parse5: 8.1.1
   picomatch@2: file:./packages/bounded-picomatch-2
   picomatch@4: file:./packages/bounded-picomatch-4
   playwright: 1.57.0

@@ -38,8 +38,8 @@ export const BARBER_PROGRAM = {
   totalCostFormatted: '$5,080',
 
   // Funding
-  fundingOptions: ['WIOA', 'Apprenticeship Grants', 'Self-Pay', 'Payment Plans'],
-  wioaEligible: true,
+  fundingOptions: ['Self-Pay', 'Payment Plans'],
+  wioaEligible: false,
   apprenticeshipRegistered: true,
   registrationNumber: 'IN-2024-0001', // USDOL registration
 
@@ -97,8 +97,8 @@ export const COSMETOLOGY_PROGRAM = {
   totalCostFormatted: '$5,080',
 
   // Funding
-  fundingOptions: ['WIOA', 'Apprenticeship Grants', 'Self-Pay', 'Payment Plans'],
-  wioaEligible: true,
+  fundingOptions: ['Self-Pay', 'Payment Plans'],
+  wioaEligible: false,
   apprenticeshipRegistered: true,
 
   // Certification

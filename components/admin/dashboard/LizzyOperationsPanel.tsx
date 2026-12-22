@@ -21,7 +21,7 @@ export function LizzyOperationsPanel({
   return (
     <div className="flex h-full flex-col overflow-hidden bg-white">
       <div className="border-b border-slate-200 px-4 py-3">
-        <h2 className="text-sm font-bold text-slate-900">Operations — live intake</h2>
+        <h2 className="text-sm font-bold text-slate-900">Operations—live intake</h2>
         <p className="text-xs text-slate-500 mt-0.5">
           Employer, program holder, and student applications from Supabase (no placeholder data).
         </p>
@@ -80,7 +80,7 @@ export function LizzyOperationsPanel({
                   {app.full_name || [app.first_name, app.last_name].filter(Boolean).join(' ') || app.email || app.id.slice(0, 8)}
                 </p>
                 <p className="text-xs text-slate-500 truncate">
-                  {app.program_interest ?? 'Program TBD'} ·{' '}
+                  {app.program_interest ? `${app.program_interest} · ` : null}
                   <span className={app.status === 'pending_funding' ? 'text-amber-700 font-medium' : ''}>
                     {app.status}
                   </span>
@@ -124,7 +124,7 @@ function QueueCard({
         <span className="text-xs font-semibold text-slate-800">{label}</span>
       </div>
       {count !== null ? (
-        <p className={`text-2xl font-black tabular-nums ${urgent ? 'text-rose-600' : 'text-slate-900'}`}>{count}</p>
+        <p className={`text-2xl font-black tabular-nums ${urgent ? 'text-rose-600' : 'text-slate-900'}`>{count}</p>
       ) : (
         <p className="text-xs text-slate-500">{detail}</p>
       )}

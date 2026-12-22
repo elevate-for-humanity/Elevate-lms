@@ -1,6 +1,6 @@
 // Original practice questions. answer indexes are zero-based; 80 is Elevate's
 // practice mastery threshold, not a representation of the sponsor's cut score.
-const answerPositions=[1,2,3,0,2,1,3,0,2,1,3,0,2,0,3,1,0,2,1,3,2,0,3,1,2];
+const answerPositions=[1,2,3,0,2,1,3,0,2,1,3,0,2,0,3,1,0,2,1,3,2,0,3,1,2,3,0,1,2,3];
 const q=(id,domain,objective,question,options,answerIndex,explanation)=>{
  const correctAnswer=answerPositions[Number(id.slice(-2))-1];
  const rotated=[...options];
@@ -33,7 +33,25 @@ export const finalQuestions=[
  q('final-23','4','4.2.3','An outstanding check is already correctly recorded in the ledger. What additional book entry is required solely for that timing item?',['Debit the expense again','Credit revenue','No duplicate book entry','Debit Cash'],2,'The timing difference adjusts the bank side; the original book entry already exists.'),
  q('final-24','4','4.3.4','Sales are $50,000 and cost of goods sold $32,500. What is gross margin?',['65%','35%','17.5%','$50,000'],1,'Gross profit is $17,500; $17,500 ÷ $50,000 = 35%.'),
  q('final-25','4','4.3.5','Sales rise 15% while gross margin falls from 42% to 34%. What is the best next step?',['Assume cash increased 15%','Ignore costs because sales rose','Investigate pricing, product mix and purchase costs using supporting records','Record the margin difference as a loan'],2,'Sales growth alone does not explain profitability. Examine supported drivers of the margin change.'),
+ q('final-26','1','1.3.3','At month end, $600 of wages have been earned by employees but will be paid next month. Which adjusting entry is required?',['Debit Cash; credit Wages Revenue','Debit Wages Payable; credit Wages Expense','Debit Wages Expense; credit Wages Payable','No entry until cash is paid'],2,'Accrual accounting recognizes the current-period wage expense and the unpaid liability before cash is paid.'),
+ q('final-27','2','2.2.2','Beginning inventory is $4,200, purchases are $9,800, and ending inventory is $3,500. What is cost of goods sold?',['$10,500','$17,500','$6,300','$14,000'],0,'Cost of goods sold equals beginning inventory plus purchases minus ending inventory: $4,200 + $9,800 − $3,500 = $10,500.'),
+ q('final-28','4','4.2.3','The bank deducted a $120 customer NSF payment that remains recorded as cash in the ledger. What book-side correction is needed?',['Increase Cash and Accounts Receivable','Reduce Cash and restore Accounts Receivable','Reduce Cash and record Sales Revenue','Adjust only the bank side'],1,'The books must reduce cash and restore the customer receivable because the collection did not clear.'),
+ q('final-29','3','3.3.2','Beginning retained earnings are $28,000, net income is $7,500, and dividends are $2,000. What are ending retained earnings?',['$33,500','$37,500','$22,500','$30,000'],0,'Ending retained earnings equal beginning retained earnings plus net income minus dividends: $33,500.'),
+ q('final-30','4','4.3.4','Current assets are $18,000 and current liabilities are $12,000. What is the current ratio?',['0.67','$6,000','1.5','30,000'],2,'The current ratio is current assets divided by current liabilities: $18,000 ÷ $12,000 = 1.5.'),
 ];
+
+export const finalAssessmentPolicy=Object.freeze({
+ durationMinutes:50,
+ passingScore:80,
+ questionCount:30,
+ attemptsBeforeReview:2,
+ requireAllDomainsComplete:true,
+ requireCapstoneApproval:true,
+ randomizeQuestions:true,
+ randomizeOptions:true,
+ readinessRule:'Score at least 80% within 50 minutes after completing all four domains and receiving capstone approval.',
+ weakAreaReview:['debits and credits','adjusting entries','bank reconciliation','inventory and cost of goods sold','liabilities and equity','financial statement analysis'],
+});
 
 export const capstone={id:'icbp-capstone',domain:'4',title:'Complete a Month-End Bookkeeping File',objectives:['1.2.4','1.3.3','2.4.1','3.4.3','4.1.1','4.2.2','4.3.1'],
  teaching:`Use a fictional service-and-retail business and create an auditable month-end file. Start with zero balances. Record the following dated events in the stated order: owner cash contribution $10,000; bank borrowing $5,000; equipment purchased for $6,000 cash; supplies purchased on credit $600; rent paid $1,000; services invoiced on credit $3,000; customer collection $2,000; wages paid $800; cash service revenue $1,500; supplier payment $400; customer advance for future service $900; owner drawing $300. Assume no sales taxes or inventory cost in this fictional service example. Every amount is exercise data, not a statutory rate or real learner record.

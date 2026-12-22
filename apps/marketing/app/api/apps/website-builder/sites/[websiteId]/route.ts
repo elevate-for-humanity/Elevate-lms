@@ -79,6 +79,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
   const backdropErrors = [...validateHeroBackdropFields(configPatch), ...validateFooterContactFields(configPatch), ...validateFooterPresentationFields(configPatch)];
   if (backdropErrors.length) return NextResponse.json({ error: 'Invalid website presentation configuration.', validation: { valid: false, errors: backdropErrors } }, { status: 422 });
   const merged = markWebsiteDraftAuthored(bridgeLegacyPatchIntoComposition(mergeSiteConfig(existing, configPatch), configPatch, existing), existing);
+  if (existing.meta?.designQuality === 'premium') merged.meta = { ...merged.meta, designQuality: 'premium' };
 
   // Verification state is server authority. Never trust claims embedded in a
   // browser-supplied site_config, even when the rest of the draft is editable.
@@ -103,7 +104,7 @@ export async function PATCH(request: NextRequest, { params }: { params: Promise<
     }
   }
 
-  let validation = validateSiteConfig(merged);
+  let validation = validateSiteConfig(merged, { forPublication: body.publish === true });
   if (body.publish === true) {
     const target = requestedSubdomain !== undefined ? requestedSubdomain : site.subdomain;
     if (!target) return NextResponse.json({ error: 'Choose a valid subdomain before publishing' }, { status: 400 });

@@ -1,0 +1,36 @@
+name: PR 3444 Merge Resolver
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+concurrency:
+  group: pr-3444-merge-resolver
+  cancel-in-progress: false
+
+jobs:
+  resolve-3444:
+    name: Resolve PR 3444 merge conflicts
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    steps:
+      - name: Checkout PR 3444 branch with full history
+        uses: actions/checkout@v4
+        with:
+          ref: fix/enrollment-exam-validation-20261221
+          fetch-depth: 0
+
+      - name: Merge main into the branch and resolve the three conflicts
+        run: bash scripts/merge-3444-fix.sh
+
+      - name: Re-trigger CI on the new merge commit
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh pr close 3444 --comment "Reopening to trigger CI on the merge commit."
+          gh pr reopen 3444
+          gh pr view 3444 --json headRefOid,mergeable,mergeStateStatus

@@ -1,6 +1,6 @@
 'use client';
 
-import { useId, useState, type ReactNode } from 'react';
+import { useId, useRef, useState, type ReactNode } from 'react';
 import ImmersiveLab from './ImmersiveLab';
 import { scenarioEnvironment, scenarioStationModel } from '@/lib/lms/immersive-lab.mjs';
 import {
@@ -73,6 +73,9 @@ export default function ScenarioSimulator({
   const [calcState, setCalcState] = useState<Record<number, string>>({});
 
   const [saving, setSaving] = useState(false);
+  // React state does not synchronously lock a second event or a mesh callback.
+  // Freeze the authored responses until this exact attempt has a response.
+  const requestLock = useRef(false);
   const [result, setResult] = useState<AttemptResult | null>(null);
   const [saveError, setSaveError] = useState('');
 
@@ -85,6 +88,7 @@ export default function ScenarioSimulator({
   const canSubmit = config.steps.every((step, index) => stepComplete(step, index));
 
   function restart() {
+    if (requestLock.current) return;
     const initial: Record<number, Array<boolean | null>> = {};
     config.steps.forEach((step, index) => {
       if (step.kind === 'inspect') initial[index] = new Array(step.items.length).fill(null);
@@ -97,7 +101,8 @@ export default function ScenarioSimulator({
   }
 
   async function submit() {
-    if (!canSubmit) return;
+    if (!canSubmit || requestLock.current) return;
+    requestLock.current = true;
     setSaving(true);
     setSaveError('');
     const responses = new Array(scenarioResponseCount(config)).fill(0);
@@ -138,6 +143,7 @@ export default function ScenarioSimulator({
     } catch (error) {
       setSaveError(error instanceof Error ? error.message : 'Progress could not be saved');
     } finally {
+      requestLock.current = false;
       setSaving(false);
     }
   }
@@ -158,6 +164,7 @@ export default function ScenarioSimulator({
         })) : undefined,
       }))}
       onAction={(id, actionId) => {
+        if (requestLock.current) return;
         const index = config.steps.findIndex(step => step.id === id);
         const step = config.steps[index];
         const optionIndex = Number(actionId);
@@ -216,7 +223,7 @@ export default function ScenarioSimulator({
 
       {renderWorkspace((active) => <div className="mt-5 space-y-6">
         {config.steps.map((step, index) => (
-          <fieldset key={step.id} hidden={active !== null && active !== step.id} id={`${targetPrefix}-${step.id}`} tabIndex={-1} className="rounded-xl border border-slate-200 p-4">
+          <fieldset key={step.id} disabled={saving} hidden={active !== null && active !== step.id} id={`${targetPrefix}-${step.id}`} tabIndex={-1} className="rounded-xl border border-slate-200 p-4">
             <legend className="px-1 text-sm font-extrabold text-slate-900">
               Step {index + 1} — {step.title}
             </legend>
@@ -239,15 +246,16 @@ export default function ScenarioSimulator({
                             key={choice.label}
                             type="button"
                             aria-pressed={selected}
-                            onClick={() =>
+                            onClick={() => {
+                              if (requestLock.current) return;
                               setInspectState((prev) => {
                                 const next = { ...prev };
                                 const items = [...(next[index] ?? [])];
                                 items[itemIndex] = choice.value;
                                 next[index] = items;
                                 return next;
-                              })
-                            }
+                              });
+                            }}
                             className={`rounded-lg px-3 py-1.5 text-xs font-bold ${
                               selected
                                 ? 'bg-indigo-700 text-white'
@@ -273,7 +281,10 @@ export default function ScenarioSimulator({
                       key={option}
                       type="button"
                       aria-pressed={selected}
-                      onClick={() => setDecideState((prev) => ({ ...prev, [index]: optionIndex }))}
+                      onClick={() => {
+                        if (requestLock.current) return;
+                        setDecideState((prev) => ({ ...prev, [index]: optionIndex }));
+                      }}
                       className={`block w-full rounded-lg px-3 py-2 text-left text-sm font-semibold ${
                         selected
                           ? 'bg-indigo-700 text-white'
@@ -293,9 +304,11 @@ export default function ScenarioSimulator({
                   type="number"
                   inputMode="decimal"
                   value={calcState[index] ?? ''}
-                  onChange={(event) =>
-                    setCalcState((prev) => ({ ...prev, [index]: event.target.value }))
-                  }
+                  onChange={(event) => {
+                    if (requestLock.current) return;
+                    const value = event.target.value;
+                    setCalcState((prev) => ({ ...prev, [index]: value }));
+                  }}
                   className="w-40 rounded-lg border border-slate-300 px-3 py-2 text-sm font-bold"
                   placeholder="Your answer"
                   aria-label={step.title}
@@ -362,6 +375,7 @@ export default function ScenarioSimulator({
           <button
             type="button"
             onClick={restart}
+            disabled={saving}
             className="mt-4 inline-flex items-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-bold text-white"
           >
             <RotateCcw className="h-4 w-4" /> Run the lab again

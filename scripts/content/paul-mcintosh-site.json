@@ -1,0 +1,912 @@
+{
+  "seo": {
+    "title": "Paul McIntosh | Leadership, Education & Creative Media",
+    "keywords": [
+      "Paul McIntosh",
+      "Indianapolis",
+      "Y&M Productions Academy",
+      "mentorship",
+      "creative media",
+      "program development"
+    ],
+    "description": "Meet Indianapolis program leader, mentor and creative professional Paul McIntosh. Explore leadership, education, music, media and community partnerships."
+  },
+  "meta": {
+    "designQuality": "premium",
+    "designPreferences": {
+      "template": "executive",
+      "layout": "split",
+      "density": "comfortable",
+      "speaker": "warm",
+      "narration": false,
+      "imageStyle": "customer"
+    },
+    "designDirection": "executive",
+    "siteKind": "professional_portfolio",
+    "customerAuthoredAt": "2026-12-21T11:00:00.000Z",
+    "headerCtaText": "Let’s connect"
+  },
+  "pages": [
+    {
+      "id": "home",
+      "seo": {
+        "title": "Home | Paul McIntosh",
+        "description": "Leadership, education and creative media with Paul McIntosh in Indianapolis."
+      },
+      "slug": "/",
+      "title": "Home",
+      "navLabel": "Home",
+      "sections": [
+        {
+          "id": "home_hero",
+          "type": "hero",
+          "content": {
+            "text": "I’m Paul McIntosh—bringing people, ideas and opportunities together through education, music, media and community service.",
+            "image": "/images/people/paul-mcintosh.webp",
+            "title": "Leadership. Creativity. Purpose.",
+            "eyebrow": "PAUL MCINTOSH · INDIANAPOLIS",
+            "imageAlt": "Paul McIntosh, Indianapolis program leader and creative professional",
+            "buttonHref": "/creative-community",
+            "buttonText": "Explore my work",
+            "titleLines": [
+              "Leadership.",
+              "Creativity.",
+              "Purpose."
+            ],
+            "titleHighlight": "Purpose.",
+            "secondaryButtonText": "Meet Paul",
+            "secondaryButtonHref": "/about",
+            "imageCaption": "CEO, Y&M Productions Academy · Director of Programs, Elevate for Humanity",
+            "highlights": [
+              {
+                "title": "Lead with purpose",
+                "text": "Programs & partnerships"
+              },
+              {
+                "title": "Create with meaning",
+                "text": "Music & media"
+              },
+              {
+                "title": "Invest in people",
+                "text": "Mentorship & community"
+              }
+            ]
+          },
+          "visible": true,
+          "settings": {
+            "layout": "split",
+            "mobileOrder": "copy-first",
+            "imageFit": "cover"
+          }
+        },
+        {
+          "id": "home_roles",
+          "type": "services",
+          "visible": true,
+          "content": {
+            "title": "One purpose. Many ways to make an impact.",
+            "eyebrow": "LEADERSHIP & SERVICE",
+            "items": [
+              {
+                "title": "Y&M Productions Academy",
+                "description": "Music, media, education and mentorship, with opportunities for youth and young adults to develop creative abilities.",
+                "href": "/creative-community",
+                "buttonText": "Explore the academy"
+              },
+              {
+                "title": "Elevate for Humanity",
+                "description": "Program development, educational access, workforce readiness and community partnerships.",
+                "href": "/leadership",
+                "buttonText": "Explore leadership"
+              }
+            ]
+          },
+          "settings": {
+            "numbered": true,
+            "variant": "band"
+          }
+        },
+        {
+          "id": "home_story",
+          "type": "rich_text",
+          "visible": true,
+          "content": {
+            "title": "Opportunity begins with someone who believes.",
+            "text": "I’m an Indianapolis-based program leader, entrepreneur, mentor and creative professional. My background spans technology instruction, youth development, workforce training and creative production.\n\nI believe in creating pathways for others to discover their purpose, develop their skills and achieve sustainable success.",
+            "image": "/images/people/paul-mcintosh.webp",
+            "imageAlt": "Professional portrait of Paul McIntosh",
+            "eyebrow": "MEET PAUL",
+            "buttonText": "Read my story",
+            "buttonHref": "/about"
+          },
+          "settings": {
+            "layout": "split",
+            "imagePosition": "left"
+          }
+        },
+        {
+          "id": "home_explore",
+          "type": "services",
+          "visible": true,
+          "content": {
+            "title": "Explore my world.",
+            "eyebrow": "EXPLORE THE FULL WEBSITE",
+            "items": [
+              {
+                "title": "About Paul",
+                "description": "My biography, mission, professional experience and downloadable résumé.",
+                "href": "/about",
+                "buttonText": "Get to know Paul"
+              },
+              {
+                "title": "Leadership & community",
+                "description": "Programs, mentorship, community partnerships and Real Men Read Books!!",
+                "href": "/leadership",
+                "buttonText": "Explore community work"
+              },
+              {
+                "title": "Music & creative media",
+                "description": "Music production, podcasting, video, live sound, DJ services and creative education.",
+                "href": "/creative-community",
+                "buttonText": "Explore creative services"
+              }
+            ]
+          },
+          "settings": {
+            "numbered": true,
+            "variant": ""
+          }
+        },
+        {
+          "id": "home_creative",
+          "type": "rich_text",
+          "visible": true,
+          "content": {
+            "title": "Give your idea a voice.",
+            "text": "Through Y&M Productions Academy, I connect creative and technical experience to support storytelling, education, entertainment and community engagement.\n\nBring your music, podcast, video or learning-program idea. Let’s discuss the message you want to share.",
+            "image": "/images/people/paul-music-editorial.webp",
+            "imageAlt": "Close-up of an audio mixing console",
+            "eyebrow": "MUSIC · MEDIA · EDUCATION",
+            "buttonText": "Explore creative services",
+            "buttonHref": "/creative-community",
+            "imageCaption": "Representative studio photo · Denny Müller / Unsplash"
+          },
+          "settings": {
+            "layout": "split",
+            "imagePosition": "right"
+          }
+        },
+        {
+          "id": "home_books",
+          "type": "rich_text",
+          "visible": true,
+          "content": {
+            "title": "Growth starts with a good conversation.",
+            "text": "Real Men Read Books!! is a planned men’s book-club initiative encouraging mental, physical, emotional and spiritual growth through reading and shared life experiences.\n\nThe initial audience is men and young men ages 15 and older. Planned launch: January 15, 2027.",
+            "image": "/images/people/paul-reading-editorial.webp",
+            "imageAlt": "An open book, reading glasses and a cup of coffee",
+            "eyebrow": "REAL MEN READ BOOKS!!",
+            "buttonText": "Explore the initiative",
+            "buttonHref": "/leadership",
+            "imageCaption": "Editorial reading photo · Kat von Wood / Unsplash"
+          },
+          "settings": {
+            "layout": "split",
+            "imagePosition": "left"
+          }
+        },
+        {
+          "id": "home_partners",
+          "type": "services",
+          "visible": true,
+          "content": {
+            "title": "Build something meaningful together.",
+            "eyebrow": "LET’S COLLABORATE",
+            "items": [
+              {
+                "title": "Schools & youth organizations",
+                "description": "Connect about music education, technology instruction and mentorship.",
+                "href": "/contact",
+                "buttonText": "Start a conversation"
+              },
+              {
+                "title": "Businesses & nonprofits",
+                "description": "Explore community outreach, workforce resources and collaborative programming.",
+                "href": "/contact",
+                "buttonText": "Discuss a partnership"
+              },
+              {
+                "title": "Artists & creative teams",
+                "description": "Discuss the scope and direction of a music, media or production project.",
+                "href": "/contact",
+                "buttonText": "Discuss your project"
+              }
+            ]
+          },
+          "settings": {
+            "numbered": true,
+            "variant": "band"
+          }
+        },
+        {
+          "id": "home_cta",
+          "type": "cta",
+          "visible": true,
+          "content": {
+            "title": "Building people. Creating opportunities. Transforming communities.",
+            "text": "Tell me about your organization, your idea and the people you want to reach.",
+            "buttonText": "Start a conversation",
+            "buttonHref": "/contact"
+          },
+          "settings": {}
+        }
+      ],
+      "showInNavigation": true
+    },
+    {
+      "id": "about",
+      "seo": {
+        "title": "About | Paul McIntosh",
+        "description": "Paul McIntosh’s biography, mission and vision."
+      },
+      "slug": "/about",
+      "title": "About Paul",
+      "navLabel": "About Paul",
+      "sections": [
+        {
+          "id": "about_hero",
+          "type": "hero",
+          "content": {
+            "text": "An Indianapolis native connecting practical knowledge, creative expression and a commitment to people.",
+            "title": "A career built on service.",
+            "eyebrow": "MEET PAUL MCINTOSH",
+            "buttonHref": "https://www.elevateforhumanity.org/docs/paul-mcintosh/Paul-McIntosh-Resume.pdf",
+            "buttonText": "Download my résumé",
+            "image": "/images/people/paul-mcintosh.webp",
+            "imageAlt": "Paul McIntosh, Indianapolis program leader and creative professional",
+            "secondaryButtonText": "Explore leadership",
+            "secondaryButtonHref": "/leadership"
+          },
+          "visible": true,
+          "settings": {
+            "layout": "split",
+            "mobileOrder": "copy-first",
+            "imageFit": "cover"
+          }
+        },
+        {
+          "id": "bio",
+          "type": "rich_text",
+          "content": {
+            "text": "Paul McIntosh is a multidisciplinary professional, business leader, educator, music producer and community advocate. He brings more than 20 years in the music industry, 16 years in music education and production, and seven years of leadership experience.\n\nAs CEO of Y&M Productions Academy and Director of Programs for Elevate for Humanity, Paul focuses on developing programs, building partnerships, expanding educational opportunities and empowering individuals to reach their potential.\n\nBorn and raised in Indianapolis, he brings creativity, faith and his personal journey to work that inspires others, strengthens families and supports communities.",
+            "title": "Professional biography"
+          },
+          "visible": true,
+          "settings": {}
+        },
+        {
+          "id": "mission",
+          "type": "rich_text",
+          "content": {
+            "text": "To empower individuals through education, mentorship, creative expression and access to career opportunities, while building meaningful relationships with businesses and community organizations.",
+            "title": "Mission"
+          },
+          "visible": true,
+          "settings": {}
+        },
+        {
+          "id": "vision",
+          "type": "rich_text",
+          "content": {
+            "text": "A community where people have the knowledge, support and opportunities to build stable careers, pursue their goals and positively impact their families.",
+            "title": "Vision"
+          },
+          "visible": true,
+          "settings": {}
+        },
+        {
+          "id": "professional_resume",
+          "type": "services",
+          "content": {
+            "items": [
+              {
+                "title": "Program Developer · Y&M Productions Academy · 2021–Present",
+                "description": "Develop educational and creative opportunities for youth and young adults through music and media technology. Provide music instruction, DJ services, studio production and video editing."
+              },
+              {
+                "title": "Director · The ROCK Community Center · 2024–2025",
+                "description": "Developed staff training and onboarding, maintained youth program policies, tracked grant reporting and program requirements, and developed a customized workforce curriculum."
+              },
+              {
+                "title": "Athletic Director & Music Instructor · Indy Steam Academy · 2023–2024",
+                "description": "Managed athletic programming, game scheduling and budgets. Taught instrumental music, music reading, composition and performance. Implemented a school-wide cybersecurity awareness program."
+              },
+              {
+                "title": "Music Instructor · Him By Her School for the Arts · 2022–2024",
+                "description": "Taught music performance and composition, stage lighting, production and video editing. Guided students in news production projects."
+              },
+              {
+                "title": "Additional professional experience",
+                "description": "United States Postal Service · October 2025–April 2026. Allied Universal, Security · January 2024–October 2025."
+              }
+            ],
+            "title": "Professional résumé",
+            "eyebrow": "EXPERIENCE & LEARNING"
+          },
+          "visible": true,
+          "settings": {
+            "numbered": true
+          }
+        },
+        {
+          "id": "about_credentials",
+          "type": "rich_text",
+          "content": {
+            "text": "Information technology education — Graduation Alliance\nCommercial Driver’s License (CDL), Class B — 2026; self-directed preparation\nHVAC technician training — Elevate for Humanity, 2026\nEPA Section 608 Universal certification — Core, Type I, Type II and Type III",
+            "title": "Education & professional background",
+            "buttonText": "View the complete résumé PDF",
+            "buttonHref": "https://www.elevateforhumanity.org/docs/paul-mcintosh/Paul-McIntosh-Resume.pdf"
+          },
+          "visible": true,
+          "settings": {}
+        },
+        {
+          "id": "about_cta",
+          "type": "cta",
+          "visible": true,
+          "content": {
+            "title": "Bring experience to your next opportunity.",
+            "text": "Connect about educational programming, creative work, mentorship or a community partnership.",
+            "buttonText": "Start a conversation",
+            "buttonHref": "/contact"
+          },
+          "settings": {}
+        }
+      ],
+      "showInNavigation": true
+    },
+    {
+      "id": "leadership",
+      "seo": {
+        "title": "Leadership | Paul McIntosh",
+        "description": "Program leadership, education and professional background."
+      },
+      "slug": "/leadership",
+      "title": "Leadership & Community",
+      "navLabel": "Leadership & Community",
+      "sections": [
+        {
+          "id": "lead_hero",
+          "type": "hero",
+          "content": {
+            "text": "Education, mentorship and partnerships that connect individuals with resources and practical opportunities.",
+            "title": "Investing in people. Opening doors.",
+            "eyebrow": "LEADERSHIP & EDUCATION",
+            "buttonHref": "/contact",
+            "buttonText": "Discuss a partnership",
+            "image": "/images/people/paul-mcintosh.webp",
+            "imageAlt": "Paul McIntosh, Indianapolis program leader and creative professional"
+          },
+          "visible": true,
+          "settings": {
+            "layout": "split",
+            "mobileOrder": "copy-first",
+            "imageFit": "cover"
+          }
+        },
+        {
+          "id": "lead_roles",
+          "type": "services",
+          "content": {
+            "items": [
+              {
+                "title": "Y&M Productions Academy · CEO · 2021–Present",
+                "description": "Music, media, education and mentorship, with opportunities for youth and young adults to develop creative abilities, explore technology and gain practical experience."
+              },
+              {
+                "title": "Elevate for Humanity · Director of Programs",
+                "description": "Supporting program development, educational access, workforce readiness, community outreach and collaborative relationships that connect people with training and career resources."
+              },
+              {
+                "title": "Additional leadership",
+                "description": "Former Director, ROCK Community Center for Youth & Children; former technology teacher; music director and church musician."
+              }
+            ],
+            "title": "Leadership experience"
+          },
+          "visible": true,
+          "settings": {
+            "numbered": true,
+            "variant": "band"
+          }
+        },
+        {
+          "id": "strengths",
+          "type": "rich_text",
+          "content": {
+            "text": "Educational program planning • Youth mentorship • Career readiness • Community engagement • Technology instruction • IT support • HVAC fundamentals • Business relationship development • Creative project coordination",
+            "title": "Program development & technical strengths"
+          },
+          "visible": true,
+          "settings": {}
+        },
+        {
+          "id": "lead_mentorship",
+          "type": "rich_text",
+          "visible": true,
+          "content": {
+            "title": "Mentorship that connects encouragement with action.",
+            "text": "I help individuals identify their strengths, discover educational resources and pursue career opportunities. My approach emphasizes encouragement, accountability, practical knowledge and service.\n\nMy experience across youth programs, technology instruction, creative education and workforce training informs how I help people take their next step."
+          },
+          "settings": {}
+        },
+        {
+          "id": "lead_books",
+          "type": "rich_text",
+          "visible": true,
+          "content": {
+            "title": "Real Men Read Books!!",
+            "text": "A planned men’s book club designed to encourage mental, physical, emotional and spiritual growth through reading, conversation and shared life experiences.\n\nInitial audience: men and young men ages 15 and older.\nPlanned launch: January 15, 2027.\n\nContact Paul to express interest or discuss a partnership. Meeting location, time and participation details will be confirmed directly.",
+            "image": "/images/people/paul-reading-editorial.webp",
+            "imageAlt": "An open book, reading glasses and a cup of coffee",
+            "eyebrow": "READ. REFLECT. GROW.",
+            "buttonText": "Ask about the book club",
+            "buttonHref": "/contact",
+            "imageCaption": "Editorial reading photo · Kat von Wood / Unsplash"
+          },
+          "settings": {
+            "layout": "split",
+            "imagePosition": "right"
+          }
+        },
+        {
+          "id": "lead_partners",
+          "type": "services",
+          "visible": true,
+          "content": {
+            "title": "Who I welcome at the table.",
+            "eyebrow": "COMMUNITY PARTNERSHIPS",
+            "items": [
+              {
+                "title": "Businesses & employers",
+                "description": "Explore relationships around workforce readiness, educational resources and career opportunities.",
+                "href": "/contact",
+                "buttonText": "Connect with Paul"
+              },
+              {
+                "title": "Schools & community organizations",
+                "description": "Discuss youth mentorship, technology education, music instruction and community programming.",
+                "href": "/contact",
+                "buttonText": "Discuss your community"
+              },
+              {
+                "title": "Nonprofits & community leaders",
+                "description": "Share a program idea or outreach need and explore how our work may align.",
+                "href": "/contact",
+                "buttonText": "Explore collaboration"
+              }
+            ]
+          },
+          "settings": {
+            "numbered": true,
+            "variant": ""
+          }
+        },
+        {
+          "id": "lead_cta",
+          "type": "cta",
+          "visible": true,
+          "content": {
+            "title": "Let’s create a pathway forward.",
+            "text": "Tell me who you serve, the opportunity you see and what a useful collaboration could look like.",
+            "buttonText": "Start a conversation",
+            "buttonHref": "/contact"
+          },
+          "settings": {}
+        }
+      ],
+      "showInNavigation": true
+    },
+    {
+      "id": "creative",
+      "seo": {
+        "title": "Creative & Community | Paul McIntosh",
+        "description": "Music, media, mentorship and the planned Real Men Read Books initiative."
+      },
+      "slug": "/creative-community",
+      "title": "Music & Media",
+      "navLabel": "Music & Media",
+      "sections": [
+        {
+          "id": "creative_hero",
+          "type": "hero",
+          "content": {
+            "text": "Music, media, education and mentorship—bringing creative expression and technical experience together.",
+            "title": "Create something that moves people.",
+            "eyebrow": "Y&M PRODUCTIONS ACADEMY",
+            "buttonHref": "/contact",
+            "buttonText": "Discuss your project",
+            "image": "/images/people/paul-music-editorial.webp",
+            "imageAlt": "Close-up of an audio mixing console",
+            "imageCaption": "Representative studio photo · Denny Müller / Unsplash"
+          },
+          "visible": true,
+          "settings": {
+            "layout": "split",
+            "mobileOrder": "copy-first",
+            "imageFit": "cover"
+          }
+        },
+        {
+          "id": "creative_academy",
+          "type": "rich_text",
+          "visible": true,
+          "content": {
+            "title": "Creativity is a pathway to opportunity.",
+            "text": "Established in 2021, Y&M Productions Academy brings together music, media, education and mentorship.\n\nAs CEO, Paul focuses on opportunities for youth and young adults to develop creative abilities, explore technology and gain practical experience through music and media.",
+            "image": "/images/people/paul-mcintosh.webp",
+            "imageAlt": "Professional portrait of Paul McIntosh",
+            "eyebrow": "ABOUT THE ACADEMY",
+            "buttonText": "Talk about creative education",
+            "buttonHref": "/contact"
+          },
+          "settings": {
+            "layout": "split",
+            "imagePosition": "left"
+          }
+        },
+        {
+          "id": "creative_services",
+          "type": "services",
+          "content": {
+            "items": [
+              {
+                "title": "Podcasting",
+                "description": "Audio and conversation for storytelling, education and community engagement.",
+                "href": "/contact",
+                "buttonText": "Discuss this service"
+              },
+              {
+                "title": "Video editing & content creation",
+                "description": "Promotional content for creative projects, programs and events, with a clear message.",
+                "href": "/contact",
+                "buttonText": "Discuss this service"
+              },
+              {
+                "title": "Music production & composition",
+                "description": "Music production, composition and studio work combining creativity with technical production skills.",
+                "href": "/contact",
+                "buttonText": "Discuss this service"
+              },
+              {
+                "title": "Audio engineering & live sound",
+                "description": "Audio support for music, events and creative productions.",
+                "href": "/contact",
+                "buttonText": "Discuss this service"
+              },
+              {
+                "title": "Musicianship & DJ services",
+                "description": "Piano, drums, music direction and DJ entertainment. His performance experience includes gospel music, church music leadership and the Stellar Awards.",
+                "href": "/contact",
+                "buttonText": "Discuss this service"
+              },
+              {
+                "title": "Creative education",
+                "description": "Music instruction, technology education and mentorship that help young people develop practical creative skills.",
+                "href": "/contact",
+                "buttonText": "Discuss this service"
+              }
+            ],
+            "title": "Music, podcasting & creative media",
+            "eyebrow": "EXPLORE THE POSSIBILITIES"
+          },
+          "visible": true,
+          "settings": {
+            "numbered": true,
+            "variant": "band"
+          }
+        },
+        {
+          "id": "creative_experience",
+          "type": "rich_text",
+          "visible": true,
+          "content": {
+            "title": "Music, education & production experience",
+            "text": "Paul brings more than 20 years in the music industry and 16 years in music education and production.\n\nHis experience includes music production and composition, audio engineering, studio recording, piano, drums, music direction, DJ entertainment, video editing and podcasting."
+          },
+          "settings": {}
+        },
+        {
+          "id": "creative_process",
+          "type": "services",
+          "visible": true,
+          "content": {
+            "title": "From an idea to a clear conversation.",
+            "eyebrow": "HOW TO START",
+            "items": [
+              {
+                "title": "Share the idea",
+                "description": "Tell Paul about the project, audience, message and intended use."
+              },
+              {
+                "title": "Discuss the work",
+                "description": "Talk through creative direction, the services involved, timing and scope."
+              },
+              {
+                "title": "Confirm the next step",
+                "description": "Agree directly on project details before making arrangements."
+              }
+            ]
+          },
+          "settings": {
+            "numbered": true,
+            "variant": ""
+          }
+        },
+        {
+          "id": "creative_portfolio",
+          "type": "rich_text",
+          "visible": true,
+          "content": {
+            "title": "Looking for relevant work samples?",
+            "text": "Ask Paul for podcast titles and episode links, video-editing samples, music-production credits or project photos relevant to your idea.",
+            "buttonText": "Request project samples",
+            "buttonHref": "mailto:pmcintosh0687@gmail.com?subject=Creative%20portfolio%20request"
+          },
+          "settings": {}
+        },
+        {
+          "id": "creative_cta",
+          "type": "cta",
+          "content": {
+            "text": "I welcome connections with businesses, nonprofits, schools, workforce organizations and community leaders.",
+            "title": "Let’s build together.",
+            "buttonHref": "/contact",
+            "buttonText": "Ask about collaborating"
+          },
+          "visible": true,
+          "settings": {}
+        }
+      ],
+      "showInNavigation": true
+    },
+    {
+      "id": "contact",
+      "seo": {
+        "title": "Contact | Paul McIntosh",
+        "description": "Contact Paul McIntosh about partnerships, creative projects and mentorship."
+      },
+      "slug": "/contact",
+      "title": "Contact",
+      "navLabel": "Contact",
+      "sections": [
+        {
+          "id": "contact_hero",
+          "type": "hero",
+          "content": {
+            "text": "Tell me about your organization, your project or the opportunity you have in mind.",
+            "title": "Let’s connect. Let’s build.",
+            "eyebrow": "LET’S BUILD TOGETHER",
+            "buttonHref": "mailto:pmcintosh0687@gmail.com",
+            "buttonText": "Email Paul",
+            "image": "/images/people/paul-mcintosh.webp",
+            "imageAlt": "Paul McIntosh, Indianapolis program leader and creative professional",
+            "secondaryButtonText": "Call Paul",
+            "secondaryButtonHref": "tel:+14633028802"
+          },
+          "visible": true,
+          "settings": {
+            "layout": "split",
+            "mobileOrder": "copy-first",
+            "imageFit": "cover"
+          }
+        },
+        {
+          "id": "contact_topics",
+          "type": "services",
+          "visible": true,
+          "content": {
+            "title": "What brings you here?",
+            "eyebrow": "CHOOSE YOUR CONVERSATION",
+            "items": [
+              {
+                "title": "Music & creative media",
+                "description": "Music production, podcasting, video, live sound, DJ entertainment and creative education."
+              },
+              {
+                "title": "Programs & partnerships",
+                "description": "Educational access, workforce readiness, community outreach and mentorship."
+              },
+              {
+                "title": "Real Men Read Books!!",
+                "description": "Express interest in the planned book club or discuss a community partnership."
+              }
+            ]
+          },
+          "settings": {
+            "numbered": true,
+            "variant": "band"
+          }
+        },
+        {
+          "id": "contact_details",
+          "type": "rich_text",
+          "content": {
+            "text": "Paul McIntosh · Indianapolis, Indiana\nCEO, Y&M Productions Academy\nDirector of Programs, Elevate for Humanity",
+            "email": "pmcintosh0687@gmail.com",
+            "phone": "463-302-8802",
+            "title": "Contact & partnerships",
+            "buttonText": "Download the résumé",
+            "buttonHref": "https://www.elevateforhumanity.org/docs/paul-mcintosh/Paul-McIntosh-Resume.pdf"
+          },
+          "visible": true,
+          "settings": {}
+        },
+        {
+          "id": "partnership_form",
+          "type": "contact_form",
+          "content": {
+            "title": "Partnership inquiry",
+            "fields": [
+              {
+                "name": "name",
+                "type": "text",
+                "label": "Your name",
+                "required": true
+              },
+              {
+                "name": "email",
+                "type": "email",
+                "label": "Your email",
+                "required": true
+              },
+              {
+                "name": "organization",
+                "type": "text",
+                "label": "Organization",
+                "required": false
+              },
+              {
+                "name": "interest",
+                "type": "select",
+                "label": "I’d like to discuss",
+                "options": [
+                  "Educational programming",
+                  "Mentorship & community outreach",
+                  "Music & creative media",
+                  "Workforce partnership",
+                  "Real Men Read Books!!",
+                  "Other"
+                ],
+                "required": true
+              },
+              {
+                "name": "message",
+                "type": "textarea",
+                "label": "Tell Paul about your idea",
+                "required": true
+              }
+            ]
+          },
+          "visible": true,
+          "settings": {}
+        },
+        {
+          "id": "contact_faq",
+          "type": "faq",
+          "visible": true,
+          "content": {
+            "title": "Before we connect.",
+            "items": [
+              {
+                "question": "Can I ask about a creative project or event?",
+                "answer": "Yes. Include the project type, audience, location if relevant and the timing you have in mind so Paul can discuss scope with you."
+              },
+              {
+                "question": "How do I express interest in Real Men Read Books!!?",
+                "answer": "Choose Real Men Read Books!! on the inquiry form or email Paul. Its planned launch is January 15, 2027; meeting and participation details will be confirmed directly."
+              },
+              {
+                "question": "Where can I find the résumé and work samples?",
+                "answer": "The résumé PDF is linked on this page and About Paul. Request relevant podcast links, video samples or production credits directly from Paul."
+              }
+            ]
+          },
+          "settings": {}
+        }
+      ],
+      "showInNavigation": true
+    }
+  ],
+  "footer": {
+    "layout": "columns",
+    "showLogo": false,
+    "showContactDetails": true,
+    "description": "Building People. Creating Opportunities. Transforming Communities.\nPaul McIntosh · Indianapolis, Indiana",
+    "contactEmail": "pmcintosh0687@gmail.com",
+    "linkGroups": [
+      {
+        "label": "Explore",
+        "pageIds": [
+          "home",
+          "about",
+          "leadership",
+          "creative",
+          "contact"
+        ]
+      }
+    ]
+  },
+  "contact": {
+    "email": "pmcintosh0687@gmail.com",
+    "phone": "463-302-8802",
+    "address": "Indianapolis, Indiana"
+  },
+  "branding": {
+    "primaryColor": "#102B3F",
+    "secondaryColor": "#7D5F2C",
+    "accentColor": "#CAA96C",
+    "backgroundColor": "#FBF8F1",
+    "textColor": "#162C3B",
+    "logoText": "PAUL MCINTOSH",
+    "tagline": "Leadership. Creativity. Purpose."
+  },
+  "homepage": {
+    "features": [
+      {
+        "title": "Leadership & education",
+        "description": "Program development, workforce readiness and community partnerships."
+      },
+      {
+        "title": "Creative media",
+        "description": "Music, podcasting, video and audio production through Y&M Productions Academy."
+      },
+      {
+        "title": "Mentorship & community",
+        "description": "Practical guidance, educational resources and opportunities for growth."
+      }
+    ],
+    "heroImage": "/images/people/paul-mcintosh.webp",
+    "heroTitle": "Leadership. Creativity. Purpose.",
+    "heroCtaHref": "/contact",
+    "heroCtaText": "Let’s build together",
+    "heroImageAlt": "Paul McIntosh wearing a black suit and gold cross",
+    "heroSubtitle": "I’m Paul McIntosh—bringing people, ideas and opportunities together through education, music, media and community service."
+  },
+  "programs": [],
+  "template": {
+    "id": "professional",
+    "name": "Executive Editorial",
+    "fonts": {
+      "heading": "Georgia",
+      "body": "Arial"
+    },
+    "style": {
+      "heroStyle": "split",
+      "headingStyle": "serif"
+    }
+  },
+  "navigation": [
+    {
+      "label": "Home",
+      "href": "/"
+    },
+    {
+      "label": "About Paul",
+      "href": "/about"
+    },
+    {
+      "label": "Leadership & Community",
+      "href": "/leadership"
+    },
+    {
+      "label": "Music & Media",
+      "href": "/creative-community"
+    },
+    {
+      "label": "Contact",
+      "href": "/contact"
+    }
+  ],
+  "schemaVersion": 2
+}

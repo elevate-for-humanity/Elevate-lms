@@ -428,7 +428,7 @@ This fee is the same regardless of:
 ## Payment Options
 1. **Pay in Full:** $4,980 (card or bank transfer)
 2. **Affirm/Klarna/Afterpay:** Split into payments (terms set by lender at checkout)
-3. **Setup Fee + Weekly:** $1,743 setup fee at enrollment, remaining $3,237 paid weekly
+3. **Deposit + Weekly:** $600 deposit at enrollment, remaining $4,380 paid weekly
 
 ## Payment Terms
 - Full payment or BNPL selection made at checkout

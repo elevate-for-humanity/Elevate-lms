@@ -108,13 +108,15 @@ export function evaluateFundingEligibility(input: EligibilityInput): Eligibility
   const fpl = fplForHousehold(householdSize);
   const incomeRatio = annualIncomeUsd / fpl; // e.g. 1.5 = 150% FPL
   const isUnemployedOrPartTime = ['unemployed', 'part_time'].includes(employmentStatus);
-  const isBarberProgram = programSlug.includes('barber');
+  // Registered apprenticeships (barber, cosmetology, esthetician, nail tech) are self-pay only —
+  // WorkOne/WIOA and the Workforce Ready Grant do not fund them.
+  const isSelfPayApprenticeship = /apprenticeship|barber|cosmetology|esthetician|nail-tech/i.test(programSlug);
 
   const options: FundingOption[] = [];
 
   // ── 1. WorkOne / WIOA ──────────────────────────────────────────────────────
-  // Barber apprenticeship is always self-pay — WorkOne does not fund it.
-  if (!isBarberProgram) {
+  // Registered apprenticeships are self-pay — WorkOne does not fund them.
+  if (!isSelfPayApprenticeship) {
     const wioa_likely = isUnemployedOrPartTime && incomeRatio <= 1.5;
     const wioa_possible = incomeRatio <= 2.0 || isUnemployedOrPartTime;
 
@@ -142,7 +144,7 @@ export function evaluateFundingEligibility(input: EligibilityInput): Eligibility
 
   // ── 2. Indiana Workforce Ready Grant ──────────────────────────────────────
   // Income ≤ 200% FPL, pursuing a high-value credential, Indiana resident.
-  if (!isBarberProgram) {
+  if (!isSelfPayApprenticeship) {
     const wrg_eligible = incomeRatio <= 2.0;
     options.push({
       source: 'workforce_ready_grant',

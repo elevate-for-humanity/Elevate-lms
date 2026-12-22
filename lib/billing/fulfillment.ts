@@ -43,10 +43,10 @@ export async function fulfillPaidBillingInvoice(
         amount: Number(payload.amount_cents),
         currency: 'usd',
         status: 'completed',
-        payment_option: 'quickbooks_invoice',
+        payment_option: payload.billing_provider === 'paypal' ? 'paypal_full_payment' : 'quickbooks_invoice',
         payment_type: 'tuition_installment',
         program_slug: payload.program_slug,
-        billing_provider: 'quickbooks',
+        billing_provider: payload.billing_provider || 'quickbooks',
         billing_invoice_id: job.billing_invoice_id,
         completed_at: new Date().toISOString(),
         metadata: {
@@ -162,7 +162,7 @@ export async function fulfillPaidBillingInvoice(
           plan_id: planId,
           status: 'active',
           metadata: {
-            billing_provider: 'quickbooks',
+            billing_provider: payload.billing_provider || 'quickbooks',
             billing_invoice_id: job.billing_invoice_id,
             customer_email: payload.customer_email,
           },
@@ -455,8 +455,8 @@ export async function fulfillPaidBillingInvoice(
         next_required_action: schoolOrder ? 'SCHOOL_REGISTRATION' : needsApplication ? 'FULL_APPLICATION' : 'ONBOARDING',
         amount_paid_cents: payload.amount_cents,
         ...initialTuitionPaymentSummary(payload.amount_cents, payload.total_tuition_cents),
-        billing_provider: 'quickbooks',
-        payment_provider: 'quickbooks',
+        billing_provider: payload.billing_provider || 'quickbooks',
+        payment_provider: payload.billing_provider || 'quickbooks',
         payment_reference: job.billing_invoice_id,
         updated_at: new Date().toISOString(),
       }))
@@ -528,7 +528,7 @@ export async function fulfillPaidBillingInvoice(
         status: 'active',
         entitlement_type: 'subscription',
         granted_at: now,
-        billing_provider: 'quickbooks',
+        billing_provider: payload.billing_provider || 'quickbooks',
         provider_payment_id: job.billing_invoice_id,
         updated_at: now,
       };
@@ -661,8 +661,9 @@ export async function fulfillPaidBillingInvoice(
       plan_id: payload.plan_id as BasePlanId,
       billing_interval: interval,
       addon_slugs: (payload.addon_codes || []).join(','),
-      billing_provider: 'quickbooks',
-      provider_subscription_id: `schedule:${payload.organization_id}:platform-subscription`,
+      billing_provider: payload.billing_provider || 'quickbooks',
+      provider_subscription_id: payload.provider_subscription_id ??
+        (payload.billing_provider === 'paypal' ? null : `schedule:${payload.organization_id}:platform-subscription`),
       current_period_start: now.toISOString(),
       current_period_end: periodEnd,
     });
@@ -696,8 +697,9 @@ export async function fulfillPaidBillingInvoice(
         subscription_status: 'active',
         status: 'active',
         portal_access_enabled: true,
-        billing_provider: 'quickbooks',
-        provider_subscription_id: `schedule:partner:${payload.partner_id}:host-shop-subscription`,
+        billing_provider: payload.billing_provider || 'quickbooks',
+        provider_subscription_id: payload.provider_subscription_id ??
+          (payload.billing_provider === 'paypal' ? null : `schedule:partner:${payload.partner_id}:host-shop-subscription`),
         updated_at: now,
       })
       .eq('id', payload.partnership_id);
@@ -706,11 +708,36 @@ export async function fulfillPaidBillingInvoice(
   }
 
   if (job.fulfillment_type === 'implementation_package' || job.fulfillment_type === 'implementation_installment') {
+    if (
+      job.fulfillment_type !== 'implementation_package' ||
+      payload.payment_choice !== 'full' ||
+      Number(payload.amount_cents) !== Number(payload.package_total_cents)
+    ) {
+      throw new Error('Full payment is required before implementation fulfillment.');
+    }
     const result = await db.rpc('settle_paid_implementation_order', {
       p_billing_invoice_id: job.billing_invoice_id,
     });
     if (result.error || result.data !== payload.implementation_order_id)
       throw new Error(result.error?.message || 'Implementation payment settlement could not be verified.');
+    return;
+  }
+
+  if (job.fulfillment_type === 'meri_gold_round_product') {
+    const { data, error } = await db.from('meri_gold_round_orders').upsert({
+      reference_id: payload.reference_id,
+      billing_invoice_id: job.billing_invoice_id,
+      customer_email: job.customer_email || payload.buyer_email,
+      shipping_address: payload.shipping_address,
+      quantity: Number(payload.quantity),
+      amount_cents: Number(payload.amount_cents),
+      provider_order_id: payload.provider_session_id,
+      provider_payment_id: payload.provider_payment_id,
+      status: 'paid',
+      paid_at: job.paid_at || new Date().toISOString(),
+      updated_at: new Date().toISOString(),
+    }, { onConflict: 'reference_id' }).select('reference_id').maybeSingle();
+    if (error || !data) throw new Error(error?.message || 'Meri-Go-Round order receipt could not be saved.');
     return;
   }
 
@@ -738,5 +765,3 @@ export async function fulfillPaidBillingInvoice(
 
   throw new Error(`Unsupported billing fulfillment type: ${job.fulfillment_type}`);
 }
-
-

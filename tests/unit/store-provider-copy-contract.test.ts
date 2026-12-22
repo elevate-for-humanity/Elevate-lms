@@ -16,14 +16,14 @@ describe('Store billing-provider copy', () => {
     }
   });
 
-  it('describes the implemented invoice and verified-payment boundary accurately', () => {
+  it('describes the implemented full-payment and verified-payment boundary accurately', () => {
     const licensingGuide = source('apps/marketing/app/store/guides/licensing/page.tsx');
     const starterTrial = source(
       'apps/marketing/app/store/licenses/starter-license/trial/page.tsx',
     );
 
     expect(licensingGuide).toContain(
-      'QuickBooks invoice creation and verified-payment entitlement handling',
+      'PayPal full-payment checkout and verified-payment entitlement handling',
     );
     expect(licensingGuide).not.toContain('QuickBooks-invoice checkout');
     expect(starterTrial).toContain('Elevate confirms delivery and license terms before invoicing');

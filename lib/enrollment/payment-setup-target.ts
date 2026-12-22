@@ -5,11 +5,10 @@
  */
 const CHECKOUT_VALUES: Record<string, RegExp> = {
   ref: /^[a-z0-9_-]{1,100}$/i,
-  payment_plan: /^(full|installments)$/,
-  payment_method: /^(quickbooks|affirm)$/,
+  payment_plan: /^full$/,
+  payment_method: /^paypal$/,
   funding: /^(self_pay|workone|wioa|wrg|jri|grant|employer|employer_sponsored)$/,
   coupon: /^[a-z0-9_-]{1,80}$/i,
-  down_payment: /^\d{1,8}(\.\d{1,2})?$/,
   partner: /^(enchanted-hearts|healthcare-training)$/,
 };
 

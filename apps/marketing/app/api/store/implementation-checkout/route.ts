@@ -1,16 +1,19 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { quickBooksPaymentHref } from '@/lib/store/customer-billing';
 import { getImplementationPackage } from '@/lib/store/implementation-packages';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { logger } from '@/lib/logger';
-import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
-import { quickBooksFailureReason } from '@/lib/integrations/quickbooks-client';
+import {
+  assertFullPaymentOnly,
+  createFullPaymentOrder,
+  FullPaymentRequiredError,
+} from '@/lib/billing/full-payment-checkout';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
 
-type PaymentChoice = 'deposit' | 'full';
+type PaymentChoice = 'full';
 
 export async function POST(request: NextRequest) {
   const limited = await applyRateLimit(request, 'payment');
@@ -18,10 +21,17 @@ export async function POST(request: NextRequest) {
   const body = await request.json().catch(() => null);
   if (!body || typeof body !== 'object' || Array.isArray(body))
     return NextResponse.json({ error: 'Invalid checkout request.' }, { status: 400 });
-  if (body.paymentChoice !== undefined && body.paymentChoice !== 'full' && body.paymentChoice !== 'deposit')
-    return NextResponse.json({ error: 'Invalid payment choice.' }, { status: 400 });
+  try {
+    assertFullPaymentOnly(body);
+  } catch (error) {
+    if (error instanceof FullPaymentRequiredError)
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    throw error;
+  }
+  if (body.paymentChoice !== undefined && body.paymentChoice !== 'full')
+    return NextResponse.json({ error: 'Full payment is required at checkout.' }, { status: 400 });
   const packageId = typeof body?.packageId === 'string' ? body.packageId : '';
-  const paymentChoice: PaymentChoice = body.paymentChoice === 'full' ? 'full' : 'deposit';
+  const paymentChoice: PaymentChoice = 'full';
   const selectedPackage = getImplementationPackage(packageId);
   if (!selectedPackage) {
     return NextResponse.json({ error: 'Invalid standalone platform package.' }, { status: 400 });
@@ -35,7 +45,7 @@ export async function POST(request: NextRequest) {
       : null;
   if (!buyerName || buyerName.length > 160 || buyerEmail.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(buyerEmail))
     return NextResponse.json(
-      { error: 'Name and a valid invoice email are required.' },
+      { error: 'Name and a valid receipt email are required.' },
       { status: 400 },
     );
   if (!checkoutAttemptId)
@@ -44,8 +54,7 @@ export async function POST(request: NextRequest) {
       { status: 400 },
     );
 
-  const amountCents =
-    paymentChoice === 'full' ? selectedPackage.totalCents : selectedPackage.depositCents;
+  const amountCents = selectedPackage.totalCents;
   let db;
   try {
     db = await requireAdminClient();
@@ -76,9 +85,8 @@ export async function POST(request: NextRequest) {
           checkout_amount_cents: amountCents,
           amount_paid_cents: 0,
           balance_due_cents: selectedPackage.totalCents,
-          installment_count: paymentChoice === 'deposit' ? selectedPackage.installmentCount : 0,
-          installment_amount_cents:
-            paymentChoice === 'deposit' ? selectedPackage.installmentCents : 0,
+          installment_count: 0,
+          installment_amount_cents: 0,
           installments_paid: 0,
           customer_name: buyerName,
           customer_email: buyerEmail,
@@ -88,7 +96,7 @@ export async function POST(request: NextRequest) {
         .select(orderFields)
         .maybeSingle();
     // Two requests can both observe an unused attempt. The winner owns its
-    // buyer and terms; the other request must recheck those before invoicing.
+    // buyer and terms; the other request must recheck those before payment.
     if (inserted.error && inserted.error.code !== '23505') {
       logger.error('[implementation/checkout] pending order insert failed', inserted.error, { packageId, paymentChoice });
       return NextResponse.json({ error: 'Unable to prepare your order.' }, { status: 500 });
@@ -116,11 +124,13 @@ export async function POST(request: NextRequest) {
     if (error) return NextResponse.json({ error: 'Unable to verify this checkout attempt.' }, { status: 503 });
     if ((pendingOrder.provider_invoice_id && pendingOrder.provider_invoice_id !== issued?.provider_invoice_id) ||
         (issued && (issued.provider !== 'quickbooks' || issued.customer_external_key !== `implementation:${buyerEmail}` ||
-         issued.customer_email?.trim().toLowerCase() !== buyerEmail || Number(issued.total_cents) !== amountCents ||
-         issued.fulfillment_type !== 'implementation_package' ||
-         issued.fulfillment_payload?.implementation_order_id !== pendingOrder.id ||
-         issued.fulfillment_payload?.payment_choice !== paymentChoice)))
+          issued.customer_email?.trim().toLowerCase() !== buyerEmail || Number(issued.total_cents) !== amountCents ||
+          issued.fulfillment_type !== 'implementation_package' ||
+          issued.fulfillment_payload?.implementation_order_id !== pendingOrder.id ||
+          issued.fulfillment_payload?.payment_choice !== paymentChoice)))
       return NextResponse.json({ error: 'This checkout attempt belongs to a different purchase.' }, { status: 409 });
+    if (issued)
+      return NextResponse.json({ error: 'A prior invoice is attached to this order and must be reconciled before a new payment attempt.' }, { status: 409 });
 
     const bound = await db.from('implementation_orders')
       .update({ customer_name: buyerName, customer_email: buyerEmail })
@@ -140,44 +150,40 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'This order is already closed for checkout.' }, { status: 409 });
   }
 
+  const publicOrigin = getPublicOrigin(request, 'https://www.elevateforhumanity.org');
   try {
-    const invoice = await createQuickBooksBillingProvider(db).createManualInvoice({
-      idempotencyKey: `implementation:${pendingOrder.id}:${paymentChoice}`,
-      customer: {
-        externalKey: `implementation:${buyerEmail}`,
-        displayName: buyerName,
-        email: buyerEmail,
+    const payment = await createFullPaymentOrder({
+      db,
+      surface: 'implementation_package',
+      referenceId: `implementation:${pendingOrder.id}`,
+      checkoutAttemptId,
+      customerExternalKey: `implementation:${buyerEmail}`,
+      customerEmail: buyerEmail,
+      fulfillmentType: 'implementation_package',
+      fulfillmentPayload: {
+        implementation_order_id: pendingOrder.id,
+        payment_choice: 'full',
+        package_total_cents: selectedPackage.totalCents,
+        buyer_name: buyerName,
+        buyer_email: buyerEmail,
       },
+      description: `${selectedPackage.name} — Full Payment`,
       lines: [
         {
-          canonicalKey: `implementation-${selectedPackage.id}-${paymentChoice}`,
-          name: `${selectedPackage.name} — ${paymentChoice === 'full' ? 'Full Payment' : 'Deposit'}`,
+          name: `${selectedPackage.name} — Full Payment`,
           quantity: 1,
           unitAmountCents: amountCents,
         },
       ],
-      dueDate: new Date().toISOString().slice(0, 10),
-      memo: `Implementation order ${pendingOrder.id}`,
-      fulfillment: {
-        type: 'implementation_package',
-        payload: {
-          implementation_order_id: pendingOrder.id,
-          payment_choice: paymentChoice,
-          package_total_cents: selectedPackage.totalCents,
-          amount_cents: amountCents,
-          buyer_name: buyerName,
-          buyer_email: buyerEmail,
-        },
-      },
+      returnUrl: `${publicOrigin}/checkout/paypal/return?reference=${encodeURIComponent(`implementation:${pendingOrder.id}`)}`,
+      cancelUrl: `${publicOrigin}/store/implementation?payment=cancelled`,
+      idempotencyKey: `implementation-full-payment:${pendingOrder.id}`,
     });
-    const checkoutUrl = quickBooksPaymentHref(invoice.paymentUrl);
-    if (!checkoutUrl)
-      throw new Error('QuickBooks created the invoice but online payment links are not enabled.');
     const { error: sessionLinkError } = await db
       .from('implementation_orders')
       .update({
-        billing_provider: 'quickbooks',
-        provider_invoice_id: invoice.providerInvoiceId,
+        billing_provider: 'paypal',
+        provider_invoice_id: payment.providerSessionId,
         customer_name: buyerName,
         customer_email: buyerEmail,
         updated_at: new Date().toISOString(),
@@ -185,18 +191,17 @@ export async function POST(request: NextRequest) {
       .eq('id', pendingOrder.id)
       .eq('status', 'pending');
     if (sessionLinkError) {
-      logger.warn(
-        '[implementation/checkout] QuickBooks invoice link will be reconciled by webhook',
-        {
-          orderId: pendingOrder.id,
-          providerInvoiceId: invoice.providerInvoiceId,
-          error: sessionLinkError.message,
-        },
-      );
+      logger.warn('[implementation/checkout] PayPal session link could not be saved', {
+        orderId: pendingOrder.id,
+        providerSessionId: payment.providerSessionId,
+        error: sessionLinkError.message,
+      });
     }
     return NextResponse.json({
-      checkoutUrl,
-      invoiceId: invoice.providerInvoiceId,
+      checkoutUrl: payment.checkoutUrl,
+      providerSessionId: payment.providerSessionId,
+      provider: 'paypal',
+      amountCents: payment.totalCents,
     });
   } catch (error) {
     await db
@@ -204,20 +209,13 @@ export async function POST(request: NextRequest) {
       .update({ status: 'payment_failed', updated_at: new Date().toISOString() })
       .eq('id', pendingOrder.id)
       .eq('status', 'pending');
-    // Surface the provider's non-sensitive failure reason alongside the
-    // buyer-facing message: a bare "try again" hid a broken QuickBooks
-    // connection behind three identical deposit failures with no way to
-    // tell a transient error from a configuration outage.
-    const reason = quickBooksFailureReason(error);
-    logger.error('[implementation/checkout] QuickBooks invoice creation failed', error, {
+    logger.error('[implementation/checkout] full payment creation failed', error, {
       orderId: pendingOrder.id,
-      reason,
     });
     return NextResponse.json(
       {
         error: 'Unable to start secure checkout. Please try again.',
-        code: 'quickbooks_unavailable',
-        reason,
+        code: 'payment_unavailable',
         retryable: true,
       },
       { status: 500 },

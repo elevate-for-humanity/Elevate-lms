@@ -28,7 +28,6 @@ import NarratedProgramIntro, {
 import ProgramApplyForm from '@/components/programs/ProgramApplyForm';
 import { PayNowButton } from '@/components/programs/PayNowButton';
 import PaymentPlanCalculator from '@/components/programs/PaymentPlanCalculator';
-import { getInitialProgramInvoiceCents } from '@/lib/programs/deposit-policy';
 import { type HeroBannerConfig } from '@/content/heroBanners';
 import {
   BookOpen,
@@ -131,9 +130,6 @@ export default function ProgramDetailPage({
     p.hoursPerWeekMin === p.hoursPerWeekMax
       ? `${p.hoursPerWeekMin} hrs/week`
       : `${p.hoursPerWeekMin}–${p.hoursPerWeekMax} hrs/week`;
-  const installmentDepositStart = selfPayNumeric > 0
-    ? getInitialProgramInvoiceCents(p.slug, Math.round(selfPayNumeric * 100)) / 100
-    : null;
   const durationLabel =
     p.durationWeeks > 0
       ? `${p.durationWeeks} ${p.durationWeeks === 1 ? 'week' : 'weeks'}`
@@ -153,13 +149,6 @@ export default function ProgramDetailPage({
   const requestInfoHref =
     p.cta?.requestInfoHref || `/contact?program=${encodeURIComponent(p.slug)}`;
   const applicationHref = p.cta.applyHref || `/apply?program=${encodeURIComponent(p.slug)}`;
-  const paymentSelectionHref = (mode: 'full' | 'plan' | 'bnpl') =>
-    `/apply/student?${new URLSearchParams({
-      program: p.slug,
-      intent: 'enrollment',
-      funding: 'self_pay',
-      payment: mode,
-    }).toString()}`;
   const employerPartners = Array.isArray(p.employerPartners) ? p.employerPartners : [];
   const isTaxPreparationProgram = p.slug === 'tax-preparation';
   const showPriorityFundingPath = isWorkforceFunded;
@@ -581,13 +570,8 @@ export default function ProgramDetailPage({
             </p>
             <div className="mt-2 text-3xl font-black">{p.selfPayCost}</div>
             <p className="mt-3 text-sm font-bold leading-6 text-slate-950">
-              Choose the payment path that fits your budget after your application is reviewed.
+              Self-pay enrollment requires the full published tuition at checkout.
             </p>
-            {installmentDepositStart && (
-              <p className="mt-2 text-sm font-semibold text-slate-600">
-                {`Payment plans start with a ${installmentDepositStart.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })} deposit. Review the remaining invoice schedule before payment.`}
-              </p>
-            )}
             {consolidatedEnrollment && isWorkforceFunded && (
               <div className="mt-4 rounded-xl border border-slate-200 bg-slate-50 p-4">
                 <h3 className="text-base font-bold text-slate-950">Workforce funding</h3>
@@ -595,9 +579,9 @@ export default function ProgramDetailPage({
                 <a href={WORKONE_INDY_BOOKING_URL} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex min-h-11 items-center text-sm font-bold text-slate-950 underline">Schedule WorkOne intake</a>
               </div>
             )}
-            <div className="mt-6 grid gap-3 sm:grid-cols-3 lg:grid-cols-1">
+            <div className="mt-6 grid gap-3">
               <Link
-                href={paymentSelectionHref('full')}
+                href={applicationHref}
                 className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-400"
               >
                 <span className="block text-xs font-black uppercase tracking-wider text-slate-700">
@@ -606,34 +590,6 @@ export default function ProgramDetailPage({
                 <span className="mt-1 block text-xl font-black text-slate-950">{p.selfPayCost}</span>
                 <span className="mt-1 block text-xs leading-5 text-slate-600">
                   Review the full tuition at secure checkout
-                </span>
-              </Link>
-              <Link
-                href={paymentSelectionHref('plan')}
-                className="rounded-xl border border-slate-200 bg-slate-50 p-4 transition hover:border-slate-400"
-              >
-                <span className="block text-xs font-black uppercase tracking-wider text-slate-700">
-                  Payment plan
-                </span>
-                <span className="mt-1 block text-xl font-black text-slate-950">
-                  {installmentDepositStart
-                    ? `From ${installmentDepositStart.toLocaleString('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 2 })} down`
-                    : 'See available terms'}
-                </span>
-                <span className="mt-1 block text-xs leading-5 text-slate-600">
-                  Deposit and installment options
-                </span>
-              </Link>
-              <Link
-                href={paymentSelectionHref('bnpl')}
-                className="rounded-xl border border-slate-200 bg-white p-4 text-slate-950 transition hover:bg-slate-100"
-              >
-                <span className="block text-xs font-black uppercase tracking-wider text-brand-red-700">
-                  Buy now, pay later
-                </span>
-                <span className="mt-1 block text-xl font-black">Check eligibility</span>
-                <span className="mt-1 block text-xs leading-5 text-slate-600">
-                  Provider approval and terms apply
                 </span>
               </Link>
             </div>
@@ -1385,4 +1341,3 @@ function HoursBar({ label, hours, total }: { label: string; hours: number; total
     </div>
   );
 }
-

@@ -83,6 +83,9 @@ export async function createPayPalStoreOrder(input: {
   lines: PayPalStoreLine[];
   returnUrl: string;
   cancelUrl: string;
+  description?: string;
+  merchantId?: string;
+  idempotencyKey?: string;
 }): Promise<{ paypalOrderId: string; approveUrl: string }> {
   const body = await payPalRequest<PayPalOrderBody>('/v2/checkout/orders', {
     method: 'POST',
@@ -91,7 +94,8 @@ export async function createPayPalStoreOrder(input: {
       purchase_units: [
         {
           custom_id: input.storeOrderId,
-          description: `Elevate store order ${input.storeOrderId}`.slice(0, 127),
+          description: (input.description || `Elevate store order ${input.storeOrderId}`).slice(0, 127),
+          ...(input.merchantId ? { payee: { merchant_id: input.merchantId } } : {}),
           amount: {
             currency_code: 'USD',
             value: centsToPayPalValue(input.totalCents),
@@ -117,7 +121,7 @@ export async function createPayPalStoreOrder(input: {
         },
       },
     }),
-  }, `store-order:${input.storeOrderId}`);
+  }, input.idempotencyKey || `store-order:${input.storeOrderId}`);
   const approveUrl = body.links?.find((link) => link.rel === 'payer-action' || link.rel === 'approve')?.href;
   if (!body.id || !approveUrl) throw new Error('PayPal did not return an approval link.');
   return { paypalOrderId: String(body.id), approveUrl };

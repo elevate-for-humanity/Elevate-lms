@@ -26,14 +26,13 @@ const state = vi.hoisted(() => ({
   profile: null as null | { email: string | null; full_name: string | null },
   program: 'cna' as keyof typeof PROGRAMS,
   application: null as null | { first_name: string; last_name: string; email: string },
-  createInvoice: vi.fn(),
+  createPayment: vi.fn(),
   adminClient: vi.fn(),
   applicationRead: vi.fn(),
   enrollmentLookupError: null as null | { message: string },
   existingEnrollment: null as null | { id: string; status: string },
   enrollmentInsert: vi.fn(),
   schedule: vi.fn(),
-  affirmConfigured: true,
 }));
 
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: vi.fn(async () => null) }));
@@ -94,13 +93,18 @@ vi.mock('@/lib/supabase/admin', () => ({
     };
   },
 }));
-vi.mock('@/lib/billing/providers/quickbooks', () => ({
-  createQuickBooksBillingProvider: () => ({ createManualInvoice: state.createInvoice }),
-}));
-vi.mock('@/lib/affirm/client', () => ({
-  affirm: { tryLateConfig: () => {}, isConfigured: () => state.affirmConfigured },
-}));
-vi.mock('@/lib/secrets', () => ({ hydrateProcessEnv: vi.fn(async () => {}) }));
+vi.mock('@/lib/billing/full-payment-checkout', () => {
+  class FullPaymentRequiredError extends Error {}
+  return {
+    assertFullPaymentOnly: (body: Record<string, unknown>) => {
+      if (body.payment_plan && body.payment_plan !== 'full') throw new FullPaymentRequiredError();
+      if (body.down_payment_cents !== undefined) throw new FullPaymentRequiredError();
+      if (body.payment_method && body.payment_method !== 'paypal') throw new FullPaymentRequiredError();
+    },
+    FullPaymentRequiredError,
+    createFullPaymentOrder: state.createPayment,
+  };
+});
 
 import { POST } from '../../apps/marketing/app/api/programs/enroll/checkout/route';
 import {
@@ -124,7 +128,6 @@ describe('enroll checkout payer identity', () => {
     state.user = { id: 'student', email: 'student@example.test' };
     state.profile = { email: 'student@example.test', full_name: 'Session Student' };
     state.program = 'cna';
-    state.affirmConfigured = true;
     state.application = null;
     state.enrollmentLookupError = null;
     state.existingEnrollment = null;
@@ -132,15 +135,11 @@ describe('enroll checkout payer identity', () => {
     state.schedule.mockClear();
     state.adminClient.mockClear();
     state.applicationRead.mockClear();
-    state.createInvoice
-      .mockReset()
-      .mockImplementation(
-        async (input: { lines: Array<{ unitAmountCents: number }> }) => ({
-          providerInvoiceId: '42',
-          paymentUrl: 'https://example.test/pay',
-          totalCents: input.lines.reduce((sum, line) => sum + line.unitAmountCents, 0),
-        }),
-      );
+    state.createPayment.mockReset().mockImplementation(async (input: { lines: Array<{ unitAmountCents: number }> }) => ({
+      providerSessionId: 'ORDER-42',
+      checkoutUrl: 'https://paypal.example/approve',
+      totalCents: input.lines.reduce((sum, line) => sum + line.unitAmountCents, 0),
+    }));
   });
 
   it('fails closed on an enrollment lookup error before creating records or invoices', async () => {
@@ -148,7 +147,7 @@ describe('enroll checkout payer identity', () => {
     const response = await POST(request());
     expect(response.status).toBe(503);
     expect(state.enrollmentInsert).not.toHaveBeenCalled();
-    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.createPayment).not.toHaveBeenCalled();
     expect(state.schedule).not.toHaveBeenCalled();
   });
 
@@ -158,7 +157,7 @@ describe('enroll checkout payer identity', () => {
     const response = await POST(request({ program_id: 'nails', funding_source: 'employer' }));
     expect(response.status).toBe(409);
     expect(state.enrollmentInsert).not.toHaveBeenCalled();
-    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.createPayment).not.toHaveBeenCalled();
     expect(state.schedule).not.toHaveBeenCalled();
   });
 
@@ -166,55 +165,44 @@ describe('enroll checkout payer identity', () => {
     state.profile = { email: 'stale@example.test', full_name: 'Session Student' };
     const response = await POST(request({ ...PAYER }));
     expect(response.status).toBe(200);
-    expect(state.createInvoice).toHaveBeenCalledOnce();
-    const input = state.createInvoice.mock.calls[0][0];
-    expect(input.customer).toMatchObject({
-      displayName: 'Session Student',
-      email: 'student@example.test',
-    });
+    expect(state.createPayment).toHaveBeenCalledOnce();
+    const input = state.createPayment.mock.calls[0][0];
+    expect(input.customerEmail).toBe('student@example.test');
+    expect(input.customerExternalKey).toBe('user:student');
     expect(input.lines[0].unitAmountCents).toBe(220000);
   });
 
-  it('deposit + payment plan: uses the same account identity for invoice and schedule', async () => {
+  it('rejects deposit and installment selection before creating a payment session', async () => {
     state.program = 'nail';
     const response = await POST(
       request({ program_id: 'nails', payment_plan: 'installments', ...PAYER }),
     );
-    expect(response.status).toBe(200);
-    const input = state.createInvoice.mock.calls[0][0];
-    expect(input.customer).toMatchObject({
-      displayName: 'Session Student',
-      email: 'student@example.test',
-    });
-    expect(input.lines[0].unitAmountCents).toBe(60000);
-    expect(state.schedule).toHaveBeenCalledWith(expect.objectContaining({
-      customer_email: 'student@example.test',
-      customer_name: 'Session Student',
-    }));
+    expect(response.status).toBe(400);
+    expect(state.createPayment).not.toHaveBeenCalled();
+    expect(state.schedule).not.toHaveBeenCalled();
   });
 
   const beautyPrograms = ['barber', 'cosmetology', 'esthetician', 'nail'] as const;
 
-  it.each(beautyPrograms)('%s rejects installment financing before any enrollment or invoice write', async key => {
+  it.each(beautyPrograms)('%s rejects installment and Affirm terms before any enrollment or payment write', async key => {
     state.program = key;
     const response = await POST(request({ program_id: PROGRAMS[key].id, payment_method: 'affirm', payment_plan: 'installments' }));
     expect(response.status).toBe(400);
     expect(state.enrollmentInsert).not.toHaveBeenCalled();
-    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.createPayment).not.toHaveBeenCalled();
     expect(state.schedule).not.toHaveBeenCalled();
   });
 
-  it.each(beautyPrograms)('%s rejects unavailable financing before any enrollment or invoice write', async key => {
+  it.each(beautyPrograms)('%s rejects QuickBooks invoice checkout before any enrollment or payment write', async key => {
     state.program = key;
-    state.affirmConfigured = false;
-    const response = await POST(request({ program_id: PROGRAMS[key].id, payment_method: 'affirm', payment_plan: 'full' }));
-    expect(response.status).toBe(503);
+    const response = await POST(request({ program_id: PROGRAMS[key].id, payment_method: 'quickbooks', payment_plan: 'full' }));
+    expect(response.status).toBe(400);
     expect(state.enrollmentInsert).not.toHaveBeenCalled();
-    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.createPayment).not.toHaveBeenCalled();
     expect(state.schedule).not.toHaveBeenCalled();
   });
 
-  it.each(beautyPrograms)('%s full tuition uses canonical QuickBooks invoice and remains payment pending', async key => {
+  it.each(beautyPrograms)('%s full tuition creates a PayPal payment session and remains pending until capture', async key => {
     state.program = key;
     const program = PROGRAMS[key];
     const response = await POST(request({ program_id: program.id, payment_plan: 'full' }));
@@ -222,49 +210,35 @@ describe('enroll checkout payer identity', () => {
     expect(state.enrollmentInsert).toHaveBeenCalledWith(expect.objectContaining({
       program_id: program.id, student_id: 'student', status: 'checkout_pending', payment_status: 'pending',
     }));
-    expect(state.createInvoice).toHaveBeenCalledWith(expect.objectContaining({
-      idempotencyKey: 'program:enrollment',
+    expect(state.createPayment).toHaveBeenCalledWith(expect.objectContaining({
+      referenceId: expect.stringContaining('program:'),
+      customerExternalKey: 'user:student',
+      fulfillmentType: 'program_enrollment',
       lines: [expect.objectContaining({ unitAmountCents: program.price * 100 })],
-      fulfillment: expect.objectContaining({ payload: expect.objectContaining({
+      fulfillmentPayload: expect.objectContaining({
         program_id: program.id, full_application_required: true, student_id: 'student',
         required_amount_cents: program.price * 100,
-      }) }),
+      }),
     }));
     expect(state.schedule).not.toHaveBeenCalled();
   });
 
-  it.each(beautyPrograms)('%s deposit keeps the matching installment schedule paused until fulfillment', async key => {
+  it.each(beautyPrograms)('%s rejects a deposit before creating a payment session', async key => {
     state.program = key;
     const program = PROGRAMS[key];
     const response = await POST(request({ program_id: program.id, payment_plan: 'installments' }));
-    expect(response.status).toBe(200);
-    expect(state.enrollmentInsert).toHaveBeenCalledWith(expect.objectContaining({
-      program_id: program.id, student_id: 'student', status: 'checkout_pending', payment_status: 'pending',
-    }));
-    expect(state.createInvoice).toHaveBeenCalledWith(expect.objectContaining({
-      idempotencyKey: 'program:enrollment',
-      lines: [expect.objectContaining({ unitAmountCents: 60000 })],
-      fulfillment: expect.objectContaining({ payload: expect.objectContaining({
-        full_application_required: true, required_amount_cents: 60000, total_tuition_cents: program.price * 100,
-      }) }),
-    }));
-    expect(state.schedule).toHaveBeenCalledWith(expect.objectContaining({
-      status: 'paused',
-      fulfillment_payload: expect.objectContaining({ remaining_tuition_cents: program.price * 100 - 60000 }),
-    }));
+    expect(response.status).toBe(400);
+    expect(state.enrollmentInsert).not.toHaveBeenCalled();
+    expect(state.createPayment).not.toHaveBeenCalled();
+    expect(state.schedule).not.toHaveBeenCalled();
   });
 
-  it('Affirm: creates the invoice with the account identity', async () => {
+  it('rejects Affirm and BNPL checkout', async () => {
     const response = await POST(
       request({ payment_method: 'affirm', payment_plan: 'full', ...PAYER }),
     );
-    expect(response.status).toBe(200);
-    const body = await response.json();
-    expect(body.url).toContain('/account/payment-methods');
-    expect(state.createInvoice.mock.calls[0][0].customer).toMatchObject({
-      displayName: 'Session Student',
-      email: 'student@example.test',
-    });
+    expect(response.status).toBe(400);
+    expect(state.createPayment).not.toHaveBeenCalled();
   });
 
   it('missing identity from every source: specific error, no invoice attempted', async () => {
@@ -273,7 +247,7 @@ describe('enroll checkout payer identity', () => {
     const response = await POST(request());
     expect(response.status).toBe(400);
     expect((await response.json()).error).toBe(ACCOUNT_EMAIL_REQUIRED_ERROR);
-    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.createPayment).not.toHaveBeenCalled();
   });
 
   it('no session but a payer identity: specific account-required answer, not a bare 401', async () => {
@@ -283,7 +257,7 @@ describe('enroll checkout payer identity', () => {
     expect(response.status).toBe(401);
     expect(state.adminClient).not.toHaveBeenCalled();
     expect(state.applicationRead).not.toHaveBeenCalled();
-    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.createPayment).not.toHaveBeenCalled();
     const body = await response.json();
     expect(body.code).toBe('account_required');
     expect(body.error).not.toBe('Unauthorized');
@@ -291,7 +265,7 @@ describe('enroll checkout payer identity', () => {
   });
 
   it('does not expose raw provider or database errors to the browser', async () => {
-    state.createInvoice.mockRejectedValueOnce(
+    state.createPayment.mockRejectedValueOnce(
       new Error('Provider fault: synthetic-sensitive-diagnostic'),
     );
     const response = await POST(request());
@@ -313,18 +287,16 @@ describe('enroll checkout payer identity', () => {
     expect(response.status).toBe(400);
     expect((await response.json()).error).toBe(ACCOUNT_EMAIL_REQUIRED_ERROR);
     expect(state.applicationRead).not.toHaveBeenCalled();
-    expect(state.createInvoice).not.toHaveBeenCalled();
+    expect(state.createPayment).not.toHaveBeenCalled();
     expect(state.schedule).not.toHaveBeenCalled();
   });
 
-  it('session identity wins over form fields (paid-invoice verification matches the account email)', async () => {
+  it('session identity wins over form fields in the full-payment session', async () => {
     const response = await POST(request({ ...PAYER }));
     expect(response.status).toBe(200);
-    const input = state.createInvoice.mock.calls[0][0];
-    expect(input.customer).toMatchObject({
-      displayName: 'Session Student',
-      email: 'student@example.test',
-    });
+    const input = state.createPayment.mock.calls[0][0];
+    expect(input.customerEmail).toBe('student@example.test');
+    expect(input.fulfillmentPayload.student_id).toBe('student');
   });
 });
 
@@ -354,16 +326,17 @@ describe('resolvePayerIdentity', () => {
 });
 
 describe('payment-setup post-submission pay path', () => {
-  it('carries the reference and payment choices but removes payer identity', () => {
+  it('keeps only full-payment context and removes partial terms and payer identity', () => {
     const target = paymentSetupTarget(
       'barber-apprenticeship',
-      '?ref=EFH-TEST-1&payer_name=Jordan%20Payer&payer_email=jordan%40example.test&utm_source=ad&payment_plan=installments&funding=self_pay&down_payment=600',
+      '?ref=EFH-TEST-1&payer_name=Jordan%20Payer&payer_email=jordan%40example.test&utm_source=ad&payment_plan=installments&payment_method=affirm&funding=self_pay&down_payment=600',
     );
     expect(target.startsWith('/enroll/barber-apprenticeship?')).toBe(true);
     expect(target).toContain('ref=EFH-TEST-1');
-    expect(target).toContain('payment_plan=installments');
     expect(target).toContain('funding=self_pay');
-    expect(target).toContain('down_payment=600');
+    expect(target).not.toContain('payment_plan=installments');
+    expect(target).not.toContain('payment_method=affirm');
+    expect(target).not.toContain('down_payment=600');
     expect(target).not.toContain('payer_email');
     expect(target).not.toContain('payer_name');
     expect(target).not.toContain('utm_source');

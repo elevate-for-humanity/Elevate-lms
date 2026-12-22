@@ -28,13 +28,13 @@ it.each(['LMS', 'learning management system', 'course factory', 'Course Creation
   },
 );
 
-it('identifies both invoice fields and each package payment action by accessible name', () => {
+it('identifies receipt fields and full-payment package actions by accessible name', () => {
   render(<StandaloneBuildPackages />);
   expect(screen.getByRole('textbox', { name: 'Your name or business name' }).hasAttribute('required')).toBe(true);
-  expect(screen.getByRole('textbox', { name: 'Email for invoice' }).getAttribute('type')).toBe('email');
+  expect(screen.getByRole('textbox', { name: 'Email for receipt' }).getAttribute('type')).toBe('email');
   for (const item of Object.values(IMPLEMENTATION_PACKAGES)) {
     expect(screen.getByRole('button', { name: `Pay in full for ${item.name}` })).toBeTruthy();
-    expect(screen.getByRole('button', { name: (name) => name.endsWith(`deposit for ${item.name}`) })).toBeTruthy();
+    expect(screen.queryByRole('button', { name: (name) => name.toLowerCase().includes(`deposit for ${item.name}`) })).toBeNull();
   }
 });
 

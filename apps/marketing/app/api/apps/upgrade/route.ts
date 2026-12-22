@@ -1,9 +1,14 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
+import {
+  assertFullPaymentOnly,
+  createFullPaymentOrder,
+  FullPaymentRequiredError,
+} from '@/lib/billing/full-payment-checkout';
 import { getIndividualAppCatalog } from '@/lib/apps/individual-app-plans';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -25,6 +30,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
+  try {
+    assertFullPaymentOnly(body);
+  } catch (error) {
+    if (error instanceof FullPaymentRequiredError)
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    throw error;
+  }
   const appSlug = typeof body.appSlug === 'string' ? body.appSlug : '';
   const planId = typeof body.plan === 'string' ? body.plan : '';
   const catalog = getIndividualAppCatalog(appSlug);
@@ -42,38 +54,44 @@ export async function POST(request: NextRequest) {
     );
 
   const db = await requireAdminClient();
-  let invoice: Awaited<ReturnType<ReturnType<typeof createQuickBooksBillingProvider>['createManualInvoice']>>;
+  const publicOrigin = getPublicOrigin(request, 'https://www.elevateforhumanity.org');
+  const amountCents = Math.round(plan.priceMonthly * 100);
+  const referenceId = `individual-app:${user.id}:${catalog.slug}:${plan.id}:${new Date().toISOString().slice(0, 7)}`;
   try {
-    invoice = await createQuickBooksBillingProvider(db).createManualInvoice({
-    idempotencyKey: `individual-app:${user.id}:${catalog.slug}:${plan.id}:${new Date().toISOString().slice(0, 7)}`,
-    customer: {
-      externalKey: `user:${user.id}`,
-      displayName: String(user.user_metadata?.full_name || user.email),
-      email: user.email,
-    },
-    lines: [
-      {
-        canonicalKey: `individual-app-${catalog.slug}-${plan.id}`,
-        name: `${catalog.displayName} — ${plan.name} monthly subscription`,
-        description: catalog.tagline,
-        quantity: 1,
-        unitAmountCents: Math.round(plan.priceMonthly * 100),
-      },
-    ],
-    dueDate: new Date().toISOString().slice(0, 10),
-    memo: `Elevate ${catalog.displayName} subscription`,
-    fulfillment: {
-      type: 'individual_app_subscription',
-      payload: {
+    const payment = await createFullPaymentOrder({
+      db,
+      surface: 'individual_app_subscription',
+      referenceId,
+      checkoutAttemptId: referenceId,
+      customerExternalKey: `user:${user.id}`,
+      customerEmail: user.email,
+      fulfillmentType: 'individual_app_subscription',
+      fulfillmentPayload: {
         customer_name: String(user.user_metadata?.full_name || user.email),
         renewal_name: `${catalog.displayName} — ${plan.name}`,
         renewal_description: catalog.tagline,
         user_id: user.id,
         app_slug: catalog.slug,
         plan_id: plan.id,
-        amount_cents: Math.round(plan.priceMonthly * 100),
+        amount_cents: amountCents,
       },
-    },
+      description: `${catalog.displayName} — ${plan.name} monthly subscription`,
+      lines: [
+        {
+          name: `${catalog.displayName} — ${plan.name} monthly subscription`,
+          quantity: 1,
+          unitAmountCents: amountCents,
+        },
+      ],
+      returnUrl: `${publicOrigin}/checkout/paypal/return?reference=${encodeURIComponent(referenceId)}`,
+      cancelUrl: `${publicOrigin}/store/apps?payment=cancelled`,
+      idempotencyKey: `individual-app-full-payment:${referenceId}`,
+    });
+    return NextResponse.json({
+      checkoutUrl: payment.checkoutUrl,
+      providerSessionId: payment.providerSessionId,
+      provider: 'paypal',
+      amountCents: payment.totalCents,
     });
   } catch {
     return NextResponse.json(
@@ -81,18 +99,4 @@ export async function POST(request: NextRequest) {
       { status: 503 },
     );
   }
-
-  if (!invoice.paymentUrl)
-    return NextResponse.json(
-      {
-        error: 'QuickBooks created the invoice but no Pay Now link was returned.',
-        invoiceId: invoice.providerInvoiceId,
-      },
-      { status: 503 },
-    );
-
-  return NextResponse.json({
-    checkoutUrl: invoice.paymentUrl,
-    invoiceId: invoice.providerInvoiceId,
-  });
 }

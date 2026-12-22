@@ -2,14 +2,14 @@
 
 import { useRef, useState } from 'react';
 import Link from 'next/link';
-import { Check, CreditCard, Loader2, ShieldCheck } from 'lucide-react';
+import { Check, Loader2, ShieldCheck } from 'lucide-react';
 import {
   IMPLEMENTATION_PACKAGES,
   formatImplementationPrice,
   type ImplementationPackageId,
 } from '@/lib/store/implementation-packages';
 
-type PaymentChoice = 'deposit' | 'full';
+type PaymentChoice = 'full';
 
 export function StandaloneBuildPackages({ compact = false }: { compact?: boolean }) {
   const [loading, setLoading] = useState<string | null>(null);
@@ -23,7 +23,7 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
     setLoading(requestKey);
     setError(null);
     if (!buyerName.trim() || !buyerEmail.trim()) {
-      setError('Enter your name and email so QuickBooks can create the invoice.');
+      setError('Enter your name and email to start secure checkout.');
       setLoading(null);
       return;
     }
@@ -101,7 +101,7 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
             />
           </label>
           <label className="grid gap-1 text-sm font-semibold">
-            Email for invoice
+            Email for receipt
             <input
               type="email"
               autoComplete="billing email"
@@ -115,7 +115,6 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
 
         <div className="mt-10 grid gap-6 lg:grid-cols-3">
           {packages.map((item) => {
-            const depositKey = `${item.id}:deposit`;
             const fullKey = `${item.id}:full`;
             return (
               <article
@@ -140,12 +139,7 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
                     {formatImplementationPrice(item.totalCents)}
                   </p>
                   <p className="mt-2 text-sm font-semibold text-slate-200">
-                    {formatImplementationPrice(item.depositCents)} down, then{' '}
-                    {formatImplementationPrice(item.installmentCents)} × {item.installmentCount}{' '}
-                    monthly invoices
-                  </p>
-                  <p className="mt-2 text-xs font-semibold text-amber-200">
-                    Monthly installments are manually invoiced and are not silently auto-charged.
+                    Full payment at checkout. No deposits or installments.
                   </p>
                 </div>
 
@@ -174,23 +168,9 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
                   <button
                     type="button"
                     disabled={loading !== null}
-                    onClick={() => checkout(item.id, 'deposit')}
-                    aria-label={`Pay ${formatImplementationPrice(item.depositCents)} deposit for ${item.name}`}
-                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-red-700 px-5 py-3 font-black text-white hover:bg-brand-red-800 disabled:cursor-wait disabled:opacity-60"
-                  >
-                    {loading === depositKey ? (
-                      <Loader2 className="h-5 w-5 animate-spin" />
-                    ) : (
-                      <CreditCard className="h-5 w-5" />
-                    )}
-                    Pay {formatImplementationPrice(item.depositCents)} Deposit
-                  </button>
-                  <button
-                    type="button"
-                    disabled={loading !== null}
                     onClick={() => checkout(item.id, 'full')}
                     aria-label={`Pay in full for ${item.name}`}
-                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-slate-800 bg-white px-5 py-3 font-black text-slate-950 hover:bg-slate-100 disabled:cursor-wait disabled:opacity-60"
+                    className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-red-700 px-5 py-3 font-black text-white hover:bg-brand-red-800 disabled:cursor-wait disabled:opacity-60"
                   >
                     {loading === fullKey ? (
                       <Loader2 className="h-5 w-5 animate-spin" />
@@ -206,8 +186,8 @@ export function StandaloneBuildPackages({ compact = false }: { compact?: boolean
         </div>
 
         <div className="mx-auto mt-9 max-w-5xl rounded-2xl border border-amber-200 bg-amber-50 p-6 text-sm font-semibold leading-6 text-slate-800">
-          <strong>Purchase terms:</strong> A deposit reserves onboarding. Work begins after the
-          signed scope and required materials are received. The buyer owns its branding, content and
+          <strong>Purchase terms:</strong> Full payment is collected at checkout. Work begins after
+          the signed scope and required materials are received. The buyer owns its branding, content and
           customer data. Elevate retains its reusable builder, course-runner and PARIS platform
           technology and grants the buyer a perpetual business-use license after full payoff.
           Hosting, database, AI, email, video, domain and payment-processing costs are separate.

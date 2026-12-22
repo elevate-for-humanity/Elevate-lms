@@ -3,8 +3,12 @@ import { NextRequest, NextResponse } from 'next/server';
 import { logger } from '@/lib/logger';
 import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
-import { quickBooksFailureReason } from '@/lib/integrations/quickbooks-client';
+import {
+  assertFullPaymentOnly,
+  createFullPaymentOrder,
+  FullPaymentRequiredError,
+} from '@/lib/billing/full-payment-checkout';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
 import {
   getBasePlan,
   getAddOn,
@@ -45,6 +49,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: 'Authentication required' }, { status: 401 });
 
   const body = await request.json().catch(() => ({}));
+  try {
+    assertFullPaymentOnly(body);
+  } catch (error) {
+    if (error instanceof FullPaymentRequiredError)
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    throw error;
+  }
   const planId = typeof body.planId === 'string' ? body.planId : '';
   const interval: BillingInterval = body.interval === 'annual' ? 'annual' : 'monthly';
   const addonSlugs = [
@@ -187,34 +198,18 @@ export async function POST(request: NextRequest) {
     .update(JSON.stringify({ addonCodes: [...addonCodes].sort(), totalCents }))
     .digest('hex')
     .slice(0, 16);
-  const invoiceKey = `platform:${billingOrganizationId}:${plan.id}:${interval}:${new Date().toISOString().slice(0, 7)}:${configurationKey}`;
-  // The provider call must never escape as an unhandled 500: the plans page
-  // could only render a generic failure for a non-JSON response, which read
-  // to buyers as a dead Subscribe button. Return a truthful JSON error with
-  // the provider's non-sensitive failure reason instead.
-  let invoice;
+  const referenceId = `platform:${billingOrganizationId}:${plan.id}:${interval}:${new Date().toISOString().slice(0, 7)}:${configurationKey}`;
+  const publicOrigin = getPublicOrigin(request, 'https://www.elevateforhumanity.org');
   try {
-    invoice = await createQuickBooksBillingProvider(admin).createManualInvoice({
-    idempotencyKey: invoiceKey,
-    customer: {
-      externalKey: `organization:${billingOrganizationId}`,
-      displayName: String(user.user_metadata?.full_name || user.email),
-      email: user.email,
-    },
-    lines: [
-      {
-        canonicalKey: `platform-plan-${plan.id}-${interval}`,
-        name: `${plan.name} platform subscription — ${interval}`,
-        quantity: 1,
-        unitAmountCents: baseCents,
-      },
-      ...addonLines,
-    ],
-    dueDate: new Date().toISOString().slice(0, 10),
-    memo: `Elevate platform subscription for organization ${billingOrganizationId}`,
-    fulfillment: {
-      type: 'platform_subscription',
-      payload: {
+    const payment = await createFullPaymentOrder({
+      db: admin,
+      surface: 'platform_plan',
+      referenceId,
+      checkoutAttemptId: referenceId,
+      customerExternalKey: `organization:${billingOrganizationId}`,
+      customerEmail: user.email,
+      fulfillmentType: 'platform_subscription',
+      fulfillmentPayload: {
         customer_name: String(user.user_metadata?.full_name || user.email),
         renewal_name: `${plan.name} platform subscription`,
         renewal_description: `Includes selected add-ons: ${addonSlugs.join(', ') || 'none'}`,
@@ -227,53 +222,50 @@ export async function POST(request: NextRequest) {
         addon_codes: addonCodes,
         amount_cents: totalCents,
       },
-    },
+      description: `Elevate platform subscription — ${plan.name} (${interval})`,
+      lines: [
+        {
+          name: `${plan.name} platform subscription — ${interval}`,
+          quantity: 1,
+          unitAmountCents: baseCents,
+        },
+        ...addonLines.map((line) => ({
+          name: line.name,
+          quantity: line.quantity,
+          unitAmountCents: line.unitAmountCents,
+        })),
+      ],
+      returnUrl: `${publicOrigin}/checkout/paypal/return?reference=${encodeURIComponent(referenceId)}`,
+      cancelUrl: `${publicOrigin}/store/plans?payment=cancelled`,
+      idempotencyKey: `platform-full-payment:${referenceId}`,
     });
-  } catch (error) {
-    const reason = quickBooksFailureReason(error);
-    await recordCheckoutAttemptOutcome(admin, attemptRowId, 'failed', {
-      failureReason: reason,
+    await recordCheckoutAttemptOutcome(admin, attemptRowId, 'payment_pending', {
+      providerSessionId: payment.providerSessionId,
       organizationId: billingOrganizationId,
     });
-    logger.error('[platform-checkout] QuickBooks invoice creation failed', error, {
+    return NextResponse.json({
+      checkoutUrl: payment.checkoutUrl,
+      providerSessionId: payment.providerSessionId,
+      provider: 'paypal',
+      amountCents: payment.totalCents,
+    });
+  } catch (error) {
+    await recordCheckoutAttemptOutcome(admin, attemptRowId, 'failed', {
+      failureReason: 'paypal_full_payment_unavailable',
+      organizationId: billingOrganizationId,
+    });
+    logger.error('[platform-checkout] full payment creation failed', error, {
       organizationId: billingOrganizationId,
       planId: plan.id,
       interval,
-      reason,
     });
     return NextResponse.json(
       {
-        error:
-          'Secure checkout could not be started because the QuickBooks billing connection is unavailable. No charge was made. Please try again shortly.',
-        code: 'quickbooks_unavailable',
-        reason,
+        error: 'Secure checkout could not be started. No charge was made. Please try again shortly.',
+        code: 'payment_unavailable',
         retryable: true,
       },
       { status: 503 },
     );
   }
-
-  if (!invoice.paymentUrl) {
-    await recordCheckoutAttemptOutcome(admin, attemptRowId, 'failed', {
-      failureReason: 'quickbooks_invoice_without_payment_link',
-      providerInvoiceId: invoice.providerInvoiceId,
-      organizationId: billingOrganizationId,
-    });
-    return NextResponse.json(
-      {
-        error: 'QuickBooks created the invoice, but no Pay Now link was returned.',
-        invoiceId: invoice.providerInvoiceId,
-      },
-      { status: 503 },
-    );
-  }
-
-  await recordCheckoutAttemptOutcome(admin, attemptRowId, 'invoice_created', {
-    providerInvoiceId: invoice.providerInvoiceId,
-    organizationId: billingOrganizationId,
-  });
-  return NextResponse.json({
-    checkoutUrl: invoice.paymentUrl,
-    invoiceId: invoice.providerInvoiceId,
-  });
 }

@@ -48,7 +48,7 @@ const LICENSE_DATA = {
     { name: 'Learning Management System', icon: BookOpen, description: 'Courses, SCORM, certifications' },
     { name: 'Enrollment & Intake', icon: Users, description: 'Applications and student onboarding' },
     { name: 'Admin Dashboard', icon: Settings, description: 'User management and reporting' },
-    { name: 'Payments & Billing', icon: CreditCard, description: 'QuickBooks invoice billing' },
+    { name: 'Payments & Billing', icon: CreditCard, description: 'Full payment through PayPal at checkout' },
     { name: 'Partner Dashboard', icon: Briefcase, description: 'For instructors and partners' },
     { name: 'Mobile PWA', icon: Smartphone, description: 'iOS and Android support' },
   ],

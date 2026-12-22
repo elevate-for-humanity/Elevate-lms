@@ -112,7 +112,7 @@ export default function CourseBuilderPage() {
               Each example uses the same monthly allowance. You can mix sizes, such as one
               standard draft and two short drafts. Ask for a quote for courses over 25 lessons,
               narration, video, or additional AI work. The monthly plan starts online: pay the
-              first invoice and your workspace, entitlement, and credits are delivered
+              first month in full and your workspace, entitlement, and credits are delivered
               automatically — no sales call required.
             </p>
           </div>

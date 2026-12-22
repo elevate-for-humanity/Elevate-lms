@@ -14,7 +14,7 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
   z.object({
     flow: z.literal('program'),
     slug: z.string().trim().min(1).max(120),
-    checkoutMode: z.enum(['full', 'deposit']).default('full'),
+    checkoutMode: z.literal('full').default('full'),
     amountCents: z.number().int().positive().optional(),
     applicationReference: z.string().trim().max(160).optional(),
     couponCode: z.string().trim().max(80).optional(),
@@ -31,7 +31,7 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
   z.object({
     flow: z.literal('program_plan'),
     programId: z.string().uuid(),
-    paymentType: z.enum(['full', 'plan']).default('full'),
+    paymentType: z.literal('full').default('full'),
   }),
   z
     .object({
@@ -55,7 +55,7 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
     checkoutAttemptId,
     buyerName: z.string().trim().min(1).max(160).optional(),
     buyerEmail: z.string().trim().email().toLowerCase().optional(),
-    paymentProvider: z.enum(['quickbooks', 'paypal']).optional(),
+    paymentProvider: z.literal('paypal').optional(),
     shippingAddress: shippingAddress.nullish(),
     items: z
       .array(
@@ -80,7 +80,7 @@ export const CheckoutFlowSchema = z.discriminatedUnion('flow', [
     buyerName: z.string().trim().min(1),
     buyerEmail: z.string().trim().email().toLowerCase(),
     packageId: z.string().trim().min(1).max(120),
-    paymentChoice: z.enum(['deposit', 'full']).default('deposit'),
+    paymentChoice: z.literal('full').default('full'),
   }),
   z.object({
     flow: z.literal('host_shop_subscription'),

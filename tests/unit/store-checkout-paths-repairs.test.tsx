@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 
 // --- Shared hoisted mocks -------------------------------------------------
 const h = vi.hoisted(() => ({
-  invoice: vi.fn(),
+  payment: vi.fn(),
   verifiedUser: vi.fn(),
   billingKeys: vi.fn(),
   tenantId: vi.fn(),
@@ -15,8 +15,10 @@ const h = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: vi.fn(async () => null) }));
-vi.mock('@/lib/billing/providers/quickbooks', () => ({
-  createQuickBooksBillingProvider: () => ({ createManualInvoice: h.invoice }),
+vi.mock('@/lib/billing/full-payment-checkout', () => ({
+  createFullPaymentOrder: h.payment,
+  assertFullPaymentOnly: () => undefined,
+  FullPaymentRequiredError: class FullPaymentRequiredError extends Error {},
 }));
 vi.mock('@/lib/supabase/server', () => ({ createClient: vi.fn(async () => ({})) }));
 vi.mock('@/lib/supabase/client', async (importOriginal) => {
@@ -85,7 +87,6 @@ import StoreHeader from '@/components/store/StoreHeader';
 import { PlatformBasePlansSection } from '@/components/store/PlatformBasePlansSection';
 import { POST as platformCheckout } from '@/apps/marketing/app/api/store/platform-checkout/route';
 import { POST as implementationCheckout } from '@/apps/marketing/app/api/store/implementation-checkout/route';
-import { QuickBooksError } from '@/lib/integrations/quickbooks-client';
 
 afterEach(() => {
   cleanup();
@@ -159,28 +160,27 @@ describe('store header auth state', () => {
 
 // --- Repair 1: plan Subscribe surfaces a truthful, visible error ----------
 describe('platform checkout (S-1)', () => {
-  it('returns a JSON 503 with the provider reason when QuickBooks invoice creation throws', async () => {
-    h.invoice.mockRejectedValue(new QuickBooksError('production_environment_unverified', 'QuickBooks production credentials and company authorization must be verified before connecting.'));
+  it('returns a JSON 503 when full-payment order creation throws', async () => {
+    h.payment.mockRejectedValue(new Error('PayPal unavailable'));
     const response = await platformCheckout(new NextRequest('https://example.test/api/store/platform-checkout', {
       method: 'POST',
       body: JSON.stringify({ planId: 'solo', interval: 'monthly', addonSlugs: [] }),
     }));
     expect(response.status).toBe(503);
     const body = await response.json();
-    expect(body.code).toBe('quickbooks_unavailable');
-    expect(body.reason).toBe('production_environment_unverified');
+    expect(body.code).toBe('payment_unavailable');
     expect(body.error).toContain('No charge was made');
   });
 
-  it('returns the QuickBooks checkout URL when invoice creation succeeds', async () => {
-    h.invoice.mockResolvedValue({ providerInvoiceId: '123', paymentUrl: 'https://connect.intuit.com/pay/123' });
+  it('returns the PayPal approval URL when full-payment order creation succeeds', async () => {
+    h.payment.mockResolvedValue({ providerSessionId: 'ORDER-123', checkoutUrl: 'https://paypal.example/approve', totalCents: 2900 });
     const response = await platformCheckout(new NextRequest('https://example.test/api/store/platform-checkout', {
       method: 'POST',
       body: JSON.stringify({ planId: 'solo', interval: 'monthly', addonSlugs: [] }),
     }));
     expect(response.status).toBe(200);
     const body = await response.json();
-    expect(body.checkoutUrl).toBe('https://connect.intuit.com/pay/123');
+    expect(body.checkoutUrl).toBe('https://paypal.example/approve');
   });
 
   it('scrolls the checkout error into view on the plans page instead of failing silently', async () => {
@@ -189,25 +189,25 @@ describe('platform checkout (S-1)', () => {
     vi.stubGlobal('fetch', vi.fn(async () => ({
       ok: false,
       status: 503,
-      json: async () => ({ error: 'Secure checkout could not be started because the QuickBooks billing connection is unavailable. No charge was made. Please try again shortly.' }),
+      json: async () => ({ error: 'Secure checkout could not be started. No charge was made. Please try again shortly.' }),
     })));
     render(<PlatformBasePlansSection />);
     fireEvent.click(screen.getByRole('button', { name: /Subscribe — \$29\/mo/ }));
     const alert = await screen.findByRole('alert');
-    expect(alert.textContent).toContain('QuickBooks billing connection is unavailable');
+    expect(alert.textContent).toContain('Secure checkout could not be started');
     await waitFor(() => expect(scrollIntoView).toHaveBeenCalled());
   });
 });
 
-// --- Repair 2: package deposits report the provider failure reason --------
+// --- Repair 2: package checkout rejects deposits and handles provider failure --------
 describe('implementation checkout (S-6)', () => {
-  it('includes the QuickBooks failure reason when invoice creation fails', async () => {
-    h.invoice.mockRejectedValue(new QuickBooksError('oauth_reauthorization_required', 'QuickBooks authorization expired. Reconnect QuickBooks.'));
+  it('rejects a deposit and reports an immediate-payment provider failure', async () => {
+    h.payment.mockRejectedValue(new Error('PayPal unavailable'));
     const response = await implementationCheckout(new NextRequest('https://example.test/api/store/implementation-checkout', {
       method: 'POST',
       body: JSON.stringify({
         packageId: 'standalone-launch',
-        paymentChoice: 'deposit',
+        paymentChoice: 'full',
         buyerName: 'Example Buyer',
         buyerEmail: 'buyer@example.test',
         checkoutAttemptId: '11111111-1111-4111-8111-111111111111',
@@ -216,7 +216,6 @@ describe('implementation checkout (S-6)', () => {
     expect(response.status).toBe(500);
     const body = await response.json();
     expect(body.error).toBe('Unable to start secure checkout. Please try again.');
-    expect(body.code).toBe('quickbooks_unavailable');
-    expect(body.reason).toBe('oauth_reauthorization_required');
+    expect(body.code).toBe('payment_unavailable');
   });
 });

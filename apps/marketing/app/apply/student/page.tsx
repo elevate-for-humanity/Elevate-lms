@@ -37,7 +37,7 @@ export default async function StudentApplicationPage({
   const params = await searchParams;
   const program = resolveSlug(params?.program || '') || '';
   if (isEmtInquiryOnly(params?.program) || isEmtInquiryOnly(program)) redirect(EMT_INQUIRY_HREF);
-  // Keep the shopper's validated enrollment choices intact across the canonical PARIS redirect.
+  // Preserve the full-payment choice and verified funding selection across PARIS.
   const query = new URLSearchParams();
   if (program) query.set('program', program);
   // Preserve both validated intents: dropping 'inquiry' here made the
@@ -47,9 +47,7 @@ export default async function StudentApplicationPage({
   if (params?.intent === 'enrollment' || params?.intent === 'inquiry') {
     query.set('intent', params.intent);
   }
-  if (['full', 'plan', 'bnpl', 'success'].includes(params?.payment || '')) {
-    query.set('payment', params.payment as string);
-  }
+  if (params?.payment === 'full') query.set('payment', 'full');
   if (['self_pay', 'workone', 'wioa', 'grant', 'employer'].includes(params?.funding || '')) {
     query.set('funding', params.funding as string);
   }

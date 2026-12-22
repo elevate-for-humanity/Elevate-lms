@@ -6,34 +6,34 @@ const source = (relativePath: string) =>
   readFileSync(path.resolve(relativePath), 'utf8');
 
 describe('program payment application handoff contract', () => {
-  // This source contract guards the public, server-side redirect chain before browser hydration.
-  it('starts payment choices at the canonical PARIS student application', () => {
+  // This source contract guards the full-payment application handoff before browser hydration.
+  it('starts enrollment at the canonical application without partial-payment choices', () => {
     const programPage = source('components/programs/ProgramDetailPage.tsx');
 
-    expect(programPage).toContain("`/apply/student?${new URLSearchParams({");
-    expect(programPage).toContain("intent: 'enrollment'");
-    expect(programPage).toContain("funding: 'self_pay'");
-    expect(programPage).toContain('payment: mode');
+    expect(programPage).toContain('href={applicationHref}');
+    expect(programPage).not.toContain("paymentSelectionHref('plan')");
+    expect(programPage).not.toContain("paymentSelectionHref('bnpl')");
   });
 
-  it('preserves validated payment and funding choices through the redirect', () => {
+  it('preserves only full payment and validated funding through the redirect', () => {
     const redirectPage = source('apps/marketing/app/apply/student/page.tsx');
 
-    expect(redirectPage).toContain("['full', 'plan', 'bnpl', 'success']");
     expect(redirectPage).toContain("query.set('payment'");
+    expect(redirectPage).toContain("params?.payment === 'full'");
+    expect(redirectPage).not.toContain("'plan', 'bnpl'");
     expect(redirectPage).toContain("['self_pay', 'workone', 'wioa', 'grant', 'employer']");
     expect(redirectPage).toContain("query.set('funding'");
     expect(redirectPage).toContain("query.set('billing_invoice_id'");
   });
 
-  it('shows the selected payment path in PARIS and preserves it in the fallback form', () => {
+  it('shows full tuition through PayPal and no payment-plan or BNPL choice', () => {
     const interviewPage = source('apps/marketing/app/apply/student/interview/page.tsx');
     const calculator = source('components/programs/PaymentPlanCalculator.tsx');
 
     expect(interviewPage).toContain('verifyPaidApplication(initialProgram, paymentSessionId)');
     expect(interviewPage).toContain("...(paymentPreference ? { payment: paymentPreference } : {})");
     expect(interviewPage).toContain("...(fundingPreference ? { funding: fundingPreference } : {})");
-    expect(calculator).toContain('Your selected path:');
-    expect(calculator).toContain('BNPL appears only when an enabled provider');
+    expect(calculator).toContain("payment_plan: 'full', payment_method: 'paypal'");
+    expect(calculator).not.toMatch(/deposit|installment|bnpl/i);
   });
 });

@@ -42,7 +42,7 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
   const [needsAddress, setNeedsAddress] = useState(false);
   const [buyerName, setBuyerName] = useState('');
   const [buyerEmail, setBuyerEmail] = useState('');
-  const [paymentProvider, setPaymentProvider] = useState<'quickbooks' | 'paypal'>('quickbooks');
+  const paymentProvider = 'paypal' as const;
   const [address, setAddress] = useState({ address: '', city: '', state: '', zip_code: '' });
   const showShipping = needsAddress || cart.items.some(item => item.product.digital === false);
   const addedParam = useRef<string | null>(null);
@@ -294,28 +294,11 @@ export default function StoreCartView({ checkoutError, addParam, catalogProduct 
                   className="rounded border border-slate-300 px-3 py-2" />
               </label>
             </fieldset>
-            <fieldset className="mt-4 grid gap-2">
-              <legend className="font-bold">Payment method</legend>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="radio" name="paymentProvider" checked={paymentProvider === 'quickbooks'}
-                  onChange={() => setPaymentProvider('quickbooks')} />
-                Card or bank account (QuickBooks)
-              </label>
-              <label className="flex items-center gap-2 text-sm">
-                <input type="radio" name="paymentProvider" checked={paymentProvider === 'paypal'}
-                  onChange={() => setPaymentProvider('paypal')} />
-                PayPal
-              </label>
-            </fieldset>
             <div className="mt-4 rounded-xl bg-slate-50 p-3 text-xs leading-5 text-slate-600">
               <p className="font-bold text-slate-800">Payment options</p>
               <p className="mt-1">
-                Store orders are paid in full at checkout. Buying a training program or course instead?{' '}
-                <Link href="/programs" className="font-bold text-brand-red-700 underline">
-                  Enrollment checkout
-                </Link>{' '}
-                offers a deposit with a weekly payment plan and Affirm Buy Now, Pay Later on
-                eligible programs.
+                Store orders are paid in full at checkout with PayPal. No invoices, deposits,
+                installments, or BNPL are available.
               </p>
             </div>
             <button

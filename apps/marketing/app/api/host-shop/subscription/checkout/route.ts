@@ -10,8 +10,13 @@ import {
   HOST_SHOP_TIER_LABELS,
   isHostShopTier,
 } from '@/lib/billing/host-shop-tiers';
-import { createQuickBooksBillingProvider } from '@/lib/billing/providers/quickbooks';
+import {
+  assertFullPaymentOnly,
+  createFullPaymentOrder,
+  FullPaymentRequiredError,
+} from '@/lib/billing/full-payment-checkout';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { getPublicOrigin } from '@/lib/routing/public-origin';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -34,6 +39,13 @@ export async function POST(request: NextRequest) {
   }
 
   const body = await request.json().catch(() => ({}));
+  try {
+    assertFullPaymentOnly(body);
+  } catch (error) {
+    if (error instanceof FullPaymentRequiredError)
+      return NextResponse.json({ error: error.message }, { status: 400 });
+    throw error;
+  }
   const tier = body.tier;
   const requestedPartnerId = typeof body.partnerId === 'string' ? body.partnerId : '';
   if (!isHostShopTier(tier)) {
@@ -138,26 +150,18 @@ export async function POST(request: NextRequest) {
   const customerEmail = partner.contact_email || shop?.email || user.email;
   const customerName = partner.shop_name || partner.dba || partner.name || customerEmail;
   const amountCents = HOST_SHOP_TIER_AMOUNTS[tier];
-  const invoice = await createQuickBooksBillingProvider(admin).createManualInvoice({
-    idempotencyKey: `host-shop:${partnership.id}:${tier}:${new Date().toISOString().slice(0, 7)}`,
-    customer: {
-      externalKey: `partner:${partnerId}`,
-      displayName: customerName,
-      email: customerEmail,
-    },
-    lines: [
-      {
-        canonicalKey: `host-shop-${tier}`,
-        name: HOST_SHOP_TIER_LABELS[tier],
-        quantity: 1,
-        unitAmountCents: amountCents,
-      },
-    ],
-    dueDate: new Date().toISOString().slice(0, 10),
-    memo: `Host shop partnership ${partnership.id}`,
-    fulfillment: {
-      type: 'host_shop_subscription',
-      payload: {
+  const publicOrigin = getPublicOrigin(request, 'https://www.elevateforhumanity.org');
+  const referenceId = `host-shop:${partnership.id}:${tier}:${new Date().toISOString().slice(0, 7)}`;
+  try {
+    const payment = await createFullPaymentOrder({
+      db: admin,
+      surface: 'host_shop_subscription',
+      referenceId,
+      checkoutAttemptId: referenceId,
+      customerExternalKey: `partner:${partnerId}`,
+      customerEmail,
+      fulfillmentType: 'host_shop_subscription',
+      fulfillmentPayload: {
         customer_name: customerName,
         renewal_name: HOST_SHOP_TIER_LABELS[tier],
         partnership_id: partnership.id,
@@ -165,20 +169,33 @@ export async function POST(request: NextRequest) {
         shop_id: shop?.id || null,
         tier,
         amount_cents: amountCents,
+        billing_provider: 'paypal',
+        provider_subscription_id: null,
       },
-    },
-  });
-  if (!invoice.paymentUrl)
+      description: HOST_SHOP_TIER_LABELS[tier],
+      lines: [
+        {
+          name: HOST_SHOP_TIER_LABELS[tier],
+          quantity: 1,
+          unitAmountCents: amountCents,
+        },
+      ],
+      returnUrl: `${publicOrigin}/checkout/paypal/return?reference=${encodeURIComponent(referenceId)}`,
+      cancelUrl: `${publicOrigin}/host-shop?payment=cancelled`,
+      idempotencyKey: `host-shop-full-payment:${referenceId}`,
+    });
+    return NextResponse.json({
+      providerSessionId: payment.providerSessionId,
+      checkoutUrl: payment.checkoutUrl,
+      url: payment.checkoutUrl,
+      provider: 'paypal',
+      tierLabel: HOST_SHOP_TIER_LABELS[tier],
+      amountCents: payment.totalCents,
+    });
+  } catch {
     return NextResponse.json(
-      {
-        error: 'QuickBooks created the invoice, but no Pay Now link was returned.',
-        invoiceId: invoice.providerInvoiceId,
-      },
+      { error: 'Host shop checkout could not be started. Please try again.' },
       { status: 503 },
     );
-  return NextResponse.json({
-    invoiceId: invoice.providerInvoiceId,
-    url: invoice.paymentUrl,
-    tierLabel: HOST_SHOP_TIER_LABELS[tier],
-  });
+  }
 }

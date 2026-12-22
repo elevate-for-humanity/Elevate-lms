@@ -12,17 +12,17 @@ type Replacement = {
 export function retiredLegacyCheckout({ destination, reason }: Replacement) {
   return NextResponse.json(
     {
-      error: 'This legacy Legacy checkout has been retired.',
+      error: 'This legacy checkout has been retired.',
       code: 'STRIPE_CHECKOUT_RETIRED',
-      billingProvider: 'quickbooks',
+      billingProvider: 'paypal',
       destination,
-      reason,
+      reason: `${reason.replace(/QuickBooks/gi, 'PayPal full-payment')} Full payment is required through the canonical PayPal checkout.`,
     },
     {
       status: 410,
       headers: {
         'Cache-Control': 'no-store',
-        'X-Elevate-Billing-Provider': 'quickbooks',
+        'X-Elevate-Billing-Provider': 'paypal',
       },
     },
   );

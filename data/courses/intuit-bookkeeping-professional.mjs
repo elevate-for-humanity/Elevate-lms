@@ -117,14 +117,14 @@ For month-over-month review, consider timing, seasonality, missing entries, chan
 export const course = {
  slug:'intuit-bookkeeping-professional',
  title:'Intuit Certified Bookkeeping Professional — Elevate Exam Preparation',
- version:'icbp-elevate-rebuild-2026-10-31-v1',
+ version:'icbp-elevate-readiness-2026-12-21-v2',
  instructor:{id:'angela-thompson',name:'Angela Thompson',avatar:'/images/team/instructors/instructor-business.jpg'},
  objectiveSource:{publisher:'Certiport / Intuit',label:'ICBP objective-domain outline, OD 0123',
    officialIndex:'https://www.pearsonvue.com/us/en/intuit.html',
    publisherDownload:'https://certiport.filecamp.com/s/i/Intuit_Bookkeeper_OD_0123.p',
    inspectedPublisherDocumentMirror:'https://mes-production-assets.s3.ap-southeast-1.amazonaws.com/courses/i3bFcl8Fx4fAW5f9k1R8uYUaNBhKNL8kP5X3Yo4R.pdf'},
  domains,lessons,
- finalRequirements:{cumulative:true,questions:25,passingScore:80,scope:'All four objective domains; original practice questions with explanations, never purported live exam questions'},
+ finalRequirements:{cumulative:true,questions:30,durationMinutes:50,passingScore:80,requireAllDomainsComplete:true,requireCapstoneApproval:true,appliesToAllLearners:true,scope:'All four objective domains; original practice questions with explanations, never purported live exam questions'},
  mediaRequirements:['New complete narrated instruction','Task-relevant licensed Envato media where available','Readable source-bound teaching records and calculations','Synchronized captions and transcript','Delivered-file and real learner playback checks'],
 };
 

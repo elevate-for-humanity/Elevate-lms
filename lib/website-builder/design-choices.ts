@@ -47,7 +47,7 @@ export function applyWebsiteDesign(config: TenantSiteConfig, raw: unknown, optio
   const template = WEBSITE_TEMPLATES.find(t => t.id === choices.template)!;
   const [primary, accent, background] = template.colors;
   const result = structuredClone(config);
-  result.meta = { ...result.meta, designPreferences: choices, designDirection: choices.template };
+  result.meta = { ...result.meta, designPreferences: choices, designDirection: choices.template, designQuality: 'premium' };
   result.template = { ...result.template, name: template.name, style: { ...result.template.style, heroStyle: choices.layout, productDensity: choices.density, headingStyle: ['botanical', 'executive', 'minimal'].includes(choices.template) ? 'serif' : 'sans' } };
   if (options.applyPalette) result.branding = { ...result.branding, primaryColor: primary, secondaryColor: accent, accentColor: accent, backgroundColor: background, textColor: '#17251c' };
   for (const page of result.pages || []) for (const section of page.sections) {

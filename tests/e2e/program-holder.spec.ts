@@ -345,10 +345,13 @@ test.describe('Program Holder Portal', () => {
     test('should navigate to reports page', async ({ page }) => {
       await page.goto('/program-holder/dashboard');
 
-      await page
-        .getByRole('complementary', { name: 'Program Holder navigation' })
-        .getByRole('link', { name: 'Progress Reports', exact: true })
-        .click();
+      await Promise.all([
+        page.waitForURL(/.*\/program-holder\/reports/, { timeout: 30000 }),
+        page
+          .getByRole('complementary', { name: 'Program Holder navigation' })
+          .getByRole('link', { name: 'Progress Reports', exact: true })
+          .click(),
+      ]);
 
       await expect(page).toHaveURL(/.*reports/);
     });

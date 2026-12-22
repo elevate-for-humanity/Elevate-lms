@@ -1,0 +1,405 @@
+import { requireAdminClient } from '@/lib/supabase/admin';
+import { prepareParisRepair, publishParisRepair } from './code-repair';
+import {
+  REPAIR_PHASE_LEASE_MS,
+  REPAIR_PHASE_MAX_ATTEMPTS,
+  classifyRepairPhaseFailure,
+  deadLetterValues,
+  heartbeatValues,
+  repairPhaseIdempotencyKey,
+  requeueValues,
+  resumeCheckpoint,
+  shouldDeadLetter,
+  uncertainWriteAlreadyRecorded,
+} from './repair-phase-queue.mjs';
+
+export type RepairPhase = 'prepare' | 'publish';
+export type RepairPhaseJob = {
+  id: string;
+  repair_id: string;
+  phase: RepairPhase;
+  run_id: number | null;
+  idempotency_key: string;
+  status: 'queued' | 'leased' | 'completed' | 'failed' | 'dead_letter';
+  attempt_count: number;
+  max_attempts: number;
+  lease_count: number;
+  lease_owner: string | null;
+  lease_expires_at: string | null;
+  heartbeat_at: string | null;
+  checkpoint: any;
+  result: any;
+  last_error: string | null;
+  error_code: string | null;
+  dead_lettered_at: string | null;
+  completed_at: string | null;
+  created_at: string;
+  updated_at: string;
+};
+
+type Db = any;
+type Handler = (repairId: string, runId: number) => Promise<any>;
+
+const ms = (value: number | Date) => (value instanceof Date ? value.getTime() : value);
+
+export async function enqueueParisRepairPhase({
+  repairId,
+  phase,
+  runId,
+  db,
+}: {
+  repairId: string;
+  phase: RepairPhase;
+  runId?: number | null;
+  db?: Db;
+}): Promise<RepairPhaseJob & { created: boolean }> {
+  const client = db ?? await requireAdminClient();
+  const key = repairPhaseIdempotencyKey(repairId, phase, runId ?? 'manual');
+  const { data, error } = await client.from('paris_repair_phase_jobs')
+    .upsert({
+      repair_id: repairId,
+      phase,
+      run_id: runId ?? null,
+      idempotency_key: key,
+      status: 'queued',
+      max_attempts: REPAIR_PHASE_MAX_ATTEMPTS,
+    }, { onConflict: 'idempotency_key', ignoreDuplicates: true })
+    .select('*')
+    .maybeSingle();
+  if (error) throw error;
+  if (data) return { ...data, created: true };
+  const existing = await client.from('paris_repair_phase_jobs')
+    .select('*').eq('idempotency_key', key).maybeSingle();
+  if (existing.error) throw existing.error;
+  if (!existing.data) throw Error('REPAIR_PHASE_QUEUE_RECORD_REQUIRED');
+  return { ...existing.data, created: false };
+}
+
+export async function getParisRepairPhaseJob({
+  repairId,
+  phase,
+  runId,
+  db,
+}: {
+  repairId: string;
+  phase: RepairPhase;
+  runId?: number | null;
+  db?: Db;
+}): Promise<RepairPhaseJob | null> {
+  const client = db ?? await requireAdminClient();
+  const key = repairPhaseIdempotencyKey(repairId, phase, runId ?? 'manual');
+  const { data, error } = await client.from('paris_repair_phase_jobs')
+    .select('*').eq('idempotency_key', key).maybeSingle();
+  if (error) throw error;
+  return data ?? null;
+}
+
+export async function claimParisRepairPhaseJob({
+  workerId,
+  now = Date.now(),
+  leaseMs = REPAIR_PHASE_LEASE_MS,
+  repairId,
+  db,
+}: {
+  workerId: string;
+  now?: number | Date;
+  leaseMs?: number;
+  repairId?: string;
+  db?: Db;
+}): Promise<RepairPhaseJob | null> {
+  const client = db ?? await requireAdminClient();
+  const { data, error } = await client.rpc('claim_paris_repair_phase_job', {
+    p_worker_id: workerId,
+    p_now: new Date(ms(now)).toISOString(),
+    p_lease_ms: leaseMs,
+    p_repair_id: repairId ?? null,
+  });
+  if (error) throw error;
+  return Array.isArray(data) ? data[0] ?? null : data ?? null;
+}
+
+export async function heartbeatParisRepairPhaseJob({
+  jobId,
+  workerId,
+  now = Date.now(),
+  leaseMs = REPAIR_PHASE_LEASE_MS,
+  db,
+}: {
+  jobId: string;
+  workerId: string;
+  now?: number | Date;
+  leaseMs?: number;
+  db?: Db;
+}): Promise<boolean> {
+  const client = db ?? await requireAdminClient();
+  const { data, error } = await client.from('paris_repair_phase_jobs')
+    .update(heartbeatValues(workerId, ms(now), leaseMs))
+    .eq('id', jobId).eq('lease_owner', workerId).eq('status', 'leased')
+    .select('id').maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
+export async function completeParisRepairPhaseJob({
+  jobId,
+  workerId,
+  result,
+  checkpoint,
+  now = Date.now(),
+  db,
+}: {
+  jobId: string;
+  workerId: string;
+  result: any;
+  checkpoint?: any;
+  now?: number | Date;
+  db?: Db;
+}): Promise<boolean> {
+  const client = db ?? await requireAdminClient();
+  const at = new Date(ms(now)).toISOString();
+  const { data, error } = await client.from('paris_repair_phase_jobs')
+    .update({
+      status: 'completed',
+      result: result ?? null,
+      checkpoint: checkpoint ?? null,
+      completed_at: at,
+      last_error: null,
+      error_code: null,
+      lease_owner: null,
+      lease_expires_at: null,
+      updated_at: at,
+    })
+    .eq('id', jobId).eq('lease_owner', workerId).eq('status', 'leased')
+    .select('id').maybeSingle();
+  if (error) throw error;
+  return Boolean(data);
+}
+
+export async function requeueParisRepairPhaseJob({
+  jobId,
+  workerId,
+  checkpoint,
+  error,
+  attemptCount,
+  now = Date.now(),
+  db,
+}: {
+  jobId: string;
+  workerId: string;
+  checkpoint?: any;
+  error?: any;
+  attemptCount?: number;
+  now?: number | Date;
+  db?: Db;
+}): Promise<boolean> {
+  const client = db ?? await requireAdminClient();
+  const values: any = requeueValues(null, error, ms(now));
+  if (checkpoint !== undefined) values.checkpoint = checkpoint;
+  if (attemptCount !== undefined) values.attempt_count = attemptCount;
+  const { data, error: writeError } = await client.from('paris_repair_phase_jobs')
+    .update(values)
+    .eq('id', jobId).eq('lease_owner', workerId).eq('status', 'leased')
+    .select('id').maybeSingle();
+  if (writeError) throw writeError;
+  return Boolean(data);
+}
+
+export async function deadLetterParisRepairPhaseJob({
+  jobId,
+  workerId,
+  error,
+  errorCode,
+  attemptCount,
+  now = Date.now(),
+  db,
+}: {
+  jobId: string;
+  workerId: string;
+  error: any;
+  errorCode?: string;
+  attemptCount?: number;
+  now?: number | Date;
+  db?: Db;
+}): Promise<boolean> {
+  const client = db ?? await requireAdminClient();
+  const values: any = deadLetterValues(null, error, ms(now));
+  if (errorCode) values.error_code = errorCode;
+  if (attemptCount !== undefined) values.attempt_count = attemptCount;
+  const { data, error: writeError } = await client.from('paris_repair_phase_jobs')
+    .update(values)
+    .eq('id', jobId).eq('lease_owner', workerId).eq('status', 'leased')
+    .select('id').maybeSingle();
+  if (writeError) throw writeError;
+  return Boolean(data);
+}
+
+export async function failParisRepairPhaseJob({
+  jobId,
+  workerId,
+  error,
+  errorCode,
+  attemptCount,
+  now = Date.now(),
+  db,
+}: {
+  jobId: string;
+  workerId: string;
+  error: any;
+  errorCode?: string;
+  attemptCount?: number;
+  now?: number | Date;
+  db?: Db;
+}): Promise<boolean> {
+  const client = db ?? await requireAdminClient();
+  const at = new Date(ms(now)).toISOString();
+  const values: any = {
+    status: 'failed',
+    lease_owner: null,
+    lease_expires_at: null,
+    last_error: String(error?.message ?? error ?? 'PARIS_REPAIR_PHASE_FAILED').slice(0, 500),
+    error_code: errorCode ?? 'PARIS_REPAIR_PHASE_FAILED',
+    updated_at: at,
+  };
+  if (attemptCount !== undefined) values.attempt_count = attemptCount;
+  const { data, error: writeError } = await client.from('paris_repair_phase_jobs')
+    .update(values)
+    .eq('id', jobId).eq('lease_owner', workerId).eq('status', 'leased')
+    .select('id').maybeSingle();
+  if (writeError) throw writeError;
+  return Boolean(data);
+}
+
+/**
+ * Claim one durable repair-phase job and advance exactly one AI turn. The
+ * repair row's checkpoint is the source of truth; a pending turn releases the
+ * lease and requeues the same job so the next worker continues from it.
+ */
+export async function runParisRepairPhaseJob({
+  workerId,
+  now = Date.now(),
+  leaseMs = REPAIR_PHASE_LEASE_MS,
+  repairId,
+  db,
+  handlers,
+}: {
+  workerId: string;
+  now?: number | Date;
+  leaseMs?: number;
+  repairId?: string;
+  db?: Db;
+  handlers?: Partial<Record<RepairPhase, Handler>>;
+}): Promise<any> {
+  const client = db ?? await requireAdminClient();
+  const job = await claimParisRepairPhaseJob({ workerId, now, leaseMs, repairId, db: client });
+  if (!job) {
+    if (repairId) {
+      const latest = await client.from('paris_repair_phase_jobs')
+        .select('*').eq('repair_id', repairId)
+        .order('created_at', { ascending: false }).limit(1).maybeSingle();
+      if (latest.error) throw latest.error;
+      if (latest.data?.status === 'completed') {
+        return { claimed: false, status: 'completed', jobId: latest.data.id, result: latest.data.result };
+      }
+      if (latest.data?.status === 'dead_letter' || latest.data?.status === 'failed') {
+        return { claimed: false, status: latest.data.status, jobId: latest.data.id, errorCode: latest.data.error_code };
+      }
+    }
+    return { claimed: false };
+  }
+
+  let leaseLost = false;
+  const heartbeat = setInterval(() => {
+    void heartbeatParisRepairPhaseJob({
+      jobId: job.id,
+      workerId,
+      now: Date.now(),
+      leaseMs,
+      db: client,
+    }).then((held) => { if (!held) leaseLost = true; }).catch(() => { leaseLost = true; });
+  }, Math.max(1000, Math.floor(leaseMs / 3)));
+  heartbeat.unref?.();
+
+  try {
+    const repair = await client.from('paris_code_repairs')
+      .select('candidate').eq('id', job.repair_id).maybeSingle();
+    if (repair.error) throw repair.error;
+    if (job.last_error && uncertainWriteAlreadyRecorded(repair.data, job.last_error)) {
+      await requeueParisRepairPhaseJob({
+        jobId: job.id,
+        workerId,
+        checkpoint: job.checkpoint,
+        error: null,
+        now: Date.now(),
+        db: client,
+      });
+      return { claimed: true, status: 'resumed', jobId: job.id, checkpoint: resumeCheckpoint(repair.data) };
+    }
+
+    const handler = handlers?.[job.phase] ??
+      (job.phase === 'prepare' ? prepareParisRepair : publishParisRepair);
+    if (!job.run_id) throw Error('REPAIR_PHASE_RUN_REQUIRED');
+    const result = await handler(job.repair_id, job.run_id);
+    if (leaseLost) return { claimed: true, status: 'lease_lost', jobId: job.id };
+
+    if (job.phase === 'prepare' && result?.pending === true) {
+      await requeueParisRepairPhaseJob({
+        jobId: job.id,
+        workerId,
+        checkpoint: { ...(job.checkpoint ?? {}), nextTurn: result.turn ?? 0 },
+        error: null,
+        now: Date.now(),
+        db: client,
+      });
+      return { claimed: true, status: 'pending', turn: result.turn ?? 0, jobId: job.id };
+    }
+
+    await completeParisRepairPhaseJob({
+      jobId: job.id,
+      workerId,
+      result,
+      checkpoint: job.checkpoint,
+      now: Date.now(),
+      db: client,
+    });
+    return { claimed: true, status: 'completed', jobId: job.id, result };
+  } catch (error) {
+    const failure = classifyRepairPhaseFailure(error);
+    const nextAttempt = Number(job.attempt_count ?? 0) + 1;
+    const maxAttempts = Number(job.max_attempts ?? REPAIR_PHASE_MAX_ATTEMPTS);
+    if (nextAttempt >= maxAttempts || shouldDeadLetter({ ...job, attempt_count: nextAttempt })) {
+      await deadLetterParisRepairPhaseJob({
+        jobId: job.id,
+        workerId,
+        error,
+        errorCode: failure.errorCode,
+        attemptCount: nextAttempt,
+        now: Date.now(),
+        db: client,
+      });
+      return { claimed: true, status: 'dead_letter', errorCode: failure.errorCode, attemptCount: nextAttempt, jobId: job.id };
+    }
+    if (failure.resumable) {
+      await requeueParisRepairPhaseJob({
+        jobId: job.id,
+        workerId,
+        error,
+        attemptCount: nextAttempt,
+        now: Date.now(),
+        db: client,
+      });
+      return { claimed: true, status: 'requeued', errorCode: failure.errorCode, attemptCount: nextAttempt, resumable: true, jobId: job.id };
+    }
+    await failParisRepairPhaseJob({
+      jobId: job.id,
+      workerId,
+      error,
+      errorCode: failure.errorCode,
+      attemptCount: nextAttempt,
+      now: Date.now(),
+      db: client,
+    });
+    return { claimed: true, status: 'failed', errorCode: failure.errorCode, attemptCount: nextAttempt, jobId: job.id };
+  } finally {
+    clearInterval(heartbeat);
+  }
+}

@@ -9,6 +9,7 @@ import { getPlatformHealth } from '@/lib/platform/platform-health';
 import { getGitHubToken } from '@/lib/devstudio/github-token';
 import { dispatchGoogleDeployment, type GoogleDeployTarget } from '@/lib/gcp/dispatch-production-workflow';
 import { canAgentUseTool, getAITool, type AIAgentId, type AIToolDefinition } from './registry';
+import { authorizeAgentWrite, canResolveZoraCorrection } from '../write-capabilities';
 
 export type AIToolExecutionContext = {
   agent: AIAgentId;
@@ -329,6 +330,27 @@ export async function executeRegisteredAITool(
     };
   }
 
+  const writeAuthorization = tool.classification === 'write'
+    ? authorizeAgentWrite(context.agent, tool.name)
+    : null;
+  if (writeAuthorization && !writeAuthorization.allowed) {
+    await emitAuditEvent(tool, context, input, 'blocked', {
+      reason: writeAuthorization.code,
+      write_scope: writeAuthorization.scope,
+    });
+    return {
+      ok: false,
+      status: 'blocked',
+      dispatchDisposition: 'rejected_before_dispatch',
+      httpStatus: 403,
+      tool: tool.name,
+      risk: tool.risk,
+      classification: tool.classification,
+      approvalRequired: tool.approvalRequired,
+      error: `${context.agent} cannot use ${tool.name}: ${writeAuthorization.reason}`,
+    };
+  }
+
   if (!canAgentUseTool(tool, context.agent)) {
     await emitAuditEvent(tool, context, input, 'blocked', { reason: 'agent_not_authorized' });
     return {
@@ -372,6 +394,31 @@ export async function executeRegisteredAITool(
       approvalRequired: tool.approvalRequired,
       error: `Missing required input: ${missing}`,
     };
+  }
+
+  if (tool.name === 'compliance.items.correct' && input.status === 'compliant' && input.createdByAgent === 'ZORA') {
+    const verification = input.verification && typeof input.verification === 'object'
+      ? input.verification as { correctionId?: string; verifiedBy?: string; status?: string }
+      : undefined;
+    const decision = canResolveZoraCorrection({
+      agent: context.agent,
+      correction: { id: String(input.id ?? ''), createdBy: 'ZORA' },
+      verification,
+    });
+    if (!decision.allowed) {
+      await emitAuditEvent(tool, context, input, 'blocked', { reason: decision.code });
+      return {
+        ok: false,
+        status: 'blocked',
+        dispatchDisposition: 'rejected_before_dispatch',
+        httpStatus: 403,
+        tool: tool.name,
+        risk: tool.risk,
+        classification: tool.classification,
+        approvalRequired: tool.approvalRequired,
+        error: decision.reason,
+      };
+    }
   }
 
   if (tool.approvalRequired) {
@@ -462,7 +509,7 @@ export async function executeRegisteredAITool(
         headers,
         signal: AbortSignal.timeout(tool.timeoutMs),
       };
-      if (tool.method === 'POST') {
+      if (tool.method !== 'GET') {
         headers.set('content-type', 'application/json');
         // The registry enforces approval before dispatch. Forward the verified
         // phrase to endpoints that independently enforce the same boundary.

@@ -18,7 +18,7 @@ export const dynamic = 'force-dynamic';
  * Before this, LIZZY drained 10/day inside the daily autopilot and
  * ELLIE/ZORA ai_tasks had no consumer at all. Now each lane drains up
  * to 10/tick (~2,880/day ceiling per lane) executing as itself:
- * ELLIE=curriculum, LIZZY=logistics, ZORA=compliance (read-only).
+ * ELLIE=learner/course support, LIZZY=operations, ZORA=scoped compliance actions.
  * PARIS queued work stays with the gated repair lane.
  * LIZZY recovery disposition runs in the 08:00 UTC window (or
  * ?recovery=1). ZORA secret absence alarms here every tick.

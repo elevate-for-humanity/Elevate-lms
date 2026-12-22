@@ -10,12 +10,22 @@ import {planAIToolFromCommand} from '@/lib/ai/tools/planner';
 const context={agent:'ELLIE' as const,actorId:'actor',actorRoles:['admin'],adminOrigin:'https://admin.example.com',correlationId:'corr'};
 beforeEach(()=>{vi.clearAllMocks();mocks.insert.mockReturnValue({abortSignal:async()=>({error:null})});});
 describe('combined PARIS execution',()=>{
- it('combines capability tool access while preserving protected tool definitions',()=>{
-  for(const id of ['PARIS','ELLIE','LIZZY','ZORA'] as const)
-   for(const tool of listAIToolsForAgent(id)) expect(canAgentUseTool(tool,'PARIS')).toBe(true);
+  it('combines capability tool access while preserving protected tool definitions',()=>{
+   for(const id of ['PARIS','ELLIE','LIZZY','ZORA'] as const)
+    for(const tool of listAIToolsForAgent(id)) {
+     if(tool.classification==='read') expect(canAgentUseTool(tool,'PARIS')).toBe(true);
+     else expect(canAgentUseTool(tool,id)).toBe(true);
+    }
   expect(getAITool('courses.generate')).toMatchObject({approvalRequired:false,allowedRoles:['admin','super_admin'],audit:true,path:'/api/admin/dev-studio/course-agent'});
   expect(getAITool('devstudio.gitPush')).toMatchObject({allowedRoles:['admin','super_admin'],approvalRequired:true,confirmationPhrase:'CONFIRM PUSH',path:'/api/admin/dev-studio/runtime'});
-  expect(getAITool('courses.publish')).toMatchObject({approvalRequired:true,confirmationPhrase:'CONFIRM PUBLISH COURSE'});
+   expect(getAITool('courses.publish')).toMatchObject({approvalRequired:true,confirmationPhrase:'CONFIRM PUBLISH COURSE'});
+   expect(canAgentUseTool(getAITool('courses.generate')!,'PARIS')).toBe(false);
+   expect(canAgentUseTool(getAITool('courses.generate')!,'ELLIE')).toBe(true);
+   expect(canAgentUseTool(getAITool('compliance.findings.create')!,'ZORA')).toBe(true);
+   expect(canAgentUseTool(getAITool('quickbooks.syncExpenses')!,'LIZZY')).toBe(false);
+   for(const name of ['students.search','enrollments.search'])
+    for(const agent of ['PARIS','ELLIE','LIZZY','ZORA'] as const)
+     expect(canAgentUseTool(getAITool(name)!,agent)).toBe(false);
   expect(getAITool('paris.supervision')?.allowedRoles).not.toContain('student');
   expect(canAgentUseTool(getAITool('studio.runtime.files')!,'ROUTER')).toBe(false);
  });

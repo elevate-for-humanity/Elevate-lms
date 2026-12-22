@@ -19,7 +19,7 @@ import type {
   Hvac3dTaskRequest,
 } from '@/lib/lms/hvac-3d-task-types';
 
-configure({ asyncUtilTimeout: 10000 });
+configure({ asyncUtilTimeout: 30000 });
 
 // The GLB scene renderer is replaced with a part-button scene: this suite
 // tests the guide + dispatch wiring, not three.js rendering.

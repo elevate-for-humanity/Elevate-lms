@@ -132,3 +132,8 @@ The exact-head repository integrity check detected an invalid `digital_workbook_
 ### Explicit beauty WebGL fallback
 
 Hosted Chromium showed that a missing WebGL context can fail outside React's render error path before the beauty activity displays its learner fallback. The beauty station now checks WebGL support before mounting Three/Fiber. When unavailable it renders the existing status and leaves the labeled keyboard/touch controls usable; it does not create a canvas, grade work, award hours or change learner records. The existing real-browser fallback cases remain the acceptance proof.
+
+
+### HTML parser security advisory
+
+The exact-head security gate began reporting GHSA-wp8c-jm64-5g84 after the registry advisory changed. The workspace now resolves every transitive parse5 consumer, including jsdom and cheerio, to patched parse5 8.1.1. The frozen lockfile retains prior package records for reproducibility but every dependency snapshot points to the patched version. Acceptance requires the frozen install, full functional suite and dependency audit; the audit is not suppressed.

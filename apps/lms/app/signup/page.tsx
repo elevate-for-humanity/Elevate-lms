@@ -84,7 +84,7 @@ export default async function SignupPage({
 
         <div className="mt-6 rounded-xl border border-slate-200 bg-white p-6 shadow-sm">
           {signupsEnabled ? (
-            <SignupForm />
+            <SignupForm initialDestination={typeof requested === 'string' ? destination : ''} />
           ) : (
             <div role="status">
               <h2 className="text-lg font-semibold text-black">Account registration is temporarily unavailable</h2>

@@ -21,12 +21,11 @@ export default function DowntownTrainingGallery({ showPhotos = true }: { showPho
           id="downtown-training-heading"
           className="mt-3 text-3xl font-black tracking-tight text-slate-950 sm:text-4xl"
         >
-          Mesmerized by Beauty. A new downtown destination.
+          Downtown barber and beauty training
         </h2>
         <p className="mt-4 max-w-3xl text-lg leading-8 text-slate-700">
-          Mesmerized by Beauty is preparing its downtown Indianapolis location with a focus on
-          nails and esthetics. Discover the planned space and connect with Elevate for opening
-          updates, program information, and future training opportunities.
+          Explore downtown barber and beauty pathways through Elevate. Contact admissions for
+          current program information and confirmed training arrangements.
         </p>
         <p className="mt-3 font-bold text-blue-900">Planned location · Opening date to be announced</p>
         <address className="mt-4 text-lg not-italic leading-7 text-slate-700">
@@ -68,12 +67,12 @@ export default function DowntownTrainingGallery({ showPhotos = true }: { showPho
           availability will be announced after confirmation. Contact Elevate for current information.
         </p>
         <Link
-          href="/schools/mesmerized-by-beauty#downtown-client-inquiry"
+          href="/contact"
           className="mt-5 inline-flex min-h-12 items-center justify-center rounded-xl bg-blue-800 px-6 py-3 font-bold text-white hover:bg-blue-700"
         >
-          Ask about downtown beauty services
+          Contact Elevate about downtown training
         </Link>
-        <Link href="/schools/mesmerized-by-beauty#beauty-training" className="ml-0 mt-5 inline-flex min-h-12 items-center px-6 py-3 font-bold text-blue-800 underline sm:ml-4">Explore training opportunities</Link>
+        <Link href="/partners/host-shops" className="ml-0 mt-5 inline-flex min-h-12 items-center px-6 py-3 font-bold text-blue-800 underline sm:ml-4">Explore approved Host Shops</Link>
       </div>
     </section>
   );

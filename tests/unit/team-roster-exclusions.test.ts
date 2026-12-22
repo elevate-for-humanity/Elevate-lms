@@ -1,7 +1,8 @@
 import { describe, expect, it } from 'vitest';
 import fs from 'node:fs';
 import { PGlite } from '@electric-sql/pglite';
-import { TEAM } from '@/data/team';
+import { TEAM, TEAM_PREVIEW } from '@/data/team';
+import { DOWNTOWN_TRAINING_PROGRAMS } from '@/lib/partners/downtown-training';
 import { teamProfileHref } from '@/lib/navigation/team-profile';
 import { resolveTeamProfileMember } from '@/lib/team-roster';
 
@@ -27,6 +28,22 @@ describe('staff team roster exclusions', () => {
       expect(fs.existsSync(`apps/marketing/app/about/team/${slug}/page.tsx`)).toBe(false);
       expect(fs.existsSync(`apps/marketing/app/about/team/team/${slug}/page.tsx`)).toBe(false);
     }
+  });
+
+  it('does not revive suspended beauty leadership in public static rosters or galleries', () => {
+    expect(TEAM.some((member) => member.name === 'Jozanna George')).toBe(false);
+    expect(TEAM_PREVIEW.map((member) => member.id)).toEqual(['1', '3', '5']);
+    expect(TEAM.some((member) => member.name === 'David Nazario')).toBe(true);
+    const faculty = fs.readFileSync('apps/marketing/app/about/faculty-network/page.tsx', 'utf8');
+    expect(faculty).not.toMatch(/Jozanna George|Mesmerized by Beauty|jozanna-george|mesmerized-by-beauty/i);
+    for (const name of ['Carlina A. Wilkes', 'David Nazario', 'Kountry Kutz Barbershop', 'Salon Saloon LLC']) {
+      expect(faculty).toContain(name);
+    }
+    expect(DOWNTOWN_TRAINING_PROGRAMS.map((program) => program.name)).toEqual(['Prestige Elevation']);
+    const gallery = fs.readFileSync('components/partners/DowntownTrainingGallery.tsx', 'utf8');
+    expect(gallery).not.toMatch(/Jozanna George|Mesmerized by Beauty|mesmerized-by-beauty/i);
+    expect(gallery).toContain('/partners/host-shops');
+    expect(gallery).toContain('/contact');
   });
 
   it('gives every listed member a title and a bio', () => {

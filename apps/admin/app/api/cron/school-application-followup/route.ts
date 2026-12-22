@@ -23,12 +23,13 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
-const SCHOOL_NAME = 'Mesmerized by Beauty Cosmetology Academy';
-const SCHOOL_EMAIL = 'mesmerizedbybeautyl@yahoo.com';
+const SCHOOL_NAME = PLATFORM_DEFAULTS.orgName;
+const SCHOOL_EMAIL = 'admissions@elevateforhumanity.org';
 const ELEVATE_BCC = 'info@elevateforhumanity.org';
 const SITE_URL = process.env.NEXT_PUBLIC_SITE_URL ?? PLATFORM_DEFAULTS.siteUrl;
 
 const PROGRAM_LABELS: Record<string, string> = {
+  'barber-apprenticeship': 'Barber',
   'cosmetology-apprenticeship': 'Cosmetology',
   'esthetician-apprenticeship': 'Esthetician',
   'nail-technician-apprenticeship': 'Nail Technician',
@@ -48,7 +49,7 @@ function header(subtitle = '') {
 function footer() {
   return `
   <div style="background:#f1f5f9;padding:20px 32px;text-align:center;border-top:1px solid #e2e8f0">
-    <p style="color:#94a3b8;font-size:12px;margin:0 0 4px">8325 Michigan Road · Indianapolis, IN 46268</p>
+    <p style="color:#94a3b8;font-size:12px;margin:0 0 4px">Indianapolis, IN · Central Admissions</p>
     <p style="color:#94a3b8;font-size:12px;margin:0">
       Sponsored by <a href="${SITE_URL}" style="color:#7c3aed">${PLATFORM_DEFAULTS.orgName}</a>
     </p>
@@ -87,7 +88,7 @@ function email24h(firstName: string, programLabel: string): { subject: string; h
         </p>
         <div style="background:#f8fafc;border:1px solid #e2e8f0;border-radius:12px;padding:16px;margin-bottom:24px;font-size:14px;color:#475569">
           <p style="margin:0 0 6px"><strong style="color:#1e293b">Email:</strong> <a href="mailto:${SCHOOL_EMAIL}" style="color:#7c3aed">${SCHOOL_EMAIL}</a></p>
-          <p style="margin:0 0 6px"><strong style="color:#1e293b">Address:</strong> 8325 Michigan Road, Indianapolis, IN 46268</p>
+          <p style="margin:0 0 6px"><a href="${SITE_URL}/contact">Confirm your training location with Admissions</a></p>
           <p style="margin:0"><strong style="color:#1e293b">Hours:</strong> Mon–Fri, 9 AM – 5 PM ET</p>
         </div>
         <p style="color:#64748b;font-size:14px;margin:0">Talk soon,<br><strong style="color:#1e293b">Admissions Team</strong><br>${SCHOOL_NAME}</p>
@@ -139,7 +140,7 @@ function email72h(firstName: string, programLabel: string): { subject: string; h
             Reply with a question →
           </a>
         </div>
-        <p style="color:#94a3b8;font-size:13px;text-align:center;margin:0">Or visit us at 8325 Michigan Road, Indianapolis, IN 46268 · Mon–Fri 9 AM–5 PM ET</p>
+        <p style="color:#94a3b8;font-size:13px;text-align:center;margin:0">Contact central Admissions to confirm your training location and next steps</p>
       </div>`),
   };
 }
@@ -221,7 +222,7 @@ const WINDOWS: FollowupWindow[] = [
 
 export async function POST(request: NextRequest) {
   const auth = request.headers.get('authorization');
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!process.env.CRON_SECRET || auth !== `Bearer ${process.env.CRON_SECRET}`) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
   }
 

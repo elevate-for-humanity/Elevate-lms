@@ -29,21 +29,21 @@ At 30 hours/week, it takes about 67 weeks (15-18 months).`,
 
   'cost|price|tuition|fee': `**Program Cost: $4,980**
 
-• Setup Fee (35%): $1,743 - due at enrollment
-• Remaining Balance: $3,237 - paid weekly
+• Deposit: $600 - due at enrollment
+• Remaining Balance: $4,380 - paid weekly
 
 Weekly payment examples:
-• 40 hrs/week: ~$64.74/week for 50 weeks
-• 30 hrs/week: ~$48.31/week for 67 weeks
+• 40 hrs/week: ~$87.60/week for 50 weeks
+• 30 hrs/week: ~$65.37/week for 67 weeks
 
-Payment plans are available. Contact us for employer-sponsored funding options.`,
+Payment plans are available. Contact us with any questions about payment.`,
 
   'wioa|wrg|funding|free|financial aid': `This is a **fee-based program** ($4,980 total).
 
 **Payment Options:**
 • Pay in full: $4,980 (card or bank transfer)
 • Affirm/Klarna/Afterpay: Split into payments (terms set by lender)
-• Setup fee + weekly: $1,743 setup fee, then weekly payments until complete
+• Deposit + weekly: $600 deposit, then weekly payments until complete
 
 Payment is collected after your enrollment is approved.
 

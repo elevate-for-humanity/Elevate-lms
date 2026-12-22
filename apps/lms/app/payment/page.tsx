@@ -120,7 +120,7 @@ export default async function PaymentPage() {
                   <ul className="space-y-2 text-sm">
                     <li className="flex items-center gap-2">
                       <span className="text-slate-500 flex-shrink-0">•</span>
-                      $1,743 setup fee + weekly payments
+                      $600 deposit + weekly payments
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="text-slate-500 flex-shrink-0">•</span>
@@ -128,7 +128,7 @@ export default async function PaymentPage() {
                     </li>
                     <li className="flex items-center gap-2">
                       <span className="text-slate-500 flex-shrink-0">•</span>
-                      WIOA funding may cover full cost
+                      Self-pay registered apprenticeship (workforce funding does not apply)
                     </li>
                   </ul>
                 </div>
@@ -139,12 +139,6 @@ export default async function PaymentPage() {
                   >
                     Enroll & Pay with Stripe
                   </Link>
-                  <Link
-                    href="/check-eligibility"
-                    className="border-2 border-white text-slate-900 hover:bg-white/10 px-8 py-3 rounded-lg font-semibold text-center transition-colors"
-                  >
-                    Check WIOA Eligibility
-                  </Link>
                 </div>
               </div>
             </div>
@@ -154,7 +148,8 @@ export default async function PaymentPage() {
               <h2 className="text-2xl font-bold mb-4 text-center">Additional Funding Options</h2>
               <p className="text-slate-700 text-center mb-8">
                 You may qualify for free or reduced-cost training through workforce development
-                programs.
+                programs. Workforce funding applies to career training programs — the Barber Apprenticeship
+                is a self-pay registered apprenticeship.
               </p>
               <div className="grid md:grid-cols-3 gap-6">
                 <Link

@@ -6,6 +6,7 @@ import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { build, preview } from 'vite';
 import { chromium, expect as playwrightExpect } from '@playwright/test';
+import { PerspectiveCamera, Vector3 } from 'three';
 
 // Exact source, real Three/Fiber/WebGL, software-rendered Chromium. No
 // credentials, production URLs, paid services, connections or DB mutations.
@@ -43,7 +44,7 @@ async function raycast(page, selector, mobile) {
 async function setup(base, lab, mobile, unavailable = null) {
   const context = await browser.newContext({
     viewport: mobile ? { width:390, height:844 } : { width:1280, height:900 },
-    isMobile: mobile, hasTouch: mobile, deviceScaleFactor:1,
+    isMobile: mobile, hasTouch: mobile, deviceScaleFactor:1, reducedMotion:'reduce',
   });
   const page = await context.newPage();
   lastPage = page;
@@ -80,20 +81,33 @@ async function setup(base, lab, mobile, unavailable = null) {
     };
   }, unavailable);
   await page.goto(new URL('?lab='+lab,base).href);
-  await expect(page.getByRole('button',{name:'Explore in 3D'})).toBeVisible();
-  assert.equal(await page.locator('canvas').count(),0,'3D initialization must be opt-in');
-  return {context,page,errors,blocked,posts};
+  const metadata = JSON.parse(await page.getByTestId('fixture-metadata').textContent());
+  if (metadata.kind === 'beauty') {
+    // Beauty's active practice slide mounts its mannequin directly; unlike
+    // the office workspaces, its implementation does not have an opt-in toggle.
+    await expect(page.getByRole('button',{name:'Check area and decision'})).toBeVisible();
+  } else {
+    const toggle = metadata.kind === 'transfer' ? 'Explore accounting model in 3D' : 'Explore in 3D';
+    await expect(page.getByRole('button',{name:toggle})).toBeVisible();
+    assert.equal(await page.locator('canvas').count(),0,'3D initialization must be opt-in');
+  }
+  return {context,page,errors,blocked,posts,metadata};
+}
+
+async function realCanvas(page) {
+  await expect(page.locator('canvas')).toBeVisible();
+  await expect.poll(() => page.locator('canvas').evaluate(canvas => {
+    const gl = canvas.getContext('webgl2');
+    return Boolean(gl && !gl.isContextLost() && gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0);
+  })).toBe(true);
+  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(2);
 }
 
 async function openRoom(page, mobile) {
   await activate(page,page.getByRole('button',{name:'Explore in 3D'}),mobile);
-  await expect(page.locator('canvas')).toBeVisible();
+  await realCanvas(page);
   await expect(page.locator('[data-immersive-station]').first()).toBeVisible();
-  await expect.poll(() => page.locator('canvas').evaluate(canvas => {
-    const gl = canvas.getContext('webgl2');
-    return Boolean(gl && !gl.isContextLost() && gl.drawingBufferWidth > 0 && gl.drawingBufferHeight > 0 && gl.drawingBufferWidth / canvas.clientWidth <= 1.55);
-  })).toBe(true);
-  await expect.poll(() => page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(2);
+  await expect.poll(() => page.locator('canvas').evaluate(canvas => canvas.width / canvas.clientWidth)).toBeLessThanOrEqual(1.55);
   await expect.poll(() => page.evaluate(() => {
     const bounds=document.querySelector('canvas').getBoundingClientRect();
     return [...document.querySelectorAll('[data-immersive-station]')].every(label => {
@@ -102,6 +116,27 @@ async function openRoom(page, mobile) {
       return x>=bounds.left && x<=bounds.right && y>=bounds.top && y<=bounds.bottom;
     });
   })).toBe(true);
+}
+
+// These original components do not expose projected marker DOM attributes.
+// Project the known authored mesh center using their actual initial camera
+// contract; input still travels through Chromium's real canvas raycaster.
+async function raycastWorld(page, position, cameraPosition, mobile) {
+  const canvas = page.locator('canvas');
+  await canvas.scrollIntoViewIfNeeded();
+  await page.evaluate(() => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve))));
+  const box = await canvas.boundingBox();
+  assert.ok(box, '3D canvas bounds unavailable');
+  const camera = new PerspectiveCamera(45, box.width / box.height, 0.1, 1000);
+  camera.position.set(...cameraPosition);
+  camera.lookAt(0,0,0);
+  camera.updateMatrixWorld();
+  const projected = new Vector3(...position).project(camera);
+  assert.ok(Math.abs(projected.x)<1 && Math.abs(projected.y)<1, 'authored mesh target outside the viewport');
+  const x = box.x + (projected.x + 1) * box.width / 2;
+  const y = box.y + (1 - projected.y) * box.height / 2;
+  if (mobile) await page.touchscreen.tap(x,y);
+  else await page.mouse.click(x,y);
 }
 
 async function focusStation(page,mobile) {
@@ -243,6 +278,113 @@ async function payroll(page,mobile,posts) {
   assert.deepEqual(posts,[],'Payroll practice must not manufacture a grade');
 }
 
+const domainLabs = ['scenario-cosmetology','scenario-barber','scenario-esthetics','scenario-nail',
+  'scenario-financial','scenario-hipaa','scenario-osha','scenario-welding','scenario-ai'];
+const beautyLabs = ['beauty-barber','beauty-cosmetology','beauty-esthetics','beauty-nail'];
+const stationButton = (page, title, index) => page.getByRole('button', {name:`${index+1}. ${title}`,exact:true});
+
+async function domainScenario(page,mobile,posts,metadata) {
+  const {config,environmentTitle} = metadata;
+  await expect(page.getByRole('region',{name:environmentTitle})).toBeVisible();
+  await openRoom(page,mobile);
+  const decision = config.steps.find(step=>step.kind==='decide');
+  assert.ok(decision,'authored scenario requires a decision for this fixture');
+  const decisionForm=page.locator(`[id$="-${decision.id}"]`);
+  await activate(page,stationButton(page,decision.title,config.steps.indexOf(decision)),mobile);
+  await focusStation(page,mobile);
+  await raycast(page,'[data-immersive-choice="0"]',mobile);
+  await expect(decisionForm.getByRole('button',{name:decision.options[0],exact:true})).toHaveAttribute('aria-pressed','true');
+  // The keyboard/touch control changes the exact same response as the mesh.
+  await activate(page,decisionForm.getByRole('button',{name:decision.options[1],exact:true}),mobile);
+  await expect(decisionForm.getByRole('button',{name:decision.options[1],exact:true})).toHaveAttribute('aria-pressed','true');
+  const inspect = config.steps.find(step=>step.kind==='inspect');
+  if (inspect) {
+    await activate(page,stationButton(page,inspect.title,config.steps.indexOf(inspect)),mobile);
+    await raycast(page,`[data-immersive-evidence="${inspect.items[0].id}"]`,mobile);
+    await expect(page.locator(`[id$="-${inspect.id}-${inspect.items[0].id}"]`)).toBeFocused();
+  }
+  await activate(page,page.getByRole('button',{name:'Close 3D workspace'}),mobile);
+  await expect(decisionForm.getByRole('button',{name:decision.options[1],exact:true})).toHaveAttribute('aria-pressed','true');
+  const expected=[];
+  const groups=page.getByRole('group');
+  for (const [index,step] of config.steps.entries()) {
+    const group=groups.nth(index);
+    if(step.kind==='decide') {
+      await activate(page,group.getByRole('button',{name:step.options[step.correct],exact:true}),mobile);
+      expected.push(step.correct);
+    } else if(step.kind==='calculate') {
+      await group.getByRole('spinbutton').fill(String(step.answer));
+      expected.push(Math.max(0,Math.round(step.answer*(step.responseScale??1))));
+    } else {
+      for(const [itemIndex,item] of step.items.entries()) {
+        await activate(page,group.getByRole('button',{name:item.defect?'Defect — act on it':'Serviceable',exact:true}).nth(itemIndex),mobile);
+        expected.push(Number(item.defect));
+      }
+    }
+  }
+  assert.deepEqual(posts,[],'no scoring request before an explicit submission');
+  await activate(page,page.getByRole('button',{name:'Score my attempt'}),mobile);
+  await expect(page.getByText('Isolated browser fixture: no authenticated learner')).toBeVisible();
+  assert.deepEqual(posts,[{courseId:'synthetic-course',lessonId:'synthetic-lesson',interactionId:'synthetic-simulation',interactionType:'simulation',responses:expected}]);
+  await expect(page.getByText(/^Passed at/)).toHaveCount(0);
+}
+
+async function beautyPractice(page,mobile,posts,metadata) {
+  const {lab,targetLabel,wrongLabel,targetPosition}=metadata;
+  await realCanvas(page);
+  await activate(page,page.getByRole('button',{name:wrongLabel,exact:true}),mobile);
+  const choice=page.getByRole('radio',{name:lab.choices[lab.correctIndex],exact:true});
+  if(mobile) await choice.tap();
+  else {await choice.focus();await page.keyboard.press('Space');}
+  await activate(page,page.getByRole('button',{name:'Check area and decision'}),mobile);
+  await expect(page.getByText(/^Recheck the selected area/)).toBeVisible();
+  await raycastWorld(page,targetPosition,[2.4,1.6,2.6],mobile);
+  await expect(page.getByRole('button',{name:targetLabel,exact:true})).toHaveAttribute('aria-pressed','true');
+  await activate(page,page.getByRole('button',{name:'Check area and decision'}),mobile);
+  await expect(page.getByText(/^Correct area and decision/)).toBeVisible();
+  const explanation=page.getByLabel('My practice explanation and plan (at least 20 characters)');
+  await explanation.fill('I will follow the authored label checks and ask the qualified trainer to review my preparation.');
+  // A portrait/landscape change must not remount the task or erase its work.
+  const viewport=page.viewportSize();
+  await page.setViewportSize(mobile?{width:844,height:390}:{width:1000,height:800});
+  await expect(choice).toBeChecked();
+  await expect(explanation).toHaveValue('I will follow the authored label checks and ask the qualified trainer to review my preparation.');
+  await page.setViewportSize(viewport);
+  await realCanvas(page);
+  await activate(page,page.getByRole('button',{name:'Save practice summary to workbook'}),mobile);
+  await expect(page.getByTestId('fixture-record')).toContainText(lab.title);
+  await expect(page.getByTestId('fixture-record')).toContainText('Selected area: '+targetLabel);
+  await expect(page.getByTestId('fixture-record')).toContainText('Formative rehearsal only; no workplace hours, practical sign-off or credential awarded.');
+  assert.deepEqual(posts,[],'a beauty rehearsal must not manufacture a grade');
+}
+
+async function accountingTransfer(page,mobile,posts,metadata) {
+  const {task,expected}=metadata;
+  await activate(page,page.getByRole('button',{name:'Explore accounting model in 3D'}),mobile);
+  await realCanvas(page);
+  await raycastWorld(page,[-2.15,0.18,0],[0,4,7],mobile);
+  await expect(page.getByLabel('Destination blocks transferred')).toHaveText('1');
+  await activate(page,page.getByRole('button',{name:'Return one block'}),mobile);
+  await expect(page.getByLabel('Destination blocks transferred')).toHaveText('0');
+  await raycastWorld(page,[-2.15,0.18,0],[0,4,7],mobile);
+  await expect(page.getByLabel('Destination blocks transferred')).toHaveText('1');
+  await activate(page,page.getByRole('button',{name:'Close accounting model'}),mobile);
+  for(let i=1;i<task.requiredUnits;i++) await activate(page,page.getByRole('button',{name:'Transfer one block'}),mobile);
+  for(const [index,field] of task.fields.entries()) await page.getByLabel(field.label,{exact:true}).fill(String(expected[index]));
+  await page.getByLabel('Explain the accounts and source evidence').fill('The source receipt supports an exchange of cash for a supplies asset; no supplies have been consumed.');
+  await activate(page,page.getByRole('button',{name:'Check accounting practice'}),mobile);
+  await expect(page.getByText('Your transfer and figures match this fictional case.')).toBeVisible();
+  await activate(page,page.getByRole('button',{name:'Explore accounting model in 3D'}),mobile);
+  await realCanvas(page);
+  await expect(page.getByLabel('Destination blocks transferred')).toHaveText(String(task.requiredUnits));
+  await activate(page,page.getByRole('button',{name:'Close accounting model'}),mobile);
+  await activate(page,page.getByRole('button',{name:'Add accounting attempt to workbook'}),mobile);
+  await expect(page.getByTestId('fixture-record')).toContainText(task.title);
+  await expect(page.getByTestId('fixture-record')).toContainText('Formative practice only; no financial posting, course grade, hours or instructor approval.');
+  assert.deepEqual(posts,[],'the transfer model must not post financial records or grades');
+}
+
+
 try {
   await mkdir(artifacts,{recursive:true});
   await writeFile(join(temp,'input.css'),'@tailwind base;\n@tailwind components;\n@tailwind utilities;\n');
@@ -261,11 +403,15 @@ try {
   const base=server.resolvedUrls.local[0];
   browser=await chromium.launch({args:['--use-angle=swiftshader','--enable-unsafe-swiftshader'],
     ...(process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH?{executablePath:process.env.PLAYWRIGHT_CHROMIUM_EXECUTABLE_PATH}:{})});
-  for (const mobile of [false,true]) for (const [lab,test] of Object.entries({retail,accounting,business,payroll,'business-workbook':businessWorkbook})) {
-    const {context,page,errors,blocked,posts}=await setup(base,lab,mobile);
+  const labs={retail,accounting,business,payroll,'business-workbook':businessWorkbook,
+    ...Object.fromEntries(domainLabs.map(lab=>[lab,domainScenario])),
+    ...Object.fromEntries(beautyLabs.map(lab=>[lab,beautyPractice])),
+    'accounting-transfer':accountingTransfer};
+  for (const mobile of [false,true]) for (const [lab,test] of Object.entries(labs)) {
+    const {context,page,errors,blocked,posts,metadata}=await setup(base,lab,mobile);
     const name=lab+'-'+(mobile?'mobile-touch':'desktop-keyboard');
     try {
-      await test(page,mobile,posts);
+      await test(page,mobile,posts,metadata);
       assert.deepEqual(errors,[],name+' unexpected runtime errors');
       assert.deepEqual(blocked,[],name+' attempted non-fixture requests');
       await page.screenshot({path:join(artifacts,name+'.png'),fullPage:true});
@@ -297,6 +443,42 @@ try {
       throw error;
     } finally { await fallback.context.close(); lastPage=undefined; }
   }
+  // Exercise each newly introduced model family's actual unavailable-GPU
+  // path as well as the original business workspace fallback above.
+  for (const lab of [...beautyLabs,'accounting-transfer','scenario-hipaa']) {
+    const fallback=await setup(base,lab,true,'null');
+    const name=lab+'-webgl-unavailable';
+    try {
+      const {page,metadata}=fallback;
+      if(metadata.kind==='beauty') {
+        await expect(page.getByText(/3D view could not load/).first()).toBeVisible();
+        await activate(page,page.getByRole('button',{name:metadata.targetLabel,exact:true}),true);
+        await expect(page.getByRole('button',{name:metadata.targetLabel,exact:true})).toHaveAttribute('aria-pressed','true');
+      } else if(metadata.kind==='transfer') {
+        await activate(page,page.getByRole('button',{name:'Explore accounting model in 3D'}),true);
+        await expect(page.getByText(/3D is unavailable on this device/)).toBeVisible();
+        await activate(page,page.getByRole('button',{name:'Transfer one block'}),true);
+        await expect(page.getByLabel('Destination blocks transferred')).toHaveText('1');
+      } else {
+        await activate(page,page.getByRole('button',{name:'Explore in 3D'}),true);
+        await expect(page.getByText(/3D (is )?unavailable/)).toBeVisible();
+        await activate(page,page.getByRole('button',{name:'Close 3D workspace'}),true);
+        const first=metadata.config.steps[0];
+        await activate(page,page.getByRole('button',{name:first.options[first.correct],exact:true}),true);
+        await expect(page.getByRole('button',{name:first.options[first.correct],exact:true})).toHaveAttribute('aria-pressed','true');
+      }
+      await expect(page.locator('canvas')).toHaveCount(0);
+      assert.deepEqual(fallback.posts,[]);
+      assert.deepEqual(fallback.blocked,[]);
+      assert.deepEqual(fallback.errors,[],name+' unexpected runtime errors');
+      await page.screenshot({path:join(artifacts,name+'.png'),fullPage:true});
+      results.push(name);
+    } catch(error) {
+      await fallback.page.screenshot({path:join(artifacts,name+'-failed.png'),fullPage:true}).catch(()=>{});
+      throw error;
+    } finally {await fallback.context.close();lastPage=undefined;}
+  }
+  assert.equal(results.length,Object.keys(labs).length*2+beautyLabs.length+4,'Every planned real-render and GPU-fallback case must execute');
   await writeFile(join(artifacts,'results.json'),JSON.stringify({mode:'isolated real Chromium WebGL (software)',passed:results,authenticated:false},null,2));
   console.log('Verified immersive real-render scenarios:',results.join(', '));
 } catch(error) {

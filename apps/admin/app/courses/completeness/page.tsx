@@ -2,7 +2,11 @@ import { Metadata } from 'next';
 import Link from 'next/link';
 import { requireRole } from '@/lib/auth/require-role';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { loadCourseCompletenessReport, findCourseIdentityIssues } from '@/lib/admin/course-completeness-report';
+import {
+  loadCourseCompletenessReport,
+  loadProgramDeliveryInventory,
+  findCourseIdentityIssues,
+} from '@/lib/admin/course-completeness-report';
 
 export const dynamic = 'force-dynamic';
 
@@ -22,7 +26,10 @@ export const metadata: Metadata = {
 export default async function CourseCompletenessPage() {
   await requireRole(['admin', 'super_admin', 'staff']);
   const db = await requireAdminClient();
-  const rows = await loadCourseCompletenessReport(db);
+  const [rows, programInventory] = await Promise.all([
+    loadCourseCompletenessReport(db),
+    loadProgramDeliveryInventory(db),
+  ]);
   const incomplete = rows.filter((r) => !r.completeness.complete);
   const identity = findCourseIdentityIssues(rows);
 
@@ -35,13 +42,83 @@ export default async function CourseCompletenessPage() {
           </Link>
           <h1 className="mt-2 text-2xl font-bold text-slate-900">Course completeness</h1>
           <p className="mt-1 max-w-3xl text-sm text-slate-500">
-            A course is complete only when every lesson is published with a nonzero duration, the
-            course carries at least one student-visible assignment, every assessment has saved
-            questions, and no lesson&apos;s objectives are bare codes.{' '}
-            {rows.length} courses checked · {incomplete.length} incomplete ·{' '}
-            {rows.length - incomplete.length} complete.
+            The basic content checklist requires every lesson to be published with a nonzero
+            duration, the course carries at least one student-visible assignment, every assessment
+            has saved questions, and no lesson&apos;s objectives are bare codes. {rows.length}{' '}
+            courses checked · {incomplete.length} incomplete · {rows.length - incomplete.length}{' '}
+            pass the basic checklist.
+          </p>
+          <p className="mt-3 max-w-3xl text-sm text-slate-700">
+            Interactive coverage inventories published authored content and linked workbooks. It
+            does not certify working 3D, grading, accessibility, or saved progress. Every program
+            still needs an authenticated learner run through its 3D tasks, assignments, and
+            save/reopen workflow. Missing records may reflect a partner-delivered course or a
+            course-identity issue; verify delivery before rebuilding.
           </p>
         </div>
+      </section>
+
+      <section className="mx-auto max-w-7xl px-4 pt-6 sm:px-6">
+        <details className="rounded-2xl border border-slate-200 bg-white p-5">
+          <summary className="cursor-pointer text-lg font-bold text-slate-900">
+            Active program delivery inventory ({programInventory.length})
+          </summary>
+          <p className="mt-3 max-w-3xl text-sm text-slate-700">
+            This includes programs without course links. Internal delivery needs linked curriculum;
+            external delivery needs provider and learner-access verification. Flags and links are
+            evidence to review, not permission to rebuild, merge, or publish a program.
+          </p>
+          <div className="mt-4 overflow-x-auto">
+            <table className="w-full min-w-[760px] text-left text-sm">
+              <caption className="sr-only">
+                Active programs, delivery models, course links and verification needs
+              </caption>
+              <thead>
+                <tr className="border-b border-slate-200">
+                  <th scope="col" className="p-3">
+                    Program
+                  </th>
+                  <th scope="col" className="p-3">
+                    Delivery model / LMS flag
+                  </th>
+                  <th scope="col" className="p-3">
+                    Linked active / published courses
+                  </th>
+                  <th scope="col" className="p-3">
+                    Review needed
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {programInventory.map((program) => (
+                  <tr key={program.programId} className="border-b border-slate-100 align-top">
+                    <td className="p-3 font-semibold">
+                      {program.title}
+                      <span className="block text-xs font-normal text-slate-500">
+                        {program.slug}
+                      </span>
+                    </td>
+                    <td className="p-3">
+                      {program.deliveryModel ?? 'Unspecified'} /{' '}
+                      {program.hasLmsCourse === null
+                        ? 'unspecified'
+                        : program.hasLmsCourse
+                          ? 'yes'
+                          : 'no'}
+                    </td>
+                    <td className="p-3">
+                      {program.linkedActiveCourses} / {program.linkedPublishedCourses}
+                    </td>
+                    <td className="max-w-xl p-3">{program.finding}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+            {programInventory.length === 0 ? (
+              <p className="py-4 text-sm">No active, unarchived catalog programs found.</p>
+            ) : null}
+          </div>
+        </details>
       </section>
 
       {identity.duplicatePrograms.length > 0 || identity.orphanCourses.length > 0 ? (
@@ -96,10 +173,11 @@ export default async function CourseCompletenessPage() {
               <tr className="border-b border-slate-200 bg-slate-50 text-xs uppercase tracking-wide text-slate-500">
                 <th className="px-4 py-3">Course</th>
                 <th className="px-4 py-3">Status</th>
-                <th className="px-4 py-3">Completeness</th>
+                <th className="px-4 py-3">Basic content checklist</th>
                 <th className="px-4 py-3">Lessons (published / total)</th>
                 <th className="px-4 py-3">Assignments (visible / carried)</th>
                 <th className="px-4 py-3">Tests &amp; questions</th>
+                <th className="px-4 py-3">Interactive learning evidence</th>
                 <th className="px-4 py-3">Gaps</th>
               </tr>
             </thead>
@@ -118,7 +196,7 @@ export default async function CourseCompletenessPage() {
                     <td className="px-4 py-3">
                       {c.complete ? (
                         <span className="inline-flex rounded-full bg-emerald-100 px-2.5 py-0.5 text-xs font-bold text-emerald-800">
-                          Complete
+                          Basic checklist passed
                         </span>
                       ) : (
                         <span className="inline-flex rounded-full bg-rose-100 px-2.5 py-0.5 text-xs font-bold text-rose-800">
@@ -140,10 +218,66 @@ export default async function CourseCompletenessPage() {
                         ? 'No assessments'
                         : c.assessments.map((a) => (
                             <span key={a.lessonId} className="block">
-                              {a.title}: {a.questionCount} question{a.questionCount === 1 ? '' : 's'}
+                              {a.title}: {a.questionCount} question
+                              {a.questionCount === 1 ? '' : 's'}
                               {a.passingScoreConfigured ? '' : ' · no passing score set'}
                             </span>
                           ))}
+                    </td>
+                    <td className="min-w-72 px-4 py-3 text-slate-700">
+                      {row.learningExperience ? (
+                        <div className="space-y-2">
+                          <p className="font-bold">Authored content only</p>
+                          <p>
+                            {row.learningExperience.interactiveLessons} /{' '}
+                            {row.learningExperience.publishedLessons} published lessons with
+                            supported interactions
+                          </p>
+                          <p>
+                            {row.learningExperience.exerciseLessons} guided-exercise lessons ·{' '}
+                            {row.learningExperience.simulationLessons} supported simulation
+                            specifications
+                          </p>
+                          <p>
+                            {row.learningExperience.sourceWired3DScenarioLessons} source-wired 3D
+                            scenario lessons (not runtime verified)
+                          </p>
+                          <p>
+                            {row.learningExperience.rubricLessons} practical rubrics ·{' '}
+                            {row.learningExperience.meaningfulAssignments} assignments with
+                            instructions
+                          </p>
+                          <p>
+                            {row.learningExperience.linkedWorkbookSections} workbook sections linked
+                            to published lessons
+                          </p>
+                          <p className="font-semibold text-amber-900">
+                            3D and save/reopen verification required
+                          </p>
+                          <details>
+                            <summary className="cursor-pointer font-semibold">
+                              Review learning-experience gaps ({row.learningExperience.gaps.length})
+                            </summary>
+                            <ul className="mt-2 list-disc space-y-2 pl-4">
+                              {row.learningExperience.gaps.map((gap, index) => (
+                                <li key={`${gap.kind}-${gap.lessonId ?? index}`}>
+                                  {gap.lessonTitle ? (
+                                    <span className="font-semibold">{gap.lessonTitle}: </span>
+                                  ) : null}
+                                  {gap.detail}
+                                  {gap.lessonId ? (
+                                    <span className="block break-all text-xs text-slate-500">
+                                      Lesson {gap.lessonId}
+                                    </span>
+                                  ) : null}
+                                </li>
+                              ))}
+                            </ul>
+                          </details>
+                        </div>
+                      ) : (
+                        <p>Learning-experience evidence unavailable; verification required.</p>
+                      )}
                     </td>
                     <td className="px-4 py-3 text-slate-700">
                       {c.gaps.length === 0 ? (

@@ -1,7 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {lessons} from '../../data/courses/intuit-bookkeeping-professional.mjs';
-import {finalQuestions,capstone} from '../../data/courses/intuit-bookkeeping-assessment.mjs';
+import {finalAssessmentPolicy,finalQuestions,capstone} from '../../data/courses/intuit-bookkeeping-assessment.mjs';
 import {prepareRebuild} from './prepare-bookkeeping-rebuild.mjs';
 test('All 53 published subobjectives have instruction and practice',()=>{
  const counts=[[3,4,4,3],[5,3,2,4],[5,3,2,4],[3,3,5]];
@@ -10,10 +10,20 @@ test('All 53 published subobjectives have instruction and practice',()=>{
  for(const l of lessons) for(const key of ['teaching','example','practice','correction']) assert.ok(l[key].length>70,`${l.id}: ${key}`);
 });
 test('Original final is valid and cumulative, with answers and explanations',()=>{
- assert.equal(finalQuestions.length,25);assert.equal(new Set(finalQuestions.map(q=>q.id)).size,25);
- for(const index of [0,1,2,3]) assert.ok(finalQuestions.filter(q=>q.correctAnswer===index).length>=6);
- for(const domain of ['1','2','3','4']) assert.ok(finalQuestions.filter(q=>q.domain===domain).length>=6);
+ assert.equal(finalQuestions.length,30);assert.equal(new Set(finalQuestions.map(q=>q.id)).size,30);
+ for(const index of [0,1,2,3]) assert.ok(finalQuestions.filter(q=>q.correctAnswer===index).length>=7);
+ for(const domain of ['1','2','3','4']) assert.ok(finalQuestions.filter(q=>q.domain===domain).length>=7);
  for(const q of finalQuestions){assert.equal(q.options.length,4);assert.ok(Number.isInteger(q.correctAnswer)&&q.correctAnswer>=0&&q.correctAnswer<4);assert.ok(q.explanation.length>20);}
+});
+test('Readiness policy is timed, universal, and blocks certification scheduling below mastery',()=>{
+ assert.equal(finalAssessmentPolicy.durationMinutes,50);
+ assert.equal(finalAssessmentPolicy.passingScore,80);
+ assert.equal(finalAssessmentPolicy.questionCount,30);
+ assert.equal(finalAssessmentPolicy.requireAllDomainsComplete,true);
+ assert.equal(finalAssessmentPolicy.requireCapstoneApproval,true);
+ assert.equal(finalAssessmentPolicy.randomizeQuestions,true);
+ assert.equal(finalAssessmentPolicy.randomizeOptions,true);
+ assert.equal(finalAssessmentPolicy.weakAreaReview.length,6);
 });
 test('Month-end case balances before and after supported adjustments',()=>{
  assert.equal(10900+1000+600+6000+300+1000+800,20600);
@@ -33,7 +43,11 @@ test('Replacement is isolated, unpublished, mapped to domain modules, with genui
  assert.ok(r.lessons.every(l=>r.modules.some(m=>m.id===l.module_id)));
  assert.equal(r.build.profile.publicationPolicy,'automatic-quality-verified');
  assert.equal(r.build.profile.preservedPublishedLessonIds,undefined);
- assert.equal(r.lessons.at(-1).quiz_questions.length,25);
+ assert.equal(r.lessons.at(-1).quiz_questions.length,30);
+ assert.equal(r.lessons.at(-1).time_limit_minutes,50);
+ assert.equal(r.lessons.at(-1).content_json.appliesToAllLearners,true);
+ assert.equal(r.course.metadata.assessmentAppliesToAllLearners,true);
+ assert.equal(r.course.metadata.preserveExistingLessonProgress,true);
  assert.equal(r.lessons.find(l=>l.slug==='icbp-capstone').requires_instructor_signoff,true);
  assert.ok(r.build.profile.competencies.every(c=>r.build.profile.canonicalLessonIds[c.id]));
 });

@@ -274,3 +274,37 @@ test('learner can launch Job Ready and reopen saved SCORM state', async ({ page 
   await page.reload({ waitUntil: 'domcontentloaded' });
   await expect.poll(() => page.evaluate(() => (window as any).API_1484_11?.GetValue('cmi.comments_from_learner.0.comment') || ''), { timeout: 45000 }).toBe(marker);
 });
+
+test('learner dashboard destinations stay in the authenticated workspace', async ({ page }) => {
+  test.setTimeout(240_000);
+  expect(EMAIL, 'Disposable learner account must be provisioned').toBeTruthy();
+  expect(PASSWORD, 'Disposable learner password must be provisioned').toBeTruthy();
+  await page.goto(BASE + '/login', { waitUntil: 'domcontentloaded' });
+  const submit = page.locator('button[type="submit"]').first();
+  await waitForHydratedForm(submit, 30_000);
+  await page.locator('input[type="email"]').first().fill(EMAIL);
+  await page.locator('input[type="password"]').first().fill(PASSWORD);
+  await submit.click();
+  await expect.poll(() => new URL(page.url()).pathname, { timeout: 30_000 }).not.toContain('/login');
+  const paths = ['/lms/dashboard', '/lms/courses', '/lms/assignments', '/lms/calendar',
+    '/lms/support', '/learner/instructor', '/lms/career/job-ready', '/lms/progress',
+    '/lms/certificates', '/lms/certification/upload', '/lms/onboarding', '/lms/documents',
+    '/lms/agreements', '/lms/handbook', '/lms/profile', '/lms/messages',
+    '/communications/email', '/lms/community', '/lms/career', '/lms/resume-builder', '/lms/jobs'];
+  for (const path of paths) {
+    await test.step(path, async () => {
+      const response = await page.goto(BASE + path, { waitUntil: 'domcontentloaded' });
+      expect(response?.status(), `${path}: HTTP response`).toBeLessThan(400);
+      await expect.poll(() => new URL(page.url()).pathname).toBe(path);
+      await expect(page.locator('main').first()).toBeVisible();
+      await expect(page.getByRole('heading', { name: 'We could not load this portal screen.' })).toHaveCount(0);
+    });
+  }
+  await page.goto(BASE + '/lms/career?location=Indianapolis%2C+IN&query=HVAC&experience=entry-level&minPay=20&maxPay=40&payPeriod=hour');
+  const filters = page.getByRole('form', { name: 'Filter job opportunities' });
+  await expect(filters.getByLabel('Work location')).toHaveValue('Indianapolis, IN');
+  await expect(filters.getByLabel('Job or keywords')).toHaveValue('HVAC');
+  await expect(filters.getByLabel('Experience')).toHaveValue('entry-level');
+  await expect(filters.getByLabel('Minimum pay ($)')).toHaveValue('20');
+  await expect(filters.getByLabel('Maximum pay ($)')).toHaveValue('40');
+});

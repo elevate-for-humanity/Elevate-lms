@@ -99,6 +99,10 @@ export const TOOL_WRITE_SCOPES: Readonly<Record<string, WriteScope>> = {
 const AGENT_SPECIFIC_TOOL_WRITE_SCOPES: Readonly<Record<string, Partial<Record<WriteAgent, WriteScope>>>> = {
   'enrollments.create': { PARIS: 'intake', ELLIE: 'course_assignments' },
   'communications.remind': { PARIS: 'communications', ELLIE: 'learner_support', LIZZY: 'notifications' },
+  // LIZZY's engine drains the Dev Studio task queue; dispatching a governed
+  // course build is a task-queue operation for her, not curriculum authorship
+  // (ELLIE keeps the curriculum_corrections scope for the same tool).
+  'courses.generate': { LIZZY: 'task_queues' },
 };
 
 export type WriteAuthorization = {

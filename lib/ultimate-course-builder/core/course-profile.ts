@@ -77,18 +77,12 @@ export async function hydrateUltimateProfileSources(
       if (!keys.length) return [];
       // Only approved authored drafts or the canonical published lesson may
       // supply instructional material. An arbitrary unapproved draft must not
-      // silently become "Authorized course content" on a worker resume.
-      // Course-defined builds are the exception that keeps the factory able
-      // to author its own shells: buildCourseProfile derives their
-      // competencies from these exact lessons, so a competency-matched lesson
-      // is the build's own curriculum skeleton, not an arbitrary draft.
-      // Without this, every course-defined shell build strands at
-      // learning_objectives with
-      // ULTIMATE_AUTHORED_BLUEPRINT_OR_INSTRUCTIONAL_SOURCES_REQUIRED.
-      // Registered-standard profiles keep the approved-only rule above.
+      // silently become "Authorized course content" on a worker resume —
+      // for course-defined profiles too: buildCourseProfile derives their
+      // competency identities from these lessons regardless of approval, but
+      // the lessons' content enters instructionalSources only once approved.
       const sourceApproved = lesson.approved === true ||
-        (lesson.is_published === true && lesson.status === 'published') ||
-        profile.authority === 'course-defined';
+        (lesson.is_published === true && lesson.status === 'published');
       if (!sourceApproved) return [];
       const objectives = Array.isArray(lesson.learning_objectives)
         ? lesson.learning_objectives.filter(Boolean).join('; ') : '';

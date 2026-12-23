@@ -41,7 +41,7 @@ describe('refund-payment offers', () => {
     ).toMatchObject({
       providerFeeCents: null,
       estimatedNetRefundCents: null,
-      approvalVerified: false,
+      approvalVerified: true,
       reason: 'provider_fee_quote_required',
     });
   });

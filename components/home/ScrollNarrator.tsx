@@ -51,6 +51,15 @@ function pauseOtherAudibleMedia(except?: HTMLMediaElement) {
   });
 }
 
+function sectionVisibleRatio(section: HTMLElement) {
+  const rect = section.getBoundingClientRect();
+  const visibleHeight = Math.max(
+    0,
+    Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0),
+  );
+  return rect.height > 0 ? visibleHeight / Math.min(rect.height, window.innerHeight) : 0;
+}
+
 function mostVisiblePageSection() {
   const sections = Array.from(
     document.querySelectorAll<HTMLElement>(':is(main, #main-content) [data-scroll-narration]'),
@@ -58,13 +67,7 @@ function mostVisiblePageSection() {
   let best: { section: HTMLElement; visibleRatio: number } | null = null;
 
   for (const section of sections) {
-    const rect = section.getBoundingClientRect();
-    const visibleHeight = Math.max(
-      0,
-      Math.min(rect.bottom, window.innerHeight) - Math.max(rect.top, 0),
-    );
-    const visibleRatio =
-      rect.height > 0 ? visibleHeight / Math.min(rect.height, window.innerHeight) : 0;
+    const visibleRatio = sectionVisibleRatio(section);
     if (!best || visibleRatio > best.visibleRatio) best = { section, visibleRatio };
   }
 
@@ -96,8 +99,10 @@ export function ScrollNarrator() {
   const { play, prepare, stop } = useNaturalVoice();
 
   const narrateVisibleSection = useCallback(async (replay = false) => {
-    // A section owns the voice until its actual audio ends, including fetch time.
-    // Select the latest visible section afterwards rather than queueing swiped-past copy.
+    // A section owns the voice while it owns the screen, including fetch
+    // time. The scroll handler stops it when another section takes over the
+    // screen; select the latest visible section afterwards rather than
+    // queueing swiped-past copy.
     if (speakingRef.current || Date.now() < quietUntilRef.current) return false;
     // User-started media owns the sound until it finishes or is paused.
     if (Array.from(document.querySelectorAll<HTMLMediaElement>('audio, video')).some(
@@ -336,7 +341,29 @@ export function ScrollNarrator() {
       timer = window.setTimeout(() => {
         const current = lastNarrationRef.current?.section;
         const visible = mostVisiblePageSection();
-        if (!visible || visible === current) return;
+        if (visible && visible === current) return;
+        if (speakingRef.current && current) {
+          // Speech is timed to the page. While the speaking section is
+          // still partly on screen in the gap between sections, let it
+          // finish; once a different section owns the screen — or the
+          // speaking section has left it entirely — the old speech stops
+          // instead of talking over the section the visitor is reading.
+          if (!visible && sectionVisibleRatio(current) > 0) return;
+          playbackGenerationRef.current += 1;
+          speakingRef.current = false;
+          pendingRef.current = null;
+          lastNarrationRef.current = null;
+          stop();
+          quietUntilRef.current = Date.now() + SECTION_PAUSE_MS;
+          if (visible) {
+            window.clearTimeout(transitionTimerRef.current);
+            transitionTimerRef.current = window.setTimeout(
+              () => continueRef.current(), Math.max(0, quietUntilRef.current - Date.now()),
+            );
+          }
+          return;
+        }
+        if (!visible) return;
         void narrateVisibleSection();
       }, Math.max(SCROLL_SETTLE_MS, quietUntilRef.current - Date.now()));
     };
@@ -347,7 +374,7 @@ export function ScrollNarrator() {
       window.removeEventListener('scroll', synchronizeNarrationToScroll);
       window.clearTimeout(timer);
     };
-  }, [enabled, narrateVisibleSection]);
+  }, [enabled, narrateVisibleSection, stop]);
 
   useEffect(() => {
     if (!enabled) return;

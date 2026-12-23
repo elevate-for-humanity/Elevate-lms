@@ -1,7 +1,7 @@
 // Native fetch Response bodies avoid mixing Node 22 fetch with jsdom Blob implementations.
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { act, cleanup, renderHook } from '@testing-library/react';
-import { playNaturalVoiceNotification, speakNaturalVoice, stopAllNaturalVoicePlayback, useNaturalVoice } from '@/components/voice/useNaturalVoice';
+import { claimSpeechChannel, playNaturalVoiceNotification, registerSpeechAudio, speakNaturalVoice, stopAllNaturalVoicePlayback, useNaturalVoice } from '@/components/voice/useNaturalVoice';
 
 describe('exclusive natural voice playback', () => {
   afterEach(() => { cleanup(); stopAllNaturalVoicePlayback(); vi.unstubAllGlobals(); vi.restoreAllMocks(); });
@@ -68,5 +68,38 @@ describe('exclusive natural voice playback', () => {
     expect(await speakNaturalVoice('Playing narration exclusivity test')).toBe(true);
     stopAllNaturalVoicePlayback();
     expect(pause).toHaveBeenCalledOnce();
+  });
+});
+
+describe('the shared speech channel for raw speech audio', () => {
+  afterEach(() => { stopAllNaturalVoicePlayback(); vi.restoreAllMocks(); });
+  function audibleElement() {
+    const el = document.createElement('audio');
+    Object.defineProperty(el, 'paused', { configurable: true, value: false });
+    // An own property per element: the prototype's pause is shared across
+    // elements in this DOM implementation, so spying on it cross-counts.
+    const pause = vi.fn();
+    Object.defineProperty(el, 'pause', { configurable: true, value: pause });
+    return { el, pause };
+  }
+  it('pauses registered speech audio when the shared stop fires', () => {
+    const { el, pause } = audibleElement();
+    const unregister = registerSpeechAudio(el);
+    stopAllNaturalVoicePlayback();
+    expect(pause).toHaveBeenCalledOnce();
+    unregister();
+    stopAllNaturalVoicePlayback();
+    expect(pause).toHaveBeenCalledOnce();
+  });
+  it('claiming the channel pauses other registered speech but not the claimant', () => {
+    const first = audibleElement();
+    const second = audibleElement();
+    const unFirst = registerSpeechAudio(first.el);
+    const unSecond = registerSpeechAudio(second.el);
+    claimSpeechChannel(first.el);
+    expect(first.pause).not.toHaveBeenCalled();
+    expect(second.pause).toHaveBeenCalledOnce();
+    unFirst();
+    unSecond();
   });
 });

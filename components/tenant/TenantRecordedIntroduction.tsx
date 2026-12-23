@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { claimSpeechChannel } from '@/components/voice/useNaturalVoice';
 import { useReadOnlyTenantPreview } from './TenantPreviewContext';
 
 /** Customer-supplied media only; never interpret an executable URL as audio. */
@@ -41,6 +42,9 @@ export function TenantRecordedIntroduction({ narration, audioUrl, musicUrl }: {
     if (status === 'ended') { spoken.currentTime = 0; if (bed) bed.currentTime = 0; }
     voiceWanted.current = true;
     setStatus('loading');
+    // One voice at a time on the page: starting the introduction stops
+    // page narration and any other speech instead of overlapping them.
+    claimSpeechChannel(spoken);
     try {
       await spoken.play();
       if (version !== attempt.current) { if (!mounted.current || !voiceWanted.current) spoken.pause(); return; }

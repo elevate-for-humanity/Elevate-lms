@@ -15,7 +15,11 @@ import {
   Volume2,
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { stopAllNaturalVoicePlayback } from '@/components/voice/useNaturalVoice';
+import {
+  claimSpeechChannel,
+  registerSpeechAudio,
+  stopAllNaturalVoicePlayback,
+} from '@/components/voice/useNaturalVoice';
 import type {
   FeaturedHostPartner,
   FeaturedHostPartnerMedia,
@@ -143,6 +147,14 @@ export default function HostShopShowcase({
     return () => window.clearTimeout(timer);
   }, [activeIndex, interacting, paused, reduceMotion, videoPlaying, slides]);
 
+  // The pre-rendered narration shares the page's single speech channel:
+  // page narration starting pauses it, and it claims the channel first.
+  useEffect(() => {
+    const audio = narrationAudioRef.current;
+    if (!audio) return;
+    return registerSpeechAudio(audio);
+  }, [narrationSrc, autoPlayNarrationOnVisible]);
+
   useEffect(() => {
     if (!autoPlayVideoOnVisible) return;
     const section = sectionRef.current;
@@ -164,6 +176,7 @@ export default function HostShopShowcase({
           // a still image. Never overlap narration with a playing tour video.
           const narrationAudio = autoPlayNarrationOnVisible ? narrationAudioRef.current : null;
           if (narrationAudio && (!video || video.paused)) {
+            claimSpeechChannel(narrationAudio);
             void narrationAudio
               .play()
               .then(() => setNarrationBlocked(false))
@@ -296,6 +309,7 @@ export default function HostShopShowcase({
               onClick={() => {
                 const audio = narrationAudioRef.current;
                 if (!audio) return;
+                claimSpeechChannel(audio);
                 audio.currentTime = 0;
                 void audio.play().then(() => setNarrationBlocked(false));
               }}

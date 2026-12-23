@@ -6,7 +6,11 @@ import { useEffect, useId, useRef, useState } from 'react';
 import Image from 'next/image';
 import ImageMetadata from './ImageMetadata';
 import { Volume2, VolumeX } from 'lucide-react';
-import { useNaturalVoice } from '@/components/voice/useNaturalVoice';
+import {
+  claimSpeechChannel,
+  registerSpeechAudio,
+  useNaturalVoice,
+} from '@/components/voice/useNaturalVoice';
 
 export interface HeroVideoCta {
   label: string;
@@ -109,6 +113,11 @@ export default function HeroVideo({
   const [videoReady, setVideoReady] = useState(false);
   const [audioFailed, setAudioFailed] = useState(false);
   const soundRequestedRef = useRef(false);
+  // True only while the voiceover is playing because scrolling brought the
+  // hero into view. Scroll-started speech is timed to the hero and stops
+  // when the visitor scrolls away; sound the visitor started with the
+  // control is theirs and keeps playing.
+  const scrollStartedAudioRef = useRef(false);
   const transcriptVoice = useNaturalVoice();
   const prepareTranscriptVoice = transcriptVoice.prepare;
   const transcriptId = useId();
@@ -169,6 +178,15 @@ export default function HeroVideo({
     transcriptVoiceStyle,
   ]);
 
+  // Put the voiceover on the page's single speech channel: page narration
+  // starting stops it, and it claims the channel before it starts, so the
+  // two never talk over each other while the visitor scrolls.
+  useEffect(() => {
+    const audio = audioRef.current;
+    if (!voiceoverSrc || !audio) return;
+    return registerSpeechAudio(audio);
+  }, [voiceoverSrc, audioFailed]);
+
   useEffect(() => {
     if (!voiceoverSrc || audioFailed) return;
     const section = sectionRef.current;
@@ -176,19 +194,29 @@ export default function HeroVideo({
 
     const observer = new IntersectionObserver(
       ([entry]) => {
-        // Leaving the hero must not interrupt narration the visitor already
-        // started. Stop media only when the component unmounts or the visitor
-        // uses the sound control. This lets program narration continue while
-        // the visitor reads the rest of the page.
-        if (!entry?.isIntersecting || entry.intersectionRatio < 0.2) return;
+        if (!entry?.isIntersecting || entry.intersectionRatio < 0.2) {
+          // Speech the scroll started is timed to the hero: when the
+          // visitor scrolls away it stops instead of running into the
+          // sections below. Narration the visitor started with the sound
+          // control is not interrupted.
+          if (scrollStartedAudioRef.current) {
+            scrollStartedAudioRef.current = false;
+            soundRequestedRef.current = false;
+            audioRef.current?.pause();
+            setMuted(true);
+          }
+          return;
+        }
         if (entry.intersectionRatio < 0.55 || scrollNarrationAttemptedRef.current) return;
         scrollNarrationAttemptedRef.current = true;
         const audio = audioRef.current;
         if (!audio) return;
         audio.currentTime = 0;
+        claimSpeechChannel(audio);
         audio
           .play()
           .then(() => {
+            scrollStartedAudioRef.current = true;
             soundRequestedRef.current = true;
             setMuted(false);
           })
@@ -211,6 +239,7 @@ export default function HeroVideo({
 
     if (!muted) {
       soundRequestedRef.current = false;
+      scrollStartedAudioRef.current = false;
       audio?.pause();
       transcriptVoice.stop();
       if (video) video.muted = true;
@@ -220,7 +249,11 @@ export default function HeroVideo({
 
     try {
       soundRequestedRef.current = true;
+      scrollStartedAudioRef.current = false;
       if (voiceoverSrc && audio && !audioFailed) {
+        // The visitor is taking the speech channel deliberately; stop page
+        // narration and any other speech so only this voice is heard.
+        claimSpeechChannel(audio);
         if (video) {
           video.muted = true;
           if (video.paused) await video.play();
@@ -366,11 +399,13 @@ export default function HeroVideo({
             className="hidden"
             onEnded={() => {
               soundRequestedRef.current = false;
+              scrollStartedAudioRef.current = false;
               setMuted(true);
             }}
             onError={() => {
               setAudioFailed(true);
               soundRequestedRef.current = false;
+              scrollStartedAudioRef.current = false;
               setMuted(true);
             }}
           />

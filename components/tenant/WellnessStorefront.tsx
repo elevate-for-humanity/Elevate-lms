@@ -7,6 +7,7 @@ import type { PublishedTenantSite, TenantSiteProduct } from '@/lib/tenant/site-t
 import { useTenantShoppingBag, TenantBagDrawer, productPrice } from './TenantShoppingBag';
 import { readWebsiteDesign } from '@/lib/website-builder/design-choices';
 import { StoreMusicSwitch, useStoreMusic } from './MeriStoreMusic';
+import { stopAllNaturalVoicePlayback } from '@/components/voice/useNaturalVoice';
 import styles from './wellness-storefront.module.css';
 
 const ROOT = '/images/meri-gold-round';
@@ -32,6 +33,9 @@ function BrandFilm() {
     // Claim audible playback before play() queues its event and the tap bubbles
     // to the document's soundtrack unlock handler.
     setFilmAudible?.(!film.muted);
+    // An audible film takes the page's one speech channel: spoken
+    // introductions and page narration stop instead of talking over it.
+    if (!film.muted) stopAllNaturalVoicePlayback();
     return film.play().catch(error => {
       setFilmAudible?.(false);
       throw error;
@@ -71,6 +75,7 @@ function BrandFilm() {
     if (!film) return;
     setFilmAudible?.(film.muted);
     film.muted = !film.muted;
+    if (!film.muted) stopAllNaturalVoicePlayback();
     if (!film.muted && film.paused) {
       pausedByViewer.current = false;
       void playFilm().catch(() => {});

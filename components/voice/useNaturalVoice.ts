@@ -25,6 +25,40 @@ export const NATURAL_VOICE_STOP_EVENT = 'elevate:natural-voice-stop';
 let playbackGeneration = 0;
 let standaloneAudio: HTMLAudioElement | null = null;
 
+/**
+ * The page has ONE speech channel. Raw speech <audio> elements that live
+ * outside this hook (recorded hero voiceovers, pre-rendered section
+ * narration) register here so every speech source obeys the same timing
+ * rule: one voice at a time, a new voice stops the current one, and the
+ * shared stop silences them all. Without this registry those elements
+ * talked over the page narration while a visitor scrolled.
+ */
+const speechChannelElements = new Set<HTMLAudioElement>();
+
+export function registerSpeechAudio(element: HTMLAudioElement) {
+  speechChannelElements.add(element);
+  return () => {
+    speechChannelElements.delete(element);
+  };
+}
+
+function pauseRegisteredSpeechAudio(except?: HTMLAudioElement) {
+  speechChannelElements.forEach((element) => {
+    if (element !== except && !element.paused) element.pause();
+  });
+}
+
+/**
+ * Claim the single speech channel before a raw speech element starts:
+ * natural-voice narration stops and every other registered speech
+ * element pauses, so two speeches never run into each other.
+ */
+export function claimSpeechChannel(except?: HTMLAudioElement) {
+  if (typeof window === 'undefined') return;
+  stopNaturalVoicePlayback();
+  pauseRegisteredSpeechAudio(except);
+}
+
 const DELIVERY_RATE_BY_STYLE: Record<NaturalVoiceStyle, number> = {
   default: 0.88,
   assistant: 0.94,
@@ -50,14 +84,19 @@ export function narrationPlaybackRate(options: PlayOptions = {}) {
     : baseline;
 }
 
-/** Stops every natural-voice hook instance, including audio created on another page section. */
-export function stopAllNaturalVoicePlayback() {
-  if (typeof window === 'undefined') return;
+function stopNaturalVoicePlayback() {
   playbackGeneration += 1;
   standaloneAudio?.pause();
   standaloneAudio = null;
   window.dispatchEvent(new Event(NATURAL_VOICE_STOP_EVENT));
   if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+}
+
+/** Stops every natural-voice hook instance, including audio created on another page section, and every registered raw speech element. */
+export function stopAllNaturalVoicePlayback() {
+  if (typeof window === 'undefined') return;
+  stopNaturalVoicePlayback();
+  pauseRegisteredSpeechAudio();
 }
 
 function naturalVoiceCacheKey(text: string, options: PlayOptions) {

@@ -4,7 +4,7 @@ import HostShopShowcase from '@/components/programs/beauty/HostShopShowcase';
 import CosmetologyVisualExperience from '@/components/programs/beauty/CosmetologyVisualExperience';
 import KountryKutzTourSlideshow from '@/components/programs/beauty/KountryKutzTourSlideshow';
 import NailDesignShowcase from '@/components/programs/beauty/NailDesignShowcase';
-vi.mock('@/components/voice/useNaturalVoice', () => ({stopAllNaturalVoicePlayback:vi.fn()}));
+vi.mock('@/components/voice/useNaturalVoice', () => ({stopAllNaturalVoicePlayback:vi.fn(),claimSpeechChannel:vi.fn(),registerSpeechAudio:vi.fn(() => () => {})}));
 describe('apprenticeship slideshow rotation', () => {
   beforeEach(() => vi.useFakeTimers());
   afterEach(() => {cleanup();vi.useRealTimers();});

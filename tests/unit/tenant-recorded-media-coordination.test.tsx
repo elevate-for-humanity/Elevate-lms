@@ -7,6 +7,8 @@ vi.mock('next/navigation', () => ({ usePathname: () => '/sites/example' }));
 vi.mock('@/components/voice/useNaturalVoice', () => ({
   useNaturalVoice: () => ({ play: vi.fn(), prepare: vi.fn(), stop: vi.fn(), isLoading: false, isPlaying: false }),
   stopAllNaturalVoicePlayback: vi.fn(),
+  claimSpeechChannel: vi.fn(),
+  registerSpeechAudio: vi.fn(() => () => {}),
   NATURAL_VOICE_STOP_EVENT: 'elevate:natural-voice-stop',
 }));
 afterEach(()=>{cleanup();vi.restoreAllMocks()});

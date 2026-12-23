@@ -12,31 +12,34 @@
     {
       "source": "app/tax-software/_components/TaxSiteShell.tsx",
       "target": "apps/marketing/app/tax-software/_components/TaxSiteShell.tsx",
-      "sha256": "15341bf325ccbebc42a4a37e2ebce198bb3eca5e83dbe05ce842b12fe4fcea39",
+      "sha256": "b25ca9a9bfde00df00127f998eff6e4acae8e6ec5c3e456bd582f022620b65af",
       "sourceSha256": "209cc698b65b0207eb05cee1208091e758ee26f4f70a24c02cef6bb30762451b",
       "localRevisionReason": "Reviewed professional portal entry and responsive-menu breakpoint; preserve original Supersonic identity and immutable upstream source. Owner-requested Supersonic payroll and tax-service navigation; preserve the immutable upstream source digest.",
-      "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved."
+      "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved.",
+      "proposedRevisionReason": "Candidate #3483 for independent review: #3467, merge e2b215c4709806eeb54bc70233506f125f194bd9: Supersonic-specific phone correction only. Exact merged bytes and preceding reviewed digest verified; immutable upstream identity unchanged."
     },
     {
       "source": "app/tax-software/about/page.tsx",
       "target": "apps/marketing/app/tax-software/about/page.tsx",
-      "sha256": "b0543eebf39dc9912783b5933c2fde82450787780f3514d835748253a45ec5a4",
+      "sha256": "5c98d48fb43ee5a6d715606054f00f35e1d7f4bcf64669f07a5fff6fabb59465",
       "sourceSha256": "fba09019a0efa6c76b5afba6bf42668c69f313a3bfc9df625ce0b4c73677f9ab",
       "localRevisionReason": "Consistent Supersonic public page presentation and accurate preparation walkthrough",
-      "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved."
+      "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved.",
+      "proposedRevisionReason": "Candidate #3483 for independent review: #3467, merge e2b215c4709806eeb54bc70233506f125f194bd9: Supersonic-specific phone correction only. Exact merged bytes and preceding reviewed digest verified; immutable upstream identity unchanged."
     },
     {
       "source": "app/tax-software/bank-products/page.tsx",
       "target": "apps/marketing/app/tax-software/bank-products/page.tsx",
-      "sha256": "4578ca140982a38879ee317d31cc76155a1da4be94a39986922670a0b2db8276",
+      "sha256": "8884db3f631059f0fc55895d05af08eb6ab72daf8518a668bcfd8d048831ec8e",
       "sourceSha256": "8cb4a19353836e13a8fe17c0e8e23814fa7ea3f15ed1a0a32e86f1efa17b2d68",
-      "localRevisionReason": "Reviewed 2026-11-02: prepare researched EPS product content behind the existing verified-approval status, preserving provider publication requirements, current availability disclosure and immutable upstream identity."
+      "localRevisionReason": "Reviewed 2026-11-02: prepare researched EPS product content behind the existing verified-approval status, preserving provider publication requirements, current availability disclosure and immutable upstream identity.",
+      "proposedRevisionReason": "Candidate #3483 for independent review: #3478, merge af6a0c76c06d8db5a0b6fe41f2c6b459ed665a06: approved EPS artwork links, existing approval condition retained. Exact merged bytes and preceding reviewed digest verified; immutable upstream identity unchanged."
     },
     {
       "source": "app/tax-software/contact/page.tsx",
       "target": "apps/marketing/app/tax-software/contact/page.tsx",
-      "sha256": "e6558ecc463702ee4bb696254e1306f99a7802fbe79e3058859d751681917462",
-      "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368; immutable upstream source unchanged.",
+      "sha256": "99fd5a6969b0edc4f3867faa5228421b499940e772cd16957a480afc9b3dd8ef",
+      "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368; immutable upstream source unchanged. Candidate #3483 for independent review: #3467, merge e2b215c4709806eeb54bc70233506f125f194bd9: Supersonic-specific phone correction only. Exact merged bytes and preceding reviewed digest verified; immutable upstream identity unchanged.",
       "sourceSha256": "492ed08bd44af2c2b36ddc120974f5fe6c0aa1f4eeaf1ea784355f5eeb684ea5",
       "localRevisionReason": "Reviewed same-page professional-help inquiry, durable tax request storage and owner inbox; remove workforce-contact redirects.",
       "changeReason": "Reviewed contact-only change 1a8c1315d96185ec4499f301d8743ff349b3ee2f: the displayed phone and tel link now match the public number in lib/config/site.ts. The upstream source digest is preserved."
@@ -108,10 +111,11 @@
     {
       "source": "app/tax-software/self-file/return/page.tsx",
       "target": "apps/marketing/app/tax-software/self-file/return/page.tsx",
-      "sha256": "bad8e7c0c898386dfc68955e62bbfd17d5d53c0c4acf9a1b71aa86fb9a6aeafa",
+      "sha256": "18a2f0b586ea5977ad32483b261e393310c4d960f4162a5db4a5e996f0fe5982",
       "sourceSha256": "deb47a15cccdc64c911ea90ac333a46ab6431c16fd7eb55ddfb3cab0f9e0ea4b",
       "localRevisionReason": "Reviewed branded return workspace, preparation navigation, manual-income entry and calculated refund/amount-owed display.",
-      "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the self-file fee estimate now shows the transmission line and the total due when you file, from the pricing constants (state $40, transmission $35). Upstream source digest preserved."
+      "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the self-file fee estimate now shows the transmission line and the total due when you file, from the pricing constants (state $40, transmission $35). Upstream source digest preserved.",
+      "proposedRevisionReason": "Candidate #3483 for independent review: #3476, merge b4f06bd25e868db912d243df06722ed5626a93ee: in-return W-2 upload/confirmation flow. Exact merged bytes and preceding reviewed digest verified; immutable upstream identity unchanged."
     },
     {
       "source": "app/tax-software/self-file/w2/confirm/page.tsx",

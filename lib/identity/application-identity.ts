@@ -463,3 +463,74 @@ export async function assembleApplicationIdentity(
     return result;
   }
 }
+
+/**
+ * Tax-ID follow-up flag (owner rule, Dec 23, 2026). An applicant who cannot
+ * provide an SSN/ITIN at application time may defer the number: it must
+ * never hard-block an application or enrollment. The deferral is recorded
+ * on the application itself — metadata.tax_id_followup plus the
+ * application's next_step, which is what staff work from the applications
+ * queue — so it is an exception staff can see and clear, never a silent
+ * pending and never a wall for the student. When a tax ID is later
+ * captured for the application, the flag resolves in place. The number
+ * itself is collected securely (in person or another secure channel) and
+ * is NEVER collected by email.
+ */
+export const TAX_ID_FOLLOW_UP_NEXT_STEP =
+  'Collect the SSN/ITIN securely (in person or another secure channel — never by email) and enter it on this application.';
+
+export interface TaxIdFollowUp {
+  status: 'pending' | 'received';
+  /** What was deferred ('ssn' | 'itin' | 'deferred' when the kind is not yet known). */
+  tax_id_type: string;
+  deferred_at: string;
+  received_at?: string;
+  source: string;
+}
+
+export function taxIdFollowUpOf(metadata: unknown): TaxIdFollowUp | null {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
+  const value = (metadata as Record<string, unknown>).tax_id_followup;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const followUp = value as Partial<TaxIdFollowUp>;
+  if (followUp.status !== 'pending' && followUp.status !== 'received') return null;
+  if (typeof followUp.deferred_at !== 'string' || typeof followUp.source !== 'string') return null;
+  return followUp as TaxIdFollowUp;
+}
+
+/**
+ * Return metadata with the follow-up marked pending. An already-received
+ * flag is never reopened by a later deferral, and the original deferred_at
+ * survives repeat deferrals so staff see the true age of the follow-up.
+ */
+export function withTaxIdFollowUpDeferred(
+  metadata: Record<string, unknown> | null | undefined,
+  input: { taxIdType?: string | null; source: string; now?: Date },
+): Record<string, unknown> {
+  const base = { ...(metadata ?? {}) };
+  const existing = taxIdFollowUpOf(base);
+  if (existing?.status === 'received') return base;
+  const followUp: TaxIdFollowUp = {
+    status: 'pending',
+    tax_id_type: existing?.tax_id_type ?? input.taxIdType ?? 'deferred',
+    deferred_at: existing?.deferred_at ?? (input.now ?? new Date()).toISOString(),
+    source: existing?.source ?? input.source,
+  };
+  return { ...base, tax_id_followup: followUp };
+}
+
+/** Return metadata with a pending follow-up marked received. No-op otherwise. */
+export function withTaxIdFollowUpReceived(
+  metadata: Record<string, unknown> | null | undefined,
+  input: { now?: Date } = {},
+): Record<string, unknown> {
+  const base = { ...(metadata ?? {}) };
+  const existing = taxIdFollowUpOf(base);
+  if (!existing || existing.status === 'received') return base;
+  const followUp: TaxIdFollowUp = {
+    ...existing,
+    status: 'received',
+    received_at: (input.now ?? new Date()).toISOString(),
+  };
+  return { ...base, tax_id_followup: followUp };
+}

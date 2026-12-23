@@ -163,7 +163,7 @@ export default function ParisApplicationWorkspace({
   // sent through the interview (its state is persisted) and never stored in
   // browser storage; it is merged into the submission payload once, below.
   const [identitySsn, setIdentitySsn] = useState('');
-  const [identityTaxIdType, setIdentityTaxIdType] = useState<'ssn' | 'itin'>('ssn');
+  const [identityTaxIdType, setIdentityTaxIdType] = useState<'ssn' | 'itin' | 'later'>('ssn');
   const [identityFront, setIdentityFront] = useState<File | null>(null);
   const [identityBack, setIdentityBack] = useState<File | null>(null);
   const [identitySelfie, setIdentitySelfie] = useState<File | null>(null);
@@ -197,6 +197,8 @@ export default function ParisApplicationWorkspace({
             taxIdType: 'Tipo de número',
             taxIdSsn: 'Número de Seguro Social (SSN)',
             taxIdItin: 'ITIN (sin número de Seguro Social)',
+            taxIdLater: 'Lo proporcionaré después — Admisiones lo agregará conmigo',
+            taxIdDeferredNote: 'Puede enviar su solicitud ahora sin el número. Admisiones lo recopilará de forma segura con usted — nunca por correo electrónico.',
             idFront: 'Frente de la identificación',
             idBack: 'Reverso de la identificación',
             selfie: 'Selfie actual',
@@ -233,6 +235,8 @@ export default function ParisApplicationWorkspace({
             taxIdType: 'Number type',
             taxIdSsn: 'Social Security number (SSN)',
             taxIdItin: 'ITIN (no Social Security number)',
+            taxIdLater: 'I will provide it later — Admissions will add it with me',
+            taxIdDeferredNote: 'You can submit your application now without the number. Admissions will collect it securely with you — never by email.',
             idFront: 'ID front',
             idBack: 'ID back',
             selfie: 'Current selfie',
@@ -497,10 +501,16 @@ export default function ParisApplicationWorkspace({
       return;
     }
     // Identity packet (owner rule, Dec 7 2026): required on every PARIS
-    // application, exactly as on the standard form.
+    // application, exactly as on the standard form. Tax-ID deferral
+    // (owner rule, Dec 23 2026): an applicant who cannot provide an
+    // SSN/ITIN right now may submit without the number — Admissions
+    // collects it securely afterwards (never by email) and the server
+    // records a staff follow-up on the application. Only the number
+    // defers; the ID uploads stay required.
     const ssnDigits = identitySsn.replace(/\D/g, '');
     const passport = answers.idType === 'passport';
-    if (ssnDigits.length !== 9 || !identityFront || !identitySelfie || (!passport && !identityBack)) {
+    const taxIdDeferred = identityTaxIdType === 'later';
+    if ((!taxIdDeferred && ssnDigits.length !== 9) || !identityFront || !identitySelfie || (!passport && !identityBack)) {
       setError(t.identityRequired);
       return;
     }
@@ -548,7 +558,7 @@ export default function ParisApplicationWorkspace({
           locale,
           applicationIntent,
           billingInvoiceId: paymentSessionId || undefined,
-          ssn: ssnDigits,
+          ssn: taxIdDeferred ? '' : ssnDigits,
           taxIdType: identityTaxIdType,
           // When the referral answer is a picked host shop's exact picker
           // label, carry that shop record's id alongside the readable
@@ -1012,11 +1022,12 @@ export default function ParisApplicationWorkspace({
                 {t.taxIdType}
                 <select
                   value={identityTaxIdType}
-                  onChange={(event) => setIdentityTaxIdType(event.target.value as 'ssn' | 'itin')}
+                  onChange={(event) => setIdentityTaxIdType(event.target.value as 'ssn' | 'itin' | 'later')}
                   className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950"
                 >
                   <option value="ssn">{t.taxIdSsn}</option>
                   <option value="itin">{t.taxIdItin}</option>
+                  <option value="later">{t.taxIdLater}</option>
                 </select>
               </label>
               <label className="mt-3 block text-xs font-bold text-slate-700">
@@ -1027,10 +1038,14 @@ export default function ParisApplicationWorkspace({
                   onChange={(event) => setIdentitySsn(event.target.value.slice(0, 11))}
                   inputMode="numeric"
                   autoComplete="off"
+                  disabled={identityTaxIdType === 'later'}
                   placeholder="XXX-XX-XXXX"
                   className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950"
                 />
               </label>
+              {identityTaxIdType === 'later' ? (
+                <p className="mt-2 text-xs leading-5 text-slate-600">{t.taxIdDeferredNote}</p>
+              ) : null}
               <label className="mt-3 block text-xs font-bold text-slate-700">
                 {t.idFront}
                 <input

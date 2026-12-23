@@ -5,7 +5,7 @@ export const supersonicBusiness = {
   name: 'Supersonic Fast Cash',
   legalName: 'HOTT KAMODITTY',
   url: 'https://www.elevateforhumanity.org/tax',
-  telephone: '+1-317-314-3757',
+  telephone: '+1-317-760-7908',
   email: 'supersonicfastcash@gmail.com',
   address: {
     '@type': 'PostalAddress',

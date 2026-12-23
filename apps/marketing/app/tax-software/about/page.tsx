@@ -56,10 +56,10 @@ export default function About() {
                 Indianapolis, IN 46204
               </address>
               <a
-                href="tel:+13173143757"
+                href="tel:+13177607908"
                 className="mt-5 inline-block text-xl font-bold text-[#082b66]"
               >
-                (317) 314-3757
+                (317) 760-7908
               </a>
               <p className="mt-5 text-sm leading-7 text-slate-600">
                 Contact us to confirm the appropriate service or appointment before visiting. Keep

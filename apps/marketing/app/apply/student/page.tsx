@@ -47,11 +47,11 @@ export default async function StudentApplicationPage({
   if (params?.intent === 'enrollment' || params?.intent === 'inquiry') {
     query.set('intent', params.intent);
   }
-  // The interview page accepts 'full' | 'plan' | 'bnpl'; preserving only
-  // 'full' here silently dropped an applicant's payment-plan choice across
-  // this redirect, so the standard-form links lost payment=plan / bnpl.
-  if (['full', 'plan', 'bnpl'].includes(params?.payment || '')) {
-    query.set('payment', params.payment as string);
+  // Preserve every validated payment choice: dropping 'plan'/'bnpl' here
+  // silently lost an applicant's payment preference across this redirect,
+  // so the standard-form links came out missing payment=plan / bnpl.
+  if (params?.payment === 'full' || params?.payment === 'plan' || params?.payment === 'bnpl') {
+    query.set('payment', params.payment);
   }
   if (['self_pay', 'workone', 'wioa', 'grant', 'employer'].includes(params?.funding || '')) {
     query.set('funding', params.funding as string);

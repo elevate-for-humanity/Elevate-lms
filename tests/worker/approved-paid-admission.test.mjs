@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { isApprovedPaidEnrollment, hasApprovedPaidLearnerEnrollment, hasAdmissionPaymentOrFunding, diagnoseEnrollmentAdmission } from '../../lib/learner/approved-paid-admission.mjs';
+import { isApprovedPaidEnrollment, hasApprovedPaidLearnerEnrollment, hasAdmissionPaymentOrFunding, diagnoseEnrollmentAdmission, isCareerServicesEnrollment, hasCareerServicesEnrollment } from '../../lib/learner/approved-paid-admission.mjs';
 
 const valid = {
   user_id:'student-1', student_id:null, status:'active', payment_status:'paid',
@@ -343,4 +343,79 @@ test('completion does not rescue a revoked, refunded, or ungranted enrollment', 
     diagnoseEnrollmentAdmission({ ...completed, access_granted_at: null }),
     ['access_granted_at_missing'],
   );
+});
+
+// Owner rule (Dec 22, 2026): Career Services is not behind the admission
+// gate. An active or completed enrollment that has not been revoked
+// reaches Career Services on its own; the payment, funding-verification,
+// approval, and access-grant prongs of the workspace gate do not apply
+// there. These tests pin the career-services check itself; the layout
+// applies it to the career-services routes only (career-services-routes
+// .mjs), and the rest of the workspace keeps the full gate above.
+test('an active student reaches Career Services even when the full gate bounces them', async () => {
+  // The pre-fix bounce: a self-pay student whose payment is not settled
+  // and who has no approval yet fails hasApprovedPaidLearnerEnrollment
+  // and was redirected to /lms/access-pending for EVERY workspace route,
+  // Career Services included. On career-services routes that bounce is
+  // gone; the rest of the workspace still bounces them.
+  const unpaid = {
+    ...valid, funding_source: 'self_pay', payment_status: 'pending',
+    approved_at: null, approved_by: null,
+    payment_reference: null, self_pay_application_verified_at: null,
+    access_granted_at: null, access_status: 'pending',
+  };
+  assert.equal(isApprovedPaidEnrollment(unpaid), false);
+  assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([unpaid]), 'student-1'), false);
+  assert.equal(isCareerServicesEnrollment(unpaid), true);
+  assert.equal(await hasCareerServicesEnrollment(mockDb([unpaid]), 'student-1'), true);
+  // A fully admitted active student reaches Career Services too.
+  assert.equal(isCareerServicesEnrollment(valid), true);
+  assert.equal(await hasCareerServicesEnrollment(mockDb([valid]), 'student-1'), true);
+  // Subject scoping is unchanged: another learner's enrollment admits no one.
+  assert.equal(await hasCareerServicesEnrollment(mockDb([{ ...valid, user_id: 'other', student_id: null }]), 'student-1'), false);
+  assert.equal(await hasCareerServicesEnrollment(mockDb([]), 'student-1'), false);
+});
+
+test('a completed student reaches Career Services', async () => {
+  const completed = { ...valid, status: 'completed' };
+  assert.equal(isCareerServicesEnrollment(completed), true);
+  assert.equal(await hasCareerServicesEnrollment(mockDb([completed]), 'student-1'), true);
+  // Completion admits even where completion recording left every other
+  // prong unset (Crystal Simms's shape the moment her finished program
+  // is recorded): no access grant, no approval, no payment record.
+  const bareCompleted = {
+    user_id: 'student-1', student_id: null, status: 'completed',
+    payment_status: null, approved_at: null, approved_by: null,
+    access_granted_at: null, access_status: null,
+    revoked_at: null, cancelled_at: null, suspended_at: null, refunded_at: null,
+  };
+  assert.equal(isApprovedPaidEnrollment(bareCompleted), false);
+  assert.equal(isCareerServicesEnrollment(bareCompleted), true);
+  assert.equal(await hasCareerServicesEnrollment(mockDb([bareCompleted]), 'student-1'), true);
+});
+
+test('career services still turns away withdrawn and revoked enrollments', async () => {
+  for (const status of ['pending', 'unassigned', 'withdrawn', 'revoked', 'suspended']) {
+    assert.equal(isCareerServicesEnrollment({ ...valid, status }), false, status);
+  }
+  for (const field of ['revoked_at', 'cancelled_at', 'suspended_at', 'refunded_at']) {
+    assert.equal(isCareerServicesEnrollment({ ...valid, [field]: '2026-11-18T02:00:00Z' }), false, field);
+    assert.equal(isCareerServicesEnrollment({ ...valid, status: 'completed', [field]: '2026-11-18T02:00:00Z' }), false, field);
+  }
+  assert.equal(isCareerServicesEnrollment(null), false);
+  // The program gate governs career services too: a withdrawn program
+  // enrollment is not rescued by a mirrored direct course enrollment.
+  const withdrawn = { ...valid, status: 'withdrawn' };
+  const direct = [{ id: 'ce-1', student_id: 'student-1', status: 'active', revoked_at: null }];
+  assert.equal(await hasCareerServicesEnrollment(mockDb([withdrawn], direct), 'student-1'), false);
+});
+
+test('career services admits a direct-only learner and fails closed on read errors', async () => {
+  const directActive = [{ id: 'ce-1', student_id: 'student-1', status: 'active', revoked_at: null }];
+  assert.equal(await hasCareerServicesEnrollment(mockDb([], directActive), 'student-1'), true);
+  const directCompleted = [{ id: 'ce-1', student_id: 'student-1', status: 'completed', revoked_at: null }];
+  assert.equal(await hasCareerServicesEnrollment(mockDb([], directCompleted), 'student-1'), true);
+  assert.equal(await hasCareerServicesEnrollment(mockDb([], [{ ...directActive[0], status: 'pending' }]), 'student-1'), false);
+  const db = { from: () => ({ select: () => ({ or: () => ({ limit: async () => ({ data: null, error: { message: 'offline' } }) }) }) }) };
+  await assert.rejects(hasCareerServicesEnrollment(db, 'student-1'), /LEARNER_ENROLLMENT_ACCESS_CHECK_UNAVAILABLE/);
 });

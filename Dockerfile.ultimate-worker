@@ -8,6 +8,7 @@ COPY packages/laminar-runtime/package.json ./packages/laminar-runtime/package.js
 COPY packages/bounded-braces ./packages/bounded-braces
 COPY packages/bounded-picomatch-2 ./packages/bounded-picomatch-2
 COPY packages/bounded-picomatch-4 ./packages/bounded-picomatch-4
+COPY packages/bounded-domutils-3 ./packages/bounded-domutils-3
 # Derive a dedicated frozen graph from the selected workspace importer. The
 # package has no workspace dependencies; do not install the root application.
 RUN pnpm --filter @elevate/laminar-runtime deploy --prod --frozen-lockfile --ignore-scripts \

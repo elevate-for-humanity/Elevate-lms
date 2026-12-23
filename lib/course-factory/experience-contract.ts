@@ -290,6 +290,12 @@ export const CourseExperienceSchema = z
           title: z.string().trim().min(1),
           instructions: z.array(z.string().trim().min(1)).min(2),
           expectedArtifact: z.string().trim().min(1),
+          // Server-side worked-solution key, when the provider stored one.
+          // Never rendered to learners before submission: the guided-practice
+          // payload builder (lib/lms/guided-practice) does not read it, and
+          // key-shaped text is kept out of `expectedArtifact` by
+          // lesson-contract-normalizer.
+          answerKey: z.string().trim().min(1).optional(),
           autoGrade: z.object({
             type: z.enum(['checklist', 'multiple_choice', 'numeric', 'text_rubric']),
             criteria: z.array(z.string().trim().min(1)).min(1),

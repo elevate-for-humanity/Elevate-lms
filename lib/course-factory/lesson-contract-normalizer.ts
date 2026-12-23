@@ -7,6 +7,26 @@
 
 import { normalizeProviderJson } from './provider-json-normalizer';
 
+/**
+ * Answer-key guard (kept in sync with lib/lms/guided-practice.ts). Provider
+ * generations sometimes store the full worked solution in an exercise's
+ * `expectedArtifact`. That field is rendered to the learner verbatim as the
+ * pre-submission "Deliverable:" label, so a key stored there leaks the
+ * answers. Normalization moves key-shaped text to the exercise's
+ * server-side `answerKey` field (declared in experience-contract) and
+ * replaces the learner-facing artifact with a deliverable description.
+ */
+const ANSWER_KEY_PATTERNS: RegExp[] = [
+  /^\s*correct\b/i,
+  /^\s*the correct\b/i,
+  /^\s*answer\s*:/i,
+  /\bcorrect (answer|classification|response) is\b/i,
+];
+
+function isAnswerKeyArtifact(value: string): boolean {
+  return ANSWER_KEY_PATTERNS.some((pattern) => pattern.test(value));
+}
+
 export function normalizeLessonContract(raw: string): string {
   try {
     const parsed = JSON.parse(normalizeProviderJson(raw)) as Record<string, any>;
@@ -153,16 +173,24 @@ export function normalizeLessonContract(raw: string): string {
             )
           : [];
 
+        // Move an answer key out of the learner-facing artifact before any
+        // derivation below can quote it into an instruction step.
+        const rawArtifact =
+          typeof exercise?.expectedArtifact === 'string' && exercise.expectedArtifact.trim()
+            ? exercise.expectedArtifact.trim()
+            : '';
+        const artifactIsKey = rawArtifact.length > 0 && isAnswerKeyArtifact(rawArtifact);
+        const safeArtifact = artifactIsKey
+          ? `A completed evidence record demonstrating ${lessonFocus}.`
+          : rawArtifact;
+
         // Preserve the provider-authored action. When it omitted only the
         // required verification step, derive that step from the same exercise's
         // artifact and grading criteria instead of regenerating the whole lesson
         // or inserting unrelated generic content. Empty exercises remain invalid
         // and are retried by the strict generation contract.
         if (instructions.length === 1) {
-          const expectedArtifact =
-            typeof exercise?.expectedArtifact === 'string' && exercise.expectedArtifact.trim()
-              ? exercise.expectedArtifact.trim()
-              : 'the completed work';
+          const expectedArtifact = safeArtifact || 'the completed work';
           const criteria = Array.isArray(exercise?.autoGrade?.criteria)
             ? exercise.autoGrade.criteria.filter(
                 (value: unknown): value is string =>
@@ -177,7 +205,13 @@ export function normalizeLessonContract(raw: string): string {
           );
         }
 
-        return { ...exercise, instructions };
+        if (!rawArtifact) return { ...exercise, instructions };
+        return {
+          ...exercise,
+          instructions,
+          expectedArtifact: safeArtifact,
+          ...(artifactIsKey ? { answerKey: rawArtifact } : {}),
+        };
       });
     }
 

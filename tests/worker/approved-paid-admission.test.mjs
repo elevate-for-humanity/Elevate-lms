@@ -419,3 +419,61 @@ test('career services admits a direct-only learner and fails closed on read erro
   const db = { from: () => ({ select: () => ({ or: () => ({ limit: async () => ({ data: null, error: { message: 'offline' } }) }) }) }) };
   await assert.rejects(hasCareerServicesEnrollment(db, 'student-1'), /LEARNER_ENROLLMENT_ACCESS_CHECK_UNAVAILABLE/);
 });
+
+// ── Completed-enrollment bookkeeping exemption (Dec 23, 2026) ──────────────
+// The Austin Sparks shape: a genuine completer (certificate issued) whose
+// back-office bookkeeping was never finished — payment_status null, no
+// payment reference, no self-pay verification, no manual approval stamp,
+// funding fields contradicting each other (SELF_PAY recorded over a
+// WorkOne ITA source). Completion is terminal: the gate must admit him to
+// the full workspace, while every access prong (revocation, access grant)
+// keeps applying and current students keep every prong unchanged.
+const austinShape = {
+  user_id:'student-1', student_id:null, status:'completed',
+  funding_source:'SELF_PAY', source:'workone_ita', funding_verified:false,
+  payment_status:null, payment_reference:null,
+  self_pay_application_verified_at:null,
+  approved_at:null, approved_by:null,
+  access_granted_at:'2026-09-30T00:00:00Z', access_status:'active',
+  revoked_at:null, cancelled_at:null, suspended_at:null, refunded_at:null
+};
+
+test('completed enrollment with unfinished bookkeeping is admitted (Austin shape)',()=>{
+  assert.equal(isApprovedPaidEnrollment(austinShape),true);
+  assert.deepEqual(diagnoseEnrollmentAdmission(austinShape),[]);
+});
+
+test('completed enrollment still fails every access prong',()=>{
+  for (const field of ['revoked_at','cancelled_at','suspended_at','refunded_at']) {
+    assert.equal(isApprovedPaidEnrollment({...austinShape,[field]:'2026-12-01T00:00:00Z'}),false,field);
+  }
+  assert.equal(isApprovedPaidEnrollment({...austinShape,access_granted_at:null}),false);
+  assert.equal(isApprovedPaidEnrollment({...austinShape,access_status:'revoked'}),false);
+  assert.ok(diagnoseEnrollmentAdmission({...austinShape,revoked_at:'2026-12-01T00:00:00Z'})
+    .includes('access_revoked_cancelled_suspended_or_refunded'));
+});
+
+test('active enrollment with the same bookkeeping gaps is still rejected',()=>{
+  const activeShape = {...austinShape, status:'active'};
+  assert.equal(isApprovedPaidEnrollment(activeShape),false);
+  const codes = diagnoseEnrollmentAdmission(activeShape);
+  assert.ok(codes.includes('payment_not_settled'));
+  assert.ok(codes.includes('approval_missing'));
+});
+
+test('workspace lookup admits the Austin shape and rejects its revoked twin',async()=>{
+  assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([austinShape]), 'student-1'), true);
+  assert.equal(await hasApprovedPaidLearnerEnrollment(
+    mockDb([{...austinShape, revoked_at:'2026-12-01T00:00:00Z'}]), 'student-1'), false);
+});
+
+test('completed enrollment with a recorded-but-unsettled payment is still rejected',()=>{
+  const pending = {...austinShape, payment_status:'pending'};
+  assert.equal(isApprovedPaidEnrollment(pending),false);
+  assert.deepEqual(diagnoseEnrollmentAdmission(pending),['payment_not_settled']);
+  // Settled payment without any approval stamp: admitted — a completer
+  // cannot produce a staff stamp, and the program is finished.
+  const settled = {...austinShape, payment_status:'paid'};
+  assert.equal(isApprovedPaidEnrollment(settled),true);
+  assert.deepEqual(diagnoseEnrollmentAdmission(settled),[]);
+});

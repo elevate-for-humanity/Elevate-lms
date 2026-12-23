@@ -57,9 +57,37 @@ export function guidedPracticeSteps(exercise: GuidedPracticeExercise): string[] 
     : [];
 }
 
+/**
+ * Answer-key guard. Some authored lessons stored the full worked solution in
+ * `expectedArtifact` (values such as "Correct: ..." or "Correct response:
+ * ..."). The workspace renders `expectedArtifact` verbatim as the
+ * pre-submission "Deliverable:" label, so a key stored there hands the
+ * student the answers before they write anything. A deliverable label must
+ * describe the work product, never state the correct result, so key-shaped
+ * text is never treated as a deliverable: the exercise keeps its step
+ * entries and no deliverable entry is created from a key. The server-side
+ * scorer uses this same function, so the entry layout stays identical on
+ * both sides and saved work keeps aligning by index (steps first).
+ * The Course Builder contract keeps the key itself in the exercise's
+ * server-side `answerKey` field (see lesson-contract-normalizer), which this
+ * payload builder never reads.
+ */
+const ANSWER_KEY_PATTERNS: RegExp[] = [
+  /^\s*correct\b/i,
+  /^\s*the correct\b/i,
+  /^\s*answer\s*:/i,
+  /\bcorrect (answer|classification|response) is\b/i,
+];
+
+export function isAnswerKeyText(value: string): boolean {
+  return ANSWER_KEY_PATTERNS.some((pattern) => pattern.test(value));
+}
+
 export function guidedPracticeDeliverable(exercise: GuidedPracticeExercise): string | null {
   const value = asString(exercise?.expectedArtifact ?? exercise?.deliverable).trim();
-  return value ? value : null;
+  if (!value) return null;
+  if (isAnswerKeyText(value)) return null;
+  return value;
 }
 
 /**

@@ -123,6 +123,9 @@ export default function RiseForwardFoundationPage() {
                   Public workforce funding, charitable support, and career training are separate functions. Applying to Elevate does not guarantee WIOA, Workforce Ready Grant, another voucher, or a specific Foundation benefit. Each source has its own eligibility, availability, documentation, and authorization requirements.
                 </p>
                 <p className="mt-4 text-sm font-bold text-slate-900">Legal partner: {LEGAL_PARTNER_LINE}</p>
+                <p className="mt-3 max-w-4xl text-sm font-medium leading-6 text-slate-700">
+                  Selfish Inc. is an Indiana 501(c)(3) nonprofit organization. It is legally separate from 2Exclusive LLC-S d/b/a Elevate for Humanity; the two organizations work in partnership, with separate governance, board approval, and accounting.
+                </p>
               </div>
             </div>
           </div>

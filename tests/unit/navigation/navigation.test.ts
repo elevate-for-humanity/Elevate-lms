@@ -12,6 +12,7 @@ describe('public navigation discoverability', () => {
     expect(about?.subItems).toEqual(expect.arrayContaining([
       expect.objectContaining({ href: '/about/team' }),
       expect.objectContaining({ href: '/about/elizabeth-greene' }),
+      expect.objectContaining({ name: 'Our Nonprofit — Selfish Inc.', href: '/rise-forward-foundation' }),
     ]));
     const resources = NAV_ITEMS.find(item => item.id === 'resources');
     expect(resources?.subItems?.some(item => item.href === '/online-apps')).toBe(true);

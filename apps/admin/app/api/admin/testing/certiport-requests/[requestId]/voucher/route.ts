@@ -15,13 +15,16 @@ export async function POST(request: Request, { params }: { params: Promise<{ req
   }
   const { requestId } = await params;
   const db = await requireAdminClient();
-  const existing = await db.from('certiport_exam_requests').select('id,user_id,voucher_code,status,selection_id').eq('id', requestId).maybeSingle();
-  if (existing.error || !existing.data) return NextResponse.json({ error: 'Exam request not found.' }, { status: 404 });
-  if (existing.data.voucher_code) return NextResponse.json({ error: 'An existing voucher assignment cannot be replaced or reassigned here.' }, { status: 409 });
-  const result = await db.from('certiport_exam_requests').update({ voucher_code: body.voucherCode.trim(), status: 'voucher_assigned',
-    voucher_evidence: { recipient_user_id: existing.data.user_id, unused: true, expires_at: body.expiresAt,
-      source: body.issuerEvidence.trim(), verified_by: auth.id, verified_at: new Date().toISOString() } })
-    .eq('id', requestId).is('voucher_code', null).select('id').maybeSingle();
-  if (result.error || !result.data) return NextResponse.json({ error: 'The assignment was not saved. Recheck the exact exam, enrollment, product and issuer evidence.' }, { status: 422 });
-  return NextResponse.json({ success: true, requestId: result.data.id });
+  const result = await db.rpc('assign_verified_exam_voucher', {
+    p_request_id: requestId, p_voucher_code: body.voucherCode.trim(),
+    p_issuer_evidence: body.issuerEvidence.trim(), p_expires_at: body.expiresAt,
+    p_verified_by: auth.id,
+  });
+  if (result.error || !result.data) {
+    const message = result.error?.message;
+    if (message === 'EXAM_VALIDATION_NOT_ACTIVE') return NextResponse.json({ error: 'Exam validation is not active.' }, { status: 503 });
+    if (message === 'EXAM_VOUCHER_STATUS_INVALID') return NextResponse.json({ error: 'Exam request is not eligible for a new voucher assignment.' }, { status: 409 });
+    return NextResponse.json({ error: 'The assignment was not saved. Recheck verified payment or funding approval, exact exam and issuer evidence.' }, { status: 422 });
+  }
+  return NextResponse.json({ success: true, requestId: result.data });
 }

@@ -10,6 +10,7 @@ vi.mock('@/lib/admin/guards', () => ({ apiRequireTestingCenter: vi.fn(async () =
 vi.mock('@/lib/supabase/admin', () => ({ requireAdminClient: vi.fn(async () => state.db) }));
 vi.mock('@/lib/logger', () => ({ logger: { error: vi.fn(), info: vi.fn() } }));
 import { POST as requestExam } from '../../apps/marketing/app/api/certiport-exam/request/route';
+import { POST as assignVoucher } from '../../apps/admin/app/api/admin/testing/certiport-requests/[requestId]/voucher/route';
 import { POST as scheduleExam } from '../../apps/admin/app/api/admin/exam-authorizations/[authId]/schedule/route';
 import { notifyMailbox } from '@/lib/intake/public-request';
 import { bookkeepingQuickbooksBlueprint } from '@/lib/curriculum/blueprints/bookkeeping-quickbooks';
@@ -93,4 +94,22 @@ it('all mapped blueprints share one integration registry and every target resolv
   expect(getProgramsForExam('QB-ONLINE')).toContain('bookkeeping');
   expect(getProgramsForExam('QB-DESKTOP')).not.toContain('bookkeeping');
   expect(getCertiportExamsForProgram('entrepreneurship')).toEqual(['ESB-V2-US']);
+});
+
+describe('authoritative voucher assignment boundary', () => {
+  const params = { params: Promise.resolve({ requestId: 'request-a' }) };
+  const voucher = () => request({voucherCode:' fixture ',issuerEvidence:' fixture evidence ',confirmUnused:true,expiresAt:'2099-01-01T00:00:00Z'});
+  it('uses the atomic RPC and returns only the assigned request ID', async () => {
+    state.schedule = { data: 'request-a' };
+    const response = await assignVoucher(voucher(),params);
+    expect(response.status).toBe(200);
+    expect(await response.json()).toEqual({success:true,requestId:'request-a'});
+    expect(state.db.rpc).toHaveBeenCalledWith('assign_verified_exam_voucher',{p_request_id:'request-a',p_voucher_code:'fixture',p_issuer_evidence:'fixture evidence',p_expires_at:'2099-01-01T00:00:00Z',p_verified_by:'staff-a'});
+    expect(state.db.from).not.toHaveBeenCalled();
+  });
+  it.each([['EXAM_VALIDATION_NOT_ACTIVE',503],['EXAM_VOUCHER_STATUS_INVALID',409],['EXAM_PAYMENT_EVIDENCE_REQUIRED',422],['EXAM_FUNDING_APPROVAL_REQUIRED',422]])('fails closed for %s',async (message,status)=>{
+    state.schedule={error:{message}};
+    expect((await assignVoucher(voucher(),params)).status).toBe(status);
+    expect(state.db.from).not.toHaveBeenCalled();
+  });
 });

@@ -15,7 +15,8 @@ async function setup(){
  CREATE TABLE public.credential_registry(id uuid PRIMARY KEY,is_active boolean,requires_exam boolean,metadata jsonb DEFAULT '{}');
  CREATE TABLE public.program_enrollments(id uuid PRIMARY KEY,user_id uuid,student_id uuid,program_id uuid,program_slug text,course_id uuid,status text,funding_source text);
  CREATE TABLE public.program_credentials(program_id uuid,credential_id uuid);
- CREATE TABLE public.billing_invoices(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),fulfillment_type text,fulfillment_payload jsonb,status text,total_cents bigint,customer_external_key text,customer_email text,provider_invoice_id text,created_at timestamptz DEFAULT now());
+ CREATE TABLE public.billing_invoices(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),fulfillment_type text,fulfillment_payload jsonb,status text,total_cents bigint,customer_external_key text,customer_email text,provider_invoice_id text,paid_at timestamptz,currency text DEFAULT 'USD',created_at timestamptz DEFAULT now());
+ CREATE TABLE public.exam_funding_authorizations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),learner_id uuid,credential_id uuid,credential_attempt_id uuid,program_id uuid,funded_amount_cents bigint,funding_source text,funding_status text,funding_approved_by uuid,funding_approved_at timestamptz,updated_at timestamptz DEFAULT now());
  CREATE TABLE public.exam_bookings(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),provider_invoice_id uuid,exam_type text,exam_name text,participant_count integer,fee_cents bigint);
  CREATE TABLE public.certiport_exam_requests(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,exam_code text,course_id uuid,status text,voucher_code text);
  CREATE TABLE public.exam_authorizations(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),user_id uuid,enrollment_id uuid,program_id uuid,credential_id uuid,status text,authorized_at timestamptz DEFAULT now(),expires_at timestamptz,updated_at timestamptz);
@@ -34,6 +35,13 @@ async function setup(){
  return {target,product};
 }
 async function prepare(target,product,owner=u,entitlement=enrollment){return (await db.query('SELECT public.prepare_exam_selection($1,$2,$3,$4) AS s',[owner,target,entitlement,product])).rows[0].s;}
+async function pay(s){
+ const payload={selection_ids:[s.id],payer_id:u,exam_type:'certiport',exam_name:'ICBP',participant_count:1,add_on:false};
+ const id=(await db.query("INSERT INTO public.billing_invoices(fulfillment_type,fulfillment_payload,status,total_cents,customer_external_key,customer_email) VALUES('testing_booking',$1,'draft',7600,$2,'one@example.invalid') RETURNING id",[JSON.stringify(payload),'user:'+u])).rows[0].id;
+ await db.query("UPDATE public.billing_invoices SET status='paid',paid_at=now(),provider_invoice_id=$2 WHERE id=$1",[id,'fixture-'+id]);
+ return id;
+}
+const evidence=()=>({recipient_user_id:u,unused:true,source:'nonbillable-fixture',expires_at:'2099-01-01T00:00:00Z',verified_by:other,verified_at:new Date().toISOString()});
 test('PostgreSQL enforces exam entitlement, purchasing, scheduling and role boundaries',async t=>{
  const {target,product}=await setup();
  try{
@@ -49,6 +57,24 @@ test('PostgreSQL enforces exam entitlement, purchasing, scheduling and role boun
      const choice=await prepare(target,product);assert.equal(choice.payment_path,'funded_review');
      await assert.rejects(db.query('SELECT public.validate_exam_checkout(ARRAY[$1::uuid],$2)',[choice.id,u]),/EXAM_FUNDED_PAYMENT_REQUIRES_REVIEW/);
    }finally{await db.exec('ROLLBACK');}
+ });
+ await t.test('voucher RPC is fail closed before activation and requires current funded approval',async()=>{
+   await db.exec('BEGIN');
+   try {
+     await db.query("UPDATE public.program_enrollments SET funding_source='WIOA' WHERE id=$1",[enrollment]);
+     const s=await prepare(target,product);
+     const r=(await db.query("INSERT INTO public.certiport_exam_requests(user_id,exam_code,course_id,enrollment_id,selection_id,status) VALUES($1,'ICBP',$2,$3,$4,'pending') RETURNING id",[u,course,enrollment,s.id])).rows[0].id;
+     const assign=()=>db.query("SELECT public.assign_verified_exam_voucher($1,'funded-fixture','nonbillable-fixture','2099-01-01',$2)",[r,other]);
+     async function denied(pattern){await db.exec('SAVEPOINT voucher_denied');try{await assert.rejects(assign(),pattern);}finally{await db.exec('ROLLBACK TO SAVEPOINT voucher_denied; RELEASE SAVEPOINT voucher_denied');}}
+     await db.exec('UPDATE exam_security.installation SET enforcement_enabled=false');
+     await denied(/EXAM_VALIDATION_NOT_ACTIVE/);
+     await db.exec('UPDATE exam_security.installation SET enforcement_enabled=true');
+     const f=(await db.query("INSERT INTO public.exam_funding_authorizations(learner_id,credential_id,program_id,funding_source,funding_status,funded_amount_cents) VALUES($1,$2,$3,'grant','pending',7600) RETURNING id",[u,credential,program])).rows[0].id;
+     await denied(/EXAM_FUNDING_APPROVAL_REQUIRED/);
+     await db.query("UPDATE public.exam_funding_authorizations SET funding_status='approved',funding_approved_by=$2,funding_approved_at=now() WHERE id=$1",[f,other]);
+     await assign();
+     assert.equal((await db.query('SELECT funding_authorization_id FROM public.certiport_exam_requests WHERE id=$1',[r])).rows[0].funding_authorization_id,f);
+   } finally {await db.exec('ROLLBACK');}
  });
  await t.test('null enrollment status cannot bypass eligibility',async()=>{
    await db.exec('BEGIN');
@@ -99,9 +125,16 @@ test('PostgreSQL enforces exam entitlement, purchasing, scheduling and role boun
  await t.test('direct voucher assignment requires recipient and unused evidence; reassignment forbidden',async()=>{
    const s=await prepare(target,product);
    await assert.rejects(db.query("INSERT INTO public.certiport_exam_requests(user_id,exam_code,course_id,enrollment_id,selection_id,status,voucher_code) VALUES($1,'ICBP',$2,$3,$4,'voucher_assigned','fixture-code')",[u,course,enrollment,s.id]),/EXAM_VOUCHER_EVIDENCE_REQUIRED/);
-   const evidence={recipient_user_id:u,unused:true,source:'nonbillable-fixture',expires_at:'2099-01-01T00:00:00Z'};
-   const r=await db.query("INSERT INTO public.certiport_exam_requests(user_id,exam_code,course_id,enrollment_id,selection_id,status,voucher_code,voucher_evidence) VALUES($1,'ICBP',$2,$3,$4,'voucher_assigned','fixture-code',$5) RETURNING id",[u,course,enrollment,s.id,evidence]);
-   await assert.rejects(db.query('UPDATE public.certiport_exam_requests SET user_id=$1 WHERE id=$2',[other,r.rows[0].id]),/EXAM_VOUCHER_REASSIGNMENT_FORBIDDEN/);
+   const e=evidence();
+   const request=(await db.query("INSERT INTO public.certiport_exam_requests(user_id,exam_code,course_id,enrollment_id,selection_id,status) VALUES($1,'ICBP',$2,$3,$4,'pending') RETURNING id",[u,course,enrollment,s.id])).rows[0].id;
+   const assign=()=>db.query("SELECT public.assign_verified_exam_voucher($1,'fixture-code','nonbillable-fixture','2099-01-01',$2)",[request,other]);
+   await assert.rejects(assign(),/EXAM_PAYMENT_EVIDENCE_REQUIRED/);
+   await pay(s);
+   await assign();
+   await assert.rejects(db.query("UPDATE public.certiport_exam_requests SET voucher_evidence=jsonb_set(voucher_evidence,'{expires_at}','\"2098-01-01\"') WHERE id=$1",[request]),/EXAM_VOUCHER_REASSIGNMENT_FORBIDDEN/);
+   await assert.rejects(db.query("UPDATE public.certiport_exam_requests SET status='pending' WHERE id=$1",[request]),/EXAM_VOUCHER_STATUS_INVALID/);
+   await assert.rejects(db.query('UPDATE public.certiport_exam_requests SET user_id=$1 WHERE id=$2',[other,request]),/EXAM_VOUCHER_REASSIGNMENT_FORBIDDEN/);
+   await assert.rejects(db.query("INSERT INTO public.certiport_exam_requests(user_id,exam_code,course_id,enrollment_id,selection_id,status,voucher_code,voucher_evidence) VALUES($1,'ICBP',$2,$3,$4,'voucher_assigned','other-fixture',$5)",[u,course,enrollment,s.id,e]),/duplicate key/);
  });
  await t.test('scheduling and authorization status update are atomic and retry-safe',async()=>{
    await db.exec("UPDATE public.certiport_exam_requests SET status='completed'");
@@ -109,7 +142,8 @@ test('PostgreSQL enforces exam entitlement, purchasing, scheduling and role boun
    const auth=(await db.query("INSERT INTO public.exam_authorizations(user_id,enrollment_id,program_id,credential_id,selection_id,status,expires_at) VALUES($1,$2,$3,$4,$5,'authorized',now()+interval '1 day') RETURNING id",[u,enrollment,program,credential,s.id])).rows[0].id;
    await assert.rejects(db.query("SELECT public.schedule_verified_exam($1,'2027-01-05')",[auth]),/EXAM_VOUCHER_NOT_ASSIGNED/);
    assert.equal((await db.query('SELECT count(*) AS n FROM public.exam_scheduling WHERE authorization_id=$1',[auth])).rows[0].n,0);
-   await db.query("INSERT INTO public.certiport_exam_requests(user_id,exam_code,course_id,enrollment_id,selection_id,status,voucher_code,voucher_evidence) VALUES($1,'ICBP',$2,$3,$4,'voucher_assigned','schedule-fixture',$5)",[u,course,enrollment,s.id,{recipient_user_id:u,unused:true,source:'nonbillable-fixture',expires_at:'2099-01-01T00:00:00Z'}]);
+   await pay(s);
+   await db.query("INSERT INTO public.certiport_exam_requests(user_id,exam_code,course_id,enrollment_id,selection_id,status,voucher_code,voucher_evidence) VALUES($1,'ICBP',$2,$3,$4,'voucher_assigned','schedule-fixture',$5)",[u,course,enrollment,s.id,evidence()]);
    await db.query('UPDATE public.exam_voucher_products SET active=false WHERE id=$1',[product]);
    const first=(await db.query("SELECT public.schedule_verified_exam($1,'2027-01-05') AS id",[auth])).rows[0].id;
    const retry=(await db.query("SELECT public.schedule_verified_exam($1,'2027-01-05') AS id",[auth])).rows[0].id;
@@ -162,6 +196,8 @@ test('PostgreSQL enforces exam entitlement, purchasing, scheduling and role boun
    for(const role of ['anon','authenticated']){
     await db.exec('BEGIN;SET LOCAL ROLE '+role);
     try{await assert.rejects(db.query('SELECT public.prepare_exam_selection($1,$2,$3,$4)',[u,target,enrollment,product]),/permission denied/);}finally{await db.exec('ROLLBACK');}
+    await db.exec('BEGIN;SET LOCAL ROLE '+role);
+    try{await assert.rejects(db.query('SELECT public.assign_verified_exam_voucher($1,$2,$3,$4,$5)',[u,'x','fixture','2099-01-01',other]),/permission denied/);}finally{await db.exec('ROLLBACK');}
    }
  });
  }finally{await db.close();}

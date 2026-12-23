@@ -73,7 +73,7 @@ BEGIN
  IF NOT EXISTS(SELECT 1 FROM exam_security.installation WHERE id AND enforcement_enabled) THEN RAISE EXCEPTION 'EXAM_VALIDATION_NOT_ACTIVE'; END IF;
  SELECT * INTO s FROM public.exam_selections WHERE id=p_id FOR UPDATE;
  IF NOT FOUND THEN RAISE EXCEPTION 'EXAM_SELECTION_NOT_FOUND'; END IF;
- IF s.billing_invoice_id IS NULL AND s.expires_at<=now() THEN RAISE EXCEPTION 'EXAM_SELECTION_EXPIRED'; END IF;
+ IF s.billing_invoice_id IS NULL AND s.expires_at<=now() AND NOT EXISTS(SELECT 1 FROM public.certiport_exam_requests r WHERE r.selection_id=s.id AND r.user_id=s.student_id AND r.status='voucher_assigned' AND nullif(r.voucher_code,'') IS NOT NULL AND (r.voucher_evidence->>'expires_at')::timestamptz>now()) THEN RAISE EXCEPTION 'EXAM_SELECTION_EXPIRED'; END IF;
  SELECT * INTO t FROM public.exam_course_targets WHERE id=s.target_id FOR SHARE;
  IF NOT FOUND OR NOT t.active OR t.reviewed_at>now() THEN RAISE EXCEPTION 'EXAM_TARGET_UNVERIFIED'; END IF;
  SELECT * INTO c FROM public.courses WHERE id=t.course_id FOR SHARE;
@@ -224,19 +224,63 @@ CREATE TRIGGER guard_testing_invoice BEFORE INSERT OR UPDATE ON public.billing_i
 ALTER TABLE public.certiport_exam_requests ADD COLUMN IF NOT EXISTS selection_id uuid REFERENCES public.exam_selections(id);
 ALTER TABLE public.certiport_exam_requests ADD COLUMN IF NOT EXISTS enrollment_id uuid REFERENCES public.program_enrollments(id);
 ALTER TABLE public.certiport_exam_requests ADD COLUMN IF NOT EXISTS voucher_evidence jsonb;
+ALTER TABLE public.certiport_exam_requests ADD COLUMN IF NOT EXISTS funding_authorization_id uuid REFERENCES public.exam_funding_authorizations(id);
+CREATE UNIQUE INDEX IF NOT EXISTS one_exam_funding_authorization_voucher ON public.certiport_exam_requests(funding_authorization_id) WHERE funding_authorization_id IS NOT NULL;
+CREATE UNIQUE INDEX IF NOT EXISTS one_voucher_per_exam_selection ON public.certiport_exam_requests(selection_id) WHERE selection_id IS NOT NULL AND nullif(voucher_code,'') IS NOT NULL;
 ALTER TABLE public.exam_authorizations ADD COLUMN IF NOT EXISTS selection_id uuid REFERENCES public.exam_selections(id);
+
+-- Payment authority is the existing paid billing receipt or explicit staff-approved
+-- exam funding record, never a request status, general enrollment funding, or issuer text.
+CREATE OR REPLACE FUNCTION exam_security.require_voucher_payment(p_selection_id uuid, v jsonb)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE s public.exam_selections%rowtype; f public.exam_funding_authorizations%rowtype;
+BEGIN
+ SELECT * INTO s FROM public.exam_selections WHERE id=p_selection_id FOR SHARE;
+ IF NOT FOUND OR (v->>'id')::uuid IS DISTINCT FROM s.id OR (v->>'amount_cents')::bigint IS NULL
+ THEN RAISE EXCEPTION 'EXAM_PAYMENT_EVIDENCE_REQUIRED'; END IF;
+ IF v->>'payment_path'='self_pay' THEN
+   PERFORM 1 FROM public.billing_invoices bi WHERE bi.id=s.billing_invoice_id AND bi.status='paid'
+     AND bi.paid_at IS NOT NULL AND nullif(trim(bi.provider_invoice_id),'') IS NOT NULL
+     AND upper(bi.currency)='USD' AND bi.fulfillment_type='testing_booking'
+     AND bi.customer_external_key='user:'||s.payer_id::text
+     AND bi.fulfillment_payload->>'payer_id'=s.payer_id::text
+     AND bi.fulfillment_payload->'selection_ids' @> jsonb_build_array(s.id::text)
+     AND bi.fulfillment_payload->>'exam_type'=v->>'provider'
+     AND bi.fulfillment_payload->>'exam_name'=v->>'exam_name'
+     AND bi.total_cents >= (v->>'amount_cents')::bigint FOR SHARE;
+   IF NOT FOUND THEN RAISE EXCEPTION 'EXAM_PAYMENT_EVIDENCE_REQUIRED'; END IF;
+   RETURN NULL;
+ END IF;
+ IF v->>'payment_path' IS DISTINCT FROM 'funded_review' THEN RAISE EXCEPTION 'EXAM_PAYMENT_EVIDENCE_REQUIRED'; END IF;
+ -- No credential-attempt ID exists on the verified selection. Only a general
+ -- learner/program/credential authorization can be safely matched; a more recent
+ -- denial or pending decision must not be bypassed by an older approval.
+ SELECT * INTO f FROM public.exam_funding_authorizations
+ WHERE learner_id=s.student_id AND credential_id=(v->>'credential_id')::uuid
+ AND program_id=(v->>'program_id')::uuid AND credential_attempt_id IS NULL
+ ORDER BY updated_at DESC NULLS LAST,id DESC LIMIT 1 FOR UPDATE;
+ IF NOT FOUND OR f.funding_source IS NULL OR f.funding_source NOT IN ('elevate','grant','employer','partner','scholarship')
+ OR f.funding_status IS DISTINCT FROM 'approved' OR f.funding_approved_by IS NULL OR f.funding_approved_at IS NULL
+ OR f.funding_approved_at>now() OR f.funded_amount_cents IS NULL
+ OR f.funded_amount_cents < (v->>'amount_cents')::bigint
+ THEN RAISE EXCEPTION 'EXAM_FUNDING_APPROVAL_REQUIRED'; END IF;
+ RETURN f.id;
+END $$;
 
 CREATE OR REPLACE FUNCTION exam_security.guard_certification_request() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE v jsonb;
+DECLARE v jsonb; funding_id uuid;
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM exam_security.installation WHERE id AND enforcement_enabled) THEN RETURN NEW; END IF;
  IF NEW.status IS NULL OR NEW.status NOT IN ('pending','paid','voucher_assigned','completed','cancelled') THEN RAISE EXCEPTION 'EXAM_REQUEST_STATUS_REQUIRED'; END IF;
  IF TG_OP='UPDATE' AND OLD.voucher_code IS NOT NULL AND OLD.voucher_code<>'' THEN
-   IF NEW.voucher_code IS DISTINCT FROM OLD.voucher_code OR
+   IF NEW.voucher_code IS DISTINCT FROM OLD.voucher_code OR NEW.voucher_evidence IS DISTINCT FROM OLD.voucher_evidence OR
+      NEW.funding_authorization_id IS DISTINCT FROM OLD.funding_authorization_id OR
       (NEW.user_id,NEW.exam_code,NEW.course_id,NEW.enrollment_id,NEW.selection_id) IS DISTINCT FROM
       (OLD.user_id,OLD.exam_code,OLD.course_id,OLD.enrollment_id,OLD.selection_id)
       THEN RAISE EXCEPTION 'EXAM_VOUCHER_REASSIGNMENT_FORBIDDEN'; END IF;
+   IF NEW.status IS DISTINCT FROM OLD.status AND (OLD.status IS DISTINCT FROM 'voucher_assigned' OR NEW.status NOT IN ('completed','cancelled'))
+   THEN RAISE EXCEPTION 'EXAM_VOUCHER_STATUS_INVALID'; END IF;
    RETURN NEW;
  END IF;
  v:=exam_security.validate_selection(NEW.selection_id,NEW.status IN ('paid','voucher_assigned') OR nullif(NEW.voucher_code,'') IS NOT NULL);
@@ -245,23 +289,57 @@ BEGIN
  OR NEW.enrollment_id IS DISTINCT FROM (v->>'enrollment_id')::uuid
  OR NEW.exam_code IS DISTINCT FROM v->>'exam_code' OR v->>'provider'<>'certiport'
  THEN RAISE EXCEPTION 'EXAM_REQUEST_SELECTION_MISMATCH'; END IF;
- IF NEW.status='voucher_assigned' AND nullif(NEW.voucher_code,'') IS NULL THEN RAISE EXCEPTION 'EXAM_VOUCHER_EVIDENCE_REQUIRED'; END IF;
+ IF NEW.status='voucher_assigned' AND nullif(trim(NEW.voucher_code),'') IS NULL THEN RAISE EXCEPTION 'EXAM_VOUCHER_EVIDENCE_REQUIRED'; END IF;
+ IF TG_OP='UPDATE' AND NEW.status IN ('paid','voucher_assigned') AND (OLD.status IS NULL OR OLD.status NOT IN ('pending','paid'))
+ THEN RAISE EXCEPTION 'EXAM_VOUCHER_STATUS_INVALID'; END IF;
+ IF NEW.status='paid' THEN
+   IF v->>'payment_path' IS DISTINCT FROM 'self_pay' THEN RAISE EXCEPTION 'EXAM_PAYMENT_EVIDENCE_REQUIRED'; END IF;
+   PERFORM exam_security.require_voucher_payment(NEW.selection_id,v);
+ END IF;
  IF nullif(NEW.voucher_code,'') IS NOT NULL THEN
+   IF NEW.status IS DISTINCT FROM 'voucher_assigned' THEN RAISE EXCEPTION 'EXAM_VOUCHER_STATUS_INVALID'; END IF;
    IF NEW.voucher_evidence->>'recipient_user_id' IS DISTINCT FROM NEW.user_id::text
     OR NEW.voucher_evidence->>'unused' IS DISTINCT FROM 'true'
-    OR nullif(NEW.voucher_evidence->>'source','') IS NULL
+    OR nullif(trim(NEW.voucher_evidence->>'source'),'') IS NULL
+    OR nullif(NEW.voucher_evidence->>'verified_by','') IS NULL
+    OR (NEW.voucher_evidence->>'verified_at')::timestamptz IS NULL
+    OR (NEW.voucher_evidence->>'verified_at')::timestamptz>now()
     OR (NEW.voucher_evidence->>'expires_at')::timestamptz IS NULL
     OR (NEW.voucher_evidence->>'expires_at')::timestamptz<=now()
     THEN RAISE EXCEPTION 'EXAM_VOUCHER_EVIDENCE_REQUIRED'; END IF;
+   funding_id:=exam_security.require_voucher_payment(NEW.selection_id,v);
+   IF NEW.funding_authorization_id IS NOT NULL AND NEW.funding_authorization_id IS DISTINCT FROM funding_id THEN RAISE EXCEPTION 'EXAM_FUNDING_APPROVAL_REQUIRED'; END IF;
+   NEW.funding_authorization_id:=funding_id;
+ ELSIF NEW.funding_authorization_id IS NOT NULL THEN RAISE EXCEPTION 'EXAM_FUNDING_APPROVAL_REQUIRED';
  END IF;
  RETURN NEW;
 END $$;
 CREATE TRIGGER guard_certification_request BEFORE INSERT OR UPDATE ON public.certiport_exam_requests FOR EACH ROW EXECUTE FUNCTION exam_security.guard_certification_request();
 CREATE UNIQUE INDEX IF NOT EXISTS one_exam_voucher_recipient ON public.certiport_exam_requests(voucher_code) WHERE voucher_code IS NOT NULL AND voucher_code<>'';
 
+-- The new staff route always fails closed during staged installation. Existing
+-- historical writers remain governed by the explicit cutover policy.
+CREATE OR REPLACE FUNCTION public.assign_verified_exam_voucher(p_request_id uuid,p_voucher_code text,p_issuer_evidence text,p_expires_at timestamptz,p_verified_by uuid)
+RETURNS uuid LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
+DECLARE r public.certiport_exam_requests%rowtype;
+BEGIN
+ IF NOT EXISTS(SELECT 1 FROM exam_security.installation WHERE id AND enforcement_enabled) THEN RAISE EXCEPTION 'EXAM_VALIDATION_NOT_ACTIVE'; END IF;
+ IF nullif(trim(p_voucher_code),'') IS NULL OR nullif(trim(p_issuer_evidence),'') IS NULL OR p_expires_at IS NULL OR p_expires_at<=now() OR p_verified_by IS NULL
+ THEN RAISE EXCEPTION 'EXAM_VOUCHER_EVIDENCE_REQUIRED'; END IF;
+ SELECT * INTO r FROM public.certiport_exam_requests WHERE id=p_request_id FOR UPDATE;
+ IF NOT FOUND OR r.status IS NULL OR r.status NOT IN ('pending','paid') OR nullif(r.voucher_code,'') IS NOT NULL
+ THEN RAISE EXCEPTION 'EXAM_VOUCHER_STATUS_INVALID'; END IF;
+ UPDATE public.certiport_exam_requests SET voucher_code=trim(p_voucher_code),status='voucher_assigned',
+ voucher_evidence=jsonb_build_object('recipient_user_id',r.user_id,'unused',true,'expires_at',p_expires_at,'source',trim(p_issuer_evidence),'verified_by',p_verified_by,'verified_at',now())
+ WHERE id=r.id;
+ RETURN r.id;
+END $$;
+REVOKE ALL ON FUNCTION public.assign_verified_exam_voucher(uuid,text,text,timestamptz,uuid) FROM PUBLIC,anon,authenticated;
+GRANT EXECUTE ON FUNCTION public.assign_verified_exam_voucher(uuid,text,text,timestamptz,uuid) TO service_role;
+
 CREATE OR REPLACE FUNCTION exam_security.guard_exam_schedule() RETURNS trigger
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
-DECLARE a public.exam_authorizations%rowtype; v jsonb;
+DECLARE a public.exam_authorizations%rowtype; v jsonb; funding_id uuid; expected_funding_id uuid;
 BEGIN
  IF NOT EXISTS(SELECT 1 FROM exam_security.installation WHERE id AND enforcement_enabled) THEN RETURN NEW; END IF;
  SELECT * INTO a FROM public.exam_authorizations WHERE id=NEW.authorization_id FOR UPDATE;
@@ -272,11 +350,15 @@ BEGIN
  OR NEW.user_id IS DISTINCT FROM a.user_id OR NEW.program_id IS DISTINCT FROM a.program_id
  OR a.status IS NULL OR a.status NOT IN ('authorized','fee_charged') OR a.authorized_at IS NULL
  OR (a.expires_at IS NOT NULL AND a.expires_at<=now()) THEN RAISE EXCEPTION 'EXAM_AUTHORIZATION_SELECTION_MISMATCH'; END IF;
- IF (v->>'requires_voucher')::boolean THEN PERFORM exam_security.validate_selection(a.selection_id,true); END IF;
- IF (v->>'requires_voucher')::boolean AND NOT EXISTS(SELECT 1 FROM public.certiport_exam_requests
+ IF (v->>'requires_voucher')::boolean THEN
+   v:=exam_security.validate_selection(a.selection_id,true);
+   SELECT funding_authorization_id INTO funding_id FROM public.certiport_exam_requests
    WHERE selection_id=a.selection_id AND user_id=a.user_id AND status='voucher_assigned' AND nullif(voucher_code,'') IS NOT NULL
-   AND (voucher_evidence->>'expires_at')::timestamptz>now())
- THEN RAISE EXCEPTION 'EXAM_VOUCHER_NOT_ASSIGNED'; END IF;
+   AND (voucher_evidence->>'expires_at')::timestamptz>now() FOR SHARE;
+   IF NOT FOUND THEN RAISE EXCEPTION 'EXAM_VOUCHER_NOT_ASSIGNED'; END IF;
+   expected_funding_id:=exam_security.require_voucher_payment(a.selection_id,v);
+   IF funding_id IS DISTINCT FROM expected_funding_id THEN RAISE EXCEPTION 'EXAM_FUNDING_APPROVAL_REQUIRED'; END IF;
+ END IF;
  RETURN NEW;
 END $$;
 CREATE TRIGGER guard_exam_schedule BEFORE INSERT OR UPDATE OF authorization_id,user_id,program_id,scheduled_date,scheduled_time ON public.exam_scheduling FOR EACH ROW EXECUTE FUNCTION exam_security.guard_exam_schedule();

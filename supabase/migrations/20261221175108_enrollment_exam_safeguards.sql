@@ -271,7 +271,13 @@ CREATE OR REPLACE FUNCTION exam_security.guard_certification_request() RETURNS t
 LANGUAGE plpgsql SECURITY DEFINER SET search_path='' AS $$
 DECLARE v jsonb; funding_id uuid;
 BEGIN
- IF NOT EXISTS(SELECT 1 FROM exam_security.installation WHERE id AND enforcement_enabled) THEN RETURN NEW; END IF;
+ IF NOT EXISTS(SELECT 1 FROM exam_security.installation WHERE id AND enforcement_enabled) THEN IF TG_OP='DELETE' THEN RETURN OLD; ELSE RETURN NEW; END IF; END IF;
+ IF TG_OP='DELETE' THEN
+   IF nullif(OLD.voucher_code,'') IS NOT NULL THEN RAISE EXCEPTION 'EXAM_VOUCHER_REASSIGNMENT_FORBIDDEN'; END IF;
+   RETURN OLD;
+ END IF;
+ IF TG_OP='UPDATE' AND OLD.status IN ('cancelled','completed') AND NEW.status IS DISTINCT FROM OLD.status
+ THEN RAISE EXCEPTION 'EXAM_VOUCHER_STATUS_INVALID'; END IF;
  IF NEW.status IS NULL OR NEW.status NOT IN ('pending','paid','voucher_assigned','completed','cancelled') THEN RAISE EXCEPTION 'EXAM_REQUEST_STATUS_REQUIRED'; END IF;
  IF TG_OP='UPDATE' AND OLD.voucher_code IS NOT NULL AND OLD.voucher_code<>'' THEN
    IF NEW.voucher_code IS DISTINCT FROM OLD.voucher_code OR NEW.voucher_evidence IS DISTINCT FROM OLD.voucher_evidence OR
@@ -314,7 +320,7 @@ BEGIN
  END IF;
  RETURN NEW;
 END $$;
-CREATE TRIGGER guard_certification_request BEFORE INSERT OR UPDATE ON public.certiport_exam_requests FOR EACH ROW EXECUTE FUNCTION exam_security.guard_certification_request();
+CREATE TRIGGER guard_certification_request BEFORE INSERT OR UPDATE OR DELETE ON public.certiport_exam_requests FOR EACH ROW EXECUTE FUNCTION exam_security.guard_certification_request();
 CREATE UNIQUE INDEX IF NOT EXISTS one_exam_voucher_recipient ON public.certiport_exam_requests(voucher_code) WHERE voucher_code IS NOT NULL AND voucher_code<>'';
 
 -- The new staff route always fails closed during staged installation. Existing

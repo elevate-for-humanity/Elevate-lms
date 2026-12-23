@@ -73,6 +73,17 @@ test('PostgreSQL enforces exam entitlement, purchasing, scheduling and role boun
      await denied(/EXAM_FUNDING_APPROVAL_REQUIRED/);
      await db.query("UPDATE public.exam_funding_authorizations SET funding_status='approved',funding_approved_by=$2,funding_approved_at=now() WHERE id=$1",[f,other]);
      await assign();
+     const s2=await prepare(target,product);
+     const r2=(await db.query("INSERT INTO public.certiport_exam_requests(user_id,exam_code,course_id,enrollment_id,selection_id,status) VALUES($1,'ICBP',$2,$3,$4,'pending') RETURNING id",[u,course,enrollment,s2.id])).rows[0].id;
+     await db.exec('SAVEPOINT reuse');
+     try { await assert.rejects(db.query("SELECT public.assign_verified_exam_voucher($1,'second-funded-fixture','nonbillable-fixture','2099-01-01',$2)",[r2,other]),/duplicate key/); } finally { await db.exec('ROLLBACK TO SAVEPOINT reuse; RELEASE SAVEPOINT reuse'); }
+     await db.query("UPDATE public.certiport_exam_requests SET status='cancelled' WHERE id=$1",[r2]);
+     await db.exec('SAVEPOINT terminal');
+     try { await assert.rejects(db.query("UPDATE public.certiport_exam_requests SET status='pending' WHERE id=$1",[r2]),/EXAM_VOUCHER_STATUS_INVALID/); } finally { await db.exec('ROLLBACK TO SAVEPOINT terminal; RELEASE SAVEPOINT terminal'); }
+     const a=(await db.query("INSERT INTO public.exam_authorizations(user_id,enrollment_id,program_id,credential_id,selection_id,status,expires_at) VALUES($1,$2,$3,$4,$5,'authorized',now()+interval '1 day') RETURNING id",[u,enrollment,program,credential,s.id])).rows[0].id;
+     await db.query("UPDATE public.exam_funding_authorizations SET funding_status='denied' WHERE id=$1",[f]);
+     await db.exec('SAVEPOINT revoked');
+     try { await assert.rejects(db.query("SELECT public.schedule_verified_exam($1,'2027-01-05')",[a]),/EXAM_FUNDING_APPROVAL_REQUIRED/); } finally { await db.exec('ROLLBACK TO SAVEPOINT revoked; RELEASE SAVEPOINT revoked'); }
      assert.equal((await db.query('SELECT funding_authorization_id FROM public.certiport_exam_requests WHERE id=$1',[r])).rows[0].funding_authorization_id,f);
    } finally {await db.exec('ROLLBACK');}
  });
@@ -133,6 +144,7 @@ test('PostgreSQL enforces exam entitlement, purchasing, scheduling and role boun
    await assign();
    await assert.rejects(db.query("UPDATE public.certiport_exam_requests SET voucher_evidence=jsonb_set(voucher_evidence,'{expires_at}','\"2098-01-01\"') WHERE id=$1",[request]),/EXAM_VOUCHER_REASSIGNMENT_FORBIDDEN/);
    await assert.rejects(db.query("UPDATE public.certiport_exam_requests SET status='pending' WHERE id=$1",[request]),/EXAM_VOUCHER_STATUS_INVALID/);
+   await assert.rejects(db.query('DELETE FROM public.certiport_exam_requests WHERE id=$1',[request]),/EXAM_VOUCHER_REASSIGNMENT_FORBIDDEN/);
    await assert.rejects(db.query('UPDATE public.certiport_exam_requests SET user_id=$1 WHERE id=$2',[other,request]),/EXAM_VOUCHER_REASSIGNMENT_FORBIDDEN/);
    await assert.rejects(db.query("INSERT INTO public.certiport_exam_requests(user_id,exam_code,course_id,enrollment_id,selection_id,status,voucher_code,voucher_evidence) VALUES($1,'ICBP',$2,$3,$4,'voucher_assigned','other-fixture',$5)",[u,course,enrollment,s.id,e]),/duplicate key/);
  });

@@ -1,6 +1,6 @@
 'use client';
-import { useEffect, useState, Suspense } from 'react';
-import { useSearchParams } from 'next/navigation';
+import { useEffect, useRef, useState, Suspense } from 'react';
+import { useRouter, useSearchParams } from 'next/navigation';
 import Link from 'next/link';
 import { TaxSiteShell } from '../../_components/TaxSiteShell';
 import { deriveInterviewTriggers } from '@/lib/tax-software/paris-interview';
@@ -21,7 +21,9 @@ import {
 } from '@/lib/tax-software/workspace';
 function Workspace() {
   const params = useSearchParams();
+  const router = useRouter();
   const id = params.get('returnId');
+  const w2Input = useRef<HTMLInputElement>(null);
   const [record, setRecord] = useState<any>(null);
   const [w2, setW2] = useState<any[]>([]);
   const [answers, setAnswers] = useState<Record<string, boolean>>({});
@@ -81,6 +83,35 @@ function Workspace() {
       setSaved(true);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Unable to save answers');
+    } finally {
+      setBusy(false);
+    }
+  }
+  async function importW2(file: File) {
+    if (!id) {
+      setError('Open a return before uploading a W-2.');
+      return;
+    }
+    if (!['image/jpeg', 'image/png', 'image/webp'].includes(file.type)) {
+      setError('Upload a JPEG, PNG, or WebP image.');
+      return;
+    }
+    setBusy(true);
+    setError('');
+    try {
+      const fd = new FormData();
+      fd.set('file', file);
+      fd.set('documentType', 'w2');
+      fd.set('programContext', 'tax-self-file');
+      const res = await fetch('/api/ocr/extract', { method: 'POST', body: fd });
+      const b = await res.json();
+      if (!res.ok || !b.success) throw Error(b.error || 'Unable to read W-2');
+      sessionStorage.setItem('sfc:w2-import', JSON.stringify(b.data));
+      sessionStorage.setItem('sfc:w2-import-return-id', id);
+      sessionStorage.setItem('sfc:w2-file-name', file.name);
+      router.push('/tax-software/self-file/w2/confirm?returnId=' + encodeURIComponent(id));
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'Unable to read W-2');
     } finally {
       setBusy(false);
     }
@@ -233,12 +264,26 @@ function Workspace() {
                   >
                     Add a W-2 manually
                   </Link>
-                  <Link
-                    href="/tax-software/self-file"
-                    className="inline-flex min-h-12 items-center font-semibold text-sky-800 underline"
+                  <button
+                    type="button"
+                    onClick={() => w2Input.current?.click()}
+                    disabled={busy}
+                    className="inline-flex min-h-12 items-center font-semibold text-sky-800 underline disabled:opacity-50"
                   >
                     Upload a W-2 image
-                  </Link>
+                  </button>
+                  <input
+                    ref={w2Input}
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    className="hidden"
+                    aria-label="Upload a W-2 image"
+                    onChange={(e) => {
+                      const file = e.target.files?.[0];
+                      if (file) void importW2(file);
+                      e.target.value = '';
+                    }}
+                  />
                 </div>
                 {w2.length === 0 ? (
                   <p className="mt-3 text-slate-600">No confirmed W-2 records saved yet.</p>
@@ -253,12 +298,14 @@ function Workspace() {
                     ))}
                   </ul>
                 )}
-                <Link
-                  href="/tax-software/self-file"
-                  className="mt-5 inline-flex font-semibold text-sky-800"
+                <button
+                  type="button"
+                  onClick={() => w2Input.current?.click()}
+                  disabled={busy}
+                  className="mt-5 inline-flex font-semibold text-sky-800 disabled:opacity-50"
                 >
                   Add or import a W-2 →
-                </Link>
+                </button>
                 <div id="documents" className="scroll-mt-6">
                   <TaxDocumentsPanel returnId={id!} />
                 </div>

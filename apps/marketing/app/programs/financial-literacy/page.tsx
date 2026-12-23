@@ -11,20 +11,20 @@ import { getProgramHeroImage } from '@/lib/images/programImages';
 
 const PROGRAM = {
   slug: 'financial-literacy',
-  title: 'Accounting & Financial Empowerment Career Pathway',
+  title: 'Bookkeeping / Financial Literacy',
   description:
-    'One 8-week pathway combining personal finance, bookkeeping fundamentals, Excel for accounting and business finance, and QuickBooks Online.',
+    'Elevate\u2019s 8-week bookkeeping career pathway \u2014 bookkeeping fundamentals, QuickBooks Online, Excel for accounting, payroll, reconciliation, and financial reporting, with personal financial literacy built into the training.',
   category: 'business',
 } as const;
 
 const canonical = `${PLATFORM_DEFAULTS.siteUrl}/programs/financial-literacy`;
 
 export const metadata: Metadata = {
-  title: 'Accounting & Financial Empowerment Career Pathway | Elevate for Humanity',
+  title: 'Bookkeeping / Financial Literacy | Elevate for Humanity',
   description: PROGRAM.description,
   alternates: { canonical },
   openGraph: {
-    title: 'Financial Literacy Program | Elevate for Humanity',
+    title: 'Bookkeeping / Financial Literacy | Elevate for Humanity',
     description: PROGRAM.description,
     url: canonical,
     siteName: PLATFORM_DEFAULTS.orgName,
@@ -33,16 +33,18 @@ export const metadata: Metadata = {
 };
 
 const topics = [
+  'Accounting and bookkeeping foundations',
+  'Debits, credits, journals, and ledgers',
+  'Cash, assets, and sales transactions',
+  'Purchases, liabilities, and equity',
+  'Adjustments and the accounting cycle',
+  'Reconciliation and error correction',
+  'Financial statements and analysis',
+  'Payroll, controls, and bookkeeping operations',
+  'Excel for accounting',
   'Budgeting and personalized spending plans',
   'Banking, account selection, fees, and financial services',
-  'Saving, emergency funds, and financial goal setting',
   'Credit reports, credit scores, and responsible borrowing',
-  'Debt management and practical repayment strategies',
-  'Consumer rights, fraud prevention, and financial protection',
-  'Taxes, pay statements, benefits, and financial records',
-  'Insurance fundamentals and managing financial risk',
-  'Basic investing and understanding how money can grow',
-  'Long-term wealth building and financial wellness planning',
 ];
 
 const instructor = TEAM.find((member) => member.name === 'Dr. Carlina Wilkes');
@@ -81,10 +83,10 @@ export default function FinancialLiteracyPage() {
             Business & Financial Skills
           </p>
           <h1 className="mt-3 max-w-4xl text-4xl font-black leading-tight sm:text-6xl">
-            Financial Literacy Program
+            Bookkeeping / Financial Literacy
           </h1>
           <p className="mt-3 text-xl font-extrabold text-orange-300 sm:text-2xl">
-            8 Weeks · Five Progressive Skill Levels
+            8 Weeks · QuickBooks Certified User Pathway
           </p>
           <p className="mt-5 max-w-3xl text-lg leading-8 text-slate-200">{PROGRAM.description}</p>
           <div className="mt-8 flex flex-col gap-3 sm:flex-row">
@@ -112,7 +114,7 @@ export default function FinancialLiteracyPage() {
                 Official Program Flyer
               </p>
               <h2 className="mt-2 text-3xl font-black text-slate-950">
-                Financial Literacy Program
+                Bookkeeping / Financial Literacy
               </h2>
             </div>
             <a
@@ -127,7 +129,7 @@ export default function FinancialLiteracyPage() {
           <div className="mx-auto max-w-3xl overflow-hidden rounded-3xl border border-slate-200 bg-white shadow-xl">
             <Image
               src="/images/programs/financial-literacy-flyer.jpg"
-              alt="Elevate Financial Empowerment Program — 8-week practical financial literacy course led by Dr. Carlina A. Wilkes"
+              alt="Elevate Bookkeeping / Financial Literacy — 8-week course led by Dr. Carlina A. Wilkes"
               width={1189}
               height={1536}
               className="h-auto w-full"
@@ -147,11 +149,15 @@ export default function FinancialLiteracyPage() {
           </h2>
           <div className="mt-6 max-w-4xl space-y-5 text-lg leading-8 text-slate-700">
             <p>
-              The Elevate Financial Empowerment Program is the personal-finance foundation of this 8-week Accounting &amp; Financial Empowerment Career Pathway. It is not a separate training track. The pathway is a practical program
-              designed to help participants take control of their finances and build a stronger
-              financial future. Participants learn essential skills in budgeting, banking, saving,
-              credit and credit scores, debt management, consumer protection, taxes, insurance,
-              basic investing, and long-term wealth building.
+              At Elevate, financial literacy is bookkeeping. There is no separate
+              financial-literacy course: personal financial literacy is taught inside this
+              8-week Bookkeeping / Financial Literacy pathway, alongside the bookkeeping
+              skills employers hire for — double-entry bookkeeping, QuickBooks Online,
+              payroll, reconciliation, and financial reporting. Participants learn essential
+              money skills in budgeting, banking, saving, credit and credit scores, debt
+              management, consumer protection, taxes, insurance, basic investing, and
+              long-term wealth building, and they learn to keep the books for a business at
+              the same time.
             </p>
             <p>
               Through hands-on activities, participants develop personalized financial goals and
@@ -188,13 +194,13 @@ export default function FinancialLiteracyPage() {
             <Shield className="h-8 w-8 text-slate-700" aria-hidden="true" />
             <h2 className="mt-4 text-2xl font-black text-slate-950">FREE to those who qualify</h2>
             <p className="mt-3 leading-7 text-slate-700">
-              Personal finance and financial literacy are delivered inside Elevate&apos;s 8-week Accounting &amp; Financial Empowerment Career Pathway rather than as a duplicate standalone course. Eligible participants may receive workforce funding for approved training costs.
+              Financial literacy is delivered inside Elevate&apos;s 8-week Bookkeeping / Financial Literacy program rather than as a separate course. Eligible participants may receive workforce funding for approved training costs.
             </p>
             <p className="mt-3 text-sm leading-6 text-slate-700">
               Funding is not automatic. Participant eligibility and program authorization are determined by the responsible workforce agency. Self-pay and payment options remain available for participants who do not qualify.
             </p>
             <p className="mt-3 text-sm leading-6 text-slate-700">
-              Self-pay tuition for the pathway is $1,500.
+              Self-pay tuition for the program is $1,500.
             </p>
           </aside>
         </div>
@@ -218,7 +224,7 @@ export default function FinancialLiteracyPage() {
               </p>
               <h2 className="mt-3 text-3xl font-black sm:text-4xl">Dr. Carlina Wilkes</h2>
               <p className="mt-2 text-xl font-bold text-white">
-                Financial Empowerment Program Instructor
+                Bookkeeping / Financial Literacy Program Instructor
               </p>
               <p className="mt-1 text-base font-semibold text-slate-300">
                 Executive Director of Financial Operations &amp; Organizational Compliance

@@ -47,17 +47,49 @@ async function _GET(request: Request) {
     }
 
     const isAdmin = ['admin', 'super_admin'].includes(profile.role);
-    const employer = isAdmin ? null : await getEmployerRecord(supabase, user.id);
-    if (!isAdmin && !employer) return NextResponse.json({ error: 'Employer account is not connected' }, { status: 403 });
-    const { data: apprentices, error: scopeError } = !isAdmin
-      ? await supabase.from('apprentices').select('user_id').eq('employer_id', employer!.id).eq('status', 'active')
-      : { data: [], error: null };
-    if (scopeError) throw scopeError;
-    const studentIds = (apprentices ?? []).map(row => row.user_id).filter(Boolean);
-    if (!isAdmin && !studentIds.length) return NextResponse.json({ hours: [] });
 
-    // Get pending hours from hour_entries
-    const query = supabase
+    if (!isAdmin) {
+      const employer = await getEmployerRecord(supabase, user.id);
+      if (!employer) {
+        return NextResponse.json({ error: 'Employer account is not connected' }, { status: 403 });
+      }
+
+      // Employer scope comes ONLY from employer-side relationships:
+      // apprentices.employer_id (the apprentice's employer link) and
+      // job_placements (employer placements). An employer and a host shop
+      // are two different things — host-shop linkage
+      // (apprentice_placements.shop_id, apprentices.host_shop_id) is never
+      // used to scope an employer view. The guarded SECURITY DEFINER reader
+      // enforces the same scope in the database and joins the profile
+      // name/email the session client cannot read for other people.
+      // Employers review hours here; approving them is the host shop's job
+      // and no employer write path exists in this route.
+      const { data: rows, error: reviewError } = await supabase.rpc('employer_hours_review', {
+        p_employer_id: employer.id,
+        p_status: 'pending',
+      });
+      if (reviewError) throw reviewError;
+
+      const hours = (rows ?? []).map((h: any) => ({
+        id: h.id,
+        work_date: h.work_date,
+        hours_claimed: h.hours_claimed,
+        category: h.category,
+        source_type: h.source_type,
+        status: h.status,
+        notes: h.notes,
+        created_at: h.created_at,
+        user_id: h.user_id,
+        profile: h.user_id
+          ? { full_name: h.student_full_name ?? null, email: h.student_email ?? null }
+          : null,
+      }));
+
+      return NextResponse.json({ hours });
+    }
+
+    // Admin path: platform-wide pending queue (unchanged).
+    const { data: pendingHours, error: hoursError } = await supabase
       .from('hour_entries')
       .select(
         `
@@ -74,8 +106,6 @@ async function _GET(request: Request) {
       )
       .eq('status', 'pending')
       .order('work_date', { ascending: false });
-
-    const { data: pendingHours, error: hoursError } = await (isAdmin ? query : query.in('user_id', studentIds));
     if (hoursError) throw hoursError;
 
     // Enrich with user profile data

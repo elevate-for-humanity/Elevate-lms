@@ -18,7 +18,7 @@ interface HourEntry {
   profile?: { first_name?: string; last_name?: string; full_name?: string; email?: string } | null;
 }
 
-export function HoursApprovalQueue() {
+export function HoursReviewQueue() {
   const [entries, setEntries] = useState<HourEntry[]>([]);
   const [loading, setLoading] = useState(true);
   const [message, setMessage] = useState<{ type: 'success' | 'error'; text: string } | null>(null);
@@ -30,7 +30,8 @@ export function HoursApprovalQueue() {
   const fetchPending = async () => {
     setLoading(true);
     try {
-      // Use the API route which has admin client + role checks
+      // The API route scopes strictly by the employer relationship
+      // (apprentices.employer_id and job_placements) behind role checks.
       const res = await fetch('/api/employer/hours');
       if (!res.ok) throw new Error('Failed to load');
       const data = await res.json();
@@ -84,26 +85,23 @@ export function HoursApprovalQueue() {
 
       <div className="mb-4 rounded-xl border border-blue-200 bg-blue-50 p-4">
         <p className="text-sm text-slate-800">
-          These are pending ledger records. Final apprenticeship approval requires an authorized
-          sponsor administrator to review the canonical submission and supporting evidence.
-        </p>
-        <a
-          href="https://admin.elevateforhumanity.org/apprenticeships"
-          className="mt-3 inline-flex min-h-11 items-center rounded-lg bg-blue-700 px-4 py-2 text-sm font-semibold text-white"
-        >
-          Open canonical apprenticeship review
-        </a>
-        <p className="mt-2 text-xs text-slate-700">
-          The Admin portal verifies your approval permissions. Ledger-only records and disputes
-          need reconciliation before they can receive credit.
+          These hours were logged by apprentices placed with your company, and this page is for
+          reviewing them. Reviewing here does not approve them — hours are approved by each
+          apprentice&apos;s host shop, the shop where the apprentice trains. An employer and a
+          host shop are two different things: you see these hours because the apprentice is
+          placed with your company; the host shop approves the time worked at the shop.
         </p>
       </div>
 
       {entries.length === 0 ? (
         <div className="bg-white rounded-xl border p-12 text-center">
           <CheckCircle className="w-16 h-16 text-brand-green-300 mx-auto mb-4" />
-          <h2 className="text-xl font-semibold text-slate-900 mb-2">Pending ledger records</h2>
-          <p className="text-slate-700">No pending ledger records were returned. Check canonical apprenticeship review for submitted hours.</p>
+          <h2 className="text-xl font-semibold text-slate-900 mb-2">No pending hours to review</h2>
+          <p className="text-slate-700">
+            No pending hours were returned for apprentices placed with your company. When an
+            apprentice placed with you logs hours, they appear here for review; the
+            apprentice&apos;s host shop approves them.
+          </p>
         </div>
       ) : (
         <div className="space-y-4">
@@ -165,8 +163,6 @@ export function HoursApprovalQueue() {
                     </div>
                   )}
                 </div>
-
-
               </div>
             </div>
           ))}

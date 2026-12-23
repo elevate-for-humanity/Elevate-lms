@@ -136,6 +136,12 @@ jobs:
       - name: Course preview identity isolation regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: node --test tests/worker/course-preview-identity.test.mjs
+      - name: Enrollment exam and voucher compatibility regressions
+        if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
+        run: |
+          node --test tests/database/enrollment-exam-guards.test.mjs
+          pnpm exec vitest run tests/unit/verified-exam-checkout.test.ts --environment node
+          pnpm exec vitest run tests/unit/verified-exam-booking.test.tsx tests/unit/testing-appointment-picker.test.tsx
       - name: Program simulations, assignments and saved-practice regressions
         if: ${{ !cancelled() && steps.dependencies.outcome == 'success' }}
         run: >-
@@ -165,6 +171,7 @@ jobs:
           tests/unit/career-onboarding-route.test.ts
           tests/unit/program-holder-workspace-contract.test.ts
           tests/unit/voucher-remittance-evidence.test.ts
+          tests/unit/enrollment-exam-boundaries.test.ts
           tests/unit/student-enrollment-identity.test.ts
           tests/unit/epa-testing-readiness-route.test.ts
           --environment node

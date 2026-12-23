@@ -60,6 +60,7 @@ export const NAV_ITEMS: NavItem[] = [
   ] },
   { id: 'about', name: 'About', href: ROUTES.about, subItems: [
     { name: 'About Elevate', href: ROUTES.about },
+    { name: 'Our Nonprofit — Selfish Inc.', href: '/rise-forward-foundation' },
     { name: 'Our Founder — Elizabeth Greene', href: '/about/elizabeth-greene' },
     { name: 'Our Team & Staff', href: '/about/team' },
     { name: 'Approvals', href: ROUTES.aboutApprovals },

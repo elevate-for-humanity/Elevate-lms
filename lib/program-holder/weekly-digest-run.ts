@@ -114,6 +114,13 @@ async function runForHolder(
     )
     .eq('program_holder_id', holder.id)
     .is('revoked_at', null)
+    // A finished student is never "behind": exclude enrollments whose
+    // completion is already recorded even when the status column still
+    // lags at an active value (2026-12-23 fix — a holder received a
+    // "lessons not completed" digest entry for a student whose
+    // completion_date was set a week earlier).
+    .is('completion_date', null)
+    .is('completed_at', null)
     .in('status', ACTIVE_ENROLLMENT_STATUSES)
     .order('enrolled_at', { ascending: false });
   if (enrollmentsError) throw new Error('Holder weekly digest: enrollments could not load.');

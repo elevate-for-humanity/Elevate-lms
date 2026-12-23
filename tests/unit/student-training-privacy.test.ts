@@ -25,6 +25,19 @@ describe('holder training disclosure', () => {
     expect(completionAlert({ status: 'completed', completion_date: '2026-10-01' }, '2026-10-20')).toBeNull();
   });
   it('does not guess a missing expected date', () => expect(completionAlert({}, '2026-10-20')).toContain('missing'));
+  it.each([
+    [{ status: 'unassigned', enrollment_state: 'applied' }],
+    [{ status: 'checkout_pending', enrollment_state: 'payment_required' }],
+    [{ status: 'payment_required', enrollment_state: 'payment_required' }],
+    [{ status: 'pending_payment', enrollment_state: 'applied' }],
+    [{ status: 'inactive', enrollment_state: 'withdrawn' }],
+    [{ status: 'withdrawn', enrollment_state: 'withdrawn' }],
+  ])('stays silent for a student not in training: %o', (row) => {
+    expect(completionAlert(row, '2026-10-20')).toBeNull();
+  });
+  it('still flags an in-training student whose expected date is missing', () => {
+    expect(completionAlert({ status: 'active', enrollment_state: 'active' }, '2026-10-20')).toContain('missing');
+  });
 });
 
 it('does not promote uploaded evidence or expose its earned date before approval', () => {

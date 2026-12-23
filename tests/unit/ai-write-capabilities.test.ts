@@ -38,7 +38,6 @@ describe('AI write capability matrix', () => {
     ['PARIS', 'courses.edit', 'AGENT_WRITE_SCOPE_DENIED'],
     ['ELLIE', 'devstudio.gitPush', 'AGENT_WRITE_SCOPE_DENIED'],
     ['LIZZY', 'applications.approve', 'AGENT_WRITE_SCOPE_DENIED'],
-    ['ZORA', 'risk.assignCounselor', 'AGENT_WRITE_SCOPE_DENIED'],
     ['PARIS', 'quickbooks.syncPayroll', 'AGENT_HARD_DENIED'],
     ['ELLIE', 'quickbooks.syncExpenses', 'AGENT_HARD_DENIED'],
     ['LIZZY', 'payouts.markPaid', 'AGENT_HARD_DENIED'],
@@ -129,6 +128,60 @@ describe('LIZZY capability audit (Dec 23, 2026)', () => {
     expect(authorizeAgentWrite('PARIS', 'studio.engineering.execute')).toMatchObject({ allowed: true, scope: 'repair_branches' });
     expect(authorizeAgentWrite('ELLIE', 'courses.generate')).toMatchObject({ allowed: true, scope: 'curriculum_corrections' });
     expect(authorizeAgentWrite('ZORA', 'browser.execute')).toMatchObject({ allowed: false, code: 'AGENT_WRITE_SCOPE_DENIED' });
+  });
+});
+
+describe('ZORA capability audit (Dec 23, 2026)', () => {
+  // The two risk tools are ZORA's (flagLearner is registered to her
+  // alone) but their global scope was learner_support — ELLIE's lane —
+  // so the scope map silently vetoed the compliance agent on her own
+  // tools. Each now resolves to HER compliance scope for her act:
+  // flagging records a risk finding; assigning a counselor creates
+  // the remediation (intervention) task.
+  it.each([
+    ['risk.flagLearner', 'audit_findings'],
+    ['risk.assignCounselor', 'remediation_tasks'],
+  ] as const)('ZORA %s resolves to her own %s scope', (tool, scope) => {
+    expect(authorizeAgentWrite('ZORA', tool)).toMatchObject({ allowed: true, scope });
+  });
+
+  // Her four compliance tools already resolved to her scopes; pin the
+  // full set so the matrix cannot drift again.
+  it.each([
+    ['compliance.findings.create', 'audit_findings'],
+    ['compliance.remediation.create', 'remediation_tasks'],
+    ['compliance.release-hold.create', 'release_holds'],
+    ['compliance.items.correct', 'compliance_corrections'],
+  ] as const)('ZORA %s uses her %s scope', (tool, scope) => {
+    expect(authorizeAgentWrite('ZORA', tool)).toMatchObject({ allowed: true, scope });
+  });
+
+  // The overrides are ZORA-specific and per-act: ELLIE keeps the
+  // global learner_support scope for assignCounselor, and no other
+  // agent gains either risk tool through ZORA's overrides.
+  it('does not leak the ZORA overrides to other agents', () => {
+    expect(authorizeAgentWrite('ELLIE', 'risk.assignCounselor')).toMatchObject({ allowed: true, scope: 'learner_support' });
+    expect(authorizeAgentWrite('PARIS', 'risk.flagLearner')).toMatchObject({ allowed: false, code: 'AGENT_WRITE_SCOPE_DENIED' });
+    expect(authorizeAgentWrite('PARIS', 'risk.assignCounselor')).toMatchObject({ allowed: false, code: 'AGENT_WRITE_SCOPE_DENIED' });
+    expect(authorizeAgentWrite('LIZZY', 'risk.flagLearner')).toMatchObject({ allowed: false, code: 'AGENT_WRITE_SCOPE_DENIED' });
+    expect(authorizeAgentWrite('LIZZY', 'risk.assignCounselor')).toMatchObject({ allowed: false, code: 'AGENT_WRITE_SCOPE_DENIED' });
+  });
+
+  // No override reaches into the Dev Studio execution scopes: ZORA
+  // verifies, she does not execute — those stay PARIS scopes for her,
+  // and the credential_awards hard denial stays hard-denied.
+  it.each([
+    'studio.runtime.exec',
+    'studio.engineering.execute',
+    'workflows.runTests',
+    'browser.launch',
+    'browser.execute',
+  ])('ZORA %s is scope-denied (no execution override)', (tool) => {
+    expect(authorizeAgentWrite('ZORA', tool)).toMatchObject({ allowed: false, code: 'AGENT_WRITE_SCOPE_DENIED' });
+  });
+
+  it('ZORA certificates.issue stays hard-denied', () => {
+    expect(authorizeAgentWrite('ZORA', 'certificates.issue')).toMatchObject({ allowed: false, code: 'AGENT_HARD_DENIED' });
   });
 });
 

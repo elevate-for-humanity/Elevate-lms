@@ -28,6 +28,15 @@ export type AIToolDefinition = {
 const ADMIN_ROLES = ['admin', 'super_admin', 'staff'] as const;
 const PRIVILEGED_ADMIN_ROLES = ['admin', 'super_admin'] as const;
 const DEVSTUDIO_AGENTS = ['PARIS', 'LIZZY', 'ZORA'] as const;
+// Dev Studio WRITE/execution tools are PARIS + LIZZY only (ZORA
+// capability audit, Dec 23, 2026). ZORA's Dev Studio role is
+// verification: she reads studio state (the DEVSTUDIO_AGENTS read
+// tools) and signs verdicts in the task runner — she does not execute
+// commands, run tests, or drive a browser. Listing her on the write
+// tools advertised capabilities the write-scope map always vetoed
+// (repair_branches/testing are PARIS scopes); the listing and the
+// authorization now agree.
+const DEVSTUDIO_EXECUTION_AGENTS = ['PARIS', 'LIZZY'] as const;
 
 function queryPath(
   path: string,
@@ -91,7 +100,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'high',
     scope: 'platform',
-    allowedAgents: DEVSTUDIO_AGENTS,
+    allowedAgents: DEVSTUDIO_EXECUTION_AGENTS,
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['command'],
     approvalRequired: true,
@@ -110,7 +119,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'medium',
     scope: 'platform',
-    allowedAgents: ['PARIS', 'ELLIE', 'LIZZY', 'ZORA'],
+    allowedAgents: ['PARIS', 'ELLIE', 'LIZZY'],
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['task'],
     approvalRequired: false,
@@ -719,7 +728,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'low',
     scope: 'platform',
-    allowedAgents: DEVSTUDIO_AGENTS,
+    allowedAgents: DEVSTUDIO_EXECUTION_AGENTS,
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     approvalRequired: false,
     idempotent: false,
@@ -837,7 +846,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'medium',
     scope: 'platform',
-    allowedAgents: DEVSTUDIO_AGENTS,
+    allowedAgents: DEVSTUDIO_EXECUTION_AGENTS,
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['url'],
     approvalRequired: false,
@@ -855,7 +864,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'medium',
     scope: 'platform',
-    allowedAgents: DEVSTUDIO_AGENTS,
+    allowedAgents: DEVSTUDIO_EXECUTION_AGENTS,
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['task'],
     approvalRequired: false,

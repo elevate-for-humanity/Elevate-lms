@@ -118,6 +118,19 @@ const AGENT_SPECIFIC_TOOL_WRITE_SCOPES: Readonly<Record<string, Partial<Record<W
   'browser.launch': { LIZZY: 'task_queues' },
   'browser.execute': { LIZZY: 'task_queues' },
   'devstudio.gitPush': { LIZZY: 'task_queues' },
+  // ZORA capability audit (Dec 23, 2026): the two risk tools are
+  // registered to ZORA (flagLearner to her alone) but their GLOBAL
+  // scope is learner_support — ELLIE's lane — so the scope map
+  // silently vetoed the compliance agent on her own tools. Per-agent
+  // act, same tool (the communications.remind precedent): when ZORA
+  // flags a learner, her act is recording a compliance risk finding
+  // (audit_findings); when she assigns a counselor, her act is
+  // creating a remediation task — the student_interventions record
+  // (remediation_tasks). ELLIE keeps learner_support for
+  // assignCounselor; no other agent gains either tool through these
+  // overrides.
+  'risk.flagLearner': { ZORA: 'audit_findings' },
+  'risk.assignCounselor': { ZORA: 'remediation_tasks' },
 };
 
 export type WriteAuthorization = {

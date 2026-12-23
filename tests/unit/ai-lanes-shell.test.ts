@@ -154,6 +154,55 @@ describe('LIZZY registry honesty (Dec 23, 2026 audit)', () => {
   });
 });
 
+describe('ZORA registry honesty (Dec 23, 2026 audit)', () => {
+  // The registry no longer advertises ZORA for the Dev Studio
+  // execution tools her scope map always denied (repair_branches /
+  // testing are PARIS scopes). ZORA's Dev Studio role is
+  // verification — reads plus signed verdicts — not execution.
+  it.each([
+    'studio.runtime.exec',
+    'studio.engineering.execute',
+    'workflows.runTests',
+    'browser.launch',
+    'browser.execute',
+  ])('ZORA is not advertised for %s and cannot use it', (tool) => {
+    const definition = getAITool(tool)!;
+    expect(definition.allowedAgents).not.toContain('ZORA');
+    expect(canAgentUseTool(definition, 'ZORA')).toBe(false);
+  });
+
+  // Her own tools now agree in both directions: the registry lists
+  // her AND the scope map authorizes her (the risk pair previously
+  // resolved to ELLIE's learner_support scope and vetoed her).
+  it.each([
+    'risk.flagLearner',
+    'risk.assignCounselor',
+    'compliance.findings.create',
+    'compliance.remediation.create',
+    'compliance.release-hold.create',
+    'compliance.items.correct',
+  ])('ZORA can use her compliance/risk tool %s', (tool) => {
+    expect(canAgentUseTool(getAITool(tool)!, 'ZORA')).toBe(true);
+  });
+
+  // Verification reads stay hers: she still reads studio state and
+  // reports when signing verdicts on other lanes' Dev Studio work.
+  it.each([
+    'studio.repository.status',
+    'studio.runtime.files',
+    'reports.run',
+  ])('ZORA keeps her Dev Studio verify read %s', (tool) => {
+    expect(canAgentUseTool(getAITool(tool)!, 'ZORA')).toBe(true);
+  });
+
+  // The hard denial is unchanged: certificates.issue stays unusable
+  // even though the registry still lists her (credential_awards is
+  // hard-denied for every agent).
+  it('ZORA still cannot use certificates.issue (hard-denied scope)', () => {
+    expect(canAgentUseTool(getAITool('certificates.issue')!, 'ZORA')).toBe(false);
+  });
+});
+
 describe('registry honesty', () => {
   it('no fabricated endpoints or heartbeat; health unverified until a real heartbeat', () => {
     const registry = new AgentRegistry();

@@ -22,7 +22,8 @@ jobs:
         run: |
           set -euo pipefail
           curl -fsSL "$PATCH_URL" -o /tmp/t1.md
-          python3 - /tmp/t1.md /tmp/t1.patch /tmp/t1.md
+          python3 -c "import re;t=open('/tmp/t1.md',encoding='utf-8').read();m=re.search(r'\`\`\`[a-zA-Z]*\n(.*?)\n\`\`\`',t,re.S);open('/tmp/t1.patch','w',encoding='utf-8').write((m.group(1) if m else t)+'\n')"
+          head -5 /tmp/t1.patch
           git apply --check /tmp/t1.patch
           git apply /tmp/t1.patch
           git config user.name 'github-actions[bot]'
@@ -31,4 +32,3 @@ jobs:
           git add -A
           git commit -m "$COMMIT_MESSAGE"
           git push origin "HEAD:${GITHUB_REF_NAME}"
-          python3 -c "import re;t=open('/tmp/t1.md',encoding='utf-8').read();m=re.search(r'\`\`\`[a-zA-Z]*\n(.*?)\n\`\`\`',t,re.S);open('/tmp/t1.patch','w',encoding='utf-8').write((m.group(1) if m else t)+'\n')"

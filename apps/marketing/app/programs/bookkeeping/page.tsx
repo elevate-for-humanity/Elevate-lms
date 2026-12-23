@@ -4,7 +4,7 @@ import { PublicPageLead } from '@/components/site/PublicPageLead';
 import { BOOKKEEPING_MODULE_HOURS } from '@/lib/programs/bookkeeping-schedule';
 
 export const metadata: Metadata = {
-  title: 'Financial Literacy/Bookkeeping | Elevate for Humanity',
+  title: 'Bookkeeping / Financial Literacy | Elevate for Humanity',
   description: 'View the bookkeeping training outline and a conversation with Regions Bank about financial literacy.',
   alternates: { canonical: 'https://www.elevateforhumanity.org/programs/bookkeeping' },
 };
@@ -19,7 +19,7 @@ export default function BookkeepingVideoPage() {
       />
       <section className="mx-auto max-w-5xl space-y-6 px-4 py-12 sm:px-6 sm:py-16">
         <p className="text-sm font-bold uppercase tracking-widest text-blue-800">Elevate for Humanity</p>
-        <h1 className="text-3xl font-black sm:text-5xl">Financial Literacy/Bookkeeping</h1>
+        <h1 className="text-3xl font-black sm:text-5xl">Bookkeeping / Financial Literacy</h1>
         <p className="max-w-3xl text-lg leading-8 text-slate-700">
           Explore how financial literacy, bookkeeping, and business training connect with practical banking conversations.
         </p>

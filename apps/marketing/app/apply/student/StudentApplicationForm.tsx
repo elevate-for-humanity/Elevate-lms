@@ -125,7 +125,7 @@ const FALLBACK_PROGRAMS = [
   { value: 'qma', label: 'Qualified Medication Aide (QMA)' },
   { value: 'it-help-desk', label: 'IT Help Desk' },
   { value: 'welding', label: 'Welding' },
-  { value: 'bookkeeping', label: 'Financial Literacy/Bookkeeping' },
+  { value: 'bookkeeping', label: 'Bookkeeping / Financial Literacy' },
   { value: 'other', label: 'Other / Not sure yet' },
 ];
 

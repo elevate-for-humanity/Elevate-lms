@@ -5,9 +5,9 @@ import {load} from 'js-yaml';
 import {normalizeHomepageText, assertHomepageHostShopContract, assertBookkeepingSpotlightContract, assertBookkeepingNavigationContract} from './homepage-content.mjs';
 
 test('Bookkeeping renders its public outline and video with enrollment closed', () => {
- const html = '<main><h1>Financial Literacy/Bookkeeping</h1><h2>Program outline</h2><iframe src="https://open.spotify.com/embed/episode/5oL9hZPhgmCkXOliXYY15l"></iframe><p>New enrollment for this offering is currently closed.</p><a href="https://app.elevateforhumanity.org/learner/dashboard">Open student dashboard</a></main>';
+ const html = '<main><h1>Bookkeeping / Financial Literacy</h1><h2>Program outline</h2><iframe src="https://open.spotify.com/embed/episode/5oL9hZPhgmCkXOliXYY15l"></iframe><p>New enrollment for this offering is currently closed.</p><a href="https://app.elevateforhumanity.org/learner/dashboard">Open student dashboard</a></main>';
  assert.doesNotThrow(() => assertBookkeepingSpotlightContract(html));
- assert.throws(() => assertBookkeepingSpotlightContract(html.replace('Financial Literacy/Bookkeeping', 'Bookkeeping')));
+ assert.throws(() => assertBookkeepingSpotlightContract(html.replace('Bookkeeping / Financial Literacy', 'Bookkeeping')));
  assert.throws(() => assertBookkeepingSpotlightContract(html.replace('<main>', '<section>').replace('</main>', '</section>')));
  assert.throws(() => assertBookkeepingSpotlightContract(html.replace('New enrollment for this offering is currently closed', 'Apply today')));
  assert.throws(() => assertBookkeepingSpotlightContract(html.replace('</main>', '<a href="/apply/student?program=bookkeeping">Apply</a></main>')));

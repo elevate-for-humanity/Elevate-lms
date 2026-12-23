@@ -73,6 +73,13 @@ const schema = z.discriminatedUnion('action', [
       submitForReview: z.boolean(),
     })
     .strict(),
+  z
+    .object({
+      action: z.literal('convert_inquiry'),
+      officeId: z.string().uuid(),
+      inquiryId: z.string().uuid(),
+    })
+    .strict(),
 ]);
 function fail(e: unknown) {
   return taxJson(
@@ -252,6 +259,78 @@ export async function POST(req: NextRequest) {
         .single();
       if (saved.error || !saved.data) throw Error('RETURN_CREATE_FAILED');
       return taxJson({ returnId: saved.data.id }, { status: 201 });
+    }
+    if (b.action === 'convert_inquiry') {
+      // Intake bridge: a public "hire a professional" inquiry becomes a client in
+      // this office's preparation queue. The preparer then starts the return and
+      // files it through Drake; this action never transmits anything anywhere.
+      if (!c.ownedIds.includes(b.officeId))
+        throw new OfficeAccessError(403, 'OFFICE_ACCESS_REQUIRED');
+      const office = c.offices.find((o: { id: string }) => o.id === b.officeId) as
+        | { id: string; office_code: string }
+        | undefined;
+      if (!office) throw new OfficeAccessError(404, 'OFFICE_NOT_FOUND');
+      const inquiry = await c.db
+        .from('tax_return_requests')
+        .select('id,tax_year,status,payload')
+        .eq('id', b.inquiryId)
+        .maybeSingle();
+      if (inquiry.error) throw Error('INQUIRY_READ_FAILED');
+      const payload = (inquiry.data?.payload ?? {}) as Record<string, unknown>;
+      if (
+        !inquiry.data ||
+        payload.kind !== 'professional_inquiry' ||
+        payload.officeCode !== office.office_code
+      )
+        throw new OfficeAccessError(404, 'INQUIRY_NOT_FOUND');
+      if (typeof payload.caseClientId === 'string' && payload.caseClientId) {
+        return taxJson({ clientId: payload.caseClientId, alreadyConverted: true });
+      }
+      const fullName = typeof payload.name === 'string' ? payload.name.trim() : '';
+      const [firstName, ...rest] = fullName.split(/\s+/).filter(Boolean);
+      if (!firstName) throw new OfficeAccessError(422, 'INQUIRY_NAME_REQUIRED');
+      const saved = await c.db
+        .from('tax_clients')
+        .insert({
+          office_id: b.officeId,
+          preparer_id: c.user.id,
+          first_name: firstName,
+          last_name: rest.join(' '),
+          email: typeof payload.email === 'string' && payload.email ? payload.email : null,
+          phone: typeof payload.phone === 'string' && payload.phone ? payload.phone : null,
+          display_name: fullName,
+          source_system: 'supersonic',
+          import_metadata: {
+            source: 'professional_inquiry',
+            inquiryId: b.inquiryId,
+            service: typeof payload.service === 'string' ? payload.service : null,
+            taxYear: inquiry.data.tax_year,
+            message: typeof payload.message === 'string' ? payload.message : null,
+            handoff: 'drake',
+          },
+        })
+        .select('id')
+        .single();
+      if (saved.error || !saved.data) throw Error('CLIENT_SAVE_FAILED');
+      const now = new Date().toISOString();
+      const updated = await c.db
+        .from('tax_return_requests')
+        .update({
+          status: 'case_opened',
+          payload: {
+            ...payload,
+            caseClientId: saved.data.id,
+            convertedAt: now,
+            convertedBy: c.user.id,
+          },
+          updated_at: now,
+        })
+        .eq('id', b.inquiryId)
+        .select('id')
+        .maybeSingle();
+      if (updated.error) throw Error('INQUIRY_UPDATE_FAILED');
+      if (!updated.data) return taxJson({ error: 'INQUIRY_CHANGED_RELOAD' }, { status: 409 });
+      return taxJson({ clientId: saved.data.id, inquiryId: b.inquiryId }, { status: 201 });
     }
     const r = await scopedReturn(c, b.returnId);
     if (!['in_progress', 'in_review'].includes(r.status) || r.tax_year !== 2026)

@@ -9,7 +9,14 @@ type OfficeData = {
     tax_year: number;
     status: string;
     created_at: string;
-    payload: { name: string; email: string; phone?: string; service: string; message: string };
+    payload: {
+      name: string;
+      email: string;
+      phone?: string;
+      service: string;
+      message: string;
+      caseClientId?: string;
+    };
   }[];
   hasRecruitingAccess: boolean;
   ownedOfficeIds: string[];
@@ -88,6 +95,30 @@ export function Workspace() {
       setRevision((v) => v + 1);
     } catch (e) {
       setFeedback((f) => ({ ...f, [id]: e instanceof Error ? e.message : 'Unable to save' }));
+    } finally {
+      setBusy('');
+    }
+  }
+  async function openCase(inquiryId: string) {
+    const target = data?.offices.find(
+      (o) => o.office_code === 'SFC-IND-001' && data.ownedOfficeIds.includes(o.id),
+    );
+    if (!target) {
+      setError('Only the Supersonic office owner can open a preparation case from an inquiry.');
+      return;
+    }
+    setBusy(inquiryId);
+    try {
+      const r = await fetch('/api/tax/office/preparation', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ action: 'convert_inquiry', officeId: target.id, inquiryId }),
+      });
+      const result = await r.json();
+      if (!r.ok) throw Error(result.error || 'CASE_OPEN_FAILED');
+      setRevision((v) => v + 1);
+    } catch (e) {
+      setError(e instanceof Error ? e.message : 'CASE_OPEN_FAILED');
     } finally {
       setBusy('');
     }
@@ -346,6 +377,22 @@ export function Workspace() {
                 </p>
                 <p className="mt-4 whitespace-pre-wrap break-words">{q.payload.message}</p>
                 <p className="mt-3 text-sm">Received {new Date(q.created_at).toLocaleString()}</p>
+                {q.payload.caseClientId ? (
+                  <p className="mt-3 font-semibold text-emerald-800">
+                    Preparation case opened — this client is in the preparation queue. Their
+                    return is prepared and filed through Drake; reconcile the Drake
+                    acknowledgment to this case.
+                  </p>
+                ) : (
+                  <button
+                    type="button"
+                    disabled={busy === q.id}
+                    onClick={() => void openCase(q.id)}
+                    className={button + ' mt-4'}
+                  >
+                    {busy === q.id ? 'Opening…' : 'Open preparation case'}
+                  </button>
+                )}
               </article>
             ))}
             {data.inquiries.length === 0 && <p>No customer inquiries received yet.</p>}

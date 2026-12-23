@@ -1,5 +1,6 @@
 import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
+import { getEmployerRecord } from '@/lib/employer/employer-context';
 import { Metadata } from 'next';
 import Image from 'next/image';
 import { Clock, CheckCircle, XCircle, TrendingUp } from 'lucide-react';
@@ -14,30 +15,50 @@ export const metadata: Metadata = {
 export const dynamic = 'force-dynamic';
 
 export default async function EmployerHoursPage() {
-  const { user } = await requireRole(['employer', 'admin', 'sponsor']);
+  const { user, effectiveRoles } = await requireRole(['employer', 'admin', 'sponsor']);
   const supabase = await createClient();
 
+  // Stats must describe THIS employer's apprentices — the same scope the
+  // approval queue below uses (/api/employer/hours). Admins keep the
+  // platform-wide view. Previously these counts were unscoped, so the cards
+  // never matched the queue an employer actually sees.
+  const isAdmin = effectiveRoles.includes('admin') || effectiveRoles.includes('super_admin');
+  let studentIds: string[] | null = null; // null = platform scope (admin)
+  if (!isAdmin) {
+    const employer = await getEmployerRecord(supabase, user.id);
+    if (employer) {
+      const { data: apprentices } = await supabase
+        .from('apprentices')
+        .select('user_id')
+        .eq('employer_id', employer.id)
+        .eq('status', 'active');
+      studentIds = (apprentices ?? []).map((row: any) => row.user_id).filter(Boolean);
+    } else {
+      studentIds = [];
+    }
+  }
+  const scoped = <T,>(query: T): T => {
+    if (studentIds === null) return query;
+    return (query as any).in('user_id', studentIds.length ? studentIds : ['00000000-0000-0000-0000-000000000000']);
+  };
+
   // Get stats from hour_entries
-  const { count: pendingCount } = await supabase
-    .from('hour_entries')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'pending');
+  const { count: pendingCount } = await scoped(
+    supabase.from('hour_entries').select('*', { count: 'exact', head: true }).eq('status', 'pending'),
+  );
 
-  const { count: approvedCount } = await supabase
-    .from('hour_entries')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'approved');
+  const { count: approvedCount } = await scoped(
+    supabase.from('hour_entries').select('*', { count: 'exact', head: true }).eq('status', 'approved'),
+  );
 
-  const { count: rejectedCount } = await supabase
-    .from('hour_entries')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'rejected');
+  const { count: rejectedCount } = await scoped(
+    supabase.from('hour_entries').select('*', { count: 'exact', head: true }).eq('status', 'rejected'),
+  );
 
   // Total approved hours
-  const { data: approvedHoursData } = await supabase
-    .from('hour_entries')
-    .select('hours_claimed, accepted_hours')
-    .eq('status', 'approved');
+  const { data: approvedHoursData } = await scoped(
+    supabase.from('hour_entries').select('hours_claimed, accepted_hours').eq('status', 'approved'),
+  );
 
   const totalApprovedHours = (approvedHoursData || []).reduce(
     (sum, h) => sum + (Number(h.accepted_hours) || Number(h.hours_claimed) || 0),

@@ -74,6 +74,7 @@ const STANDARD_PAGES = [
   'apps/lms/app/employer/documents/page.tsx',
   'apps/lms/app/employer/documents/upload/page.tsx',
   'apps/lms/app/employer/jobs/page.tsx',
+  'apps/lms/app/employer/apprentices/page.tsx',
   'apps/lms/app/employer/opportunities/page.tsx',
   'apps/lms/app/employer/placements/page.tsx',
   'apps/lms/app/employer/postings/page.tsx',
@@ -85,7 +86,6 @@ const STANDARD_PAGES = [
 ];
 
 const LAYOUT_GUARDED_PAGES = [
-  'apps/lms/app/employer/apprentices/page.tsx',
   'apps/lms/app/employer/post-job/page.tsx',
   'apps/lms/app/employer/apprenticeships/new/page.tsx',
 ];

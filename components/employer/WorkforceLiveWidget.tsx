@@ -153,7 +153,7 @@ export default function WorkforceLiveWidget() {
 
       <div className="flex items-center justify-between">
         <Link
-          href="/employer/apprentices"
+          href="/employer/apprenticeships"
           className="text-xs text-brand-blue-600 hover:text-brand-blue-700 font-medium"
         >
           View all apprentices →

@@ -11,6 +11,7 @@ import {
 import { drainUnifiedTasks, type UnifiedDrainSummary, type UnifiedEngineDeps } from '@/lib/ai/unified/executors';
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
 import { recordLizzyFeedHealth, type LizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
+import { recordParisFeedHealth, type ParisFeedHealth } from '@/lib/ai/paris/feed-health';
 import { drainStudioSteps, type StudioStepDrainSummary } from '@/lib/devstudio/studio-step-drain';
 import {
   cancelRetiredProviderApprovals,
@@ -42,6 +43,12 @@ export interface AgentQueueDrainResult {
    * out of `errors`: a feed-health recording failure must not strand
    * the drains, and a stale verdict is a signal, not a drain error. */
   feed?: (LizzyFeedHealth & { recorded: boolean }) | null;
+  /** PARIS tick watchdog (owner cure, Dec 23, 2026): heartbeat +
+   * staleness verdict + monitor refire for the repair tick, recorded
+   * on the same drain cadence. Kept out of `errors` for the same
+   * reason as LIZZY's feed: a recording failure must not strand the
+   * drains, and a stale verdict is a signal, not a drain error. */
+  parisFeed?: (ParisFeedHealth & { recorded: boolean; refired: boolean }) | null;
   /** Studio backlog disposition (Dec 23, 2026): closes the historical
    * non-terminal studio_run_steps clusters with recorded reasons —
    * chat bookkeeping graphs, orphans under terminal runs,
@@ -99,7 +106,7 @@ export async function runAgentQueueDrain(
 ): Promise<AgentQueueDrainResult> {
   const result: AgentQueueDrainResult = {
     lizzy: null, ellie: null, zora: null, unified: null, staleRecovered: null, feed: null,
-    studioDisposition: null, studioSteps: null, errors: [],
+    parisFeed: null, studioDisposition: null, studioSteps: null, errors: [],
   };
 
   try {
@@ -178,6 +185,14 @@ export async function runAgentQueueDrain(
     // Feed tracing must never strand the drains; the next drain's
     // heartbeat gap is itself the signal that recording failed.
     result.feed = null;
+  }
+
+  try {
+    result.parisFeed = await recordParisFeedHealth(db);
+  } catch {
+    // Same isolation as the LIZZY feed: the watchdog must never strand
+    // the drains; a missing heartbeat is itself the staleness signal.
+    result.parisFeed = null;
   }
 
   return result;

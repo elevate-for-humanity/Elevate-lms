@@ -1,4 +1,4 @@
-import { Page, type Response } from '@playwright/test';
+import { Page, type APIRequestContext, type APIResponse, type Response } from '@playwright/test';
 import { provisionedIdentity } from './e2e/helpers/qa-identity';
 
 // A navigation failure a `next dev` memory-threshold restart can produce
@@ -98,6 +98,49 @@ export async function withRestartRetry<T>(
       if (attempt >= attempts || !isRestartTransient(error)) throw error;
       const origin = originOf(page, page.url());
       if (!(await waitForServerReady(page, origin))) throw error;
+    }
+  }
+}
+
+// Restart-tolerant API GET. Mirrors the getWithRestartTolerance proven
+// in tests/e2e/public-site.spec.ts: only a restart-transient transport
+// failure earns a retry, and only after the origin demonstrably answers
+// /api/version again; a real failure, or a server that never recovers,
+// rethrows the original error unchanged. GETs only — submissions are
+// never replayed (see tests/e2e/helpers/login-navigation.ts).
+export async function getWithRestartTolerance(
+  request: APIRequestContext,
+  url: string,
+  options?: Parameters<APIRequestContext['get']>[1],
+  attempts = 3,
+): Promise<APIResponse> {
+  let versionUrl = '/api/version';
+  try {
+    versionUrl = `${new URL(url).origin}/api/version`;
+  } catch {
+    // Relative URL: the request context's baseURL resolves the probe too.
+  }
+  for (let attempt = 1; ; attempt++) {
+    try {
+      return await request.get(url, options);
+    } catch (error) {
+      if (attempt >= attempts || !isRestartTransient(error)) throw error;
+      const deadline = Date.now() + 60_000;
+      let ready = false;
+      while (Date.now() < deadline && !ready) {
+        try {
+          const probe = await request.get(versionUrl, {
+            maxRedirects: 5,
+            timeout: 5_000,
+          });
+          ready = probe.status() < 500;
+          await probe.dispose();
+        } catch {
+          // Server is down or still restarting; keep polling until deadline.
+        }
+        if (!ready) await new Promise((resolve) => setTimeout(resolve, 2_000));
+      }
+      if (!ready) throw error;
     }
   }
 }

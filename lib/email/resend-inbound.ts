@@ -1,13 +1,33 @@
 import { logger } from '@/lib/logger';
 
-// Where to forward inbound emails. Map recipient prefixes to Gmail.
+// Where inbound interoffice mail is copied on the Gmail side.
+//
+// Every mailbox prefix resolves to the connected Elevate Gmail mailbox
+// (Elevateforhumanity@www.elevateforhumanity.org). The legacy personal
+// Gmail (elevate4humanityedu@gmail.com) was the copy destination under the
+// retired Resend inbound design; it is not Elizabeth's connected Gmail and
+// delivery there cannot be verified, so per her Dec 23, 2026 order — every
+// interoffice email copied to Gmail — the connected mailbox is the target.
+// INTEROFFICE_GMAIL_COPY_TO overrides the destination without a code change.
+export const GMAIL_COPY_MAILBOX = 'Elevateforhumanity@www.elevateforhumanity.org';
 export const FORWARD_MAP: Record<string, string> = {
-  info: 'elevate4humanityedu@gmail.com',
-  support: 'elevate4humanityedu@gmail.com',
-  admissions: 'elevate4humanityedu@gmail.com',
-  enrollment: 'elevate4humanityedu@gmail.com',
+  info: GMAIL_COPY_MAILBOX,
+  support: GMAIL_COPY_MAILBOX,
+  admissions: GMAIL_COPY_MAILBOX,
+  enrollment: GMAIL_COPY_MAILBOX,
 };
-export const DEFAULT_FORWARD = 'elevate4humanityedu@gmail.com';
+export const DEFAULT_FORWARD = GMAIL_COPY_MAILBOX;
+
+/**
+ * Resolve the Gmail copy destination for mail delivered to the given
+ * interoffice addresses. Per-box counterparts come from FORWARD_MAP;
+ * every other box falls back to the connected Elevate Gmail mailbox.
+ */
+export function resolveGmailCopyTarget(toAddresses: string[]): string {
+  const override = process.env.INTEROFFICE_GMAIL_COPY_TO?.trim();
+  if (override) return override;
+  return resolveForwardTarget(toAddresses);
+}
 
 export interface ResendReceivedEmail {
   id: string;

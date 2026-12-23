@@ -1,26 +1,16 @@
-import { createClient } from '@/lib/supabase/server';
+import { careerReadContext } from '@/lib/career/read-context';
 import type { ComponentProps } from 'react';
-import { requireRole } from '@/lib/auth/require-role';
 import { ResumeBuilderPage } from './ResumeBuilderPage';
 
 export const dynamic = 'force-dynamic';
 export const metadata = { title: 'Resume Builder', robots: { index: false, follow: false } };
 
 export default async function Page() {
-  const { user } = await requireRole([
-    'student',
-    'learner',
-    'apprentice',
-    'barber_apprentice',
-    'cosmetology_apprentice',
-    'admin',
-    'staff',
-  ]);
-  const db = await createClient();
+  const { userId, db, previewing } = await careerReadContext();
   const { data: saved, error } = await db
     .from('resumes')
     .select('resume_data')
-    .eq('user_id', user.id)
+    .eq('user_id', userId)
     .order('updated_at', { ascending: false })
     .limit(1)
     .maybeSingle();
@@ -29,5 +19,5 @@ export default async function Page() {
     saved?.resume_data && typeof saved.resume_data === 'object' && !Array.isArray(saved.resume_data)
       ? (saved.resume_data as ComponentProps<typeof ResumeBuilderPage>['initialData'])
       : {}; // An empty server read is complete; do not start a second client draft load.
-  return <ResumeBuilderPage initialData={initialData} />;
+  return <ResumeBuilderPage initialData={initialData} readOnly={previewing} />;
 }

@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { getActiveJobs, formatSalary, jobTypeLabel } from '@/lib/data/jobs';
+import { classifyJobExperience, jobExperienceOptions, takeMatchingJobPages, matchesCareerSearch, matchesCareerLocation, type CareerSearchFilters } from '@/lib/careers/job-feed-filters';
 import { logger } from '@/lib/logger';
 
 interface LiveJobPostingsProps {
@@ -11,6 +12,7 @@ interface LiveJobPostingsProps {
   detailBasePath?: string;
   boardHref?: string;
   employersBasePath?: string;
+  filters?: CareerSearchFilters;
 }
 
 /** Live employer postings from `job_postings` — not the legacy empty `jobs` table. */
@@ -23,12 +25,18 @@ export default async function LiveJobPostings({
   detailBasePath = '/careers/jobs',
   boardHref = '/jobs',
   employersBasePath = '',
+  filters,
 }: LiveJobPostingsProps) {
   let jobs: Awaited<ReturnType<typeof getActiveJobs>> = [];
   let unavailable = false;
 
   try {
-    jobs = await getActiveJobs({ limit, throwOnError: true });
+    jobs = filters && !filters.location ? [] : filters
+      ? await takeMatchingJobPages(
+          (offset, pageSize) => getActiveJobs({ offset, limit: pageSize, throwOnError: true }),
+          posting => matchesCareerLocation(posting.location, filters.location) && matchesCareerSearch(posting, filters), limit,
+        )
+      : await getActiveJobs({ limit, throwOnError: true });
   } catch (error) {
     unavailable = true;
     // Circuit breaker or connection error - return empty array gracefully
@@ -54,7 +62,10 @@ export default async function LiveJobPostings({
             <p className="text-slate-700">
               {unavailable
                 ? 'Job listings are temporarily unavailable. Please check back.'
-                : 'No active employer postings right now. Check back for new openings.'}
+                : filters && !filters.location ? 'Enter your work location to find local opportunities.'
+                : filters?.location || filters?.experience
+                  ? 'No employer postings match these filters. Try changing the location, keywords, experience or pay range.'
+                  : 'No active employer postings right now. Check back for new openings.'}
             </p>
             <p className="mt-2 text-sm leading-6 text-slate-600">
               Hiring for your shop or business? Share an opening through the employer portal.
@@ -88,6 +99,7 @@ export default async function LiveJobPostings({
                     {job.location ?? 'Indiana'}
                     {job.job_type ? ` · ${jobTypeLabel(job.job_type)}` : ''}
                     {formatSalary(job) !== 'Salary not listed' ? ` · ${formatSalary(job)}` : ''}
+                    {filters ? ` · ${jobExperienceOptions[classifyJobExperience(job)]}` : ''}
                   </p>
                 </div>
                 <span className="text-brand-blue-600 text-sm font-medium shrink-0">Details →</span>

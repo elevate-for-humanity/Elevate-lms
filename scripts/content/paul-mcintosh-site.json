@@ -532,7 +532,7 @@
           },
           "visible": true,
           "settings": {
-            "layout": "split",
+            "layout": "cover",
             "mobileOrder": "copy-first",
             "imageFit": "cover"
           }
@@ -689,8 +689,7 @@
             "eyebrow": "LET’S BUILD TOGETHER",
             "buttonHref": "mailto:pmcintosh0687@gmail.com",
             "buttonText": "Email Paul",
-            "image": "/images/people/paul-mcintosh.webp",
-            "imageAlt": "Paul McIntosh, Indianapolis program leader and creative professional",
+            "image": "",
             "secondaryButtonText": "Call Paul",
             "secondaryButtonHref": "tel:+14633028802"
           },

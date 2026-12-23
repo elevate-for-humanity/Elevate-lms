@@ -154,6 +154,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Transfer Hours', href: '/transfer-hours' },
       { label: 'WorkOne Queue', href: '/workone-queue' },
       { label: 'Referrals', href: '/referrals' },
+      { label: 'WorkOne Survey', href: '/surveys/workone' },
     ],
   },
   {

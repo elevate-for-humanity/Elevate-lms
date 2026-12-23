@@ -123,7 +123,7 @@ it('filters the shopping collection and restores it after an empty search',()=>{
  expect(screen.getByText('No matching products')).toBeTruthy();
  expect(screen.queryByRole('button',{name:/add to bag/i})).toBeNull();
  fireEvent.click(screen.getByRole('button',{name:'Show all products'}));
- expect(screen.getByRole('button',{name:/add to bag/i})).toBeTruthy();
+ expect(screen.getAllByRole('button',{name:/add to bag/i}).length).toBeGreaterThan(0);
 });
 
 it('plays the film inline, falls back to muted playback, and enables sound on request', async () => {

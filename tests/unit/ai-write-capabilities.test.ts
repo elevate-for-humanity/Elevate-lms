@@ -185,6 +185,46 @@ describe('ZORA capability audit (Dec 23, 2026)', () => {
   });
 });
 
+describe('ELLIE capability audit (Dec 23, 2026 all-lane audit)', () => {
+  // The scope side of the ELLIE engineering fix: repair_branches was
+  // always PARIS's scope for ELLIE — the registry listing was the
+  // dishonest half, and it is what changed (see the ELLIE registry
+  // honesty describe in ai-lanes-shell.test.ts). Her authorization
+  // position is unchanged.
+  it('ELLIE studio.engineering.execute resolves to PARIS repair_branches scope and is denied', () => {
+    expect(authorizeAgentWrite('ELLIE', 'studio.engineering.execute')).toMatchObject({
+      allowed: false, scope: 'repair_branches', code: 'AGENT_WRITE_SCOPE_DENIED',
+    });
+  });
+
+  // Her own tools resolve to her own scopes; pin the full set so the
+  // matrix cannot drift again.
+  it.each([
+    ['courses.edit', 'curriculum_corrections'],
+    ['courses.publish', 'curriculum_corrections'],
+    ['courses.generate', 'curriculum_corrections'],
+    ['enrollments.create', 'course_assignments'],
+    ['communications.remind', 'learner_support'],
+    ['risk.assignCounselor', 'learner_support'],
+  ] as const)('ELLIE %s uses her %s scope', (tool, scope) => {
+    expect(authorizeAgentWrite('ELLIE', tool)).toMatchObject({ allowed: true, scope });
+  });
+
+  // PARIS's de-listed tools keep their scope denials for him: the
+  // registry changed, the authorization did not.
+  it.each([
+    ['courses.edit', 'curriculum_corrections'],
+    ['courses.publish', 'curriculum_corrections'],
+    ['courses.generate', 'curriculum_corrections'],
+    ['video.generate', 'operational_records'],
+    ['trials.manage', 'operational_records'],
+  ] as const)('PARIS %s stays denied on the other lane scope %s', (tool, scope) => {
+    expect(authorizeAgentWrite('PARIS', tool)).toMatchObject({
+      allowed: false, scope, code: 'AGENT_WRITE_SCOPE_DENIED',
+    });
+  });
+});
+
 describe('ZORA correction separation of duties', () => {
   const correction = { id: 'compliance-42', createdBy: 'ZORA' };
 

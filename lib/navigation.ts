@@ -74,6 +74,11 @@ export const NAV_ITEMS: NavItem[] = [
     { name: '2Exclusive Platinum Cleaning', href: ROUTES.platinumCleaning },
     { name: 'Rise Forward Foundation', href: '/rise-forward-foundation' },
   ] },
+  { id: 'prestige-elevation', name: 'Prestige Elevation Hub', href: '/prestige-elevation', subItems: [
+    { name: 'Prestige Elevation Hub', href: '/prestige-elevation', isSectionLink: true },
+    { name: 'Book a Room', href: '/prestige-elevation/rooms' },
+    { name: 'Book a Service', href: '/prestige-elevation/services' },
+  ] },
 ];
 
 export function findDuplicateNavHrefs(
@@ -111,3 +116,4 @@ export function getNavCategoryLabel(column: NavSubItem[]): string {
   const header = column.find((item) => item.isHeader);
   return header?.name.replace(/—/g, '').trim() ?? '';
 }
+

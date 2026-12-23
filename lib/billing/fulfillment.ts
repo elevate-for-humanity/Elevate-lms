@@ -741,6 +741,17 @@ export async function fulfillPaidBillingInvoice(
     return;
   }
 
+  if (
+    job.fulfillment_type === 'prestige_room_booking' ||
+    job.fulfillment_type === 'prestige_service_appointment'
+  ) {
+    // Prestige Elevation Hub bookings confirm their own rows; the booking
+    // id and kind ride in the fulfillment payload set at checkout.
+    const { confirmHubBooking } = await import('@/lib/prestige-elevation/fulfillment');
+    await confirmHubBooking(db, payload);
+    return;
+  }
+
   if (job.fulfillment_type === 'partner_certification_enrollment') {
     // Partner (program-holder) certification enrollments reconcile through
     // the same canonical dispatcher as every other QuickBooks invoice
@@ -765,3 +776,4 @@ export async function fulfillPaidBillingInvoice(
 
   throw new Error(`Unsupported billing fulfillment type: ${job.fulfillment_type}`);
 }
+

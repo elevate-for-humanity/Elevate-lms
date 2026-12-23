@@ -318,6 +318,12 @@ export default async function HostShopDashboardView() {
               Plan shop training
             </Link>
             <Link
+              href="/host-shop/dashboard/billing"
+              className="min-h-11 rounded-xl border px-4 py-3 font-bold"
+            >
+              Invoices
+            </Link>
+            <Link
               href="/host-shop/email"
               className="min-h-11 rounded-xl border px-4 py-3 font-bold"
             >

@@ -8,6 +8,30 @@
 import { AIAgent, AgentIntent, AgentStatus } from './types';
 
 import type { AgentConfig, AgentCapabilities, AgentHealthStatus } from './types';
+import { AI_SUPPORTING_LANES } from './lanes';
+
+/**
+ * The plain-language roster entry for one member of the AI team
+ * (owner order, Dec 23, 2026: "I need each product to show me what
+ * agent means what"). Every product surface that presents the team
+ * reads THESE records — the roster lives in the registry (agents) and
+ * in lib/ai/lanes.ts (supporting lanes), nowhere else. Written for a
+ * business owner, not an engineer.
+ */
+export interface AgentRosterEntry {
+  key: string;
+  name: string;
+  /** What the name is / stands for, in plain words. */
+  plainName: string;
+  /** Its ONE job. */
+  job: string;
+  /** What it takes in. */
+  takesIn: string;
+  /** What finished work it puts out. */
+  putsOut: string;
+  /** Where its proof lives — the ledger/record that backs its claims. */
+  proof: string;
+}
 
 // ============================================================
 // Pre-defined Agent Configurations
@@ -70,6 +94,16 @@ const DEFAULT_AGENTS: AgentConfig[] = [
       description:
         'PARIS = unblock/repair: intake guide + autonomous repair lane (gated proof)',
       keywords: ['interview', 'apply', 'program', 'eligibility', 'admission', 'paris'],
+      roster: {
+        key: 'paris',
+        name: 'PARIS',
+        plainName: 'PARIS — Public Assistance, Recruitment & Intake System',
+        job: 'Fixes what is broken and unblocks what is stuck — and guides new applicants in the front door.',
+        takesIn: 'A reported problem, a stuck application, a defect someone found.',
+        putsOut: 'A finished, verified fix — or an applicant walked all the way to a submitted application.',
+        proof:
+          'The repair ledger (paris_code_repairs and paris_execution_runs): every fix PARIS claims is written there, and only there.',
+      } satisfies AgentRosterEntry,
     },
   },
   {
@@ -93,6 +127,16 @@ const DEFAULT_AGENTS: AgentConfig[] = [
         'student',
         'support',
       ],
+      roster: {
+        key: 'ellie',
+        name: 'ELLIE',
+        plainName: 'ELLIE — Elevated Learning Intelligence Engine',
+        job: 'Owns the courses and the learners — the curriculum.',
+        takesIn: 'A program to build, a course to check, a learner who needs help.',
+        putsOut: 'Complete, publishable courses — and learners checked on and supported.',
+        proof:
+          'The course builder\u2019s job record (ultimate_build_jobs) and her task record (ai_tasks): her builds and checks are written there.',
+      } satisfies AgentRosterEntry,
     },
   },
   {
@@ -107,6 +151,15 @@ const DEFAULT_AGENTS: AgentConfig[] = [
     metadata: {
       description: 'LIZZY = logistics: operations/queue execution of LIZZY ai_tasks via lib/ai/lizzy/engine.ts',
       keywords: ['approve', 'review', 'admin', 'queue', 'document', 'process', 'operation'],
+      roster: {
+        key: 'lizzy',
+        name: 'LIZZY',
+        plainName: 'LIZZY — Logistics & Intelligent Operations',
+        job: 'Runs the day-to-day operations queue — the logistics.',
+        takesIn: 'Operations jobs waiting in the queue — documents, reviews, bookkeeping and workflow tasks.',
+        putsOut: 'Finished operations jobs, worked in order, none left silent.',
+        proof: 'Her task record (ai_tasks): every job she takes and finishes is written there.',
+      } satisfies AgentRosterEntry,
     },
   },
   {
@@ -122,6 +175,16 @@ const DEFAULT_AGENTS: AgentConfig[] = [
       description:
         'ZORA = compliance: signed verification verdicts, scoped corrective actions, and alarms when signing secret is missing',
       keywords: ['WIOA', 'DOL', 'compliance', 'credential', 'audit', 'certification', 'regulation'],
+      roster: {
+        key: 'zora',
+        name: 'ZORA',
+        plainName: 'ZORA — Zero-Override Regulatory Advisor',
+        job: 'Compliance — checks the rules and signs the verdicts.',
+        takesIn: 'Credentials and records that need checking — items expiring, items flagged out of line.',
+        putsOut: 'Signed compliance verdicts and the corrections she orders — never a block on a student.',
+        proof:
+          'The compliance ledger (compliance_events): every verdict is written there, with her name and signature on it.',
+      } satisfies AgentRosterEntry,
     },
   },
   {
@@ -183,6 +246,22 @@ export class AgentRegistry {
    */
   getAllAgents(): AgentConfig[] {
     return Array.from(this.agents.values());
+  }
+
+  /**
+   * The plain-language roster of the whole AI team, composed from
+   * this registry (agents carrying metadata.roster) plus the
+   * supporting lanes in lib/ai/lanes.ts. This is the single source
+   * every product surface renders — a registry edit shows up here
+   * with no second edit anywhere.
+   */
+  getRoster(): AgentRosterEntry[] {
+    const fromRegistry = this.getAllAgents()
+      .map((agent) => agent.metadata?.roster as AgentRosterEntry | undefined)
+      .filter((entry): entry is AgentRosterEntry => Boolean(entry?.key && entry?.job));
+    const agentKeys = new Set(fromRegistry.map((entry) => entry.key));
+    const supporting = AI_SUPPORTING_LANES.filter((lane) => !agentKeys.has(lane.key));
+    return [...fromRegistry, ...supporting];
   }
 
   /**
@@ -397,6 +476,11 @@ export function getAgentRegistry(): AgentRegistry {
     agentRegistryInstance = new AgentRegistry();
   }
   return agentRegistryInstance;
+}
+
+/** The canonical AI Team roster — see AgentRegistry.getRoster(). */
+export function getAgentRoster(): AgentRosterEntry[] {
+  return getAgentRegistry().getRoster();
 }
 
 export function resetAgentRegistry(): void {

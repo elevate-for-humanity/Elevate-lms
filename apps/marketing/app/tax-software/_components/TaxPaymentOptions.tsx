@@ -103,7 +103,8 @@ export function TaxPaymentOptions({
       {offer &&
         (offer.options.noFeeDue ? (
           <p className="mt-3">
-            Your current software fee is $0. No payment or refund-transfer product is needed.
+            No software fee is currently due. No payment or refund-transfer product is needed
+            for this preparation fee.
           </p>
         ) : (
           <>

@@ -97,22 +97,37 @@ export default function BankProducts() {
                   season, provided unmodified for display in our office. Download or print the
                   piece you need.
                 </p>
-                <ul className="mt-4 space-y-3">
+                <p className="mt-3 text-sm leading-6 text-slate-600">
+                  The preview on each card is EPS&rsquo;s own PDF, shown exactly as supplied —
+                  including its product amounts and terms. Open the full PDF to read or print it.
+                </p>
+                <div className="mt-5 grid gap-5 lg:grid-cols-2">
                   {EPS_APPROVED_ARTWORK.map((item) => (
-                    <li key={item.file} className="flex flex-wrap items-baseline gap-x-3">
-                      <span className="font-bold text-[#073ca2]">{item.category}:</span>
-                      <a
-                        href={item.href}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="underline"
-                      >
-                        {item.name}
-                      </a>
-                      <span className="text-sm text-slate-600">PDF</span>
-                    </li>
+                    <figure
+                      key={item.file}
+                      className="overflow-hidden rounded-xl border border-blue-100 bg-white"
+                    >
+                      <iframe
+                        title={`${item.name} — EPS artwork preview`}
+                        src={`${item.href}#page=1&view=FitH`}
+                        loading="lazy"
+                        className="h-80 w-full bg-slate-50"
+                      />
+                      <figcaption className="border-t border-blue-100 p-4">
+                        <span className="font-bold text-[#073ca2]">{item.category}:</span>{' '}
+                        <a
+                          href={item.href}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="font-semibold underline"
+                        >
+                          {item.name}
+                        </a>{' '}
+                        <span className="text-sm text-slate-600">Open full PDF</span>
+                      </figcaption>
+                    </figure>
                   ))}
-                </ul>
+                </div>
               </div>
             </section>
           )}

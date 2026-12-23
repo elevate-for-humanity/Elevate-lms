@@ -28,9 +28,10 @@
     {
       "source": "app/tax-software/bank-products/page.tsx",
       "target": "apps/marketing/app/tax-software/bank-products/page.tsx",
-      "sha256": "4578ca140982a38879ee317d31cc76155a1da4be94a39986922670a0b2db8276",
+      "sha256": "3430355b20876b570cb9cc18c530613c9fe254141e0f24c030dcb4c3d81fd7bf",
       "sourceSha256": "8cb4a19353836e13a8fe17c0e8e23814fa7ea3f15ed1a0a32e86f1efa17b2d68",
-      "localRevisionReason": "Reviewed 2026-11-02: prepare researched EPS product content behind the existing verified-approval status, preserving provider publication requirements, current availability disclosure and immutable upstream identity."
+      "localRevisionReason": "Reviewed 2026-11-02: prepare researched EPS product content behind the existing verified-approval status, preserving provider publication requirements, current availability disclosure and immutable upstream identity.",
+      "changeReason": "Reviewed Dec 23, 2026 presentation fix: the already-approved EPS PDFs are visibly embedded as previews (still unmodified and linked in full), rather than listed only as bare PDF links."
     },
     {
       "source": "app/tax-software/contact/page.tsx",
@@ -79,11 +80,11 @@
     {
       "source": "app/tax-software/pricing/page.tsx",
       "target": "apps/marketing/app/tax-software/pricing/page.tsx",
-      "sha256": "b9345ce6f6a3b74ab5d56270b18d502354beb87ad59f1d138b3cd00c3375cadf",
+      "sha256": "260c1c313f2f3422667d1b8b0e3bd0c8785ce1f0f2c589f9fcf9a995d3fbd7a8",
       "proposedRevisionReason": "Candidate PR #3399 for independent review: owner-requested qualifying simple-return offers from #3368 and remove public internal pricing placeholders; immutable upstream source unchanged.",
       "sourceSha256": "1f9631ccd4b5e39ded65942f769608a1a2922c10341b484d20749127464e52a0",
       "localRevisionReason": "Polish Supersonic visitor journeys, navigation, public pages and sign-in return paths",
-      "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the fee-disclosure pricing page renders the transmission row from the pricing constant plus the note that the $35 fee applies to every transmitted return, per the owner's canonical Dec 15 price table (state $40, transmission $35). Upstream source digest preserved."
+      "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the fee-disclosure pricing page renders the transmission row from the pricing constant plus the note that the $35 fee applies to every transmitted return, per the owner's canonical Dec 15 price table (state $40, transmission $35). Upstream source digest preserved. Dec 23, 2026 presentation fix: the hero presents base federal preparation as FREE and states the $35 transmission total up front; no price changed."
     },
     {
       "source": "app/tax-software/professional/page.tsx",
@@ -108,10 +109,10 @@
     {
       "source": "app/tax-software/self-file/return/page.tsx",
       "target": "apps/marketing/app/tax-software/self-file/return/page.tsx",
-      "sha256": "bad8e7c0c898386dfc68955e62bbfd17d5d53c0c4acf9a1b71aa86fb9a6aeafa",
+      "sha256": "63801581ca99b5e787b6cf58236c9d04aa31f094fdd056bb9d20072678db275d",
       "sourceSha256": "deb47a15cccdc64c911ea90ac333a46ab6431c16fd7eb55ddfb3cab0f9e0ea4b",
       "localRevisionReason": "Reviewed branded return workspace, preparation navigation, manual-income entry and calculated refund/amount-owed display.",
-      "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the self-file fee estimate now shows the transmission line and the total due when you file, from the pricing constants (state $40, transmission $35). Upstream source digest preserved."
+      "changeReason": "Reviewed PR #3431 (Supersonic pricing correction, Dec 20): the self-file fee estimate now shows the transmission line and the total due when you file, from the pricing constants (state $40, transmission $35). Upstream source digest preserved. Dec 23, 2026 presentation fix: a zero preparation subtotal is labelled FREE while the transmission line and total due remain explicit; no price changed."
     },
     {
       "source": "app/tax-software/self-file/w2/confirm/page.tsx",

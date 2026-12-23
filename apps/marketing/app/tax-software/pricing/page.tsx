@@ -1,7 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import {
-  SELF_FILE_BASE_PRICE,
   SELF_FILE_FORM_CHARGES,
   SELF_FILE_TRANSMISSION_CHARGE,
 } from '@/lib/tax-software/self-file-pricing';
@@ -24,9 +23,14 @@ export default function Pricing() {
             Start your own return for free. Review any additional preparation charges as your return
             needs change.
           </p>
-          <p className="mt-8 text-5xl font-black !text-white">${SELF_FILE_BASE_PRICE}</p>
+          <p className="mt-8 text-5xl font-black uppercase tracking-wide !text-white">Free</p>
           <p className="mt-2 font-semibold !text-white">
             Starting a return & base federal preparation
+          </p>
+          <p className="mt-3 max-w-2xl leading-7 !text-white">
+            Preparation is free. Electronic transmission is ${SELF_FILE_TRANSMISSION_CHARGE.price}{' '}
+            per return, so a federal-only return is ${SELF_FILE_TRANSMISSION_CHARGE.price} to
+            transmit.
           </p>
           <Link
             href="/tax-software/self-file"

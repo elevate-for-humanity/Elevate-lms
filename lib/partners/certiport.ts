@@ -1,5 +1,6 @@
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
-import { organization } from '@/lib/config/organization';
+import { canonicalCertiportCode, certiportCodesForProgram, PROGRAM_CERTIPORT_MAP } from './certiport-exam-policy';
+export { PROGRAM_CERTIPORT_MAP } from './certiport-exam-policy';
 // lib/partners/certiport.ts
 // Certiport (Pearson VUE) — Portal/Link-Based Integration
 //
@@ -110,6 +111,11 @@ export const CERTIPORT_EXAMS = {
   },
 
   // Entrepreneurship & Small Business
+  'ESB-V2-US': {
+    name: 'Entrepreneurship and Small Business (ESB) U.S. v.2',
+    category: 'Business',
+    passingScore: null,
+  },
   ESB: {
     name: 'Entrepreneurship and Small Business (ESB)',
     category: 'Business',
@@ -124,7 +130,18 @@ export const CERTIPORT_EXAMS = {
   'ITS-NETWORKING': { name: 'IT Specialist: Networking', category: 'IT', passingScore: 700 },
   'ITS-CYBERSECURITY': { name: 'IT Specialist: Cybersecurity', category: 'IT', passingScore: 700 },
 
-  // Intuit QuickBooks
+  // Internal codes align with existing partner_exam_code values.
+  ICBP: {
+    name: 'Intuit Certified Bookkeeping Professional',
+    category: 'Business',
+    passingScore: null, // No verified provider cut score in this review.
+  },
+  QBOCU: {
+    name: 'Intuit QuickBooks Online Certified User',
+    category: 'Business',
+    passingScore: null, // Do not convert the school readiness percentage into a vendor score.
+  },
+  // Legacy identities retained for historical reads; not new program targets.
   'QB-DESKTOP': {
     name: 'Intuit QuickBooks Certified User: Desktop',
     category: 'Business',
@@ -152,7 +169,8 @@ export function getCertiportPortalLink(): string {
  * Get exam details by code.
  */
 export function getExamDetails(examCode: CertiportExamCode) {
-  return CERTIPORT_EXAMS[examCode] || null;
+  const code = canonicalCertiportCode(examCode) as CertiportExamCode;
+  return Object.hasOwn(CERTIPORT_EXAMS, code) ? CERTIPORT_EXAMS[code] : null;
 }
 
 /**
@@ -173,29 +191,18 @@ export function getExamCategories(): string[] {
 }
 
 /**
- * Maps program slugs to their Certiport exam codes.
- * Kept in sync with certiportExamCodes on each CredentialBlueprint.
- * Used for lookups without loading the full blueprint registry.
- */
-export const PROGRAM_CERTIPORT_MAP: Record<string, string[]> = {
-  'bookkeeping':        ['QB-ONLINE', 'QB-DESKTOP'],
-  'it-help-desk':       ['ITS-NETWORKING', 'ITS-CYBERSECURITY'],
-  'entrepreneurship':   ['ESB'],
-};
-
-/**
  * Returns Certiport exam codes for a given program slug.
  * Returns an empty array if the program has no Certiport exams.
  */
 export function getCertiportExamsForProgram(programSlug: string): string[] {
-  return PROGRAM_CERTIPORT_MAP[programSlug] ?? [];
+  return certiportCodesForProgram(programSlug);
 }
 
 /**
  * Returns true if a program has at least one Certiport exam.
  */
 export function hasCertiportExam(programSlug: string): boolean {
-  return (PROGRAM_CERTIPORT_MAP[programSlug]?.length ?? 0) > 0;
+  return certiportCodesForProgram(programSlug).length > 0;
 }
 
 /**
@@ -203,7 +210,7 @@ export function hasCertiportExam(programSlug: string): boolean {
  */
 export function getProgramsForExam(examCode: string): string[] {
   return Object.entries(PROGRAM_CERTIPORT_MAP)
-    .filter(([, codes]) => codes.includes(examCode))
+    .filter(([, codes]) => codes.includes(canonicalCertiportCode(examCode)))
     .map(([slug]) => slug);
 }
 
@@ -212,7 +219,7 @@ export function getProgramsForExam(examCode: string): string[] {
  * Describes the Certiport exam objectives so the AI generates aligned content.
  */
 export function getCertiportContextForCourse(examCode: string): string {
-  const exam = (CERTIPORT_EXAMS as any)[examCode];
+  const exam = getExamDetails(examCode as CertiportExamCode);
   if (!exam) return '';
 
   return `
@@ -220,7 +227,7 @@ export function getCertiportContextForCourse(examCode: string): string {
 
 This course should prepare learners for the ${exam.name} certification exam.
 - Exam category: ${exam.category}
-- Passing score: ${exam.passingScore} / 1000
+${exam.passingScore == null ? '- Passing score: confirm the current issuer threshold.' : `- Passing score: ${exam.passingScore} / 1000`}
 - Administered by: Certiport (Pearson VUE) at authorized testing centers
 - ${PLATFORM_DEFAULTS.orgName} is a registered CATC — students can test on-site
 

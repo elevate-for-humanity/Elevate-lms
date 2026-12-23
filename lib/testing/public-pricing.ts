@@ -20,7 +20,6 @@ const VERIFIED_PUBLIC_PRICING: Record<
   [
     'esco',
     'nrf',
-    'certiport',
     'nha',
     'workkeys',
     'midland',

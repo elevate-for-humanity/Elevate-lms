@@ -1,5 +1,5 @@
 import { EPA608_FEES, EPA608_PRICING } from './providers/epa608-pricing';
-import { CERTIPORT_FEES, CERTIPORT_EXAMS } from './providers/certiport-pricing';
+import { CERTIPORT_FEES } from './providers/certiport-pricing';
 import { WORKKEYS_FEES, WORKKEYS_PRICING } from './providers/workkeys-pricing';
 import { NRF_FEES, NRF_RISEUP_PRICING } from './providers/nrf-riseup';
 import { CAREERSAFE_FEES, CAREERSAFE_PRICING } from './providers/careersafe-pricing';
@@ -269,7 +269,7 @@ export const CERT_PROVIDERS: Record<string, CertProvider> = {
           'Validates hands-on proficiency in Microsoft Office applications. Exams available for Word, Excel, PowerPoint, Outlook, and Access. Performance-based — you complete real tasks inside the application during the exam. Recognized by employers for administrative, accounting, and office roles.',
         questionCount: 35,
         durationMinutes: 50,
-        amountCents: CERTIPORT_EXAMS.mos.price * 100,
+        // Availability and price require an exact reviewed exam-only product.
       },
       {
         name: 'IT Specialist',
@@ -277,15 +277,21 @@ export const CERT_PROVIDERS: Record<string, CertProvider> = {
           'Entry-level IT certification series covering foundational programming and networking concepts. Exams available in Python, Java, HTML/CSS, JavaScript, Networking, Databases, and Cybersecurity. Ideal for students and career changers entering IT without prior experience.',
         durationMinutes: 45,
         questionCount: 40,
-        amountCents: CERTIPORT_EXAMS.its.price * 100,
+        // Availability and price require an exact reviewed exam-only product.
       },
       {
-        name: 'Intuit QuickBooks Certified User',
+        name: 'Intuit Certified Bookkeeping Professional',
+        description: 'Validates foundational bookkeeping and accounting knowledge. This is separate from QuickBooks Online software certification; verify the enrolled course before testing.',
+        durationMinutes: 50,
+        questionCount: 40,
+      },
+      {
+        name: 'Intuit QuickBooks Online Certified User',
         description:
           'Validates proficiency in QuickBooks Online — the most widely used small business accounting software. Covers invoicing, payroll, bank reconciliation, reporting, and financial management. Required or preferred by many bookkeeping and accounting employers.',
         durationMinutes: 50,
         questionCount: 50,
-        amountCents: CERTIPORT_EXAMS.quickbooks.price * 100,
+        // Availability and price require an exact reviewed exam-only product.
       },
       {
         name: 'Entrepreneurship & Small Business (ESB)',
@@ -293,7 +299,7 @@ export const CERT_PROVIDERS: Record<string, CertProvider> = {
           'Covers the fundamentals of starting and running a small business — business planning, marketing, financial management, and operations. Recognized by the Kauffman Foundation. Useful for aspiring entrepreneurs and small business employees.',
         durationMinutes: 50,
         questionCount: 50,
-        amountCents: CERTIPORT_EXAMS.esb.price * 100,
+        // Availability and price require an exact reviewed exam-only product.
       },
       {
         name: 'IC3 Digital Literacy',
@@ -301,7 +307,7 @@ export const CERT_PROVIDERS: Record<string, CertProvider> = {
           'Globally recognized digital literacy certification covering computer hardware, software, internet use, and online communication. Three modules: Computing Fundamentals, Key Applications, and Living Online. Widely accepted as proof of basic computer competency for employment and education.',
         durationMinutes: 45,
         questionCount: 45,
-        amountCents: CERTIPORT_EXAMS.ic3.price * 100,
+        // Availability and price require an exact reviewed exam-only product.
       },
       {
         name: 'Adobe Certified Professional',
@@ -309,7 +315,7 @@ export const CERT_PROVIDERS: Record<string, CertProvider> = {
           'Validates creative skills in Adobe applications — Photoshop, Illustrator, InDesign, Premiere Pro, and After Effects. Performance-based exam completed inside the Adobe application. Recognized by creative agencies, marketing departments, and media companies.',
         durationMinutes: 50,
         questionCount: 40,
-        amountCents: CERTIPORT_EXAMS.adobe.price * 100,
+        // Availability and price require an exact reviewed exam-only product.
       },
       {
         name: 'CompTIA A+ · Network+ · Security+',
@@ -317,7 +323,7 @@ export const CERT_PROVIDERS: Record<string, CertProvider> = {
           'Industry-standard IT certifications. A+ covers hardware and OS troubleshooting (entry-level IT support). Network+ covers networking concepts, protocols, and infrastructure. Security+ covers cybersecurity fundamentals and is DoD 8570 approved — required for many federal IT roles.',
         durationMinutes: 90,
         questionCount: 90,
-        amountCents: CERTIPORT_EXAMS.comptia.price * 100,
+        // Availability and price require an exact reviewed exam-only product.
       },
     ],
     verifyUrl: 'https://certiport.pearsonvue.com/Locator',

@@ -220,7 +220,7 @@ describe('Hvac3dTaskPlayer with a real library scene through the adapter', () =>
         courseId={courseId}
         lessonId={definition.lessonId}
         simulationId={definition.id}
-        renderScene={(props) => renderHvac3dScene('manifold-gauge-set', props)}
+        renderScene={(props) => <Hvac3dSceneRenderer {...props} sceneId="manifold-gauge-set" />}
         onStateChange={selectWhenReady}
       />,
     );

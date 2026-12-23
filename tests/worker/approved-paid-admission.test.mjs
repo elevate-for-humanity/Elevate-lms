@@ -310,3 +310,37 @@ test('direct-course fallback stays suppressed for non-funded program failures', 
   };
   assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([wioaNoAccess], direct), 'student-1'), false);
 });
+
+// Owner rule (Dec 22, 2026): a student who finishes their program keeps
+// dashboard and career-services access. Completion changes only the
+// status prong; every other prong (access granted and active, payment or
+// verified funding, approval, no revocation timestamps) still applies.
+test('a completed enrollment keeps the learner admitted', async () => {
+  const completed = { ...valid, status: 'completed' };
+  assert.equal(isApprovedPaidEnrollment(completed), true);
+  assert.deepEqual(diagnoseEnrollmentAdmission(completed), []);
+  assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([completed]), 'student-1'), true);
+  // A state-funded (WIOA) completer is admitted on the funding source
+  // alone, exactly like an active state-funded row.
+  const wioaCompleted = {
+    ...valid, status: 'completed', funding_source: 'wioa', funding_verified: true,
+    payment_status: null,
+  };
+  assert.equal(isApprovedPaidEnrollment(wioaCompleted), true);
+  assert.deepEqual(diagnoseEnrollmentAdmission(wioaCompleted), []);
+  assert.equal(await hasApprovedPaidLearnerEnrollment(mockDb([wioaCompleted]), 'student-1'), true);
+});
+
+test('completion does not rescue a revoked, refunded, or ungranted enrollment', () => {
+  const completed = { ...valid, status: 'completed' };
+  for (const field of ['revoked_at', 'cancelled_at', 'suspended_at', 'refunded_at']) {
+    assert.equal(isApprovedPaidEnrollment({ ...completed, [field]: '2026-11-18T02:00:00Z' }), false, field);
+  }
+  assert.equal(isApprovedPaidEnrollment({ ...completed, access_granted_at: null }), false);
+  assert.equal(isApprovedPaidEnrollment({ ...completed, access_status: 'pending' }), false);
+  assert.equal(isApprovedPaidEnrollment({ ...completed, payment_status: 'pending' }), false);
+  assert.deepEqual(
+    diagnoseEnrollmentAdmission({ ...completed, access_granted_at: null }),
+    ['access_granted_at_missing'],
+  );
+});

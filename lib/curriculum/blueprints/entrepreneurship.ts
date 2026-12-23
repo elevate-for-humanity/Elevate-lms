@@ -8,6 +8,7 @@
  * reproduce, or embed CCI Learning/XED/GMetrix proprietary course content.
  */
 import type { CredentialBlueprint } from './types';
+import { certiportCodesForProgram } from '../../partners/certiport-exam-policy';
 
 const lesson = (
   slug: string,
@@ -42,7 +43,7 @@ export const entrepreneurshipBlueprint: CredentialBlueprint = {
   status: 'active',
   socCode: '11-1021.00',
   trackVariants: ['esb-v2-us'],
-  certiportExamCodes: ['ESB-V2-US', 'ESB'],
+  certiportExamCodes: certiportCodesForProgram('entrepreneurship'),
   skipLqs: true,
 
   certificationPathway: {

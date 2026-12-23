@@ -252,53 +252,25 @@ async function assignCaseManager(params: Params, db: SupabaseClient): Promise<Ex
 }
 
 async function scheduleExam(params: Params, db: SupabaseClient): Promise<ExecuteResult> {
-  const {
-    userId, firstName, lastName, email, examType, examName,
-    preferredDate, preferredTime, notes,
-  } = params as {
-    userId?: string;
-    firstName: string;
-    lastName: string;
-    email: string;
-    examType: string;
-    examName?: string;
-    preferredDate: string;
-    preferredTime?: string;
-    notes?: string;
+  const { userId, authorizationId, selectionId, preferredDate, preferredTime, testingCenter, confirmationNumber } = params as {
+    userId?: string; authorizationId?: string; selectionId?: string; preferredDate?: string; preferredTime?: string;
+    testingCenter?: string; confirmationNumber?: string;
   };
-
-  if (!firstName || !lastName || !email) {
-    return { success: false, message: 'firstName, lastName, and email are required to schedule an exam.' };
-  }
-  if (!examType) return { success: false, message: 'examType is required.' };
-  if (!preferredDate) return { success: false, message: 'preferredDate is required (YYYY-MM-DD).' };
-
-  const { data, error } = await db
-    .from('exam_bookings')
-    .insert({
-      user_id: userId ?? null,
-      first_name: firstName,
-      last_name: lastName,
-      email,
-      exam_type: examType,
-      exam_name: examName ?? examType,
-      preferred_date: preferredDate,
-      preferred_time: preferredTime ?? null,
-      notes: notes ?? 'Scheduled via Ellie',
-      status: 'pending',
-      payment_status: 'unpaid',
-      booking_type: 'individual',
-    })
-    .select('id, confirmation_code')
-    .single();
-
-  if (error) throw new Error(`Failed to create exam booking: ${error.message}`);
-
-  return {
-    success: true,
-    message: `Exam booking created for ${firstName} ${lastName} — ${examName ?? examType} on ${preferredDate}.`,
-    data: { bookingId: data?.id, confirmationCode: data?.confirmation_code },
+  if (!userId || !authorizationId || !preferredDate) return {
+    success: false,
+    message: 'Verify the student’s enrolled course and exact exam in the Testing Center first. A verified authorization and preferred date are required to schedule.',
   };
+  const authorization = await db.from('exam_authorizations').select('id,user_id').eq('id',authorizationId).eq('user_id',userId).maybeSingle();
+  if (authorization.error || !authorization.data || authorization.data.user_id !== userId) return { success:false,message:'The examination authorization does not belong to the selected student.' };
+  const result = await db.rpc('schedule_verified_exam', {
+    p_auth_id: authorizationId, p_selection_id: selectionId || null, p_date: preferredDate,
+    p_time: preferredTime || null, p_center: testingCenter || null, p_confirmation: confirmationNumber || null,
+  });
+  if (result.error || !result.data) return {
+    success: false,
+    message: 'The exam could not be scheduled. The testing team must verify the enrollment, exact exam, authorization and voucher.',
+  };
+  return { success: true, message: 'The verified exam was scheduled.', data: { scheduleId: result.data } };
 }
 
 async function cancelExam(params: Params, db: SupabaseClient): Promise<ExecuteResult> {

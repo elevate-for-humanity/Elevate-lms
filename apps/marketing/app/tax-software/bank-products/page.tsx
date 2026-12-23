@@ -1,6 +1,6 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
-import { TAX_PAYMENT_SETUP } from '@/lib/tax-software/refund-payment';
+import { EPS_APPROVED_ARTWORK, TAX_PAYMENT_SETUP } from '@/lib/tax-software/refund-payment';
 import { TaxSiteShell, taxButton } from '../_components/TaxSiteShell';
 export const metadata: Metadata = {
   title: 'Payment & Refund Options | Supersonic Fast Cash',
@@ -89,6 +89,30 @@ export default function BankProducts() {
                 >
                   Read current EPS terms
                 </a>
+              </div>
+              <div className="mt-8 border-t border-blue-100 pt-6">
+                <h3 className="text-xl font-bold">Approved EPS materials for our office</h3>
+                <p className="mt-3 leading-7">
+                  These are EPS Financial&rsquo;s own approved print materials for the 2027 tax
+                  season, provided unmodified for display in our office. Download or print the
+                  piece you need.
+                </p>
+                <ul className="mt-4 space-y-3">
+                  {EPS_APPROVED_ARTWORK.map((item) => (
+                    <li key={item.file} className="flex flex-wrap items-baseline gap-x-3">
+                      <span className="font-bold text-[#073ca2]">{item.category}:</span>
+                      <a
+                        href={item.href}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="underline"
+                      >
+                        {item.name}
+                      </a>
+                      <span className="text-sm text-slate-600">PDF</span>
+                    </li>
+                  ))}
+                </ul>
               </div>
             </section>
           )}

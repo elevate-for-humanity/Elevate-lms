@@ -133,6 +133,7 @@ export const DEFAULT_NAV: NavSection[] = [
       { label: 'Skills', href: '/staff-portal/skills' },
       { label: 'QA Checklist', href: '/staff-portal/qa-checklist' },
       { label: 'Customer Service', href: '/staff-portal/customer-service' },
+      { label: 'User Management', href: '/staff-portal/users' },
     ],
   },
   {

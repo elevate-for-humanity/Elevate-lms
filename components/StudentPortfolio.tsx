@@ -55,16 +55,16 @@ export function StudentPortfolio() {
   );
   const [selectedCategory, setSelectedCategory] = useState<string>('all');
   const [student, setStudent] = useState({
-    name: 'Jordan Martinez',
-    title: 'Full-Stack Developer',
-    bio: 'Passionate software developer with expertise in web technologies.',
-    email: 'jordan.martinez@example.com',
-    phone: PLATFORM_DEFAULTS.supportPhone,
-    location: 'San Francisco, CA',
+    name: '',
+    title: '',
+    bio: '',
+    email: '',
+    phone: '',
+    location: '',
     linkedin: '',
     github: '',
     portfolio: '',
-    avatar: 'https://api.dicebear.com/7.x/avataaars/svg?seed=Jordan',
+    avatar: '/images/avatar-default.svg',
   });
   const [_projects, setProjects] = useState<Project[]>([]);
   const [skills, setSkills] = useState<Skill[]>([]);

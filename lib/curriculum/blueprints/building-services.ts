@@ -60,7 +60,7 @@ export const buildingServicesBlueprint: CredentialBlueprint = {
     template: 'elevate-slide',
     instructorName: 'Marcus Johnson',
     instructorTitle: 'Building Services Supervisor',
-    instructorImagePath: 'https://example.com/default-instructor.jpg',
+    instructorImagePath: '/images/team/instructors/instructor-default.jpg',
     topBarColor: '#0891b2',
     accentColor: '#06b6d4',
     backgroundColor: '#0f172a',

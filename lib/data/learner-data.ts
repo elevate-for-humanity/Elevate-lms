@@ -144,7 +144,7 @@ export function getLearnerDashboardData(userId?: string): LearnerDashboardData {
       name: 'Darius Williams',
       email: 'd.williams@email.com',
       avatar: null,
-      phone: '(317) 555-0142',
+      phone: '',
       enrolledAt: startDate.toISOString(),
     },
     program: {

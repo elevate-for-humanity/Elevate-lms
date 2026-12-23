@@ -18,7 +18,7 @@ export const ORG = {
   operator: '2Exclusive LLC-S',
   website: PLATFORM_DEFAULTS.siteUrl,
   email: 'info@elevateforhumanity.org',
-  phone: '(317) 555-0100',
+  phone: PLATFORM_DEFAULTS.supportPhone,
   address: 'Indianapolis, IN',
   logoUrl: '/images/logo.png',
   // Absolute URL for emails (images must be absolute in email HTML)

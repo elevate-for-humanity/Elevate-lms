@@ -60,7 +60,7 @@ export const culinaryBlueprint: CredentialBlueprint = {
     template: 'elevate-slide',
     instructorName: 'Chef Angela Rodriguez',
     instructorTitle: 'Instructor',
-    instructorImagePath: 'https://example.com/default-instructor.jpg',
+    instructorImagePath: '/images/team/instructors/instructor-default.jpg',
     topBarColor: '#ea580c',
     accentColor: '#fb923c',
     backgroundColor: '#1c1917',

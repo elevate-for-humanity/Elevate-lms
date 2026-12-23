@@ -47,7 +47,7 @@ export const estheticianBlueprint: CredentialBlueprint = {
     template: 'elevate-slide',
     instructorName: 'Sarah Chen',
     instructorTitle: 'Instructor',
-    instructorImagePath: 'https://example.com/default-instructor.jpg',
+    instructorImagePath: '/images/team/instructors/instructor-default.jpg',
     topBarColor: '#ec4899',
     accentColor: '#f472b6',
     backgroundColor: '#1e1b4b',

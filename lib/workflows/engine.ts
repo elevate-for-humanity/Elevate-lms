@@ -364,7 +364,7 @@ async function execStep(
     case 'update_record': return execUpdateRecord(step.action_config, ctx);
     case 'ai_action': return execAiAction(step.action_config, ctx);
     default:
-      return { ok: false, output: { error: `action_type '${step.action_type}' is not implemented` } };
+      return { ok: false, output: { error: `action_type '${step.action_type}' is not supported by the workflow engine` } };
   }
 }
 

@@ -12,6 +12,7 @@
 
 import { NextRequest, NextResponse } from 'next/server';
 import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
+import { getAdminClient } from '@/lib/supabase/admin';
 
 const CREDENTIAL_ENGINE_API = 'https://credentialengine.org/api/';
 
@@ -19,35 +20,75 @@ export async function GET(request: NextRequest) {
   const auth = await apiRequireDevStudio(request);
   if (auth.error) return auth.error;
 
-  const { searchParams } = new URL(request.url);
-  const action = searchParams.get('action');
-
   const apiKey = process.env.CREDENTIAL_ENGINE_API_KEY;
+  const db = await getAdminClient();
+  if (!db) {
+    return NextResponse.json(
+      { error: 'Credential Engine configuration is unavailable' },
+      { status: 503 },
+    );
+  }
+
+  const { data, error } = await db
+    .from('platform_settings')
+    .select('value')
+    .eq('key', 'CREDENTIAL_ENGINE_STATUS')
+    .maybeSingle();
+
+  if (error) {
+    return NextResponse.json(
+      { error: 'Credential Engine configuration could not be read' },
+      { status: 503 },
+    );
+  }
+
+  let stored: Record<string, unknown> = {};
+  if (data?.value) {
+    try {
+      const parsed = JSON.parse(data.value);
+      if (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) {
+        stored = parsed as Record<string, unknown>;
+      }
+    } catch {
+      stored = {};
+    }
+  }
+
+  const configured = Boolean(apiKey);
+  const status = typeof stored.status === 'string'
+    ? stored.status
+    : configured ? 'configured' : 'pending_approval';
+  const capabilities = stored.capabilities && typeof stored.capabilities === 'object'
+    ? stored.capabilities
+    : {
+        publishing: configured ? 'configured' : 'Pending approval',
+        consuming: configured ? 'configured' : 'Pending approval',
+        competencyFrameworks: {
+          published: 0,
+          limit: configured ? 'Unlimited' : 'Unlimited when approved',
+        },
+      };
+  const organization = stored.organization && typeof stored.organization === 'object'
+    ? stored.organization
+    : {
+        name: 'Elevate for Humanity',
+        id: '34772',
+        website: 'https://www.elevateforhumanity.org',
+        description: 'CREDENTILING STATE WORKFORCE PROGRAMS',
+        ctid: 'ce-6e3defc7-c349-4d16-aadb-35f02c998758',
+      };
 
   return NextResponse.json({
-    status: 'pending_approval',
-    organization: {
-      name: 'Elevate for Humanity',
-      id: '34772',
-      website: 'https://www.elevateforhumanity.org',
-      description: 'CREDENTILING STATE WORKFORCE PROGRAMS',
-      ctid: 'ce-6e3defc7-c349-4d16-aadb-35f02c998758',
-    },
-    capabilities: {
-      publishing: 'Pending approval',
-      consuming: 'Pending approval',
-      competencyFrameworks: {
-        published: 50,
-        limit: 'Unlimited when approved',
-      },
-    },
-    apiKeyConfigured: !!apiKey,
+    status,
+    organization,
+    capabilities,
+    apiKeyConfigured: configured,
     endpoints: {
       credentialSearch: 'https://credentialengine.org/credentialregistry/',
       frameworkPublishing: 'https://credentialengine.org/publisher/',
       documentation: 'https://credentialengine.org/developers/',
     },
-    nextSteps: apiKey ? null : [
+    nextSteps: configured ? null : [
       '1. Wait for organization approval',
       '2. Receive API key via email',
       '3. Add CREDENTIAL_ENGINE_API_KEY to secrets',

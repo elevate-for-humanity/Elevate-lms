@@ -54,6 +54,7 @@ export interface CurriculumPackageOptions {
     }[];
   }[];
   instructorName?: string;
+  instructorEmail?: string;
   gradingPolicy?: { component: string; weight: number }[];
   attendancePolicy?: string;
 }
@@ -191,7 +192,7 @@ Generate a complete syllabus as JSON:
   "technicalRequirements": ["string"],
   "instructorInformation": {
     "name": "${options.instructorName || 'TBD'}",
-    "email": "instructor@example.com",
+    "email": "${options.instructorEmail || ''}",
     "officeHours": "string (optional)"
   },
   "courseSchedule": [

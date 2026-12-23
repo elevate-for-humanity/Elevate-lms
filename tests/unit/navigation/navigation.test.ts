@@ -5,9 +5,11 @@ describe('public navigation discoverability', () => {
   it('keeps a compact menu and makes founder and staff discoverable', () => {
     // Cap raised 8 -> 9 on Dec 13, 2026: Elizabeth Greene directed a
     // visible top-level Micro Courses link (pinned by
-    // tests/microcourses-flow.node.test.mjs). The cap still guards against
+    // tests/microcourses-flow.node.test.mjs). Raised 9 -> 10 on Dec 23,
+    // 2026: she directed the Prestige Elevation Hub build with a top-level
+    // Prestige Elevation Hub link (PR #3466). The cap still guards against
     // unbounded top-level growth beyond the directed set.
-    expect(NAV_ITEMS.length).toBeLessThanOrEqual(9);
+    expect(NAV_ITEMS.length).toBeLessThanOrEqual(10);
     const about = NAV_ITEMS.find(item => item.id === 'about');
     expect(about?.subItems).toEqual(expect.arrayContaining([
       expect.objectContaining({ href: '/about/team' }),

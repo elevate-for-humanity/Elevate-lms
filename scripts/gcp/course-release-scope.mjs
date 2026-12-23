@@ -51,6 +51,7 @@ export const workerSourcePatterns=Object.freeze([
   "packages/ultimate-course-worker/**",
   "packages/bounded-picomatch-2/**",
   "packages/bounded-picomatch-4/**",
+  "packages/bounded-domutils-3/**",
   "scripts/gcp/preflight-billing.mjs",
   "scripts/gcp/preflight-billing.test.mjs",
   "Dockerfile.ultimate-worker",

@@ -14,12 +14,15 @@ function fixture(body,{classification='write',httpStatus=200,raw=false}={}) {
   const db={from:()=>({insert:row=>{rows.push(row);return {select:()=>({maybeSingle:async()=>({data:{id:'receipt'}})})};}})};
   const factory=new Function('NextRequest','requireAdminClient','emitPlatformEvent','logger',
     'getPlatformHealth','getGitHubToken','dispatchGoogleDeployment','canAgentUseTool','getAITool','fetch',
+    'authorizeAgentWrite','canResolveZoraCorrection',
     compile(source)+'\nreturn executeRegisteredAITool;');
   const execute=factory(Request,async()=>db,async(_db,event)=>{events.push(event);return {id:'event'};},
     {warn(){},error(){}},async()=>({}),async()=>null,async()=>({}),()=>true,()=>tool,
     async(url,init)=>{calls.push({url,init});return raw
       ? new Response(body,{status:httpStatus,headers:{'content-type':'application/json'}})
-      : Response.json(body,{status:httpStatus});});
+      : Response.json(body,{status:httpStatus});},
+    ()=>({allowed:true,scope:null,code:'AGENT_WRITE_ALLOWED',reason:''}),
+    ()=>({allowed:true,scope:'compliance_corrections',code:'ZORA_CORRECTION_VERIFIED',reason:''}));
   return {rows,events,calls,run:()=>execute(tool.name,{},{
     agent:'PARIS',actorId:'operator',actorRoles:['admin'],
     adminOrigin:'https://admin.invalid',appOrigin:'https://app.invalid',

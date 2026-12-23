@@ -59,7 +59,7 @@ for (const route of [
     if (route === '/programs/bookkeeping') {
       expect(response?.status()).toBe(200);
       const main = page.getByRole('main').first();
-      await expect(main.getByRole('heading', { name: 'Financial Literacy/Bookkeeping', exact: true })).toBeVisible();
+      await expect(main.getByRole('heading', { name: 'Bookkeeping / Financial Literacy', exact: true })).toBeVisible();
       await expect(main.getByRole('heading', { name: 'Program outline', exact: true })).toBeVisible();
       await expect(main.getByText('New enrollment for this offering is currently closed.', { exact: false })).toBeVisible();
     }

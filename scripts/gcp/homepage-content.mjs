@@ -7,7 +7,7 @@ export function assertBookkeepingNavigationContract(html) {
   const page = load(html);
   page('script,style,template').remove();
   const links = page('a[href="/programs/bookkeeping"]').filter((_, node) =>
-    /(?:Financial Literacy\s*\/\s*Bookkeeping|Bookkeeping\s*&\s*Financial Literacy)/i.test(page(node).text()));
+    /(?:Bookkeeping\s*\/\s*Financial Literacy|Financial Literacy\s*\/\s*Bookkeeping|Bookkeeping\s*&\s*Financial Literacy)/i.test(page(node).text()));
   assert.ok(links.length, 'Approved Bookkeeping information link is missing');
 }
 
@@ -16,7 +16,7 @@ export function assertBookkeepingSpotlightContract(html) {
   const page = load(html);
   page('script,style,template').remove();
   const main = page('main');
-  assert.match(main.find('h1').text(), /Financial Literacy\/Bookkeeping/,
+  assert.match(main.find('h1').text(), /Bookkeeping \/ Financial Literacy/,
     'The Bookkeeping program heading must render in main content');
   assert.match(main.find('h2').text(), /Program outline/, 'The Bookkeeping outline must render in main content');
   assert.ok(main.find('iframe[src^="https://open.spotify.com/embed/episode/5oL9hZPhgmCkXOliXYY15l"]').length,

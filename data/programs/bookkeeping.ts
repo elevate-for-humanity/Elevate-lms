@@ -4,15 +4,15 @@ import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 
 export const BOOKKEEPING: ProgramSchema = {
   slug: 'bookkeeping',
-  title: 'Financial Literacy/Bookkeeping',
+  title: 'Bookkeeping / Financial Literacy',
   subtitle:
-    'Build practical financial confidence, bookkeeping, Excel, and QuickBooks skills in one Accounting & Financial Empowerment Career Pathway.',
+    'Build practical financial confidence, bookkeeping, Excel, and QuickBooks skills in one 8-week Bookkeeping / Financial Literacy pathway.',
   sector: 'business',
   category: 'Accounting & Finance',
   programType: 'workforce',
 
   heroImage: '/images/programs/accounting-financial-empowerment-hero.png',
-  heroImageAlt: 'Elevate Accounting and Financial Empowerment Career Pathway Program overview',
+  heroImageAlt: 'Elevate Bookkeeping / Financial Literacy Program overview',
   videoSrc: '/videos/career-services-hero.mp4',
 
   deliveryMode: 'hybrid',
@@ -302,12 +302,12 @@ export const BOOKKEEPING: ProgramSchema = {
   breadcrumbs: [
     { label: 'Home', href: '/' },
     { label: 'Programs', href: '/programs' },
-    { label: 'Financial Literacy/Bookkeeping' },
+    { label: 'Bookkeeping / Financial Literacy' },
   ],
 
-  metaTitle: 'Financial Literacy/Bookkeeping | Intuit Certified Bookkeeping Professional | Indianapolis',
+  metaTitle: 'Bookkeeping / Financial Literacy | Intuit Certified Bookkeeping Professional | Indianapolis',
   metaDescription:
-    'Financial Literacy/Bookkeeping Career Pathway combining personal finance, bookkeeping, Excel, and QuickBooks skills, with preparation for the Intuit Certified Bookkeeping Professional credential.',
+    'Bookkeeping / Financial Literacy pathway combining personal finance, bookkeeping, Excel, and QuickBooks skills, with preparation for the Intuit Certified Bookkeeping Professional credential.',
 
 
   funding: {

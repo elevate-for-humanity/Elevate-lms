@@ -328,6 +328,12 @@ export default async function EmployerDashboardOrchestrated() {
               >
                 Apprenticeships
               </Link>
+              <Link
+                href="/employer/billing"
+                className="block w-full text-center px-4 py-3 bg-slate-200 text-black rounded-lg font-semibold hover:bg-slate-300"
+              >
+                Billing &amp; Invoices
+              </Link>
             </div>
           </div>
         </div>

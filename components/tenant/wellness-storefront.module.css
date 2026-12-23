@@ -72,3 +72,6 @@
 .store .dialog::backdrop{background:#17151288}
 .store .filmGrid video{background:#171512}
 .store .slideControls button[aria-pressed=true]{background:#211c16;color:#fff8e8}
+
+.upcLine{font-size:11px;letter-spacing:.08em;color:#636b5f;margin:0 0 6px}
+.stockLine{font-size:12px;font-weight:700;color:var(--ink);margin:0 0 10px}

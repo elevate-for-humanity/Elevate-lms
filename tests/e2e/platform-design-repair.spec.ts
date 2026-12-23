@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { isWithdrawnProgramRequest } from '../../lib/programs/withdrawn-programs.mjs';
 import { observeDocumentStability } from './helpers/document-stability';
+import { getWithRestartTolerance, gotoWithRetry, isRestartTransient, waitForServerReady } from '../helpers';
 
 test('startup monitor permits same-document history updates and detects real reloads', async ({
   page,
@@ -40,7 +41,20 @@ for (const route of [
     // Wait for that destination, including its first development compilation.
     // The first route can include cold Next.js compilation before hydration enables navigation.
     test.setTimeout(90000);
-    const response = await page.goto(route, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    // A dev-server heap-threshold restart landing on this opening goto
+    // (playwright.config.ts, DEV_SERVER_HEAP_MB) failed the check before
+    // any assertion in the desktop shard. One wait-and-retry on a
+    // restart-transient error only, after the server answers again —
+    // the same handling public-site.spec.ts gives its opening gotos.
+    // Assertions below run on the final response unchanged.
+    let response;
+    try {
+      response = await page.goto(route, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    } catch (error) {
+      if (!isRestartTransient(error)) throw error;
+      if (!(await waitForServerReady(page, null))) throw error;
+      response = await page.goto(route, { waitUntil: 'domcontentloaded', timeout: 90000 });
+    }
     if (isWithdrawnProgramRequest(route, null)) {
       expect(response?.status()).toBe(410);
       expect(response?.headers()['x-robots-tag']).toContain('noindex');
@@ -169,7 +183,7 @@ test('closed bookkeeping application and enrollment entry points return 410', as
     '/api/enroll/program/bookkeeping',
     '/api/enroll/program/bd503ebf-d8e1-4c79-9efe-a72c001589b4',
   ]) {
-    const response = await request.get(path, { maxRedirects: 0 });
+    const response = await getWithRestartTolerance(request, path, { maxRedirects: 0 });
     expect(response.status(), path).toBe(410);
     expect(response.headers()['cache-control'], path).toBe('no-store');
   }
@@ -177,7 +191,7 @@ test('closed bookkeeping application and enrollment entry points return 410', as
 
 
 test('header controls remain unobscured across drawer and desktop transitions', async ({ page }) => {
-  await page.goto('/', { waitUntil: 'domcontentloaded' });
+  await gotoWithRetry(page, '/');
   await page.evaluate(() => document.fonts.ready.then(() => undefined));
   const header = page.locator('header[data-site-header]');
   const nav = header.getByRole('navigation', { name: 'Main navigation', exact: true });

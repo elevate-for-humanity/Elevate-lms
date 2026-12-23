@@ -1,6 +1,12 @@
 import { appOrigin } from './helpers/app-origins';
+import { gotoWithRetry } from '../helpers';
 import { expect, test, type Page } from '@playwright/test';
 
+// Opening navigations use gotoWithRetry (tests/helpers.ts): a marketing
+// dev-server heap-threshold restart landing on the opening goto failed
+// these tests before any assertion in the desktop shard. Only the
+// navigation earns the restart tolerance; playback assertions are
+// unchanged and a restart mid-playback still fails in full.
 const website = `${appOrigin('marketing')}/programs/hvac-technician`;
 const selector = 'video[data-hvac-program-video="20261029"]';
 type PlaybackEvidence = {
@@ -32,7 +38,7 @@ test('the HVAC program film plays all 96 seconds after the visitor presses play'
     document.addEventListener('playing', observe, true);
     document.addEventListener('timeupdate', observe, true);
   }, selector);
-  const response = await page.goto(website, { waitUntil: 'domcontentloaded' });
+  const response = await gotoWithRetry(page, website);
   expect(response?.status()).toBe(200);
   const video = page.locator(selector);
   await expect(video).toBeVisible();
@@ -84,7 +90,7 @@ test('the HVAC program film plays all 96 seconds after the visitor presses play'
 
 test('optional assistance and installation do not cover the HVAC film or controls', async ({ page }, testInfo) => {
   const pageErrors = trackPageErrors(page);
-  await page.goto(website, { waitUntil: 'domcontentloaded' });
+  await gotoWithRetry(page, website);
   await expect(page.locator(selector)).toBeVisible();
   await page.locator(selector).evaluate(element => element.scrollIntoView({ block: 'end' }));
   // Cover the delayed iOS install promotion as well as the initial page load.
@@ -106,7 +112,7 @@ test('optional assistance and installation do not cover the HVAC film or control
 
 test('HVAC native media supports sound, pause, and resume', async ({ page }, testInfo) => {
   const pageErrors = trackPageErrors(page);
-  await page.goto(website, { waitUntil: 'domcontentloaded' });
+  await gotoWithRetry(page, website);
   const video = page.locator(selector);
   await expect.poll(() => video.evaluate((element: HTMLVideoElement) => element.readyState), { timeout: 15000 }).toBeGreaterThanOrEqual(1);
   await video.scrollIntoViewIfNeeded();
@@ -138,7 +144,7 @@ test('HVAC native media supports sound, pause, and resume', async ({ page }, tes
 test('HVAC poster remains available when the video request fails', async ({ page }, testInfo) => {
   const pageErrors = trackPageErrors(page);
   await page.route('**/videos/hvac-recruitment-20261029.mp4', route => route.abort('failed'));
-  await page.goto(website, { waitUntil: 'domcontentloaded' });
+  await gotoWithRetry(page, website);
   const video = page.locator(selector);
   await expect(video).toBeVisible();
   const poster = await video.getAttribute('poster');

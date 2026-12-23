@@ -14,15 +14,27 @@
 
 import { test, expect } from '@playwright/test';
 import { peerOrigin } from './helpers/app-origins';
+import { getWithRestartTolerance, gotoWithRetry } from '../helpers';
 
 const BASE = process.env.APP_URL?.replace(/\/+$/, '') || peerOrigin('marketing');
 const LMS = peerOrigin('lms');
 
 // ─── helpers ─────────────────────────────────────────────────────────────────
 
+// Navigations and API GETs in this spec go through the shared
+// restart-tolerance helpers (tests/helpers.ts): this spec's 75 cases run
+// in the desktop shard where the marketing dev server's heap-threshold
+// restart lands late (playwright.config.ts, DEV_SERVER_HEAP_MB), and
+// bare gotos/GETs refused mid-restart failed tests before any assertion
+// — the failure mode documented across public-site.spec.ts and
+// program-holder.spec.ts. Only restart-transient transport errors earn
+// a wait-and-retry, after the origin answers /api/version again; every
+// assertion runs on the final response unchanged, and POST submissions
+// are never replayed.
+
 /** Assert a page loads without a server error (not 404 or 5xx). */
 async function expectPageOk(page: any, path: string) {
-  const res = await page.goto(`${BASE}${path}`);
+  const res = await gotoWithRetry(page, `${BASE}${path}`);
   const status = res?.status() ?? 200;
   expect(status, `${path} returned ${status}`).not.toBe(404);
   expect(status, `${path} server error`).toBeLessThan(500);
@@ -30,7 +42,7 @@ async function expectPageOk(page: any, path: string) {
 
 /** Assert an auth-gated page either renders content or redirects to /login. */
 async function expectAuthGated(page: any, path: string) {
-  await page.goto(`${BASE}${path}`);
+  await gotoWithRetry(page, `${BASE}${path}`);
   const url = page.url();
   const isOnLoginOrPage = url.includes('/login') || url.includes(path) || url.includes('/signin');
   expect(isOnLoginOrPage, `${path} should redirect to login or render — got ${url}`).toBe(true);
@@ -112,7 +124,7 @@ test.describe('Barber Apprenticeship — student flow', () => {
   });
 
   test('enrollment status requires the owning learner session', async ({ page }) => {
-    await page.goto(`${BASE}/programs/barber-apprenticeship/enrollment-success`);
+    await gotoWithRetry(page, `${BASE}/programs/barber-apprenticeship/enrollment-success`);
     await page.waitForURL(/\/login\?/);
     const destination = new URL(page.url()).searchParams.get('redirect');
     expect(destination).toBe('/programs/barber-apprenticeship/enrollment-success');
@@ -133,7 +145,7 @@ test.describe('Beauty apprenticeships — canonical checkout handoff', () => {
 
   for (const { slug, label } of programs) {
     test(`${label} application preserves the paid-enrollment boundary`, async ({ page, request }) => {
-      const response = await page.goto(`${BASE}/programs/${slug}/apply`);
+      const response = await gotoWithRetry(page, `${BASE}/programs/${slug}/apply`);
       expect(response?.status() ?? 200).toBeLessThan(500);
 
       const enrollmentLink = page.getByRole('link', { name: /start enrollment application/i });
@@ -150,7 +162,7 @@ test.describe('Beauty apprenticeships — canonical checkout handoff', () => {
         enrollmentLink.click(),
       ]);
 
-      const pricing = await request.get(`${BASE}/api/programs/pricing?slug=${slug}`, {
+      const pricing = await getWithRestartTolerance(request, `${BASE}/api/programs/pricing?slug=${slug}`, {
         failOnStatusCode: false,
       });
       expect(pricing.status(), `${slug} pricing endpoint`).toBe(200);
@@ -173,7 +185,7 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
   for (const { slug, tuition } of programs) {
     test(`${slug}: the initial HTML and live calculator both agree with invoice pricing`, async ({ browser, page, request }) => {
       const url = `${BASE}/programs/${slug}`;
-      const pricing = await request.get(`${BASE}/api/programs/pricing?slug=${slug}`);
+      const pricing = await getWithRestartTolerance(request, `${BASE}/api/programs/pricing?slug=${slug}`);
       expect(pricing.ok()).toBe(true);
       const actualPricing = await pricing.json();
       expect(actualPricing.program_slug).toBe(slug);
@@ -188,7 +200,7 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
       const noScript = await browser.newContext({ javaScriptEnabled: false, serviceWorkers: 'block' });
       try {
         const ssrPage = await noScript.newPage();
-        const response = await ssrPage.goto(url, { waitUntil: 'domcontentloaded' });
+        const response = await gotoWithRetry(ssrPage, url);
         expect(response?.ok()).toBe(true);
         await expect(ssrPage.getByLabel('Down payment calculator', { exact: true })).toHaveValue('600');
         await expect(ssrPage.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
@@ -208,7 +220,7 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
       });
       try {
         const ssrPage = await preHydration.newPage();
-        const response = await ssrPage.goto(url, { waitUntil: 'domcontentloaded' });
+        const response = await gotoWithRetry(ssrPage, url);
         expect(response?.ok()).toBe(true);
         const input = ssrPage.getByRole('spinbutton', { name: 'Down payment calculator' });
         const due = ssrPage.getByText('Due today:', { exact: false });
@@ -231,7 +243,7 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
       });
       try {
         const pricingRequested = page.waitForRequest(r => new URL(r.url()).pathname === '/api/programs/pricing');
-        await page.goto(url, { waitUntil: 'domcontentloaded' });
+        await gotoWithRetry(page, url);
         await pricingRequested;
         const input = page.getByRole('spinbutton', { name: 'Down payment calculator' });
         const due = page.getByText('Due today:', { exact: false });
@@ -274,7 +286,7 @@ test.describe('Beauty apprenticeship deposits — SSR, hydration and safe handof
     await page.route('**/api/programs/pricing?slug=*', route => route.fulfill({
       status: 503, contentType: 'application/json', body: JSON.stringify({ error: 'Pricing temporarily unavailable.' }),
     }));
-    await page.goto(`${BASE}/programs/nail-technician-apprenticeship`, { waitUntil: 'domcontentloaded' });
+    await gotoWithRetry(page, `${BASE}/programs/nail-technician-apprenticeship`);
     await expect(page.getByText('Pricing temporarily unavailable.', { exact: true })).toBeVisible();
     await expect(page.getByRole('spinbutton', { name: 'Down payment calculator' })).toHaveValue('600');
     await expect(page.getByText('Due today:', { exact: false })).toContainText(/\$600(?:\.00)?$/);
@@ -562,7 +574,7 @@ test.describe('Apprenticeship API — auth + validation', () => {
   });
 
   test('apprentice program-slug returns data or auth error', async ({ request }) => {
-    const res = await request.get(`${LMS}/api/apprentice/program-slug`, {
+    const res = await getWithRestartTolerance(request, `${LMS}/api/apprentice/program-slug`, {
       failOnStatusCode: false,
     });
     expect([200, 401, 403]).toContain(res.status());

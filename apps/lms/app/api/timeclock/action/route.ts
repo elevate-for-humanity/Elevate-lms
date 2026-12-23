@@ -66,7 +66,9 @@ async function writeComplianceAlert(
         ? `No lunch break recorded for ${details.shift_hours}h shift`
         : alertType === 'excessive_lunch'
           ? `Lunch exceeded standard: ${details.lunch_minutes}min (standard ${details.standard_minutes}min)`
-          : alertType.replace(/_/g, ' ');
+          : alertType === 'timeclock_stale_open_punch'
+            ? `${details.stale_count} earlier shift(s) for ${details.student_name ?? details.apprentice_id} were never clocked out (${details.stale_work_dates}). Resolve with the apprentice schedule before crediting any hours.`
+            : alertType.replace(/_/g, ' ');
 
   const { error } = await db.from('admin_alerts').insert({
     alert_type: alertType,
@@ -706,6 +708,39 @@ async function _POST(request: NextRequest) {
         progressEntryId: newEntry.id,
         attemptedAt: newEntry.clock_in_at,
       }).catch((error) => logger.warn('[Timeclock] clock-in notification failed after shift saved', error));
+
+      // Stranded-punch surfacing (Dec 23, 2026): a prior-day punch that
+      // was never clocked out used to sit invisible forever — the
+      // same-day lookup above deliberately ignores historical drafts,
+      // the geofence auto-close only fires on a heartbeat for that same
+      // entry, and nothing else reconciled it (25 stranded punches
+      // across 5 apprentices, Nov 3 – Dec 18, 2026, including two of
+      // Reese Ewing's December shifts). Never invent a clock-out time
+      // and never auto-credit hours: surface each stranded punch to
+      // staff as a compliance alert so it is resolved with the
+      // apprentice's actual schedule, while the student is not blocked.
+      try {
+        const { data: stalePunches } = await db
+          .from('progress_entries')
+          .select('id, work_date, clock_in_at')
+          .eq('apprentice_id', apprentice.id)
+          .not('clock_in_at', 'is', null)
+          .is('clock_out_at', null)
+          .is('hour_entry_id', null)
+          .lt('work_date', serverDate)
+          .order('work_date', { ascending: true });
+        if (stalePunches && stalePunches.length > 0) {
+          await writeComplianceAlert(db, 'timeclock_stale_open_punch', {
+            apprentice_id: apprentice.id,
+            student_name: studentName,
+            stale_count: stalePunches.length,
+            stale_entry_ids: stalePunches.map((p: any) => p.id),
+            stale_work_dates: stalePunches.map((p: any) => p.work_date).join(', '),
+          });
+        }
+      } catch (staleError) {
+        logger.warn('[Timeclock] stale open-punch surfacing failed after clock-in saved', staleError);
+      }
 
       return NextResponse.json({
         success: true,

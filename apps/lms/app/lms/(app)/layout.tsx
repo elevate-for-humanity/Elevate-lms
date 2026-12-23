@@ -4,8 +4,12 @@ import { createClient } from '@/lib/supabase/server';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePortalPreviewSubject } from '@/lib/admin/portal-preview';
 import { redirect } from 'next/navigation';
-import { hasApprovedPaidLearnerEnrollment } from '@/lib/learner/approved-paid-admission.mjs';
+import {
+  hasApprovedPaidLearnerEnrollment,
+  hasCareerServicesEnrollment,
+} from '@/lib/learner/approved-paid-admission.mjs';
 import { isAdmissionRoute as isAdmissionRoutePath } from '@/lib/learner/admission-routes.mjs';
+import { isCareerServicesRoute as isCareerServicesRoutePath } from '@/lib/learner/career-services-routes.mjs';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { PreferenceApplier } from '@/components/lms/PreferenceSettings';
 
@@ -35,7 +39,15 @@ export default async function LearnerWorkspaceLayout({ children }: { children: R
     // An admin preview retains read-only access without granting learner rights.
     const isAdmissionRoute = isAdmissionRoutePath(pathname);
     if (user && !isAdmin && !isAdmissionRoute) {
-      const admitted = await hasApprovedPaidLearnerEnrollment(db, user.id);
+      // Career Services is not behind the paid-and-approved admission
+      // gate (owner rule, Dec 22, 2026): a signed-in learner with an
+      // active or completed enrollment that has not been revoked reaches
+      // the career home, resume builder, and job feed on the strength of
+      // the enrollment alone. Every other workspace route keeps the full
+      // gate below.
+      const admitted = isCareerServicesRoutePath(pathname)
+        ? await hasCareerServicesEnrollment(db, user.id)
+        : await hasApprovedPaidLearnerEnrollment(db, user.id);
       if (!admitted) redirect('/lms/access-pending');
     }
     const isDashboard = pathname === '/lms' || pathname === '/lms/dashboard';

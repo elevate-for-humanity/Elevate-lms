@@ -11,6 +11,9 @@ catalogs:
       version: 15.5.29
 
 overrides:
+  domutils@3: file:./packages/bounded-domutils-3
+  domutils@4: 4.1.2
+  es-toolkit@<1.53.1: 1.53.1
   '@grpc/grpc-js': 1.14.5
   '@huggingface/transformers>sharp': 0.35.5
   '@huggingface/transformers@3.8.1>onnxruntime-node': 1.24.3
@@ -23,7 +26,7 @@ overrides:
   '@vitest/mocker@>=2.1.0-beta.7 <4.1.12': '>=4.1.12'
   '@vitest/mocker@>=4.1.11 <4.1.12': '>=4.1.12'
   '@xmldom/xmldom@>=0.7.0 <0.9.0': 0.8.15
-  axios: ^1.15.2
+  axios: 1.21.0
   basic-ftp: ^6.0.0
   bn.js: 4.12.3
   body-parser@>=2.0.0 <2.4.0: 2.4.0
@@ -630,8 +633,8 @@ importers:
         specifier: ^4.12.1
         version: 4.13.0
       axios:
-        specifier: ^1.15.2
-        version: 1.20.0
+        specifier: 1.21.0
+        version: 1.21.0
       csv-parse:
         specifier: ^7.0.0
         version: 7.0.2
@@ -823,6 +826,18 @@ importers:
       fill-range:
         specifier: 7.1.1
         version: 7.1.1
+
+  packages/bounded-domutils-3:
+    dependencies:
+      dom-serializer:
+        specifier: ^2.0.0
+        version: 2.0.0
+      domelementtype:
+        specifier: ^2.3.0
+        version: 2.3.0
+      domhandler:
+        specifier: ^5.0.3
+        version: 5.0.3
 
   packages/bounded-picomatch-2: {}
 
@@ -1236,6 +1251,9 @@ packages:
 
   '@elevate/bounded-braces@file:packages/bounded-braces':
     resolution: {directory: packages/bounded-braces, type: directory}
+
+  '@elevate/bounded-domutils-3@file:packages/bounded-domutils-3':
+    resolution: {directory: packages/bounded-domutils-3, type: directory}
 
   '@elevate/bounded-picomatch-2@file:packages/bounded-picomatch-2':
     resolution: {directory: packages/bounded-picomatch-2, type: directory}
@@ -5368,8 +5386,8 @@ packages:
     resolution: {integrity: sha512-UzGt8zg7Ny8djbYMhxl2zuEevVa7r2gJjYY5Lwr1xM7+XU2nd6CkIWFTVcCIbAP63vSz71NaVyyuSk9lHKcy0A==}
     engines: {node: '>=4'}
 
-  axios@1.20.0:
-    resolution: {integrity: sha512-r8aOh8j9cGKpgQAqpzrUHnSIc6a59Y3Xf/cv8sy1DrHCkZHzQGEuoq1tARk6qSyDdtQGSDgpb9kFlruzPvrgwg==}
+  axios@1.21.0:
+    resolution: {integrity: sha512-YCzXMB53Q9PZBsh7yN7wtapit4WepwcHS2fP8QhGsBxSz5YtgYobV7GGlWlAJi+RxfU77GQTQi2DSLUma42EYA==}
 
   bail@2.0.2:
     resolution: {integrity: sha512-0xO6mYd7JB2YesxDKplafRpsiOzPt9V02ddPCLbY1xYGPOX24NTyN50qnUxgCPcSoYMhKpAuBTjQoRZCAkUDRw==}
@@ -6094,8 +6112,8 @@ packages:
   dom-serializer@2.0.0:
     resolution: {integrity: sha512-wIkAryiqt/nV5EQKqQpo3SToSOV9J0DnbJqwK7Wv/Trc92zIAYZ4FlMu+JPFW1DfGFt81ZTCGgDEabffXeLyJg==}
 
-  dom-serializer@3.1.1:
-    resolution: {integrity: sha512-4MEa38/QexBob6gFNwu+EGdWvhJ1OKuNwdYY3Y3NyeWDQfnGeDYQUDfIRzWu5B5gsv03so2Uxd28YC6zrsx3Lw==}
+  dom-serializer@3.2.0:
+    resolution: {integrity: sha512-qSwy2wBIDAEcElArdIvo2TIarfWJuyKrtmNFPQ43l3ADeEdvXxTcmjFKb+Xw+1ryolATMQLCsecVnypTnFeHKg==}
     engines: {node: '>=20.19.0'}
 
   dom-walk@0.1.2:
@@ -6122,11 +6140,8 @@ packages:
   dompurify@3.5.1:
     resolution: {integrity: sha512-9fRTM0QJhaSDzR2y4Ym59AW3J3wvNIsQrFQmDilCsExEA/Daks2t5UXh75tE38PB7v8S2/3+JP1UT89Zo9YvEg==}
 
-  domutils@3.2.2:
-    resolution: {integrity: sha512-6kZKyUajlDuqlHKVX1w7gyslj9MPIXzIFiz/rGu35uC1wMi+kMhQwGhl4lt9unC9Vb9INnY9Z3/ZA3+FhASLaw==}
-
-  domutils@4.0.2:
-    resolution: {integrity: sha512-qI4JLRKnSzqFqr7hAlS5xQDusBCjKSEG4t4+7aNrIQMHBcsC2TGEhuyABJdYkgSewL57PNLYEiibY2iPKhKpaA==}
+  domutils@4.1.2:
+    resolution: {integrity: sha512-oSgrKh9KaGyxAsJSThQksmgAExC1H+pns6jiR63KYshmOIO96L5mt77RwcjsVT9SyRH/AyjLOVqORK49HQ+XAg==}
     engines: {node: '>=20.19.0'}
 
   dot-case@3.0.4:
@@ -6218,10 +6233,6 @@ packages:
     resolution: {integrity: sha512-V0hjH4dGPh9Ao5p0MoRY6BVqtwCjhz6vI5LT8AJ55H+4g9/4vbHx1I54fS0XuclLhDHArPQCiMjDxjaL8fPxhw==}
     engines: {node: '>=0.12'}
 
-  entities@6.0.1:
-    resolution: {integrity: sha512-aN97NXWF6AWBTahfVOIrB/NShkzi5H7F9r1s9mD3cDj4Ko5f2qhhVoYMibXF7GlLveb/D2ioWay8lxI97Ven3g==}
-    engines: {node: '>=0.12'}
-
   entities@7.0.1:
     resolution: {integrity: sha512-TWrgLOFUQTH994YUyl1yT4uyavY5nNB5muff+RtWaqNVCAK408b5ZnnbNAUEWLTCpum9w6arT70i1XdQ4UeOPA==}
     engines: {node: '>=0.12'}
@@ -6290,8 +6301,8 @@ packages:
     resolution: {integrity: sha512-yPDz7wqpg1/mmHLmS3tcfTfbw5f1eryXvyghYBffGdERwe+mV7ZcWzTR8LR17Kvqt3qfPurjlonmnq3MKXIOXw==}
     engines: {node: '>= 0.4'}
 
-  es-toolkit@1.52.0:
-    resolution: {integrity: sha512-XTNEJQh1tY1ZJVcf6ayP/2n4ZPyaHlW2FWs7xvw5ddPuhUVjLD3olQVQS7kf58JbAB48iL0uL/jerTrjtV3lDA==}
+  es-toolkit@1.53.1:
+    resolution: {integrity: sha512-VhMc6IXmexu8iYFfL2aaAww6IvJTdHlqBLruLoEUs33YD4IcP5DdZcLOybMsMmmLsiy1c8PsiLsrM0DdIuuRUA==}
 
   es6-error@4.1.1:
     resolution: {integrity: sha512-Um/+FxMr9CISWh0bi5Zv0iOD+4cFh5qLeks1qhAopKVAJw3drgKbKySikp7wGhDL0HPeaja0P5ULZrxLkniUVg==}
@@ -8275,12 +8286,6 @@ packages:
 
   parse5-parser-stream@8.1.1:
     resolution: {integrity: sha512-hMcVbbUJcQmP8rURWUdYrT1flRiBiBVjq/RYGguJpDUgIXSqdYKlE0CxthmdMWoSlBAuL5bUBa73g0pttSy7Hw==}
-
-  parse5@7.3.0:
-    resolution: {integrity: sha512-IInvU7fabl34qmi9gY8XOVxhYyMyuH2xUNpb2q8/Y+7552KlejkRvqvD19nMoUW/uQGGbqNpA6Tufu5FL5BZgw==}
-
-  parse5@8.0.1:
-    resolution: {integrity: sha512-z1e/HMG90obSGeidlli3hj7cbocou0/wa5HacvI3ASx34PecNjNQeaHNo5WIZpWofN9kgkqV1q5YvXe3F0FoPw==}
 
   parse5@8.1.1:
     resolution: {integrity: sha512-EcR/6WDcU7b2N3vQSxKALCk9lXGtUMQxXio008OEMBE0kavu/7JLfBEeFPzi43nMqVDSbEn3QCK+BMCc9zO//w==}
@@ -10938,6 +10943,12 @@ snapshots:
   '@elevate/bounded-braces@file:packages/bounded-braces':
     dependencies:
       fill-range: 7.1.1
+
+  '@elevate/bounded-domutils-3@file:packages/bounded-domutils-3':
+    dependencies:
+      dom-serializer: 2.0.0
+      domelementtype: 2.3.0
+      domhandler: 5.0.3
 
   '@elevate/bounded-picomatch-2@file:packages/bounded-picomatch-2': {}
 
@@ -13620,7 +13631,7 @@ snapshots:
   '@sendgrid/client@8.1.6':
     dependencies:
       '@sendgrid/helpers': 8.0.0
-      axios: 1.20.0
+      axios: 1.21.0
     transitivePeerDependencies:
       - debug
       - supports-color
@@ -15168,7 +15179,7 @@ snapshots:
 
   axe-core@4.13.0: {}
 
-  axios@1.20.0:
+  axios@1.21.0:
     dependencies:
       follow-redirects: 1.16.2
       form-data: 4.0.6
@@ -15387,14 +15398,14 @@ snapshots:
       css-what: 6.2.2
       domelementtype: 2.3.0
       domhandler: 5.0.3
-      domutils: 3.2.2
+      domutils: '@elevate/bounded-domutils-3@file:packages/bounded-domutils-3'
 
   cheerio@1.2.0:
     dependencies:
       cheerio-select: 2.1.0
       dom-serializer: 2.0.0
       domhandler: 5.0.3
-      domutils: 3.2.2
+      domutils: '@elevate/bounded-domutils-3@file:packages/bounded-domutils-3'
       encoding-sniffer: 0.2.1
       htmlparser2: 10.1.0
       parse5: 8.1.1
@@ -15649,7 +15660,7 @@ snapshots:
       boolbase: 1.0.0
       css-what: 6.2.2
       domhandler: 5.0.3
-      domutils: 3.2.2
+      domutils: '@elevate/bounded-domutils-3@file:packages/bounded-domutils-3'
       nth-check: 2.1.1
 
   css-tree@3.2.1:
@@ -15863,11 +15874,11 @@ snapshots:
       domhandler: 5.0.3
       entities: 4.5.0
 
-  dom-serializer@3.1.1:
+  dom-serializer@3.2.0:
     dependencies:
       domelementtype: 3.0.0
       domhandler: 6.0.1
-      entities: 8.1.0
+      entities: 9.0.0
 
   dom-walk@0.1.2: {}
 
@@ -15891,15 +15902,9 @@ snapshots:
     optionalDependencies:
       '@types/trusted-types': 2.0.7
 
-  domutils@3.2.2:
+  domutils@4.1.2:
     dependencies:
-      dom-serializer: 2.0.0
-      domelementtype: 2.3.0
-      domhandler: 5.0.3
-
-  domutils@4.0.2:
-    dependencies:
-      dom-serializer: 3.1.1
+      dom-serializer: 3.2.0
       domelementtype: 3.0.0
       domhandler: 6.0.1
 
@@ -15989,8 +15994,6 @@ snapshots:
       tapable: 2.3.3
 
   entities@4.5.0: {}
-
-  entities@6.0.1: {}
 
   entities@7.0.1: {}
 
@@ -16125,7 +16128,7 @@ snapshots:
       is-date-object: 1.1.0
       is-symbol: 1.1.1
 
-  es-toolkit@1.52.0: {}
+  es-toolkit@1.53.1: {}
 
   es6-error@4.1.1: {}
 
@@ -17026,14 +17029,14 @@ snapshots:
     dependencies:
       domelementtype: 2.3.0
       domhandler: 5.0.3
-      domutils: 3.2.2
+      domutils: '@elevate/bounded-domutils-3@file:packages/bounded-domutils-3'
       entities: 7.0.1
 
   htmlparser2@12.0.0:
     dependencies:
       domelementtype: 3.0.0
       domhandler: 6.0.1
-      domutils: 4.0.2
+      domutils: 4.1.2
       entities: 8.1.0
 
   http-errors@2.0.1:
@@ -18489,14 +18492,6 @@ snapshots:
     dependencies:
       parse5: 8.1.1
 
-  parse5@7.3.0:
-    dependencies:
-      entities: 6.0.1
-
-  parse5@8.0.1:
-    dependencies:
-      entities: 8.1.0
-
   parse5@8.1.1:
     dependencies:
       entities: 9.0.0
@@ -19149,7 +19144,7 @@ snapshots:
       '@reduxjs/toolkit': 2.12.0(react-redux@9.3.0(@types/react@19.3.0)(react@19.2.7)(redux@5.0.1))(react@19.2.7)
       clsx: 2.1.1
       decimal.js-light: 2.5.1
-      es-toolkit: 1.52.0
+      es-toolkit: 1.53.1
       eventemitter3: 5.0.4
       immer: 10.2.0
       react: 19.2.7

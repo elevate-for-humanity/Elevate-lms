@@ -129,6 +129,12 @@ export const PRE_AUTH_TABLES: PreAuthTableConfig[] = [
     reason: 'Payment lifecycle events. Written by cron/webhook.',
   },
   {
+    table: 'billing_invoices',
+    mode: 'anonymous',
+    reason:
+      'Provider-verified payment receipts written by server-side capture/webhook flows (e.g. the PayPal full-payment capture route) after the payment is confirmed with the provider. The table has no user_id column by design: the billing identity is customer_external_key, and fulfillment joins on it. No login reconciliation applies.',
+  },
+  {
     table: 'implementation_orders',
     mode: 'anonymous',
     reason:

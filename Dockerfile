@@ -23,6 +23,7 @@ COPY packages/ui/package.json ./packages/ui/package.json
 COPY packages/bounded-braces ./packages/bounded-braces
 COPY packages/bounded-picomatch-2 ./packages/bounded-picomatch-2
 COPY packages/bounded-picomatch-4 ./packages/bounded-picomatch-4
+COPY packages/bounded-domutils-3 ./packages/bounded-domutils-3
 RUN pnpm install --frozen-lockfile
 
 # Application source

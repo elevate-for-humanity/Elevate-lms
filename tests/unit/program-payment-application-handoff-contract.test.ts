@@ -15,12 +15,14 @@ describe('program payment application handoff contract', () => {
     expect(programPage).not.toContain("paymentSelectionHref('bnpl')");
   });
 
-  it('preserves only full payment and validated funding through the redirect', () => {
+  it('preserves validated payment choices and funding through the redirect', () => {
     const redirectPage = source('apps/marketing/app/apply/student/page.tsx');
 
     expect(redirectPage).toContain("query.set('payment'");
     expect(redirectPage).toContain("params?.payment === 'full'");
-    expect(redirectPage).not.toContain("'plan', 'bnpl'");
+    expect(redirectPage).toContain("params?.payment === 'plan'");
+    expect(redirectPage).toContain("params?.payment === 'bnpl'");
+    expect(redirectPage).not.toContain("payment === 'full') query.set");
     expect(redirectPage).toContain("['self_pay', 'workone', 'wioa', 'grant', 'employer']");
     expect(redirectPage).toContain("query.set('funding'");
     expect(redirectPage).toContain("query.set('billing_invoice_id'");

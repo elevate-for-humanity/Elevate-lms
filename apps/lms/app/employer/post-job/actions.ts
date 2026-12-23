@@ -4,6 +4,7 @@ import { redirect } from 'next/navigation';
 import { revalidatePath } from 'next/cache';
 import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
+import { readEmployerExperience } from '@/lib/careers/job-feed-filters';
 import { getEmployerRecord } from '@/lib/employer/employer-context';
 
 function value(formData: FormData, key: string): string {
@@ -26,6 +27,7 @@ export async function submitEmployerJob(formData: FormData) {
   const employmentType = value(formData, 'employment_type');
   const salaryRange = value(formData, 'salary_range');
   const benefits = value(formData, 'benefits');
+  const experienceLevel = readEmployerExperience(formData.get('experience_level'));
   const requiredPrograms = formData
     .getAll('required_programs')
     .filter((item): item is string => typeof item === 'string' && item.trim().length > 0)
@@ -46,6 +48,7 @@ export async function submitEmployerJob(formData: FormData) {
       requirements: requirements || null,
       location,
       employment_type: employmentType,
+      experience_level: experienceLevel,
       job_type: employmentType,
       salary_range: salaryRange || null,
       benefits: benefits || null,

@@ -1,3 +1,4 @@
+import { isCompletedLearnerRecordRoute } from '@/lib/career/free-career-routes.mjs';
 import CanonicalLearnerWorkspaceLayout from '@/components/lms/LearnerWorkspaceLayout';
 import { headers } from 'next/headers';
 import { createClient } from '@/lib/supabase/server';
@@ -7,6 +8,7 @@ import { redirect } from 'next/navigation';
 import {
   hasApprovedPaidLearnerEnrollment,
   hasCareerServicesEnrollment,
+  hasCompletedLearnerRecordAccess,
 } from '@/lib/learner/approved-paid-admission.mjs';
 import { isAdmissionRoute as isAdmissionRoutePath } from '@/lib/learner/admission-routes.mjs';
 import { isCareerServicesRoute as isCareerServicesRoutePath } from '@/lib/learner/career-services-routes.mjs';
@@ -45,15 +47,24 @@ export default async function LearnerWorkspaceLayout({ children }: { children: R
       // the career home, resume builder, and job feed on the strength of
       // the enrollment alone. Every other workspace route keeps the full
       // gate below.
-      const admitted = isCareerServicesRoutePath(pathname)
-        ? await hasCareerServicesEnrollment(db, user.id)
-        : await hasApprovedPaidLearnerEnrollment(db, user.id);
+      // Reland of #3443: a completed learner with an unrevoked prior
+      // access grant also keeps read access to their historical record
+      // routes (dashboard, progress, certificates, calendar) even when
+      // the full paid-and-approved prongs no longer pass.
+      const alumniRecordAccess =
+        isCompletedLearnerRecordRoute(pathname) &&
+        (await hasCompletedLearnerRecordAccess(db, user.id));
+      const admitted =
+        alumniRecordAccess ||
+        (isCareerServicesRoutePath(pathname)
+          ? await hasCareerServicesEnrollment(db, user.id)
+          : await hasApprovedPaidLearnerEnrollment(db, user.id));
       if (!admitted) redirect('/lms/access-pending');
     }
     const isDashboard = pathname === '/lms' || pathname === '/lms/dashboard';
     const hasReadOnlyModule =
       subject.previewing &&
-      ['/lms/calendar', '/lms/assignments', '/lms/grades', '/lms/quizzes'].includes(pathname);
+      ['/lms/calendar', '/lms/assignments', '/lms/grades', '/lms/quizzes', '/lms/career', '/lms/certification/upload', '/lms/resume-builder'].includes(pathname);
     // The canonical paid-and-approved enrollment check above is the workspace
     // boundary. Do not re-read optional application history after it authorizes
     // the learner: a missing admissions-history table must not replace an

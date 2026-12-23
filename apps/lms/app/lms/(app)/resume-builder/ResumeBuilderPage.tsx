@@ -10,7 +10,9 @@ import { createClient } from '@/lib/supabase/client';
 
 export function ResumeBuilderPage({
   initialData,
+  readOnly = false,
 }: {
+  readOnly?: boolean;
   initialData?: ComponentProps<typeof ResumeBuilder>['initialData'];
 }) {
   const [message, setMessage] = useState('');
@@ -40,10 +42,13 @@ export function ResumeBuilderPage({
         </Link>
       </div>
       <ParisCareerGuide current="resume" />
-      <ResumeUploads />
+      {!readOnly && <ResumeUploads />}
+      {readOnly ? <p role="status">Read-only learner support preview. This saved resume belongs to the selected learner. Uploading and saving are disabled.</p> : null}
+      <fieldset disabled={readOnly}>
       <ResumeBuilder
         initialData={initialData}
         onSave={async (resumeData) => {
+          if (readOnly) throw new Error('Saving is disabled in support preview.');
           setMessage('');
           const supabase = createClient();
           const {
@@ -83,6 +88,7 @@ export function ResumeBuilderPage({
           router.refresh();
         }}
       />
+      </fieldset>
     </div>
   );
 }

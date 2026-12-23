@@ -3,6 +3,7 @@ import Link from 'next/link';
 import { Briefcase, MapPin } from 'lucide-react';
 import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
+import { employerExperienceOptions, jobExperienceOptions } from '@/lib/careers/job-feed-filters';
 import { getEmployerRecord } from '@/lib/employer/employer-context';
 import { submitEmployerJob } from './actions';
 
@@ -98,6 +99,14 @@ export default async function PostJobPage() {
                 <MapPin className="absolute left-3 top-3 w-4 h-4 text-slate-400" />
                 <input id="location" name="location" type="text" required className="w-full pl-9 pr-4 py-2 border border-slate-300 rounded-lg focus:ring-2 focus:ring-brand-blue-500 focus:border-transparent" placeholder="Indianapolis, IN" />
               </div>
+            </div>
+
+            <div>
+              <label htmlFor="experience_level" className="block text-sm font-medium text-slate-700 mb-1">Experience level</label>
+              <select id="experience_level" name="experience_level" className="w-full min-h-11 rounded-lg border border-slate-300 px-4 py-2">
+                <option value="">Not specified</option>
+                {employerExperienceOptions.map((value) => <option key={value} value={value}>{jobExperienceOptions[value]}</option>)}
+              </select>
             </div>
 
             <div>

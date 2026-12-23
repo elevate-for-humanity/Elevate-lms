@@ -34,6 +34,11 @@ export const PARIS_REPAIR_STATUSES = [
   'verifying',
   'verified',
   'blocked',
+  // Terminal failure state (owner cure, Dec 23, 2026): a repair that
+  // can never execute from its row ends here with its reason and retry
+  // path recorded — never as a blocked resting state. Counted in the
+  // census, deliberately NOT in PARIS_WAITING_STATUSES below.
+  'failed',
 ] as const;
 
 export interface ParisLedgerRepair {

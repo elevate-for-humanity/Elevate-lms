@@ -279,6 +279,55 @@ async function update(
  if(!data)throw Error('PARIS_REPAIR_SNAPSHOT_STALE');
  Object.assign(snapshot,data);
 }
+/** Terminal failure disposition (owner cure, Dec 23, 2026): a repair
+ * that can never execute from its row ends as 'failed' — a terminal
+ * state with the real reason and its retry path recorded on the row —
+ * never as a 'blocked' resting state. The write carries the signed
+ * monitor transition guard and the same CAS fencing as every other
+ * disposition; the database guard admits it only with a recorded
+ * terminalDisposition (migration 20261223120000). Returns false when
+ * the snapshot lost its compare-and-swap, so callers apply the same
+ * lost-CAS discipline as the other disposition writes. */
+async function failRepairTerminal(
+ snapshot:{id:string;status:string;ledger_revision:number;attempt_count:number;verification?:unknown},
+ disposition:{errorCode:string;reason:string;retryPath:string;verificationPatch?:Record<string,unknown>},
+):Promise<boolean>{
+ const db=await requireAdminClient();
+ const {data,error}=await db.from('paris_code_repairs').update({
+  transition_guard:executionGuard(snapshot),status:'failed',error_code:disposition.errorCode,
+  verification:{...((snapshot.verification??{}) as Record<string,unknown>),...(disposition.verificationPatch??{}),
+   terminalDisposition:{state:'failed',errorCode:disposition.errorCode,reason:disposition.reason,
+    retryPath:disposition.retryPath,at:new Date().toISOString()}},
+  updated_at:new Date().toISOString(),
+ }).eq('id',snapshot.id).eq('status',snapshot.status).eq('ledger_revision',snapshot.ledger_revision)
+  .eq('attempt_count',snapshot.attempt_count).select('id').maybeSingle();
+ if(error)throw error;
+ return Boolean(data?.id);
+}
+/** The named recovery class a blocked repair belongs to, when one of
+ * the sweep's gated classes owns it (owner cure, Dec 23, 2026). A row
+ * in a class is not parked: its class re-evaluates it every tick, and
+ * the class's required input is recorded on the row so the wait is
+ * named, never silent. Rows matching NO class are dispositioned by the
+ * remainder pass in the tick (re-driven or terminal-failed). */
+function parisBlockedRecoveryClass(
+ repair:any,
+ context:{events?:unknown;ownedTier?:unknown;zeroWriteServingBuild?:unknown;targetingServingBuild?:unknown},
+):{name:string;inputNeeded:string}|null{
+ if(canResumeZeroWritePlannerRepair(repair,context.zeroWriteServingBuild))return {name:'zero-write-planner-resume',
+  inputNeeded:'Owned-model and GitHub identity health plus the recorded checkpoint branch ref, on a serving build descending from the planner-proposal fix.'};
+ if(canResumeStrategyExhaustedPlannerRepair(repair,context.targetingServingBuild))return {name:'strategy-exhausted-planner-resume',
+  inputNeeded:'A serving build descending from the planner targeting fix merge.'};
+ if(canResumePlannerInspectionRepair(repair))return {name:'planner-inspection-resume',
+  inputNeeded:'The source defect still failed on the current active, unpaused build.'};
+ if(canRetryVerifiedGithubAppRepair(repair))return {name:'verified-github-app-retry',
+  inputNeeded:'A fresh verified GitHub App identity (repository, contents and workflow authority).'};
+ if(canResumeLegacyCpuEdit(repair,context.events,context.ownedTier)||canResumeContextBudgetRepair(repair)||canRetryHealthyProviderRepair(repair))return {name:'provider-recovery-resume',
+  inputNeeded:'Owned-model health plus a verified GitHub read identity.'};
+ if(canRetryRepair(repair))return {name:'candidate-retry',
+  inputNeeded:'The recorded candidate branch comparison and failed-job evidence from its workflow run.'};
+ return null;
+}
 /** Transitions originating at enqueue: a repair enters the ledger in
  * its initial queued state here, and every later state change is a
  * guarded transition on that original row (see update above and
@@ -287,17 +336,25 @@ export async function enqueueParisRepair({actorId,goal,candidate,fingerprint,sou
  const db=await requireAdminClient();
  // A worker failure is durable across source releases. Reuse the original
  // receipt before upgrading legacy SHA-based fingerprints.
+ let generationFingerprint:string|undefined;
  if(sourceJobId){
-  const original=await db.from('paris_code_repairs').select('id').eq('source_job_id',sourceJobId)
-   .order('created_at',{ascending:true}).limit(1).maybeSingle();
-  if(original.error)throw original.error;
-  if(original.data?.id)return original.data;
+  // A terminal 'failed' row must never suppress a recurrence of the
+  // same source failure (owner cure, Dec 23, 2026): reuse the oldest
+  // live receipt; when only failed generations exist, fall through and
+  // admit a fresh generation under a generation-scoped fingerprint.
+  const prior=await db.from('paris_code_repairs').select('id,status').eq('source_job_id',sourceJobId)
+   .order('created_at',{ascending:true}).limit(25);
+  if(prior.error)throw prior.error;
+  const original=(prior.data??[]).find((row:any)=>row.status!=='failed');
+  if(original?.id)return {id:original.id};
+  const failed=[...(prior.data??[])].reverse().find((row:any)=>row.status==='failed');
+  if(failed?.id)generationFingerprint=`course:${sourceJobId}:quality:re:${String(failed.id).slice(0,8)}`;
  }
  // Dedup (2026-12-10): no explicit fingerprint and no source job used to
  // mean a random UUID per call, so the same repair submitted twice became
  // two rows (two agents/tasks for one repair). A deterministic goal
  // fingerprint lets the fingerprint upsert below dedupe resubmissions.
- const key=sourceJobId?`course:${sourceJobId}:quality`:fingerprint??repairGoalFingerprint(actorId,goal);
+ const key=sourceJobId?(generationFingerprint??`course:${sourceJobId}:quality`):fingerprint??repairGoalFingerprint(actorId,goal);
  const {data,error}=await db.from('paris_code_repairs').upsert({actor_id:actorId,goal:goal.slice(0,12000),fingerprint:key,status:'queued',candidate:candidate??null,source_job_id:sourceJobId??null},{onConflict:'fingerprint',ignoreDuplicates:true}).select('id').maybeSingle();
  if(error)throw error;
  if(data?.id)return data;
@@ -995,7 +1052,54 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   const retry=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),status:'queued',candidate:null,workflow_run_id:null,error_code:null,goal:repairRetryGoal(repair.goal,evidence),attempt_history:[...(repair.attempt_history??[]),{runId:repair.workflow_run_id,sha:repair.candidate.branch.sha,error:repair.error_code}],updated_at:new Date().toISOString()}).eq('id',repair.id).eq('status','blocked').eq('attempt_count',repair.attempt_count);
   if(retry.error)throw retry.error;
  }
- const terminal=await db.from('paris_code_repairs').select('id,actor_id,status,release_sha,error_code,candidate,verification,source_job_id').in('status',['verified','blocked']).order('updated_at',{ascending:false}).limit(2000);
+ // CURE REMAINDER PASS (owner directive, Dec 23, 2026): no blocked
+ // resting state. Every row the recovery classes above left blocked is
+ // dispositioned here, in this same pass: a row owned by a named
+ // recovery class keeps its class with the required input recorded on
+ // the row; a claim-admissible row is re-driven into the queue; every
+ // other row is settled as a terminal 'failed' record with its reason
+ // and retry path. 'blocked' may exist between a failure write and
+ // this pass; it never survives a completed tick.
+ const remainingBlocked=await db.from('paris_code_repairs').select('*').eq('status','blocked')
+  .order('updated_at',{ascending:true}).limit(2000);
+ if(remainingBlocked.error)throw remainingBlocked.error;
+ if(remainingBlocked.data?.length===2000)throw Error('PARIS_BLOCKED_REPAIR_SCAN_LIMIT');
+ for(const repair of remainingBlocked.data??[]){
+  if(repair.verification?.reconciliation?.replay===false){
+   await failRepairTerminal(repair,{errorCode:repair.error_code??'PARIS_REPAIR_REPLAY_FORBIDDEN',
+    reason:'The repair\u2019s own reconciliation recorded replay=false: the work was superseded by that recorded reconciliation, so this row is the terminal record of it, not waiting work.',
+    retryPath:'A recurrence of the underlying failure enqueues a fresh repair generation; the reconciliation record on this row is its durable evidence.'});
+   continue;
+  }
+  const recoveryClass=parisBlockedRecoveryClass(repair,{events,ownedTier,zeroWriteServingBuild,targetingServingBuild});
+  if(recoveryClass){
+   if(repair.verification?.recoveryClass?.name!==recoveryClass.name){
+    const noted=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
+     verification:{...(repair.verification??{}),recoveryClass:{name:recoveryClass.name,inputNeeded:recoveryClass.inputNeeded,at:new Date().toISOString()}},
+     updated_at:new Date().toISOString(),
+    }).eq('id',repair.id).eq('status','blocked').eq('attempt_count',repair.attempt_count)
+     .eq('ledger_revision',repair.ledger_revision).eq('updated_at',repair.updated_at).select('id').maybeSingle();
+    if(noted.error)throw noted.error;
+   }
+   continue;
+  }
+  if(canDispatchParisRepairAttempt(repair)){
+   const redriven=await db.from('paris_code_repairs').update({transition_guard:executionGuard(repair),
+    status:'queued',error_code:null,
+    attempt_history:[...(repair.attempt_history??[]),{error:repair.error_code,at:repair.updated_at,retryReason:'blocked-redrive'}],
+    updated_at:new Date().toISOString(),
+   }).eq('id',repair.id).eq('status','blocked').eq('attempt_count',repair.attempt_count)
+    .eq('ledger_revision',repair.ledger_revision).eq('updated_at',repair.updated_at).select('id').maybeSingle();
+   if(redriven.error)throw redriven.error;
+   continue;
+  }
+  await failRepairTerminal(repair,{errorCode:repair.error_code??'PARIS_REPAIR_NO_ADMISSIBLE_PATH',
+   reason:repair.release_sha!=null
+    ? 'The repair already produced an immutable release; it cannot re-enter the queue. This row is the terminal record of that release attempt.'
+    : 'The bounded attempt budget for this row is spent (the database claim ceiling in the attempt-count check), so no further claim is admissible from this row.',
+   retryPath:'A recurrence of the underlying failure enqueues a fresh repair generation; the bounded recovery classes named in the attempt-count check remain available to a row that carries their recorded retry reason.'});
+ }
+ const terminal=await db.from('paris_code_repairs').select('id,actor_id,status,release_sha,error_code,candidate,verification,source_job_id').in('status',['verified','blocked','failed']).order('updated_at',{ascending:false}).limit(2000);
  if(terminal.error)throw terminal.error;
  if(terminal.data?.length===2000)throw Error('PARIS_TERMINAL_REPAIR_SCAN_LIMIT');
  for(const repair of terminal.data??[]){
@@ -1364,13 +1468,28 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
    catch{continue;} // Do not lose other independently readable incidents.
    if(!authenticateUnclaimedReleaseObservation(candidate,exact,sha))continue;
    const observation={sha,runId:exact.id,runAttempt:exact.run_attempt,path:exact.path,conclusion:exact.conclusion,verified:false};
+   // Owner cure (Dec 23, 2026): an observation is an evidence record,
+   // never waiting work. The ledger insert guard admits only 'queued'
+   // rows, so the observation enters as queued and is settled as a
+   // terminal 'failed' record in this same pass — it never rests in a
+   // blocked or queued state.
    const retained=await db.from('paris_code_repairs').upsert({
     actor_id:policy.actor_id,goal:'Resolve protected release ownership before acting on the observed failure.',
     fingerprint:`release-owner-observation:${sha}:${exact.id}:${exact.run_attempt}`,
-    status:'blocked',error_code:'ORIGINAL_RELEASE_OWNER_UNVERIFIED',
+    status:'queued',error_code:'ORIGINAL_RELEASE_OWNER_UNVERIFIED',
     verification:{unclaimedReleaseObservation:observation},
-   },{onConflict:'fingerprint',ignoreDuplicates:true});
+   },{onConflict:'fingerprint',ignoreDuplicates:true})
+    .select('id,ledger_revision,attempt_count,verification');
    if(retained.error)throw retained.error;
+   const inserted=Array.isArray(retained.data)?retained.data[0]:retained.data;
+   if(inserted?.id){
+    await failRepairTerminal(
+     {id:inserted.id,status:'queued',ledger_revision:inserted.ledger_revision??0,
+      attempt_count:inserted.attempt_count??0,verification:inserted.verification??{unclaimedReleaseObservation:observation}},
+     {errorCode:'ORIGINAL_RELEASE_OWNER_UNVERIFIED',
+      reason:'Unclaimed release failure observed while protected release ownership was pending; the observation is evidence for the release owner, not a repair this row can execute.',
+      retryPath:'The canonical incident for the same failed run is enqueued separately once release ownership resolves; this observation remains as its evidence record.'});
+   }
   }
  }
  const actionableReleaseRuns=scopeReleaseIncidents(incidentInventory,sha,original?.id,releaseOwner.mode!=='legacy');
@@ -1436,9 +1555,14 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  // Inspect a bounded page; disposition decisions preserve source evidence.
  // An ineligible source is a state/eligibility decision, never missing owner authorization.
  // Do not replay completed, queued, paused, published or superseded jobs to clear the queue.
- // Signed monitor only. Stage at most one untouched checkpoint once the
- // fixed planner is serving. Never displace existing queued work.
- if(servingBuildCarriesTargetingFix(targetingServingBuild)){
+ // Signed monitor only. Stage at most one untouched checkpoint. Never
+ // displace existing queued work. (Owner cure, Dec 23, 2026: the former
+ // serving-build gate around this block was a rollout gate that parked
+ // backlog work until a fixed planner build served; it is removed. The
+ // real safety is unchanged and stays: checkpoint revalidation inside
+ // applyBlockedRepairDispositions, and the queued-work serialization
+ // below.)
+ {
   if(!await queuedWorkExists(db)){
    const eligible=(blocked.data??[]).filter(r=>r.actor_id===policy.actor_id&&backlogRetryCheckpoint(r)&&
     backlogReleaseIsCurrent(r,canonicalGoals));
@@ -1479,25 +1603,31 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   // Never reset or increment attempts outside the atomic claim below.
   if(!canDispatchParisRepairAttempt(candidate)){
    const replayForbidden=candidate.release_sha!=null||candidate.verification?.reconciliation?.replay===false;
-   // Preserve the original repair and report a bounded budget block. No claim,
-   // attempt reset, worker restart, or data mutation beyond its repair receipt.
-   const limited=await db.from('paris_code_repairs').update({transition_guard:executionGuard(candidate),
-    status:'blocked',error_code:replayForbidden?'PARIS_REPAIR_REPLAY_FORBIDDEN':'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',updated_at:new Date().toISOString()
-   }).eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
-   if(limited.error)throw limited.error;
-   if(!limited.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
+   // Owner cure (Dec 23, 2026): a claim-inadmissible row is a terminal
+   // failure record, never a blocked resting state. No claim, attempt
+   // reset, or worker restart — the row settles as 'failed' with its
+   // reason and retry path recorded.
+   const failed=await failRepairTerminal(candidate,{
+    errorCode:replayForbidden?'PARIS_REPAIR_REPLAY_FORBIDDEN':'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED',
+    reason:replayForbidden
+     ? 'The repair already produced an immutable release or its reconciliation forbids replay; this row can never be claimed again.'
+     : 'The bounded attempt budget for this row is spent (the database claim ceiling in the attempt-count check).',
+    retryPath:'A recurrence of the underlying failure enqueues a fresh repair generation; the bounded recovery classes named in the attempt-count check remain available to a row that carries their recorded retry reason.'});
+   if(!failed)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
    if(replayForbidden)queueScan.replayForbidden++;else queueScan.attemptBudgetExhausted++;
    continue;
   }
   if(!candidate.source_job_id){
    const target=queuedWorkflowRepairTarget(candidate.goal);
    if(!target&&(candidate.fingerprint?.startsWith('deployment:')||candidate.goal?.startsWith('Diagnose and correct failed production release '))){
-    const retained=await db.from('paris_code_repairs').update({transition_guard:executionGuard(candidate),status:'blocked',error_code:'SOURCE_WORKFLOW_EVIDENCE_INVALID',
-     verification:{...((candidate.verification??{}) as Record<string,unknown>),
-      queuedWorkflowEvidence:{state:'invalid-source',currentMainSha:sha,verified:false}},updated_at:new Date().toISOString()})
-     .eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
-    if(retained.error)throw retained.error;
-    if(!retained.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
+    // Owner cure (Dec 23, 2026): invalid source evidence is a terminal
+    // failure record, never a blocked resting state.
+    const failed=await failRepairTerminal(candidate,{
+     errorCode:'SOURCE_WORKFLOW_EVIDENCE_INVALID',
+     reason:'The repair names no readable workflow run for its source failure; there is no defect evidence this row can be executed against.',
+     retryPath:'A recurrence of the source failure enqueues a fresh repair generation carrying the failed run\u2019s identity.',
+     verificationPatch:{queuedWorkflowEvidence:{state:'invalid-source',currentMainSha:sha,verified:false}}});
+    if(!failed)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
     queueScan.workflowEvidenceRejected++;
     continue;
    }
@@ -1526,14 +1656,18 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
      if(!canonicalGoal){awaitingCurrentWorkflowEvidence++;continue;}
     }
     if(disposition.state!=='current-failure'){
-     // Historical evidence remains a blocked record, never a successful repair.
-     // A current failed execution already has its own canonical incident above.
-     const retained=await db.from('paris_code_repairs').update({transition_guard:executionGuard(candidate),status:'blocked',
-      error_code:disposition.state==='invalid-source'?'SOURCE_WORKFLOW_EVIDENCE_INVALID':'SOURCE_WORKFLOW_SUPERSEDED_NOT_REPAIR_VERIFIED',
-      verification:{...((candidate.verification??{}) as Record<string,unknown>),queuedWorkflowEvidence:disposition},updated_at:new Date().toISOString()})
-      .eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
-     if(retained.error)throw retained.error;
-     if(!retained.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
+     // Historical evidence remains a terminal failure record, never a
+     // successful repair and never a blocked resting state (owner cure,
+     // Dec 23, 2026). A current failed execution already has its own
+     // canonical incident above.
+     const failed=await failRepairTerminal(candidate,{
+      errorCode:disposition.state==='invalid-source'?'SOURCE_WORKFLOW_EVIDENCE_INVALID':'SOURCE_WORKFLOW_SUPERSEDED_NOT_REPAIR_VERIFIED',
+      reason:disposition.state==='invalid-source'
+       ? 'The repair names no readable workflow run for its source failure; there is no defect evidence this row can be executed against.'
+       : 'The source failure this repair was opened for has been superseded by a later run on the current source; the canonical incident for the current failure is tracked separately.',
+      retryPath:'A recurrence of the source failure enqueues a fresh repair generation carrying the failed run\u2019s identity.',
+      verificationPatch:{queuedWorkflowEvidence:disposition}});
+     if(!failed)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
      queueScan.workflowEvidenceRejected++;
      continue;
     }
@@ -1548,15 +1682,34 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   if(build.error)throw build.error;
   const disposition=isCourseDependencyFailure(source.data.last_error)?'dependency':courseDefectDisposition({source:source.data,latest:latest.data,build:build.data});
   if(disposition==='repair'){pending=candidate;break;}
-  const blocked=await db.from('paris_code_repairs').update({transition_guard:executionGuard(candidate),
-   status:'blocked',error_code:disposition==='dependency'?'SOURCE_DEPENDENCY_EVIDENCE_REQUIRED':
-    disposition==='acceptance_pending'?'SOURCE_WORKER_COMPLETED_ACCEPTANCE_PENDING':
-    disposition==='evidence_required'?'SOURCE_DEFECT_EVIDENCE_REQUIRED':
-    'SOURCE_REPAIR_INELIGIBLE_CURRENT_STATE',
-   updated_at:new Date().toISOString(),
-  }).eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
-  if(blocked.error)throw blocked.error;
-  if(!blocked.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
+  // Owner cure (Dec 23, 2026): a course repair whose source is not in a
+  // repairable state is genuinely waiting on its source — it STAYS
+  // QUEUED with the disposition and the named input recorded on the
+  // row, and the scan re-evaluates it on the next pass. It is never
+  // parked in a blocked state. The write happens only when the
+  // recorded disposition changes, so a stable wait costs no churn.
+  const courseErrorCode=disposition==='dependency'?'SOURCE_DEPENDENCY_EVIDENCE_REQUIRED':
+   disposition==='acceptance_pending'?'SOURCE_WORKER_COMPLETED_ACCEPTANCE_PENDING':
+   disposition==='evidence_required'?'SOURCE_DEFECT_EVIDENCE_REQUIRED':
+   'SOURCE_REPAIR_INELIGIBLE_CURRENT_STATE';
+  const courseInputNeeded=disposition==='dependency'
+   ? 'The source job\u2019s dependency evidence: its recorded failure is a dependency failure, not a code defect this repair can patch.'
+   : disposition==='acceptance_pending'
+   ? 'Source acceptance: the source worker completed and its acceptance is pending.'
+   : disposition==='evidence_required'
+   ? 'Defect evidence from the source job sufficient to localize the code defect.'
+   : 'A source state in which the defect is repairable: the build is paused, superseded, published or otherwise not currently repairable.';
+  const priorDisposition=(candidate.verification as any)?.queuedDisposition;
+  if(priorDisposition?.state!==disposition||priorDisposition?.errorCode!==courseErrorCode){
+   const retained=await db.from('paris_code_repairs').update({transition_guard:executionGuard(candidate),
+    status:'queued',error_code:courseErrorCode,
+    verification:{...((candidate.verification??{}) as Record<string,unknown>),
+     queuedDisposition:{state:disposition,errorCode:courseErrorCode,inputNeeded:courseInputNeeded,at:new Date().toISOString()}},
+    updated_at:new Date().toISOString(),
+   }).eq('id',candidate.id).eq('ledger_revision',candidate.ledger_revision).eq('status','queued').eq('attempt_count',candidate.attempt_count).select('id').maybeSingle();
+   if(retained.error)throw retained.error;
+   if(!retained.data?.id)throw Error('PARIS_REPAIR_DISPOSITION_LOST_CAS');
+  }
   queueScan.courseEvidenceRejected++;
  }
  if(!pending)return {enabled:true,dispatched:0,reason:awaitingCurrentWorkflowEvidence?'CURRENT_WORKFLOW_EVIDENCE_PENDING':'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE',awaitingCurrentWorkflowEvidence,queueScan};

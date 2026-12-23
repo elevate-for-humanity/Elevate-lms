@@ -13,6 +13,7 @@
  */
 
 import type { CredentialBlueprint } from './types';
+import { certiportCodesForProgram } from '../../partners/certiport-exam-policy';
 
 export const bookkeepingQuickbooksBlueprint: CredentialBlueprint = {
   id: 'bookkeeping-quickbooks-v1',
@@ -23,9 +24,8 @@ export const bookkeepingQuickbooksBlueprint: CredentialBlueprint = {
   state: 'federal',
   programSlug: 'bookkeeping',
   credentialCode: 'QBOCU+ICBP',
-  // Certiport delivers both QuickBooks exams at our CATC location.
-  // QB-ONLINE is the primary track; QB-DESKTOP is offered as an elective.
-  certiportExamCodes: ['QB-ONLINE', 'QB-DESKTOP'],
+  // Exact targets share the integration registry; existing lessons remain unchanged.
+  certiportExamCodes: certiportCodesForProgram('bookkeeping'),
   externalCourses: [
     {
       title: 'Intuit QuickBooks Online Certified User Exam Prep',

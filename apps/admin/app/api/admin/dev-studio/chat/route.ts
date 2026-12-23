@@ -24,6 +24,8 @@ import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { aiChatStream } from '@/lib/ai/ai-service';
+import { LONG_JOB_DEADLINE_MS } from '@/lib/ai/deadline-chain';
+import { formatParisLedgerStatus, readParisLedgerStatus } from '@/lib/devstudio/paris-ledger-status';
 import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
 import { getRAGContext } from '@/lib/platform/rag';
 import { getAiCharterContext } from '@/lib/devstudio/platform-control-plane';
@@ -200,6 +202,21 @@ const TOOLS: any[] = [
             type: 'boolean',
             description: 'Also inspect a 390x844 mobile viewport. Defaults to true.',
           },
+        },
+        required: [],
+      },
+    },
+  },
+  {
+    type: 'function',
+    function: {
+      name: 'get_paris_repair_status',
+      description:
+        'Read PARIS repair status and evidence from the PARIS ledger ONLY (paris_code_repairs, paris_execution_runs, paris_autopilot_policy): policy state, repair counts by status, recent repairs with their real ids/statuses/errors, and recorded execution runs. This is the only permitted source for any statement about PARIS repairs. If it reports the ledger is empty, the answer is that the ledger shows nothing.',
+      parameters: {
+        type: 'object',
+        properties: {
+          limit: { type: 'number', description: 'Max recent repairs/runs to return (default 10, capped at 25)' },
         },
         required: [],
       },
@@ -697,6 +714,13 @@ async function collectAutomaticEvidence(query: string): Promise<ToolCallRecord[]
   const registryResult = await execTool('inspect_platform_registry', { query });
   records.push({ tool: 'inspect_platform_registry', args: { query }, result: registryResult });
 
+  // Any question about PARIS or repairs is answered from the ledger, never
+  // from model recollection: collect the ledger read before the model call.
+  if (/\bparis\b/i.test(query) || /\brepairs?\b/i.test(query)) {
+    const ledgerResult = await execTool('get_paris_repair_status', {});
+    records.push({ tool: 'get_paris_repair_status', args: {}, result: ledgerResult });
+  }
+
   const normalized = query.toLowerCase();
   const mentionedProgram = PROGRAM_REGISTRY.find(
     (program) =>
@@ -912,6 +936,16 @@ async function execTool(
       const { data, error } = await q;
       if (error) return `Error: Database query failed`;
       return JSON.stringify(data, null, 2);
+    }
+
+    case 'get_paris_repair_status': {
+      const db = await requireAdminClient();
+      const limit = typeof args.limit === 'number' ? args.limit : 10;
+      try {
+        return formatParisLedgerStatus(await readParisLedgerStatus(db, limit));
+      } catch {
+        return 'Error: PARIS ledger read failed. Repair status is unavailable from the ledger; do not estimate, recall, or invent repair ids, timestamps, workflow runs, or errors.';
+      }
     }
 
     case 'inspect_platform_registry': {
@@ -1242,7 +1276,7 @@ async function execTool(
 
 async function _POST(req: NextRequest) {
   try {
-    const ordinaryDeadline = AbortSignal.timeout(60_000);
+    const ordinaryDeadline = AbortSignal.timeout(LONG_JOB_DEADLINE_MS);
     const rateLimited = await applyRateLimit(req, 'api');
     if (rateLimited) return rateLimited;
 

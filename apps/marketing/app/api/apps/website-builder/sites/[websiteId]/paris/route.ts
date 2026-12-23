@@ -5,6 +5,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { createClient } from '@/lib/supabase/server';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { aiChat } from '@/lib/ai/ai-service';
+import { longJobDeadlineSignal } from '@/lib/ai/deadline-chain';
 import { buildDefaultSiteConfig, mergeSiteConfig } from '@/lib/tenant/default-site-config';
 import { applySiteOperations, ensureComposableSiteConfig, type ParisSiteOperation } from '@/lib/tenant/site-composition';
 import type { TenantSiteConfig } from '@/lib/tenant/site-types';
@@ -13,7 +14,7 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 function safeString(value: unknown, max = 2400): string {
   return typeof value === 'string' ? value.trim().slice(0, max) : '';
@@ -81,6 +82,7 @@ export async function POST(request: NextRequest, { params }: { params: Promise<{
   try {
     const result = await aiChat({
       providerPolicy: 'owned-only',
+      signal: longJobDeadlineSignal(),
       messages: [
         {
           role: 'system',

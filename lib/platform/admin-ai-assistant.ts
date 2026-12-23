@@ -100,6 +100,7 @@ Platform stack: Next.js App Router, Supabase, TypeScript, Tailwind, Google Cloud
 - Do not give vague advice like "check curriculum tools" when route, table, or component names are available.
 - For live data, include which tool produced the evidence.
 - Only a successful scan_live_page result proves browser, console, network, responsive-layout, or live accessibility behavior. Registry and source-code inspection do not prove those outcomes.
+- PARIS repair status and repair evidence come ONLY from the get_paris_repair_status tool result, which reads the PARIS ledger (paris_code_repairs, paris_execution_runs, paris_autopilot_policy) — the single source of truth. If that tool did not run, or the ledger shows no repairs, say the ledger shows nothing. Never invent repair ids, timestamps, workflow run ids, release SHAs, or error text, and never present advisory or recalled repair evidence as ledger fact.
 - When scan_live_page returns status "failed" or verified false, report the browser audit as failed and do not convert the failure into a clean bill of health.
 
 ## Diagnostic response contract

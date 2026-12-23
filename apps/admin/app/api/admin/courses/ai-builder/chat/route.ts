@@ -26,10 +26,11 @@ import {
 } from '@/lib/ai/paid-inference-gateway';
 import { getCourseBuilderCreditOwner } from '@/lib/course-builder/credits';
 import { aiChat } from '@/lib/ai/ai-service';
+import { longJobDeadlineSignal } from '@/lib/ai/deadline-chain';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 const SYSTEM_PROMPT = `You are an expert instructional designer for ${PLATFORM_DEFAULTS.orgName}, a workforce development LMS.
 Your job is to help admins build professional courses through conversation.
@@ -219,6 +220,7 @@ export async function POST(request: NextRequest) {
             authorize: async () => paidAuthorization,
             dispatch: () =>
               aiChat({
+                signal: longJobDeadlineSignal(),
                 messages: [
                   { role: 'system', content: SYSTEM_PROMPT },
                   ...messages,

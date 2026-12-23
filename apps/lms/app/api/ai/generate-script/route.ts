@@ -2,12 +2,13 @@ import { logger } from '@/lib/logger';
 import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 import { NextResponse } from 'next/server';
 import { aiChat } from '@/lib/ai/ai-service';
+import { longJobDeadlineSignal } from '@/lib/ai/deadline-chain';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAuth } from '@/lib/api/requireAuth';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 async function _POST(req: Request) {
   const rateLimited = await applyRateLimit(req, 'api');
@@ -40,6 +41,7 @@ Guidelines:
 Write the complete script now:`;
 
     const completion = await aiChat({
+      signal: longJobDeadlineSignal(),
       model: 'gpt-4.1',
       messages: [
         { role: 'system', content: 'You are an expert career coach and instructional designer. You create engaging, practical video scripts that help people advance their careers.' },

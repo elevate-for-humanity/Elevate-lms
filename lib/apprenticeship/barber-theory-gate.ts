@@ -21,10 +21,17 @@ export function isBarberProgramSlug(slug: string | null | undefined): boolean {
 }
 
 /**
- * Elizabeth's barber design: the first 200 hours are hands-on in the host
- * shop; theory lessons open only after 200 approved shop (OJL) hours.
- * Verified transfer credit counts toward the 2,000-hour credited total, but
- * this gate is deliberately the approved shop-hours ledger the audit named.
+ * SUPERSEDED — Elizabeth's order, Dec 23, 2026: theory time limits are OFF
+ * for all students. Students do theory when they want; the only remaining
+ * theory limit is the weekly cap (APPRENTICE_TIME_POLICY.weeklyTheoryMaxHours,
+ * enforced in the theory session route and the heartbeat credit cap), which
+ * this gate never controlled.
+ *
+ * The Dec 8, 2026 barber design (first 200 hours hands-on in the host shop,
+ * theory opening only after 200 approved shop hours) no longer locks anyone.
+ * This evaluator is kept as the single read model for the theory page and
+ * the course/lesson guards so every surface agrees: it reports the historic
+ * threshold and the student's approved shop hours, and never locks.
  */
 export function evaluateBarberTheoryGate(input: {
   programSlug: string | null | undefined;
@@ -34,12 +41,10 @@ export function evaluateBarberTheoryGate(input: {
   const approvedShopHours = roundHours(Math.max(0, Number(input.approvedShopHours) || 0));
   return {
     applies,
-    locked: applies && approvedShopHours < BARBER_THEORY_REQUIRED_HOURS,
+    locked: false,
     requiredHours: BARBER_THEORY_REQUIRED_HOURS,
     approvedShopHours,
-    remainingHours: applies
-      ? roundHours(Math.max(0, BARBER_THEORY_REQUIRED_HOURS - approvedShopHours))
-      : 0,
+    remainingHours: 0,
     programSlug: input.programSlug ?? null,
   };
 }
@@ -79,8 +84,10 @@ const ACTIVE_STATUSES = new Set(['active', 'enrolled', 'in_progress', 'confirmed
 const ACTIVE_STATES = new Set(['active', 'enrolled', 'onboarding', 'orientation', 'confirmed']);
 
 /**
- * Course/lesson guard: only an actively enrolled barber apprentice is gated.
- * Admin preview, instructors, and non-barber learners return null upstream.
+ * Course/lesson guard read model. Since Dec 23, 2026 the gate never locks
+ * (see evaluateBarberTheoryGate); callers keep reading it so the removal
+ * lands in one place. Admin preview, instructors, and non-barber learners
+ * return null upstream.
  */
 export async function loadBarberTheoryGateForCourse(
   db: SupabaseClient,

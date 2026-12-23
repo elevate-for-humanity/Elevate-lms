@@ -5,17 +5,25 @@ import {
   isBarberProgramSlug,
 } from '@/lib/apprenticeship/barber-theory-gate';
 
-describe('barber 200-hour theory gate', () => {
-  it('locks barber theory below 200 approved shop hours', () => {
+describe('barber theory gate — time limit removed (Elizabeth, Dec 23, 2026)', () => {
+  it('does not lock barber theory below 200 approved shop hours', () => {
     expect(evaluateBarberTheoryGate({ programSlug: 'barber-apprenticeship', approvedShopHours: 199.99 })).toMatchObject({
       applies: true,
-      locked: true,
+      locked: false,
       requiredHours: BARBER_THEORY_REQUIRED_HOURS,
-      remainingHours: 0.01,
+      remainingHours: 0,
     });
   });
 
-  it('opens at exactly 200 approved shop hours without staff action', () => {
+  it('does not lock barber theory at zero approved shop hours', () => {
+    expect(evaluateBarberTheoryGate({ programSlug: 'barber-apprenticeship', approvedShopHours: 0 })).toMatchObject({
+      applies: true,
+      locked: false,
+      remainingHours: 0,
+    });
+  });
+
+  it('stays open at exactly 200 approved shop hours', () => {
     expect(evaluateBarberTheoryGate({ programSlug: 'barber-apprenticeship-level-1', approvedShopHours: 200 })).toMatchObject({
       applies: true,
       locked: false,

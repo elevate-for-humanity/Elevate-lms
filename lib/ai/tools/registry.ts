@@ -1,4 +1,5 @@
 import 'server-only';
+import { authorizeAgentWrite, UNSCOPED_STUDENT_READ_TOOLS } from '../write-capabilities';
 
 export type AIAgentId = 'PARIS' | 'ELLIE' | 'LIZZY' | 'ZORA' | 'ROUTER';
 export type AIToolRisk = 'low' | 'medium' | 'high' | 'critical';
@@ -8,7 +9,7 @@ export type AIToolScope = 'platform' | 'tenant' | 'user';
 export type AIToolDefinition = {
   name: string;
   description: string;
-  method: 'GET' | 'POST';
+  method: 'GET' | 'POST' | 'PATCH';
   path: string | ((input: Record<string, unknown>) => string);
   classification: AIToolClassification;
   risk: AIToolRisk;
@@ -193,7 +194,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'high',
     scope: 'platform',
-    allowedAgents: ['PARIS', 'LIZZY'],
+    allowedAgents: ['PARIS', 'ELLIE'],
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['user_id'],
     approvalRequired: true,
@@ -863,6 +864,75 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     retryAttempts: 1,
     audit: true,
   },
+  {
+    name: 'compliance.findings.create',
+    description: 'Create a ZORA-authored compliance finding in the canonical compliance checklist.',
+    method: 'POST',
+    path: '/api/compliance/items?kind=finding',
+    classification: 'write',
+    risk: 'medium',
+    scope: 'platform',
+    allowedAgents: ['ZORA'],
+    allowedRoles: PRIVILEGED_ADMIN_ROLES,
+    requiredInput: ['title', 'description'],
+    approvalRequired: false,
+    idempotent: true,
+    timeoutMs: 20_000,
+    retryAttempts: 1,
+    audit: true,
+  },
+  {
+    name: 'compliance.remediation.create',
+    description: 'Create a ZORA remediation task in the canonical compliance checklist.',
+    method: 'POST',
+    path: '/api/compliance/items?kind=remediation',
+    classification: 'write',
+    risk: 'medium',
+    scope: 'platform',
+    allowedAgents: ['ZORA'],
+    allowedRoles: PRIVILEGED_ADMIN_ROLES,
+    requiredInput: ['title', 'description'],
+    approvalRequired: false,
+    idempotent: true,
+    timeoutMs: 20_000,
+    retryAttempts: 1,
+    audit: true,
+  },
+  {
+    name: 'compliance.release-hold.create',
+    description: 'Create a protective ZORA release hold pending independent compliance verification.',
+    method: 'POST',
+    path: '/api/compliance/items?kind=release_hold',
+    classification: 'write',
+    risk: 'high',
+    scope: 'platform',
+    allowedAgents: ['ZORA'],
+    allowedRoles: PRIVILEGED_ADMIN_ROLES,
+    requiredInput: ['title', 'description'],
+    approvalRequired: false,
+    idempotent: true,
+    timeoutMs: 20_000,
+    retryAttempts: 1,
+    audit: true,
+  },
+  {
+    name: 'compliance.items.correct',
+    description: 'Apply a human-approved correction to a compliance checklist item; ZORA-authored items require independent verification to close.',
+    method: 'PATCH',
+    path: '/api/compliance/items',
+    classification: 'write',
+    risk: 'high',
+    scope: 'platform',
+    allowedAgents: ['ZORA'],
+    allowedRoles: PRIVILEGED_ADMIN_ROLES,
+    requiredInput: ['id', 'status'],
+    approvalRequired: true,
+    confirmationPhrase: 'CONFIRM COMPLIANCE CORRECTION',
+    idempotent: true,
+    timeoutMs: 20_000,
+    retryAttempts: 1,
+    audit: true,
+  },
 ] as const;
 
 const BY_NAME = new Map(AI_TOOL_REGISTRY.map((tool) => [tool.name, tool]));
@@ -872,8 +942,10 @@ export function getAITool(name: string): AIToolDefinition | null {
 }
 
 export function canAgentUseTool(tool: AIToolDefinition, agent: AIAgentId): boolean {
+  if (tool.classification === 'read' && UNSCOPED_STUDENT_READ_TOOLS.includes(tool.name as (typeof UNSCOPED_STUDENT_READ_TOOLS)[number])) return false;
+  if (tool.classification === 'write' && !authorizeAgentWrite(agent, tool.name).allowed) return false;
   // PARIS is the union of the four historical capability IDs. Actor roles,
-  // tenant scope, confirmations and tool-specific quality gates still apply.
+  // tenant scope, confirmations, write scopes and tool-specific quality gates still apply.
   return tool.allowedAgents.includes(agent) || (agent === 'PARIS' &&
     tool.allowedAgents.some((id) => ['ELLIE', 'LIZZY', 'ZORA'].includes(id)));
 }

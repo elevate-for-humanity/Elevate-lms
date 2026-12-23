@@ -55,7 +55,7 @@
  */
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { getAITool } from '@/lib/ai/tools/registry';
+import { canAgentUseTool, getAITool } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 
 export const LIZZY_AGENT_TYPE = 'LIZZY';
@@ -66,7 +66,7 @@ export const LIZZY_ENGINE_ID = 'lizzy-engine-v1';
  * Queued ai_tasks lanes with a background consumer. PARIS is excluded on
  * purpose: PARIS = unblock/repair and its queued work belongs to the
  * gated paris_code_repairs lane, not a generic drain.
- * ELLIE = curriculum, LIZZY = logistics, ZORA = compliance (read-only).
+ * ELLIE = learner/course support, LIZZY = operations, ZORA = scoped compliance actions.
  */
 export type AiLaneAgent = 'ELLIE' | 'LIZZY' | 'ZORA';
 export const AI_LANE_AGENTS: readonly AiLaneAgent[] = ['ELLIE', 'LIZZY', 'ZORA'];
@@ -80,13 +80,6 @@ export const AI_LANE_ENGINE_IDS: Record<AiLaneAgent, string> = {
   LIZZY: LIZZY_ENGINE_ID,
   ZORA: 'zora-engine-v1',
 };
-/** Engineering/repair tools are PARIS work; ELLIE/ZORA never run them. */
-const LANE_FORBIDDEN_TOOLS: Record<AiLaneAgent, ReadonlySet<string>> = {
-  ELLIE: new Set(['studio.engineering.execute', 'studio.runtime.exec']),
-  LIZZY: new Set(),
-  ZORA: new Set(['studio.engineering.execute', 'studio.runtime.exec']),
-};
-
 /**
  * Statuses the engine may claim. `pending` is the ai_tasks default and
  * an explicit insert status for several producers, so excluding it
@@ -390,10 +383,10 @@ export async function executeLaneTask(
         tool: plannedTool.name,
       });
     }
-    if (!tool.allowedAgents.includes(agent) || LANE_FORBIDDEN_TOOLS[agent].has(tool.name) || (agent === 'ZORA' && tool.classification !== 'read')) {
+    if (!canAgentUseTool(tool, agent)) {
       return fail(
         'blocked',
-        `${agent}_TOOL_NOT_PERMITTED: tool ${tool.name} does not allow agent ${agent} in its lane role ${role} (allowed: ${tool.allowedAgents.join(', ')}${agent === 'ZORA' ? '; ZORA is read-only compliance' : ''}).`,
+        `${agent}_TOOL_NOT_PERMITTED: tool ${tool.name} is outside the registered capabilities for agent ${agent} in lane role ${role} (allowed: ${tool.allowedAgents.join(', ')}).`,
         { tool: tool.name },
       );
     }

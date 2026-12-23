@@ -4,7 +4,9 @@ import {getGitHubAppToken} from '@/lib/devstudio/github-app-token';
 import {probeOpenHandsReadiness} from '@/lib/devstudio/paris-openhands-readiness';
 import {readParisRepairWorker,authorizeParisWorkflow,authorizeParisDeploymentAppDiagnostic,readParisProtectedMergeWorkflow} from '@/lib/paris-workflow-identity';
 import {NextRequest,NextResponse} from 'next/server';
-import {prepareParisRepair,publishParisRepair,reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge} from '@/lib/ai/runtime/code-repair';
+import {reportParisRepairFailure,tickParisCodeRepairs,reportParisDispatchFailure,diagnoseParisGitHubCredential,recordParisMergeResult,authorizeParisProtectedMerge} from '@/lib/ai/runtime/code-repair';
+import {REPAIR_PHASE_LEASE_MS} from '@/lib/ai/runtime/repair-phase-queue.mjs';
+import {enqueueParisRepairPhase,getParisRepairPhaseJob,runParisRepairPhaseJob} from '@/lib/ai/runtime/repair-phase-worker';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
 export const maxDuration=300;
@@ -52,14 +54,45 @@ export async function POST(request:NextRequest){
   }
   if(body.phase==='tick'){
    const token=request.headers.get('x-paris-github-token');
-   const tick=async()=>NextResponse.json(await tickParisCodeRepairs({workflowOwnedDispatch:true}));
+   const tick=async()=>{
+    const result=await tickParisCodeRepairs({workflowOwnedDispatch:true});
+    const repairPhase=await runParisRepairPhaseJob({
+     workerId:`tick:${Date.now()}`,
+     now:Date.now(),
+     leaseMs:REPAIR_PHASE_LEASE_MS,
+    });
+    return NextResponse.json({...result,repairPhase});
+   };
    return token?await withWorkflowGitHubToken(token,tick):await tick();
+  }
+  if(body.phase==='work'){
+   const token=request.headers.get('x-paris-github-token');
+   if(!token)return NextResponse.json({error:'Temporary workflow authorization required.',errorCode:'PARIS_WORKFLOW_GITHUB_TOKEN_REQUIRED'},{status:400});
+   const repairId=typeof body.repairId==='string'&&repairIdPattern.test(body.repairId)?body.repairId:undefined;
+   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await runParisRepairPhaseJob({
+    workerId:`workflow:${Number.isSafeInteger(body.runId)?body.runId:'manual'}:${Date.now()}`,
+    now:Date.now(),
+    leaseMs:REPAIR_PHASE_LEASE_MS,
+    repairId,
+   })));
+  }
+  if(body.phase==='repair-status'){
+   if(typeof body.repairId!=='string'||!repairIdPattern.test(body.repairId))return NextResponse.json({error:'Repair ID required'},{status:400});
+   const phase=body.repairPhase==='publish'?'publish':'prepare';
+   const job=await getParisRepairPhaseJob({repairId:body.repairId,phase,runId:Number.isSafeInteger(body.runId)?body.runId:null});
+   return NextResponse.json({job},{status:job?200:404});
   }
   if((typeof body.repairId!=='string'||!repairIdPattern.test(body.repairId))||(!Number.isSafeInteger(body.runId)||body.runId<1))return NextResponse.json({error:'Repair and workflow run required'},{status:400});
   if(body.phase==='prepare'||body.phase==='publish'){
    const token=request.headers.get('x-paris-github-token');
    if(!token)return NextResponse.json({error:'Temporary workflow authorization required.',errorCode:'PARIS_WORKFLOW_GITHUB_TOKEN_REQUIRED'},{status:400});
-   return await withWorkflowGitHubToken(token,async()=>NextResponse.json(await (body.phase==='prepare'?prepareParisRepair:publishParisRepair)(body.repairId,body.runId)));
+   const phase=body.phase;
+   let job=await getParisRepairPhaseJob({repairId:body.repairId,phase,runId:body.runId});
+   if(!job)job=await enqueueParisRepairPhase({repairId:body.repairId,phase,runId:body.runId});
+   if(job.status==='completed')return NextResponse.json(job.result??{},{status:200});
+   if(job.status==='dead_letter'||job.status==='failed')
+    return NextResponse.json({error:'PARIS repair phase failed; see the protected execution log.',errorCode:job.status==='dead_letter'?'PARIS_REPAIR_PHASE_DEAD_LETTER':(job.error_code??'PARIS_REPAIR_PHASE_FAILED'),jobId:job.id,status:job.status},{status:502});
+   return NextResponse.json({pending:true,queued:true,turn:job.checkpoint?.nextTurn??0,jobId:job.id,status:job.status},{status:202});
   }
   if(body.phase==='failure'){return NextResponse.json(await reportParisRepairFailure(body.repairId,body.runId));}
   const mergeIdentity=body.phase==='merge-authorize'||body.phase==='merge-result'

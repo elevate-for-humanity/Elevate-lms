@@ -1,6 +1,7 @@
 import 'server-only';
 
 import type { SupabaseClient } from '@/lib/supabase';
+import { orderedCourseLessons } from '@/lib/lms/lesson-navigation';
 
 export type CourseEntryLinks = {
   courseHref: string;
@@ -24,13 +25,18 @@ export async function resolveCourseEntryLinks(
 
   const { data: lessons, error: lessonError } = await db
     .from('course_lessons')
-    .select('id, order_index')
+    .select('id, course_id, order_index, is_published')
     .eq('course_id', courseId)
     .eq('is_published', true)
     .order('order_index', { ascending: true });
 
   if (lessonError) throw lessonError;
-  const published = lessons?.filter((row) => row.id) ?? [];
+  // Resume Learning uses the same canonical ordering as the lesson player
+  // (shared utility: published-only, order_index, id tie-break).
+  const published = orderedCourseLessons(
+    (lessons ?? []).filter((row) => row.id),
+    courseId,
+  );
 
   const firstLesson = published[0] ?? null;
   const firstLessonId = firstLesson?.id ?? null;

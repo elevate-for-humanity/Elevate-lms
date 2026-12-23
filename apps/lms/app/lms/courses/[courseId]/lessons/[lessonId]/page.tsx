@@ -28,6 +28,7 @@ import type { Checkpoint } from '@/components/lms/InteractiveVideoPlayer';
 import LessonVideoCompletion from '@/components/lms/LessonVideoCompletion';
 import { resolveCoursePreview } from '@/lib/admin/course-preview';
 import { courseResolvesFor, userHasCourseAccess } from '@/lib/lms/course-access';
+import { getLessonNavigation } from '@/lib/lms/lesson-navigation';
 import { assertLessonAccess } from '@/lib/lms/access-control';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolveTheoryClockApplies } from '@/lib/lms/theory-clock-scope';
@@ -352,7 +353,7 @@ export default async function LessonPage({
     [
       db
         .from('course_lessons')
-        .select('id,title,order_index')
+        .select('id,title,order_index,course_id,is_published')
         .eq('course_id', course.id)
         .match(preview.active ? {} : { is_published: true })
         .order('order_index'),
@@ -378,10 +379,24 @@ export default async function LessonPage({
   );
 
   const lessonList = orderedLessons ?? [];
-  const currentIndex = lessonList.findIndex((item) => item.id === lesson.id);
-  const previous = currentIndex > 0 ? lessonList[currentIndex - 1] : null;
-  const next =
-    currentIndex >= 0 && currentIndex < lessonList.length - 1 ? lessonList[currentIndex + 1] : null;
+  // Sequential navigation comes from the shared utility so the player,
+  // the dashboard and Resume Learning can never disagree about order.
+  // Preview mode may include unpublished lessons, which the utility
+  // excludes by design; in that case fall back to the fetched order.
+  let previous: (typeof lessonList)[number] | null = null;
+  let next: (typeof lessonList)[number] | null = null;
+  try {
+    const navigation = getLessonNavigation(lessonList, course.id, lesson.id);
+    previous = navigation.previous;
+    next = navigation.next;
+  } catch {
+    const currentIndex = lessonList.findIndex((item) => item.id === lesson.id);
+    previous = currentIndex > 0 ? lessonList[currentIndex - 1] : null;
+    next =
+      currentIndex >= 0 && currentIndex < lessonList.length - 1
+        ? lessonList[currentIndex + 1]
+        : null;
+  }
   const objectives = Array.isArray(lesson.learning_objectives) ? lesson.learning_objectives : [];
   const questions = Array.isArray(lesson.quiz_questions) ? lesson.quiz_questions : [];
   const keyTerms = lessonKeyTerms(lesson.key_terms);

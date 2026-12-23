@@ -1,4 +1,4 @@
-import {readReleaseAcceptance} from './paris-release-acceptance.mjs';
+successfully downloaded text file (SHA: 88b247a0bc39a6a2dc70af567268dfe3bf0410f8)import {readReleaseAcceptance} from './paris-release-acceptance.mjs';
 import {barredEditsForAdmittedRebase} from '@/lib/devstudio/paris-edit-recovery.mjs';
 
 /**
@@ -708,6 +708,15 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  const {data:policy,error:policyError}=await db.from('paris_autopilot_policy').select('*').eq('id',true).maybeSingle();
  if(policyError)throw policyError;
  if(!policy?.enabled)return {enabled:false,dispatched:0};
+ // A designated pilot gates recovery and dispatch only while that pilot is
+ // itself still in play. A null pilot pointer — or one left pointing at a
+ // repair that already verified — must never starve the whole queue: the
+ // persisted policy row is the owner's authorization, not the pointer.
+ let pilotRepairId: string|null = policy.pilot_repair_id ?? null;
+ if(pilotRepairId){
+  const {data:pilotRow}=await db.from('paris_code_repairs').select('status').eq('id',pilotRepairId).maybeSingle();
+  if(!pilotRow||pilotRow.status==='verified')pilotRepairId=null;
+ }
  // Persisted authorization is checked against the current owner role on every tick.
  const {data:owner}=await db.from('profiles').select('role').eq('id',policy.actor_id).maybeSingle();
  if(!['admin','super_admin'].includes(owner?.role??''))throw Error('PARIS_AUTOPILOT_OWNER_AUTHORITY_REQUIRED');
@@ -761,7 +770,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
   }catch{/* Fail closed: the proof stays empty and no resume stages. */}
  }
  for(const repair of blocked.data??[]){
-  if(repair.id!==policy.pilot_repair_id||repair.verification?.reconciliation?.replay===false)continue;
+  if((pilotRepairId&&repair.id!==pilotRepairId)||repair.verification?.reconciliation?.replay===false)continue;
   if(repair.error_code==='ORIGINAL_RELEASE_OWNER_UNVERIFIED')continue;
   // The observation may have updated this row since the blocked snapshot.
   // One post-fix replay for a source-free planner with an immutable zero-write
@@ -1431,7 +1440,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  // fixed planner is serving. Never displace existing queued work.
  if(servingBuildCarriesTargetingFix(targetingServingBuild)){
   if(!await queuedWorkExists(db)){
-   const eligible=(blocked.data??[]).filter(r=>r.id===policy.pilot_repair_id&&r.actor_id===policy.actor_id&&backlogRetryCheckpoint(r)&&
+   const eligible=(blocked.data??[]).filter(r=>(!pilotRepairId||r.id===pilotRepairId)&&r.actor_id===policy.actor_id&&backlogRetryCheckpoint(r)&&
     backlogReleaseIsCurrent(r,canonicalGoals));
    // Rotate branch checks so missing refs cannot starve later rows.
    const offset=Math.floor(Date.now()/600000)%Math.max(1,eligible.length);
@@ -1461,7 +1470,7 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  const queueScan={scanned:0,attemptBudgetExhausted:0,replayForbidden:0,workflowEvidenceRejected:0,courseEvidenceRejected:0};
  let awaitingCurrentWorkflowEvidence=0;
  for(const candidate of dispatchOrder(queued.data??[])){
-  if(candidate.id!==policy.pilot_repair_id)continue;
+  if(pilotRepairId&&candidate.id!==pilotRepairId)continue;
   queueScan.scanned++;
   // The production CHECK constraint was reconciled by the reviewed
   // paris_bounded_context_retry_contract migration. The policy below is the

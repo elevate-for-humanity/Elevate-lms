@@ -34,6 +34,20 @@ test('the command path forwards the trusted disposition, not an HTTP status or p
   const executor = await text('../../lib/ai/tools/executor.ts');
   assert.match(command, /dispatchDisposition: toolResult\.dispatchDisposition/);
   const marker = "dispatchDisposition: 'rejected_before_dispatch'";
-  assert.equal(executor.split(marker).length - 1, 4);
-  assert.ok(executor.lastIndexOf(marker) < executor.indexOf('// Health checks execute inside the Admin container.'));
+  const gateEnd = executor.indexOf('// Health checks execute inside the Admin container.');
+  const gates = executor.slice(executor.indexOf('export async function executeRegisteredAITool'), gateEnd);
+  assert.equal(gates.split(marker).length - 1, 6);
+  assert.equal(executor.slice(gateEnd).includes(marker), false);
+  for (const guard of [
+    'if (!tool)', 'if (writeAuthorization && !writeAuthorization.allowed)',
+    'if (!canAgentUseTool(tool, context.agent))', 'if (!hasRole(context.actorRoles, tool.allowedRoles))',
+    'if (missing)', 'if (!decision.allowed)',
+  ]) {
+    const start = gates.indexOf(guard);
+    assert.ok(start >= 0, guard);
+    const nextReturn = gates.indexOf('return {', start);
+    const end = gates.indexOf('};', nextReturn);
+    assert.ok(nextReturn >= 0 && end > nextReturn, guard);
+    assert.ok(gates.slice(nextReturn, end).includes(marker), guard);
+  }
 });

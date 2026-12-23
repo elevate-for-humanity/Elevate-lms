@@ -128,6 +128,7 @@ export function PwaAlertSettings() {
           'student_sign_in',
           'student_sign_out',
           'student_inactive',
+          'daily_progress_digest',
         ] as const
       )
         .filter((_, index) => isAdmin || index < 2)
@@ -145,6 +146,7 @@ export function PwaAlertSettings() {
                 'Recorded student sign-in',
                 'Recorded student sign-out',
                 'Student inactivity warning',
+                'Daily student progress report',
               ][index]
             }
           </label>

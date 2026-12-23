@@ -73,6 +73,10 @@ export async function PUT(request: NextRequest) {
       { error: 'Student monitoring settings require an administrator' },
       { status: 403 },
     );
+  // The daily progress digest is emitted to administrators only; a
+  // non-admin's stored value is always off so the default-on digest can
+  // never be claimed by a non-admin account.
+  if (!auth.isAdmin) settings.daily_progress_digest = false;
   const { error } = await auth
     .db!.from('pwa_alert_preferences')
     .upsert(

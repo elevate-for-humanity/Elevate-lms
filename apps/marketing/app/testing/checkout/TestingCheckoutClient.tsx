@@ -41,10 +41,12 @@ export default function TestingCheckoutClient({
   providers,
   initialProvider,
   initialExam,
+  verifiedSelectionIds = [], verifiedName = '', verifiedEmail = '',
 }: {
   providers: Provider[];
   initialProvider: string;
   initialExam: string;
+  verifiedSelectionIds?: string[]; verifiedName?: string; verifiedEmail?: string;
 }) {
   const providerId = useId();
   const quantityId = useId();
@@ -57,7 +59,7 @@ export default function TestingCheckoutClient({
     return match?.name ?? (initialExam ? '' : defaultProvider?.exams[0]?.name ?? '');
   });
   const [addOn, setAddOn] = useState(false);
-  const [quantity, setQuantity] = useState(1);
+  const [quantity, setQuantity] = useState(verifiedSelectionIds.length || 1);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState('');
   const [paymentReady, setPaymentReady] = useState<boolean | null>(null);
@@ -65,8 +67,8 @@ export default function TestingCheckoutClient({
   const [slotId, setSlotId] = useState('');
   const [slotsLoading, setSlotsLoading] = useState(true);
   const [slotsError, setSlotsError] = useState('');
-  const [customerName, setCustomerName] = useState('');
-  const [customerEmail, setCustomerEmail] = useState('');
+  const [customerName, setCustomerName] = useState(verifiedName);
+  const [customerEmail, setCustomerEmail] = useState(verifiedEmail);
   const checkoutAttempt = useRef<{ selection: string; requestId: string } | null>(null);
 
   const provider = useMemo(
@@ -145,6 +147,7 @@ export default function TestingCheckoutClient({
   const addOnAmount = addOn && quantity === 1 && provider?.addOn ? provider.addOn.amountCents : 0;
   const total = examSubtotal + addOnAmount;
   const checkoutReady = Boolean(
+    verifiedSelectionIds.length === quantity &&
     paymentReady === true &&
     provider &&
     exam &&
@@ -164,6 +167,7 @@ export default function TestingCheckoutClient({
       const selection = JSON.stringify([
         provider.key,
         exam.name,
+        verifiedSelectionIds,
         quantity,
         addOn,
         slotId,
@@ -190,6 +194,7 @@ export default function TestingCheckoutClient({
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
+          selectionIds: verifiedSelectionIds,
           examType: provider.key,
           examName: exam.name,
           bookingType: quantity > 1 ? 'organization' : 'individual',
@@ -313,7 +318,8 @@ export default function TestingCheckoutClient({
         <div className="mt-7">
           <label htmlFor={quantityId} className="block text-base font-bold text-slate-800">Number of test takers</label>
           <input
-            id={quantityId}
+            disabled={verifiedSelectionIds.length > 0}
+          id={quantityId}
             type="number"
             min={1}
             max={100}

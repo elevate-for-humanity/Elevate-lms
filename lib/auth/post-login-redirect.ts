@@ -27,6 +27,8 @@ export function isSharedPostLoginDestination(destination: string): boolean {
     const url = new URL(destination);
     return (
       enrollmentCheckoutReturn(destination, siteUrls.site) !== null ||
+      (url.origin === new URL(siteUrls.site).origin && url.pathname === '/testing' && url.hash === '#booking'
+        && !url.search && !url.username && !url.password) ||
       learnerOnboardingReturn(destination, siteUrls.site, siteUrls.lms) !== null ||
       (url.origin === new URL(siteUrls.lms).origin &&
         url.pathname === '/programs/hvac-technician/course') ||

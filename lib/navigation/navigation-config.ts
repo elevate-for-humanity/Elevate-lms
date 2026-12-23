@@ -270,30 +270,44 @@ export const ROLE_NAVIGATION: Record<NavigationRole, NavSection[]> = {
   employer: [
     {
       id: 'operations',
+      label: 'Company',
       items: [
         { id: 'dashboard', label: 'Dashboard', href: p('employer'), icon: LayoutDashboard },
         { id: 'setup', label: 'Complete Setup', href: p('employer', 'setup'), icon: ClipboardCheck },
         { id: 'documents', label: 'Documents & Agreements', href: p('employer', 'documents'), icon: FileText },
-        { id: 'settings', label: 'Company Settings', href: p('employer', 'settings'), icon: Settings },
-        { id: 'jobs', label: 'Job Postings', href: p('employer', 'jobs'), icon: Briefcase },
-        {
-          id: 'applications',
-          label: 'Applications',
-          href: p('employer', 'applications'),
-          icon: Users,
-        },
-        {
-          id: 'apprenticeships',
-          label: 'Apprenticeships',
-          href: p('employer', 'apprenticeships'),
-          icon: GraduationCap,
-        },
         {
           id: 'company',
           label: 'Company Profile',
           href: p('employer', 'company'),
           icon: Building2,
         },
+        { id: 'settings', label: 'Company Settings', href: p('employer', 'settings'), icon: Settings },
+        { id: 'community', label: 'Community', href: p('employer', 'community'), icon: MessageSquare },
+      ],
+    },
+    {
+      id: 'hiring',
+      label: 'Hiring & Apprenticeships',
+      items: [
+        { id: 'jobs', label: 'Job Postings', href: p('employer', 'jobs'), icon: Briefcase },
+        { id: 'post-job', label: 'Post a Job', href: p('employer', 'post-job'), icon: Plus },
+        {
+          id: 'applications',
+          label: 'Applications',
+          href: p('employer', 'applications'),
+          icon: FileText,
+        },
+        { id: 'candidates', label: 'Candidates', href: p('employer', 'candidates'), icon: Users },
+        { id: 'placements', label: 'Placements', href: p('employer', 'placements'), icon: Target },
+        {
+          id: 'apprenticeships',
+          label: 'Apprenticeships',
+          href: p('employer', 'apprenticeships'),
+          icon: GraduationCap,
+        },
+        { id: 'hours', label: 'Hours Review', href: p('employer', 'hours'), icon: Clock },
+        { id: 'compliance', label: 'Compliance', href: p('employer', 'compliance'), icon: Shield },
+        { id: 'analytics', label: 'Analytics', href: p('employer', 'analytics'), icon: BarChart3 },
         { id: 'reports', label: 'Reports', href: p('employer', 'reports'), icon: BarChart3 },
       ],
     },

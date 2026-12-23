@@ -23,7 +23,7 @@ export default async function PlacementsPage() {
     .from('job_placements')
     .select('*', { count: 'exact' })
     .eq('employer_id', employer.id)
-    .order('placement_date', { ascending: false })
+    .order('created_at', { ascending: false })
     .limit(20);
 
   // Hydrate profiles separately (job_placements.user_id has no FK to profiles)
@@ -45,7 +45,7 @@ export default async function PlacementsPage() {
     .from('job_placements')
     .select('*', { count: 'exact', head: true })
     .eq('employer_id', employer.id)
-    .gte('placement_date', thisMonthStart);
+    .gte('created_at', thisMonthStart);
   const { count: activeCount } = await supabase
     .from('job_placements')
     .select('*', { count: 'exact', head: true })
@@ -106,7 +106,7 @@ export default async function PlacementsPage() {
                     <p className="font-medium">{p.profiles?.full_name || 'Employee'}</p>
                     <p className="text-sm text-slate-700">
                       {p.job_title} • Started{' '}
-                      {p.placement_date ? new Date(p.placement_date).toLocaleDateString() : 'N/A'}
+                      {p.start_date ? new Date(p.start_date).toLocaleDateString() : 'N/A'}
                     </p>
                   </div>
                   <span

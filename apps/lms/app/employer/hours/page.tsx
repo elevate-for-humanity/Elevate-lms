@@ -1,48 +1,77 @@
 import { requireRole } from '@/lib/auth/require-role';
 import { createClient } from '@/lib/supabase/server';
+import { getEmployerRecord } from '@/lib/employer/employer-context';
 import { Metadata } from 'next';
 import Image from 'next/image';
 import { Clock, CheckCircle, XCircle, TrendingUp } from 'lucide-react';
 import { Breadcrumbs } from '@/components/ui/Breadcrumbs';
-import { HoursApprovalQueue } from './HoursApprovalQueue';
+import { HoursReviewQueue } from './HoursReviewQueue';
 
 export const metadata: Metadata = {
   title: 'Hours Review | Employer Portal',
-  description: 'Review apprentice hours and open the canonical sponsor approval workflow.',
+  description:
+    "Review hours logged by apprentices placed with your company. Hours are approved by each apprentice's host shop.",
 };
 
 export const dynamic = 'force-dynamic';
 
 export default async function EmployerHoursPage() {
-  const { user } = await requireRole(['employer', 'admin', 'sponsor']);
+  const { user, effectiveRoles } = await requireRole(['employer', 'admin', 'sponsor']);
   const supabase = await createClient();
 
-  // Get stats from hour_entries
-  const { count: pendingCount } = await supabase
-    .from('hour_entries')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'pending');
+  // Stats must describe THIS employer's apprentices — the same employer-side
+  // scope the review queue below uses (/api/employer/hours): apprentices
+  // linked through apprentices.employer_id and job_placements. An employer
+  // and a host shop are two different things, so host-shop linkage never
+  // scopes this page. Admins keep the platform-wide view.
+  const isAdmin = effectiveRoles.includes('admin') || effectiveRoles.includes('super_admin');
 
-  const { count: approvedCount } = await supabase
-    .from('hour_entries')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'approved');
+  let pendingCount = 0;
+  let approvedCount = 0;
+  let rejectedCount = 0;
+  let totalApprovedHours = 0;
 
-  const { count: rejectedCount } = await supabase
-    .from('hour_entries')
-    .select('*', { count: 'exact', head: true })
-    .eq('status', 'rejected');
+  if (isAdmin) {
+    const { count: pending } = await supabase
+      .from('hour_entries')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'pending');
+    const { count: approved } = await supabase
+      .from('hour_entries')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'approved');
+    const { count: rejected } = await supabase
+      .from('hour_entries')
+      .select('*', { count: 'exact', head: true })
+      .eq('status', 'rejected');
+    const { data: approvedHoursData } = await supabase
+      .from('hour_entries')
+      .select('hours_claimed, accepted_hours')
+      .eq('status', 'approved');
 
-  // Total approved hours
-  const { data: approvedHoursData } = await supabase
-    .from('hour_entries')
-    .select('hours_claimed, accepted_hours')
-    .eq('status', 'approved');
-
-  const totalApprovedHours = (approvedHoursData || []).reduce(
-    (sum, h) => sum + (Number(h.accepted_hours) || Number(h.hours_claimed) || 0),
-    0,
-  );
+    pendingCount = pending || 0;
+    approvedCount = approved || 0;
+    rejectedCount = rejected || 0;
+    totalApprovedHours = (approvedHoursData || []).reduce(
+      (sum, h) => sum + (Number(h.accepted_hours) || Number(h.hours_claimed) || 0),
+      0,
+    );
+  } else {
+    const employer = await getEmployerRecord(supabase, user.id);
+    if (employer) {
+      // The guarded SECURITY DEFINER reader enforces the employer scope in
+      // the database; with no apprentices linked to this employer yet it
+      // returns zeros and the cards stay honestly empty.
+      const { data: statsRows } = await supabase.rpc('employer_hours_review_stats', {
+        p_employer_id: employer.id,
+      });
+      const stats = (statsRows ?? [])[0];
+      pendingCount = Number(stats?.pending_count ?? 0);
+      approvedCount = Number(stats?.approved_count ?? 0);
+      rejectedCount = Number(stats?.rejected_count ?? 0);
+      totalApprovedHours = Number(stats?.total_approved_hours ?? 0);
+    }
+  }
 
   return (
     <div className="min-h-screen bg-white">
@@ -68,7 +97,10 @@ export default async function EmployerHoursPage() {
       <div className="max-w-6xl mx-auto px-4 py-8">
         <div className="mb-8">
           <h1 className="text-3xl font-bold text-slate-900">Hours Review</h1>
-          <p className="text-slate-700 mt-1">Review pending ledger records and open canonical sponsor approval</p>
+          <p className="text-slate-700 mt-1">
+            Hours logged by apprentices placed with your company. Approving hours is the host
+            shop&apos;s job — where the apprentice trains — so this page is for review.
+          </p>
         </div>
 
         {/* Stats */}
@@ -119,8 +151,8 @@ export default async function EmployerHoursPage() {
           </div>
         </div>
 
-        {/* Approval Queue */}
-        <HoursApprovalQueue />
+        {/* Review Queue */}
+        <HoursReviewQueue />
       </div>
     </div>
   );

@@ -26,6 +26,29 @@ vi.mock('@/lib/store/customer-billing', () => ({ storeBillingKeys: async () => s
 vi.mock('@/lib/platform/resolve-tenant-for-user', () => ({ resolveTenantIdForUser: async () => 'tenant' }));
 vi.mock('@/lib/platform/organization-features', () => ({ resolveBillingOrganizationId: async () => 'organization' }));
 vi.mock('@/lib/billing/providers/quickbooks', () => ({ createQuickBooksBillingProvider: () => ({ createManualInvoice: async (input: any) => { state.invoices.push(input); return { paymentUrl: 'https://example.test/pay', providerInvoiceId: 'invoice' }; } }) }));
+// Since PR #3420 the three checkout routes open a full-payment PayPal
+// order through createFullPaymentOrder instead of issuing a QuickBooks
+// invoice. Capture that call in the same shape the assertions below were
+// written against (provider input: idempotencyKey, lines, and the
+// fulfillment type + payload that must survive to delivery/renewal).
+vi.mock('@/lib/billing/full-payment-checkout', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/billing/full-payment-checkout')>();
+  return {
+    ...actual,
+    createFullPaymentOrder: async (input: any) => {
+      state.invoices.push({
+        idempotencyKey: input.idempotencyKey,
+        lines: input.lines,
+        fulfillment: { type: input.fulfillmentType, payload: input.fulfillmentPayload },
+      });
+      return {
+        checkoutUrl: 'https://example.test/pay',
+        providerSessionId: 'session',
+        totalCents: input.lines.reduce((sum: number, line: any) => sum + line.quantity * line.unitAmountCents, 0),
+      };
+    },
+  };
+});
 
 function request(body: any) { return new NextRequest('https://example.test/checkout', { method: 'POST', body: JSON.stringify(body) }); }
 function assertRenewalDelivery() {

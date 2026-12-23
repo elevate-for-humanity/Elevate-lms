@@ -18,6 +18,11 @@ function requireText(path, text, message) {
   if (content && !content.includes(text)) failures.push(message || `${path} missing ${text}`);
 }
 
+function forbidText(path, text, message) {
+  const content = read(path);
+  if (content && content.includes(text)) failures.push(message || `${path} must not contain ${text}`);
+}
+
 const affirmCapture = 'apps/lms/app/api/affirm/capture/route.ts';
 const enrollmentActivator = 'lib/enrollment/create-enrollment.ts';
 const platformCheckout = 'apps/marketing/app/api/store/platform-checkout/route.ts';
@@ -40,52 +45,33 @@ for (const path of [
 ])
   read(path);
 
-// Affirm: bind financing to an application/program, verify amount, make network
-// operations idempotent, capture once, and enter the one enrollment activator.
+// Affirm/BNPL is retired (PR #3420): only immediate full payment is allowed.
+// The capture endpoint must stay a hard refusal — no authorize/capture
+// machinery may return, and no enrollment may be activated from it.
 requireText(
   affirmCapture,
-  'const expectedOrderPrefix = `${program}--${applicationId}--`',
-  'Affirm checkout must bind order, program, and application',
+  'Affirm and BNPL checkout are disabled. Pay the full amount immediately.',
+  'Affirm capture must refuse with the full-payment-only message',
 );
 requireText(
   affirmCapture,
-  "application.payment_status === 'paid'",
-  'Affirm capture must short-circuit an already-paid application',
+  '{ status: 410 }',
+  'Affirm capture must answer 410 Gone',
 );
-requireText(
+forbidText(
   affirmCapture,
-  "application.payment_provider === 'affirm'",
-  'Affirm idempotency must be provider-specific',
+  'authorizeCharge',
+  'Retired Affirm capture must not authorize charges',
 );
-requireText(
+forbidText(
   affirmCapture,
-  'await affirm.authorizeCharge(checkoutToken, orderId)',
-  'Affirm must authorize before capture',
+  'captureCharge',
+  'Retired Affirm capture must not capture charges',
 );
-requireText(
+forbidText(
   affirmCapture,
-  'await affirm.voidCharge(authorized.id)',
-  'Affirm must void a mismatched authorization',
-);
-requireText(
-  affirmCapture,
-  'await affirm.captureCharge(authorized.id, orderId, expectedAmount)',
-  'Affirm must capture the verified canonical amount',
-);
-requireText(
-  affirmCapture,
-  'await createEnrollmentFromPayment({',
-  'Affirm must use the canonical payment enrollment activator',
-);
-requireText(
-  affirmCapture,
-  "paymentProvider: 'affirm'",
-  'Affirm enrollment must persist the provider',
-);
-requireText(
-  affirmCapture,
-  "'enrollment_review_required'",
-  'Post-capture enrollment failure must route to operations review without recapture',
+  'createEnrollmentFromPayment',
+  'Retired Affirm capture must not activate enrollments',
 );
 requireText(
   enrollmentActivator,
@@ -165,11 +151,13 @@ requireText(
 );
 requireText(
   platformCheckout,
-  'createQuickBooksBillingProvider(admin).createManualInvoice({',
-  'Platform checkout must create the canonical QuickBooks invoice',
+  'createFullPaymentOrder({',
+  'Platform checkout must create the canonical full-payment order',
 );
-// A QuickBooks Pay Now link is an offer to pay. Every subscription route must
-// issue an invoice, and only a verified paid worker may create a renewal.
+// Full payment is collected up front through createFullPaymentOrder. Every
+// subscription route must open that order with its delivery type recorded
+// on the fulfillment payload, and only a verified paid worker may create
+// a renewal schedule.
 const subscriptionCheckouts = [
   [platformCheckout, 'platform_subscription'],
   ['apps/marketing/app/api/apps/upgrade/route.ts', 'individual_app_subscription'],
@@ -179,10 +167,10 @@ const subscriptionCheckouts = [
 const workerPath = 'lib/billing/handlers/process-billing-fulfillment.ts';
 const renewalMigration = 'supabase/migrations/20261206212100_preserve_paid_store_renewal_coverage.sql';
 for (const [path, type] of subscriptionCheckouts) {
-  requireText(path, `type: '${type}'`, `${type} checkout must record its delivery type on the invoice`);
+  requireText(path, `fulfillmentType: '${type}'`, `${type} checkout must record its delivery type on the fulfillment payload`);
   const checkout = read(path);
-  if (!/createQuickBooksBillingProvider\(\w+\)\.createManualInvoice\(/.test(checkout))
-    failures.push(`${type} must issue its canonical QuickBooks invoice`);
+  if (!/createFullPaymentOrder\(\{/.test(checkout))
+    failures.push(`${type} must open its canonical full-payment order`);
   if (/\.from\(\s*['"]billing_schedules['"]\s*\)\s*\.\s*(insert|upsert|update|delete)\s*\(|\.rpc\(\s*['"]schedule_paid_store_subscription['"]/.test(checkout))
     failures.push(`${type} initiated a billing schedule before payment`);
   requireText(workerPath, `'${type}'`, `${type} must be dispatched by the paid worker`);
@@ -361,5 +349,5 @@ if (failures.length) {
 
 console.log('[payment-lifecycle-contract] PASS');
 console.log(
-  'Affirm capture/enrollment + QuickBooks checkout + provider-neutral fulfillment contracts are canonical',
+  'Affirm/BNPL retired + full-payment checkout + provider-neutral fulfillment contracts are canonical',
 );

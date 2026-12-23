@@ -29,6 +29,18 @@ catalog:
   react-dom: 19.2.7
 
 overrides:
+  # Security Audit (pnpm audit --audit-level high) went red on 2026-12-22
+  # when these HIGH advisories were published against the locked versions:
+  # axios <1.21.0 (GHSA-6746-99mh-37fc), domutils <4.1.0
+  # (GHSA-42h4-gpjh-8xhf, GHSA-67qx-9g9r-35qr), es-toolkit <1.53.1
+  # (GHSA-mc5p-3gj7-h877). Pin every consumer to the first fixed release.
+  # domutils is split by major: the 4.x line takes the official fixed
+  # release, while the 3.x line (cheerio 1.2's stack, whose consumers
+  # break on domutils 4's removed exports) takes the bounded in-repo
+  # backport — see packages/bounded-domutils-3/SECURITY.md.
+  domutils@3: file:./packages/bounded-domutils-3
+  domutils@4: 4.1.2
+  es-toolkit@<1.53.1: 1.53.1
   '@grpc/grpc-js': 1.14.5
   '@huggingface/transformers>sharp': 0.35.5
   '@huggingface/transformers@3.8.1>onnxruntime-node': 1.24.3
@@ -41,7 +53,8 @@ overrides:
   '@vitest/mocker@>=2.1.0-beta.7 <4.1.12': '>=4.1.12'
   '@vitest/mocker@>=4.1.11 <4.1.12': '>=4.1.12'
   '@xmldom/xmldom@>=0.7.0 <0.9.0': 0.8.15
-  axios: ^1.15.2
+  # Was ^1.15.2; pinned to the first release fixing GHSA-6746-99mh-37fc.
+  axios: 1.21.0
   basic-ftp: ^6.0.0
   bn.js: 4.12.3
   body-parser@>=2.0.0 <2.4.0: 2.4.0

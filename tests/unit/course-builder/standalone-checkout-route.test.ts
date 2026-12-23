@@ -39,15 +39,31 @@ vi.mock('@/lib/supabase/admin', () => ({
     },
   }),
 }));
-vi.mock('@/lib/billing/providers/quickbooks', () => ({
-  createQuickBooksBillingProvider: () => ({
-    createManualInvoice: async (input: any) => {
-      state.invoices.push(input);
-      if (state.providerThrows) throw new Error('QuickBooks unavailable');
-      return { paymentUrl: state.paymentUrl, providerInvoiceId: 'qb-invoice-1' };
+// Since PR #3420 the route opens a full-payment PayPal order through
+// createFullPaymentOrder. Capture that call in the shape the assertions
+// below were written against; a missing approval link in the new flow is
+// the provider throwing (createPayPalStoreOrder throws when PayPal
+// returns no approval link), modeled here by paymentUrl = null.
+vi.mock('@/lib/billing/full-payment-checkout', async (importOriginal) => {
+  const actual = await importOriginal<typeof import('@/lib/billing/full-payment-checkout')>();
+  return {
+    ...actual,
+    createFullPaymentOrder: async (input: any) => {
+      state.invoices.push({
+        idempotencyKey: input.idempotencyKey,
+        lines: input.lines,
+        fulfillment: { type: input.fulfillmentType, payload: input.fulfillmentPayload },
+      });
+      if (state.providerThrows) throw new Error('Payment provider unavailable');
+      if (state.paymentUrl === null) throw new Error('PayPal did not return an approval link.');
+      return {
+        checkoutUrl: state.paymentUrl,
+        providerSessionId: 'session',
+        totalCents: input.lines.reduce((sum: number, line: any) => sum + line.quantity * line.unitAmountCents, 0),
+      };
     },
-  }),
-}));
+  };
+});
 
 const { POST } = await import('@/apps/marketing/app/api/apps/course-builder/checkout/route');
 const { POST: upgradePOST } = await import('@/apps/marketing/app/api/apps/upgrade/route');
@@ -92,14 +108,14 @@ describe('standalone Course Builder checkout', () => {
     expect(state.schedules).toHaveLength(0);
   });
 
-  it('returns a clean 503 and writes no schedule when QuickBooks fails', async () => {
+  it('returns a clean 503 and writes no schedule when the payment provider fails', async () => {
     state.providerThrows = true;
     const res = await POST(request({}));
     expect(res.status).toBe(503);
     expect(state.schedules).toHaveLength(0);
   });
 
-  it('writes no billing schedule when the invoice has no Pay Now link', async () => {
+  it('writes no billing schedule when the provider returns no approval link', async () => {
     state.paymentUrl = null;
     const res = await POST(request({}));
     expect(res.status).toBe(503);
@@ -109,7 +125,7 @@ describe('standalone Course Builder checkout', () => {
     expect(state.schedules).toHaveLength(0);
   });
 
-  it('returns the initial invoice link while renewal remains inactive until payment', async () => {
+  it('returns the initial payment link while renewal remains inactive until payment', async () => {
     const res = await POST(request({}));
     expect(res.status).toBe(200);
     const body = await res.json();
@@ -117,7 +133,7 @@ describe('standalone Course Builder checkout', () => {
 
     expect(state.invoices).toHaveLength(1);
     const invoice = state.invoices[0];
-    expect(invoice.idempotencyKey).toMatch(new RegExp(`^course-builder:${buyer}:\\d{4}-\\d{2}$`));
+    expect(invoice.idempotencyKey).toMatch(new RegExp(`^course-builder-full-payment:course-builder:${buyer}:starter:\\d{4}-\\d{2}$`));
     expect(invoice.fulfillment.type).toBe('course_builder_subscription');
     expect(invoice.fulfillment.payload).toMatchObject({
       user_id: buyer,

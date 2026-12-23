@@ -124,7 +124,7 @@ function QueueCard({
         <span className="text-xs font-semibold text-slate-800">{label}</span>
       </div>
       {count !== null ? (
-        <p className={`text-2xl font-black tabular-nums ${urgent ? 'text-rose-600' : 'text-slate-900'}`>{count}</p>
+        <p className={`text-2xl font-black tabular-nums ${urgent ? 'text-rose-600' : 'text-slate-900'}`}>{count}</p>
       ) : (
         <p className="text-xs text-slate-500">{detail}</p>
       )}

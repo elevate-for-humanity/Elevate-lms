@@ -6,7 +6,12 @@ const state = vi.hoisted(() => ({
 vi.mock('@/lib/supabase/server',()=>({createClient:async()=>({auth:{getUser:async()=>({data:{user:{id:'buyer',email:'buyer@example.test'}}})}})}));
 vi.mock('@/lib/logger',()=>({logger:{error:vi.fn()}}));
 vi.mock('@/lib/store/paypal-checkout',()=>({createPayPalStoreOrder:async(input:any)=>{
-  state.invoices.push(input);return {paypalOrderId:'ORDER-1',approveUrl:state.paymentUrl};
+  // Mirror the production seam: lib/store/paypal-checkout.ts sends the
+  // PayPal request id as input.idempotencyKey, defaulting to
+  // `store-order:${storeOrderId}` — record the effective key so the
+  // retry test asserts what PayPal actually receives.
+  state.invoices.push({...input,idempotencyKey:input.idempotencyKey||`store-order:${input.storeOrderId}`});
+  return {paypalOrderId:'ORDER-1',approveUrl:state.paymentUrl};
 },isPayPalDecline:()=>false}));
 vi.mock('@/lib/billing/providers/quickbooks',()=>({createQuickBooksBillingProvider:()=>({createManualInvoice:async(input:any)=>{
  state.invoices.push(input);return {paymentUrl:state.paymentUrl,providerInvoiceId:'invoice'};
@@ -19,6 +24,17 @@ vi.mock('@/lib/supabase/admin',()=>({requireAdminClient:async()=>({from:(table:s
  then:(resolve:any)=>Promise.resolve({data:op==='update'?null:table==='cart_items'?state.stored:table==='products'?state.products:[],error:null}).then(resolve),
  };return q;
 }})}));
+// Every test drives the same shared mock state; reset it between tests so
+// one test's prior order, catalog rows, and provider calls cannot leak
+// into the next (all tests reuse the same checkoutAttemptId, so a leaked
+// prior order hijacks later tests through the attempt-reuse path).
+beforeEach(() => {
+  state.stored = [];
+  state.products = [];
+  state.prior = null;
+  state.invoices = [];
+  state.inserted = [];
+});
 import { POST } from '@/apps/marketing/app/api/store/cart-checkout/route';
 const product=(id:string)=>({id,slug:id,name:id,price:90,price_cents:9000,currency:'USD',type:'digital',is_active:true,requires_shipping:false,track_inventory:false});
 const attempt='12345678-1234-1234-1234-123456789abc';
@@ -27,6 +43,8 @@ const request=(items:any,accept='application/json')=>new NextRequest('https://st
 });
 it('creates full-payment PayPal checkout for the displayed cart even when an older saved cart exists',async()=>{
  state.stored=[{id:'old',quantity:1,product:product('old')}];
+ // The route reloads catalog rows server-side; seed the displayed item.
+ state.products=[product('current')];
  const response=await POST(request([{slug:'current',quantity:2}]));
   expect(response.status).toBe(200);expect(await response.json()).toMatchObject({checkoutUrl:'https://paypal.example/approve',provider:'paypal'});
  expect(state.invoices[0].lines).toEqual([expect.objectContaining({name:'current',quantity:2,unitAmountCents:9000})]);
@@ -43,6 +61,7 @@ it('cannot reuse a checkout attempt for a different product with the same price'
  expect((await POST(request([{slug:'current'}]))).status).toBe(409);expect(state.invoices).toHaveLength(0);
 });
 it('can retry an unchanged cart with the same order and invoice idempotency key',async()=>{
+ state.products=[product('current')];
  state.prior={id:'old-order',user_id:'buyer',total_cents:9000,items:[{product_id:'current',quantity:1,unit_price_cents:9000,type:'digital',requires_shipping:false,track_inventory:false}]};
  expect((await POST(request([{slug:'current'}]))).status).toBe(200);
  expect(state.inserted).toHaveLength(0);expect(state.invoices[0].idempotencyKey).toBe('store-order:old-order');

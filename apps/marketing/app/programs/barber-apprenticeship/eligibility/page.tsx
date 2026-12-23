@@ -58,9 +58,9 @@ export default function BarberEligibilityPage() {
       {/* Payment calculator */}
       <section className="py-12 bg-slate-50">
         <div className="max-w-3xl mx-auto px-4 sm:px-6">
-          <h2 className="text-xl font-bold text-slate-900 mb-2">Weekly Payment Calculator</h2>
+          <h2 className="text-xl font-bold text-slate-900 mb-2">Payment Calculator</h2>
           <p className="text-slate-600 mb-6">
-            Choose your down payment to see the remaining balance and weekly payments. Transfer hours do not reduce tuition.
+            See the published tuition and pay in full through PayPal. Transfer hours do not reduce tuition.
           </p>
           <PaymentPlanCalculator programSlug="barber-apprenticeship" initialPricing={{ tuitionCents: BARBER_PRICING.fullPrice * 100, programName: 'Barber Apprenticeship' }} />
           <h2 className="mt-10 mb-6 text-xl font-bold text-slate-900">Transfer Hours Credit</h2>

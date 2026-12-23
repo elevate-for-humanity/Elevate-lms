@@ -64,6 +64,11 @@ vi.mock('@/lib/supabase/admin', () => ({
           table === 'billing_invoices'
             ? {
                 data: {
+                  // The fulfillment handler's ledger/schedule steps run
+                  // for QuickBooks invoices (the provider these delivery
+                  // tests exercise); real billing_invoices rows always
+                  // carry a provider, so the snapshot must name it.
+                  provider: 'quickbooks',
                   paid_at: '2026-10-31T10:00:00Z',
                   customer_email: 'buyer@example.test',
                   status: state.status,

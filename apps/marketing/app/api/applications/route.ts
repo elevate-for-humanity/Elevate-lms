@@ -29,6 +29,10 @@ import { logCommunication } from '@/lib/admissions/status-emails';
 import { provisionAccount } from '@/lib/enrollment/provision-account';
 import {
   captureApplicationIdentity,
+  TAX_ID_FOLLOW_UP_NEXT_STEP,
+  taxIdFollowUpOf,
+  withTaxIdFollowUpDeferred,
+  withTaxIdFollowUpReceived,
   type ApplicationIdentityPacketInput,
 } from '@/lib/identity/application-identity';
 
@@ -171,6 +175,69 @@ function identityPacketFromBody(body: any): ApplicationIdentityPacketInput {
 
 function hasIdentityPacket(packet: ApplicationIdentityPacketInput): boolean {
   return Boolean(packet.ssn || (packet.documentIds && packet.documentIds.length > 0));
+}
+
+/**
+ * Tax-ID deferral follow-up (owner rule, Dec 23, 2026). A submission with
+ * taxIdType 'later' saves without an SSN/ITIN — the number must never
+ * hard-block an application — and staff get the follow-up on the
+ * application itself: metadata.tax_id_followup plus the next_step the
+ * applications queue works from. A later submission that captures the
+ * number resolves the flag in place. Best-effort by design: this
+ * bookkeeping must never fail a submission, so every failure only logs.
+ */
+async function syncTaxIdFollowUp(
+  db: Parameters<typeof captureApplicationIdentity>[0],
+  applicationId: string,
+  input: { deferred: boolean; received: boolean },
+): Promise<void> {
+  if (!input.deferred && !input.received) return;
+  try {
+    const { data: row } = await db
+      .from('applications')
+      .select('metadata, next_step')
+      .eq('id', applicationId)
+      .maybeSingle();
+    if (!row) return;
+    const metadata = (row.metadata ?? {}) as Record<string, unknown>;
+    if (input.deferred) {
+      const patch: Record<string, unknown> = {
+        metadata: withTaxIdFollowUpDeferred(metadata, {
+          taxIdType: 'deferred',
+          source: 'application_submission',
+        }),
+        updated_at: new Date().toISOString(),
+      };
+      if (!row.next_step) patch.next_step = TAX_ID_FOLLOW_UP_NEXT_STEP;
+      const { error } = await db.from('applications').update(patch).eq('id', applicationId);
+      if (error) {
+        logger.warn('[api/applications] tax-id follow-up write failed', {
+          applicationId,
+          error: error.message,
+        });
+      }
+      return;
+    }
+    const existing = taxIdFollowUpOf(metadata);
+    if (!existing || existing.status !== 'pending') return;
+    const patch: Record<string, unknown> = {
+      metadata: withTaxIdFollowUpReceived(metadata),
+      updated_at: new Date().toISOString(),
+    };
+    if (row.next_step === TAX_ID_FOLLOW_UP_NEXT_STEP) patch.next_step = null;
+    const { error } = await db.from('applications').update(patch).eq('id', applicationId);
+    if (error) {
+      logger.warn('[api/applications] tax-id follow-up resolve failed', {
+        applicationId,
+        error: error.message,
+      });
+    }
+  } catch (error) {
+    logger.warn('[api/applications] tax-id follow-up sync failed (non-fatal)', {
+      applicationId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 }
 
 // CORS preflight for cross-origin form submissions
@@ -492,15 +559,21 @@ async function _POST(req: Request) {
       // Capture the identity packet BEFORE activation so the activation's
       // assembly can auto-approve it in the same run.
       const identityPacket = identityPacketFromBody(body);
+      let identitySsnStored = false;
       if (hasIdentityPacket(identityPacket)) {
-        await captureApplicationIdentity(supabase, {
+        const capture = await captureApplicationIdentity(supabase, {
           userId: paidEvidence.user.id,
           applicationId: activeApp.id,
           email: body.email,
           programSlug: program,
           packet: identityPacket,
         });
+        identitySsnStored = capture.ssnStored;
       }
+      await syncTaxIdFollowUp(supabase, activeApp.id, {
+        deferred: body.taxIdType === 'later',
+        received: identitySsnStored,
+      });
       const dashboardUrl = await activatePaidApplication(paidEvidence, activeApp.id);
       return NextResponse.json({ ok: true, existing: true, id: activeApp.id,
         program, referenceNumber: activeApp.reference_number, applicationStatus: 'enrolled',
@@ -547,6 +620,10 @@ async function _POST(req: Request) {
           updated_at: new Date().toISOString(),
         }).eq('id', activeApp.id);
         if (savedFunded.error) throw new Error('Full application could not be saved.');
+        await syncTaxIdFollowUp(supabase, activeApp.id, {
+          deferred: body.taxIdType === 'later',
+          received: false,
+        });
         return NextResponse.json(
           {
             ok: true,
@@ -920,14 +997,16 @@ async function _POST(req: Request) {
     // known before this insert). Non-paid capture happens after provisioning
     // below, once the user id exists.
     const identityPacket = identityPacketFromBody(body);
+    let identitySsnStored = false;
     if (paidEvidence && hasIdentityPacket(identityPacket)) {
-      await captureApplicationIdentity(supabase, {
+      const capture = await captureApplicationIdentity(supabase, {
         userId: paidEvidence.user.id,
         applicationId: data.id,
         email: body.email,
         programSlug: program,
         packet: identityPacket,
       });
+      identitySsnStored = capture.ssnStored;
     }
 
     // Activate verified self-pay enrollment before sending admission notices.
@@ -1008,15 +1087,21 @@ async function _POST(req: Request) {
       // Identity capture for the provisioned account (paid capture ran above,
       // before activation). Assembly/auto-approval happens at approval.
       if (userId && hasIdentityPacket(identityPacket)) {
-        await captureApplicationIdentity(supabase, {
+        const capture = await captureApplicationIdentity(supabase, {
           userId,
           applicationId: data.id,
           email: body.email,
           programSlug: program,
           packet: identityPacket,
         });
+        identitySsnStored = capture.ssnStored;
       }
     }
+
+    await syncTaxIdFollowUp(supabase, data.id, {
+      deferred: body.taxIdType === 'later',
+      received: identitySsnStored,
+    });
 
     logger.info('[Applications] Saved', {
       applicationId: data.id,

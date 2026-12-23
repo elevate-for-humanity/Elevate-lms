@@ -1,6 +1,6 @@
 // Service Worker — Marketing Domain
-// elevate-marketing-5cec91cc3d2f replaced at build time by scripts/stamp-sw.mjs.
-const CACHE_VERSION = 'elevate-marketing-5cec91cc3d2f';
+// elevate-marketing-b19949c20245 replaced at build time by scripts/stamp-sw.mjs.
+const CACHE_VERSION = 'elevate-marketing-b19949c20245';
 
 const STATIC_CACHE = `${CACHE_VERSION}-static`;
 // Never precache HTML routes. Navigations must always come from the network so

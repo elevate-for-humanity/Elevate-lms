@@ -1,12 +1,15 @@
 import { randomUUID } from 'node:crypto';
 import { applyMailFilters, isGmailCopy, isRelevantCopy, isAutomatedMail } from './mail-filters';
 import { requireAdminClient } from '@/lib/supabase/admin';
-import { normalizeEmailSubject, parseEmailList } from '@/lib/email/communication-email';
+import { normalizeEmailSubject, parseEmailList, textToEmailHtml } from '@/lib/email/communication-email';
 import { inboundDeliveryRecipients, parseEnvelopeAddresses, safeAttachmentName, type ParsedInboundEmail } from '@/lib/email/sendgrid-inbound';
 import {
   applicantConversationSubject,
   programConversationRoute,
 } from './program-conversation-routing';
+import { sendEmail } from './sendgrid';
+import { resolveGmailCopyTarget } from './resend-inbound';
+import { logger } from '@/lib/logger';
 import { EMAIL_ALERT_PREVIEW_MAX_CHARS } from '@/lib/notifications/pwa-alert-settings';
 
 const ATTACHMENT_BUCKET = 'communication-email-attachments';
@@ -126,6 +129,7 @@ export async function storeInboundCommunicationEmail(
   let storedCount = 0;
   let filteredCount = 0;
   let queuedForReview = false;
+  const gmailCopyMailboxes: string[] = [];
 
   for (const { mailbox, review, reviewFolderId } of deliveries) {
     const subject = review ? `Routing error: ${originalSubject}`.slice(0, 240) : originalSubject;
@@ -310,11 +314,64 @@ export async function storeInboundCommunicationEmail(
 
     await notifyMembers(threadId);
     if (review) queuedForReview = true;
-    else storedCount += 1;
+    else {
+      storedCount += 1;
+      if (!gmailCopyMailboxes.includes(mailbox.address)) gmailCopyMailboxes.push(mailbox.address);
+    }
   }
 
   if (storedCount + filteredCount + Number(queuedForReview) !== deliveries.length) {
     throw new Error('An assigned interoffice conversation copy could not be stored.');
+  }
+
+  // Gmail copy (Elizabeth's standing rule, Dec 23, 2026): every external
+  // email delivered into an interoffice mailbox is also copied to the
+  // connected Elevate Gmail mailbox, so interoffice mail is visible in
+  // Gmail. One copy per inbound delivery, naming every mailbox it landed
+  // in. Internal platform copies (internalCopy) and routing-review items
+  // never trigger a copy, and a copy failure must never fail storage.
+  if (!options.internalCopy && gmailCopyMailboxes.length && senderEmail) {
+    try {
+      const target = resolveGmailCopyTarget(gmailCopyMailboxes);
+      const alreadyInGmail = isGmailCopy(parsed.headers) || senderEmail.toLowerCase() === target.toLowerCase();
+      if (!alreadyInGmail) {
+        const attachmentNames = parsed.attachments.map((file) => safeAttachmentName(file.name)).filter(Boolean);
+        const copyText = [
+          'Interoffice copy — this email was delivered to Elevate interoffice mail and copied to Gmail.',
+          `Delivered to: ${gmailCopyMailboxes.join(', ')}`,
+          `From: ${parsed.from}`,
+          `Subject: ${originalSubject}`,
+          attachmentNames.length
+            ? `Attachments (kept in Elevate Mail): ${attachmentNames.join(', ')}`
+            : 'Attachments: none',
+          '',
+          textBody,
+        ].join('\n');
+        const result = await sendEmail({
+          singleAttempt: true,
+          to: target,
+          from: gmailCopyMailboxes[0],
+          replyTo: senderEmail,
+          subject: originalSubject,
+          text: copyText,
+          html: textToEmailHtml(copyText),
+        });
+        if (!result.success) {
+          logger.error('[Interoffice Gmail Copy] Copy send failed', undefined, {
+            eventId: parsed.eventId,
+            target,
+            mailboxes: gmailCopyMailboxes,
+            error: result.error,
+          });
+        }
+      }
+    } catch (copyError) {
+      logger.error('[Interoffice Gmail Copy] Copy attempt failed', undefined, {
+        eventId: parsed.eventId,
+        mailboxes: gmailCopyMailboxes,
+        error: copyError instanceof Error ? copyError.message : String(copyError),
+      });
+    }
   }
   return {
     stored: storedCount > 0,

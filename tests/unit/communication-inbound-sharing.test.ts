@@ -7,6 +7,7 @@ vi.mock('@/lib/email/program-conversation-routing', async (original) => ({
   ...(await original<any>()),
   programConversationRoute: route,
 }));
+vi.mock('@/lib/email/sendgrid', () => ({ sendEmail: async () => ({ success: true }) }));
 vi.mock('@/lib/supabase/admin', () => ({
   requireAdminClient: async () => ({
     storage: { from: () => ({ upload: async (path: string) => {

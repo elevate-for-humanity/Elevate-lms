@@ -6,6 +6,7 @@ export type PwaAlertSettings = {
   student_sign_in: boolean;
   student_sign_out: boolean;
   student_inactive: boolean;
+  daily_progress_digest: boolean;
   inactive_days: number;
   sound: AlertSound;
   volume: number;
@@ -16,6 +17,7 @@ export const DEFAULT_PWA_ALERTS: PwaAlertSettings = {
   student_sign_in: false,
   student_sign_out: false,
   student_inactive: false,
+  daily_progress_digest: true,
   inactive_days: 14,
   sound: 'chime',
   volume: 0.5,
@@ -28,6 +30,7 @@ export function normalizeAlertSettings(input: any): PwaAlertSettings {
     'student_sign_in',
     'student_sign_out',
     'student_inactive',
+    'daily_progress_digest',
   ] as const)
     if (typeof input?.[key] === 'boolean') result[key] = input[key];
   if (ALERT_SOUNDS.includes(input?.sound)) result.sound = input.sound;
@@ -38,9 +41,22 @@ export function normalizeAlertSettings(input: any): PwaAlertSettings {
 }
 export function alertKind(
   notification: any,
-): 'email' | 'sign_in' | 'sign_out' | 'inactive' | 'call' | 'missed_call' | 'voicemail' | null {
+):
+  | 'email'
+  | 'sign_in'
+  | 'sign_out'
+  | 'inactive'
+  | 'daily_progress'
+  | 'call'
+  | 'missed_call'
+  | 'voicemail'
+  | null {
   const kind = notification.metadata?.alert_kind;
-  if (['sign_in', 'sign_out', 'inactive', 'call', 'missed_call', 'voicemail'].includes(kind))
+  if (
+    ['sign_in', 'sign_out', 'inactive', 'daily_progress', 'call', 'missed_call', 'voicemail'].includes(
+      kind,
+    )
+  )
     return kind;
   return String(notification.idempotency_key ?? '').startsWith('email:') ||
     notification.title === 'New interoffice email'
@@ -52,6 +68,7 @@ export const ALERT_PHRASES = {
   sign_in: 'Elevate, a student sign-in was recorded.',
   sign_out: 'Elevate, a student sign-out was recorded.',
   inactive: 'Elevate, a student needs an activity check.',
+  daily_progress: 'Elevate, your daily student progress report is ready.',
   call: 'Elevate, you have an incoming call.',
   missed_call: 'Elevate, you missed a call.',
   voicemail: 'Elevate, you have a new voicemail.',

@@ -34,6 +34,19 @@ it('keeps non-email alerts on their fixed phrases regardless of email metadata',
     body: ALERT_PHRASES.missed_call,
   });
 });
+it('defaults the daily progress digest on and lets the owner turn it off', () => {
+  expect(DEFAULT_PWA_ALERTS.daily_progress_digest).toBe(true);
+  expect(normalizeAlertSettings({}).daily_progress_digest).toBe(true);
+  expect(normalizeAlertSettings({ daily_progress_digest: false }).daily_progress_digest).toBe(false);
+  expect(normalizeAlertSettings({ daily_progress_digest: 'yes' }).daily_progress_digest).toBe(true);
+});
+it('recognizes the daily progress digest kind with its fixed phrase', () => {
+  expect(alertKind({ metadata: { alert_kind: 'daily_progress' } })).toBe('daily_progress');
+  expect(alertPresentation({ metadata: {} }, 'daily_progress')).toEqual({
+    title: 'PARIS · Elevate',
+    body: ALERT_PHRASES.daily_progress,
+  });
+});
 it('announces recorded activity and inbox events, not arbitrary notification text', () => {
   expect(alertKind({ idempotency_key: 'email:abc' })).toBe('email');
   expect(alertKind({ metadata: { alert_kind: 'sign_out' } })).toBe('sign_out');

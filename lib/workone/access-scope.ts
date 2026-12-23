@@ -3,8 +3,10 @@
  *
  * WorkOne staff are trained on the Admin WorkOne dashboards
  * (/workone-queue, /referrals, /surveys/workone). They must only ever
- * see NEW applicants — people who applied on or after the day WorkOne
- * access began — never the pre-existing applicant backlog.
+ * see NEW students — people who start in January 2027 or later —
+ * never the December-or-earlier backlog. (Elizabeth's rule, set
+ * 2026-12-23: WorkOne access covers only students who start in
+ * January; December and older are invisible to WorkOne.)
  *
  * There is no WorkOne-specific role, user, tenant, or referral-partner
  * linkage in the data (verified 2026-11-25: profiles have no 'workone'
@@ -15,4 +17,4 @@
  * To move the start (e.g. include applicants from an earlier agreed
  * date), change this one constant — do not remove the filters.
  */
-export const WORKONE_ACCESS_START_ISO = '2026-12-03T00:00:00.000Z';
+export const WORKONE_ACCESS_START_ISO = '2027-01-01T00:00:00.000Z';

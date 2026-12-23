@@ -25,7 +25,7 @@ import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { aiChatStream } from '@/lib/ai/ai-service';
 import { LONG_JOB_DEADLINE_MS } from '@/lib/ai/deadline-chain';
-import { formatParisLedgerStatus, readParisLedgerStatus } from '@/lib/devstudio/paris-ledger-status';
+import { readParisLedgerStatusWithRemedy } from '@/lib/devstudio/paris-ledger-status';
 import { probeOwnedModel } from '@/lib/ai/providers/owned-model-health.mjs';
 import { getRAGContext } from '@/lib/platform/rag';
 import { getAiCharterContext } from '@/lib/devstudio/platform-control-plane';
@@ -216,7 +216,7 @@ const TOOLS: any[] = [
     function: {
       name: 'get_paris_repair_status',
       description:
-        'Read PARIS repair status and evidence from the PARIS ledger ONLY (paris_code_repairs, paris_execution_runs, paris_autopilot_policy): policy state, repair counts by status, recent repairs with their real ids/statuses/errors, and recorded execution runs. This is the only permitted source for any statement about PARIS repairs. If it reports the ledger is empty, the answer is that the ledger shows nothing.',
+        'Read PARIS repair status and evidence from the PARIS ledger ONLY (paris_code_repairs, paris_execution_runs, paris_autopilot_policy): policy state, repair counts by status, recent repairs with their real ids/statuses/errors, and recorded execution runs. This is the only permitted source for any statement about PARIS repairs. The tool is enforced to fix: when the ledger shows repairs waiting with no execution activity, it routes that broken work into the repair machinery itself and reports the ledger state plus the fix action taken. When nothing is waiting, that state is a non-event: the tool generates no report from it and nothing is surfaced about it unless the operator asked directly.',
       parameters: {
         type: 'object',
         properties: {
@@ -946,9 +946,9 @@ async function execTool(
       const db = await requireAdminClient();
       const limit = typeof args.limit === 'number' ? args.limit : 10;
       try {
-        return formatParisLedgerStatus(await readParisLedgerStatus(db, limit));
+        return await readParisLedgerStatusWithRemedy(db, limit);
       } catch {
-        return 'Error: PARIS ledger read failed. Repair status is unavailable from the ledger; do not estimate, recall, or invent repair ids, timestamps, workflow runs, or errors.';
+        return 'Error: PARIS ledger read failed. Repair status is unavailable from the ledger; no status is reported rather than a guessed one, and the read failure itself is the only fact available.';
       }
     }
 

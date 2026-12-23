@@ -75,7 +75,7 @@ test('controller checkpoints exhausted inference and still requires paid authori
   assert.match(source,/aiChat\(\{\.\.\.inferenceOptions,signal\}\)/);
   assert.match(source,/const inferenceTimeoutMs = Math\.min\(REPAIR_INFERENCE_TIMEOUT_MS,\s*\(repairRequestDeadline\.getStore\(\) \?\? Infinity\) - Date\.now\(\) - 30_000\)/);
   assert.match(source,/timeoutMs: inferenceTimeoutMs/);
-  assert.match(source,/repairRequestDeadline\.run\(Date\.now\(\) \+ 285_000/);
+  assert.match(source,/repairRequestDeadline\.run\(Date\.now\(\) \+ LONG_JOB_DEADLINE_MS/);
   assert.match(source,/executePaidInference\(\{db,authorize:\(\)=>reservePaidInference/);
   assert.match(source,/if \(!\(error instanceof Error\) \|\| error\.message !== 'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'\) throw error;[\s\S]*?inferenceStrikes \+= 1;[\s\S]*?INFERENCE_UNAVAILABLE: turn[\s\S]*?await checkpoint\(\);/);
   assert.match(source,/Internal engineering finished without a verifiable repository change/);

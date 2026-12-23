@@ -22,8 +22,22 @@
  * Interactive chat routes keep deliberately shorter, product-bounded
  * deadlines (a visitor widget cutoff, a chat turn) and are recorded in
  * the manifest as 'interactive' so the distinction is explicit, not
- * accidental. tests/unit/ai-deadline-chain.test.ts enforces this file
- * against the route sources.
+ * accidental.
+ *
+ * Alignment is STRUCTURAL, not test-enforced (owner directive,
+ * Dec 23, 2026: a drifted route gets FIXED, not failed):
+ * - Every in-code deadline consumes the constants below
+ *   (LONG_JOB_DEADLINE_MS / longJobDeadlineSignal) — routes and lib
+ *   consumers never carry their own literal, so a value cannot drift
+ *   silently at the expression level.
+ * - A route's `maxDuration` export is platform-level segment config
+ *   and must remain a literal in the route file; that literal is kept
+ *   equal to LONG_JOB_MAX_DURATION_SECONDS by the sync
+ *   (scripts/sync-deadline-chain.mjs, `pnpm sync:deadline-chain`),
+ *   which rewrites a drifted literal to the chain value.
+ * - tests/unit/ai-deadline-chain.test.ts is the GUARD on that fix: it
+ *   asserts the sync output is applied (committed values match the
+ *   chain and the sync reports no drift), not the remedy itself.
  */
 export const OWNED_PROVIDER_CLAMP_MS = 270_000;
 export const LONG_JOB_DEADLINE_MS = 285_000;
@@ -42,7 +56,9 @@ export type AiRouteDeadlineEntry = {
   /** Route-level inference deadline in ms; null when the provider clamp is the only deadline. */
   deadlineMs: number | null;
   /**
-   * 'aligned' — chain satisfies clamp < deadline < maxDuration (test-enforced).
+   * 'aligned' — chain satisfies clamp < deadline < maxDuration, maintained
+   *   structurally (constant consumption + the deadline sync); the contract
+   *   test guards that the sync output is applied.
    * 'background' — the long job runs on a queued/background path; the route
    *   itself only enqueues or serves bounded sub-jobs.
    * 'interactive' — deliberately bounded below the clamp for a live
@@ -121,7 +137,7 @@ export const AI_ROUTE_DEADLINE_CHAIN: readonly AiRouteDeadlineEntry[] = [
     route: 'apps/admin/app/api/cron/paris-code-repair/route.ts',
     job: 'repair', maxDurationSeconds: 300, deadlineMs: LONG_JOB_DEADLINE_MS,
     disposition: 'aligned',
-    note: 'Already aligned: the 285s repair request deadline lives in lib/devstudio/paris-code-engineer.ts (repairRequestDeadline). Verified, not changed.',
+    note: 'The repair request deadline in lib/devstudio/paris-code-engineer.ts (repairRequestDeadline) consumes LONG_JOB_DEADLINE_MS from this module — no local literal.',
   },
   // ── Long job aligned by the generator fix branch ───────────────────────
   {

@@ -1,0 +1,80 @@
+name: Audit overrides lockfile
+
+on:
+  push:
+    branches:
+      - fix/audit-overrides-20261222
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: audit-overrides-lockfile
+  cancel-in-progress: false
+
+jobs:
+  relock:
+    if: github.actor != 'github-actions[bot]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - name: Checkout branch
+        uses: actions/checkout@v4
+        with:
+          ref: fix/audit-overrides-20261222
+          persist-credentials: true
+
+      - name: Set up pnpm
+        uses: pnpm/action-setup@v6
+        with:
+          version: 10.28.2
+
+      - name: Set up Node
+        uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+          cache: pnpm
+          cache-dependency-path: pnpm-lock.yaml
+
+      - name: Apply the axios, es-toolkit and domutils overrides
+        run: |
+          python3 -c '
+          from pathlib import Path
+          p = Path("pnpm-workspace.yaml")
+          s = p.read_text()
+          nl = chr(10)
+          lt = chr(60)
+          gt = chr(62)
+          old = "  axios: ^1.15.2" + nl
+          assert s.count(old) == 1, "axios anchor"
+          s = s.replace(old, "  axios: ^1.23.0" + nl)
+          anchor = "  dompurify: ^3.5.0" + nl
+          assert s.count(anchor) == 1, "dompurify anchor"
+          assert "domutils@" not in s and "es-toolkit:" not in s, "already present"
+          s = s.replace(anchor, anchor + "  domutils@" + gt + "=4.0.0 " + lt + "4.1.2: 4.1.2" + nl + "  es-toolkit: ^1.54.0" + nl)
+          p.write_text(s)
+          print("pnpm-workspace.yaml patched")
+          '
+
+      - name: Re-resolve the lockfile
+        run: pnpm install --lockfile-only --no-frozen-lockfile --strict-peer-dependencies=false
+
+      - name: Commit the reconciled manifests and lockfile
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add pnpm-workspace.yaml pnpm-lock.yaml
+          if git diff --cached --quiet; then
+            echo "nothing to commit"
+          else
+            git commit -m "chore(deps): re-resolve lockfile for new axios, es-toolkit and domutils advisories"
+            git push origin HEAD:fix/audit-overrides-20261222
+          fi
+
+      - name: Verify the audit gate is clean
+        run: pnpm audit --audit-level high
+
+      - name: Verify frozen install accepts the new lockfile
+        run: pnpm install --frozen-lockfile --strict-peer-dependencies=false

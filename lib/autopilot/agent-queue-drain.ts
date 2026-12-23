@@ -11,8 +11,16 @@ import {
 import { drainUnifiedTasks, type UnifiedDrainSummary, type UnifiedEngineDeps } from '@/lib/ai/unified/executors';
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
 import { recordLizzyFeedHealth, type LizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
+import { drainStudioSteps, type StudioStepDrainSummary } from '@/lib/devstudio/studio-step-drain';
+import {
+  cancelRetiredProviderApprovals,
+  runStudioBacklogDisposition,
+  type StudioDispositionSummary,
+} from '@/lib/devstudio/studio-backlog-disposition';
 
-export type AgentQueueDrainStage = 'lizzy' | 'ellie' | 'zora' | 'unified' | 'stale_recovery';
+export type AgentQueueDrainStage =
+  | 'lizzy' | 'ellie' | 'zora' | 'unified' | 'stale_recovery'
+  | 'studio_disposition' | 'studio_steps';
 
 export interface AgentQueueDrainStageError {
   stage: AgentQueueDrainStage;
@@ -34,14 +42,29 @@ export interface AgentQueueDrainResult {
    * out of `errors`: a feed-health recording failure must not strand
    * the drains, and a stale verdict is a signal, not a drain error. */
   feed?: (LizzyFeedHealth & { recorded: boolean }) | null;
+  /** Studio backlog disposition (Dec 23, 2026): closes the historical
+   * non-terminal studio_run_steps clusters with recorded reasons —
+   * chat bookkeeping graphs, orphans under terminal runs,
+   * retired-provider blocks, stale projections, dead dependency
+   * chains — plus retired-provider approval cancellations on the
+   * task queue. Nothing is deleted; every closure is recorded. */
+  studioDisposition?: (StudioDispositionSummary & { retiredApprovalsCancelled: number }) | null;
+  /** Studio step drain (Dec 23, 2026): resumes checkpointed studio
+   * runs in the background — the driver the run graph never had, so
+   * a plan whose request ended mid-loop no longer strands its steps. */
+  studioSteps?: StudioStepDrainSummary | null;
 }
 
 /**
  * The agent queue drain: claim and execute queued agent work from the
  * ONE ai_tasks queue — Lizzy's production queue, the ELLIE and ZORA
  * lane queues, the unified four-agent surface (PARIS repairs, ELLIE
- * checks, LIZZY produces, ZORA verifies), and stale Studio task
- * recovery.
+ * checks, LIZZY produces, ZORA verifies), stale Studio task
+ * recovery, the Studio backlog disposition (recorded closure of the
+ * historical non-terminal studio_run_steps clusters), and the Studio
+ * step drain (background resumption of checkpointed studio runs —
+ * added Dec 23, 2026 with the disposition, when the census proved
+ * studio steps had no background driver at all).
  *
  * Why this runner exists (root cause, Dec 13, 2026): these drains were
  * previously reachable ONLY inside the daily platform autopilot tick,
@@ -75,7 +98,8 @@ export async function runAgentQueueDrain(
   deps: UnifiedEngineDeps = {},
 ): Promise<AgentQueueDrainResult> {
   const result: AgentQueueDrainResult = {
-    lizzy: null, ellie: null, zora: null, unified: null, staleRecovered: null, feed: null, errors: [],
+    lizzy: null, ellie: null, zora: null, unified: null, staleRecovered: null, feed: null,
+    studioDisposition: null, studioSteps: null, errors: [],
   };
 
   try {
@@ -113,6 +137,29 @@ export async function runAgentQueueDrain(
     result.errors.push({
       stage: 'unified',
       message: error instanceof Error ? error.message : 'unified_drain_failed',
+    });
+  }
+
+  try {
+    // Disposition before the step drain: dead steps are closed with
+    // their reasons recorded first, so the driver only ever spends
+    // its bounded passes on runs that can genuinely advance.
+    const disposition = await runStudioBacklogDisposition(db);
+    const retired = await cancelRetiredProviderApprovals(db);
+    result.studioDisposition = { ...disposition, retiredApprovalsCancelled: retired.cancelled };
+  } catch (error) {
+    result.errors.push({
+      stage: 'studio_disposition',
+      message: error instanceof Error ? error.message : 'studio_disposition_failed',
+    });
+  }
+
+  try {
+    result.studioSteps = await drainStudioSteps(db);
+  } catch (error) {
+    result.errors.push({
+      stage: 'studio_steps',
+      message: error instanceof Error ? error.message : 'studio_step_drain_failed',
     });
   }
 

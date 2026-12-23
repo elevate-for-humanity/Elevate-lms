@@ -31,6 +31,19 @@ test('the runner drains Lizzy, the unified surface, and stale Studio recovery in
   assert.match(runner, /recoverStaleAiTasks\(db\)/);
 });
 
+test('the runner also dispositions the Studio backlog and drains studio steps in isolated stages', () => {
+  // Dec 23, 2026: the census proved studio_run_steps had no
+  // background driver and no disposition path — 215 non-terminal
+  // steps, 209 with no ai_tasks row any drain could see. The runner
+  // now closes the dead clusters with recorded reasons first, then
+  // resumes checkpointed runs one step per pass.
+  assert.match(runner, /runStudioBacklogDisposition\(db\)/);
+  assert.match(runner, /cancelRetiredProviderApprovals\(db\)/);
+  assert.match(runner, /drainStudioSteps\(db\)/);
+  assert.match(runner, /stage: 'studio_disposition'/);
+  assert.match(runner, /stage: 'studio_steps'/);
+});
+
 test('the runner also drains the ELLIE and ZORA lane queues and records the LIZZY feed heartbeat', () => {
   // Dec 23, 2026 wiring: the insert wake-up fires this runner, so a
   // producer-fed ZORA row (or an ELLIE lane row) must have a consumer

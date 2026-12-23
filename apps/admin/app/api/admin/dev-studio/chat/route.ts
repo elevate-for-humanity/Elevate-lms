@@ -86,8 +86,12 @@ async function ensureUnifiedStudioExecution(db: Awaited<ReturnType<typeof requir
   // Durable run/plan bookkeeping is supporting evidence, not a precondition for
   // answering or executing a command. A transient write failure here must never
   // take down the entire Studio request, so it degrades to a null execution.
+  // The plan is recorded ONLY (recordOnly): this surface answers and executes
+  // inline with its own tools, and never queues the plan graph — persisting
+  // its steps as pending created a fake backlog no driver could ever claim
+  // (Dec 23, 2026 census: 142 pending steps in checkpoint-less chat graphs).
   try {
-    const { run, plan } = await createMasterStudioRun(db, { actorId, goal: command, conversationId });
+    const { run, plan } = await createMasterStudioRun(db, { actorId, goal: command, conversationId, recordOnly: true });
     return { studioRunId: run.id, planId: plan.id, steps: plan.steps.length };
   } catch (error) {
     logger.warn('[devstudio/chat] unified studio run could not be recorded', normalizeError(error));

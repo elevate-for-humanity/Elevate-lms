@@ -5,6 +5,13 @@ import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { interviewSession, noResumableInterview, type InterviewResponse } from '@/lib/paris/admissions/interview-response';
 import { EMT_INQUIRY_HREF, isEmtInterviewSelection } from '@/lib/programs/emt-inquiry-only';
+import { applicationProgramOptionLabel } from '@/lib/programs/application-program-options';
+import {
+  hostShopOptionLabel,
+  resolveReferralShopId,
+  type HostShopOption,
+} from '@/lib/applications/host-shop-options';
+import { applicationStatusTrackUrl } from '@/lib/applications/duplicate-application';
 import {
   CheckCircle2,
   ChevronRight,
@@ -64,6 +71,8 @@ const LABELS: Record<string, { en: string; es: string }> = {
   idType: { en: 'ID type', es: 'Tipo de identificación' },
   idState: { en: 'ID issuing state', es: 'Estado emisor' },
   idExpiration: { en: 'ID expiration', es: 'Vencimiento de la identificación' },
+  referral: { en: 'Referred by', es: 'Recomendado por' },
+  referralName: { en: 'Referring salon / employer', es: 'Salón / empleador que recomendó' },
   applicationCertification: { en: 'Application certification', es: 'Certificación de la solicitud' },
 };
 
@@ -154,6 +163,7 @@ async function requestInterview(
 
 export default function ParisApplicationWorkspace({
   programs,
+  hostShops = [],
   initialProgram,
   applicationIntent = 'inquiry',
   paymentSessionId = '',
@@ -161,6 +171,7 @@ export default function ParisApplicationWorkspace({
   fundingPreference,
 }: {
   programs: ProgramOption[];
+  hostShops?: HostShopOption[];
   initialProgram?: string;
   applicationIntent?: 'inquiry' | 'enrollment';
   paymentSessionId?: string;
@@ -169,12 +180,20 @@ export default function ParisApplicationWorkspace({
 }) {
   const router = useRouter();
   const [session, setSession] = useState<InterviewResponse | null>(null);
+  const [awaitingLocale, setAwaitingLocale] = useState(false);
+  const [startingLocale, setStartingLocale] = useState<'en' | 'es' | null>(null);
   const [input, setInput] = useState('');
   const [draftInputMode, setDraftInputMode] = useState<'text' | 'voice'>('text');
   const [loading, setLoading] = useState(true);
   const [sending, setSending] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState('');
+  // Submit outcomes that are NOT failures (Dec 18, 2026): once the
+  // application record is saved, the applicant gets a receipt — even if
+  // the follow-up interview-link step failed — and a genuine duplicate
+  // gets its own panel with the status path, never the generic error.
+  const [submitReceipt, setSubmitReceipt] = useState<{ referenceNumber?: string; pendingLink: boolean } | null>(null);
+  const [duplicateInfo, setDuplicateInfo] = useState<{ message: string; statusUrl?: string | null; admissionsPhone?: string | null } | null>(null);
   const [listening, setListening] = useState(false);
   const [speechEnabled, setSpeechEnabled] = useState(false);
   const [transferEvidence, setTransferEvidence] = useState<File | null>(null);
@@ -182,6 +201,7 @@ export default function ParisApplicationWorkspace({
   // sent through the interview (its state is persisted) and never stored in
   // browser storage; it is merged into the submission payload once, below.
   const [identitySsn, setIdentitySsn] = useState('');
+  const [identityTaxIdType, setIdentityTaxIdType] = useState<'ssn' | 'itin' | 'later'>('ssn');
   const [identityFront, setIdentityFront] = useState<File | null>(null);
   const [identityBack, setIdentityBack] = useState<File | null>(null);
   const [identitySelfie, setIdentitySelfie] = useState<File | null>(null);
@@ -210,14 +230,27 @@ export default function ParisApplicationWorkspace({
             requiredEvidence: 'Se requiere evidencia para las horas de transferencia reclamadas.',
             evidence: 'Evidencia de horas de transferencia',
             identityTitle: 'Verificación de identidad',
-            identityBody: 'Ingrese su número de Seguro Social en este campo seguro y cargue su identificación oficial y una selfie. Su identidad se recopila una sola vez, aquí, y se verifica automáticamente cuando su solicitud sea aprobada. Su número de Seguro Social nunca se guarda en el chat.',
-            ssn: 'Número de Seguro Social',
+            identityBody: 'Ingrese su número de Seguro Social o su ITIN en este campo seguro y cargue su identificación oficial y una selfie. Si no tiene número de Seguro Social, puede usar su ITIN (número de identificación personal del contribuyente) — seleccione ITIN abajo. Su identidad se recopila una sola vez, aquí, y se verifica automáticamente cuando su solicitud sea aprobada. Su número nunca se guarda en el chat.',
+            ssn: 'Número de Seguro Social o ITIN',
+            taxIdType: 'Tipo de número',
+            taxIdSsn: 'Número de Seguro Social (SSN)',
+            taxIdItin: 'ITIN (sin número de Seguro Social)',
+            taxIdLater: 'Lo proporcionaré después — Admisiones lo agregará conmigo',
+            taxIdDeferredNote: 'Puede enviar su solicitud ahora sin el número. Admisiones lo recopilará de forma segura con usted — nunca por correo electrónico.',
             idFront: 'Frente de la identificación',
             idBack: 'Reverso de la identificación',
             selfie: 'Selfie actual',
-            identityRequired: 'Ingrese su número de Seguro Social y cargue el frente de su identificación, el reverso (a menos que use un pasaporte) y una selfie antes de enviar.',
+            identityRequired: 'Ingrese su número de Seguro Social o su ITIN y cargue el frente de su identificación, el reverso (a menos que use un pasaporte) y una selfie antes de enviar.',
             review: 'PARIS puede ayudar a completar la solicitud, pero el personal autorizado toma las decisiones de admisión, financiamiento y aprobación.',
             language: 'Idioma',
+            submitFailed: 'No se pudo enviar la solicitud.',
+            receivedHeading: 'Solicitud recibida',
+            receivedBody: 'Su solicitud se guardó y se envió a Admisiones para su revisión.',
+            receivedPendingLink: 'Queda un paso de nuestro lado: vincular el registro de su entrevista con su solicitud. Admisiones lo completará — no necesita enviarla de nuevo.',
+            referenceLabel: 'Número de referencia',
+            trackStatus: 'Consultar el estado de su solicitud',
+            duplicateHeading: 'Ya tiene una solicitud para este programa',
+            callAdmissions: 'Llamar a Admisiones',
           }
         : {
             title: 'PARIS-guided application',
@@ -235,14 +268,27 @@ export default function ParisApplicationWorkspace({
             requiredEvidence: 'Evidence is required for claimed transfer hours.',
             evidence: 'Transfer-hours evidence',
             identityTitle: 'Identity verification',
-            identityBody: 'Enter your Social Security number in this secure field and upload your government ID and a selfie. Your identity is collected once, here, and verified automatically when your application is approved. Your Social Security number is never kept in the chat.',
-            ssn: 'Social Security number',
+            identityBody: 'Enter your Social Security number or your ITIN in this secure field and upload your government ID and a selfie. If you do not have a Social Security number, you may use your ITIN (Individual Taxpayer Identification Number) instead — choose ITIN below. Your identity is collected once, here, and verified automatically when your application is approved. Your number is never kept in the chat.',
+            ssn: 'Social Security number or ITIN',
+            taxIdType: 'Number type',
+            taxIdSsn: 'Social Security number (SSN)',
+            taxIdItin: 'ITIN (no Social Security number)',
+            taxIdLater: 'I will provide it later — Admissions will add it with me',
+            taxIdDeferredNote: 'You can submit your application now without the number. Admissions will collect it securely with you — never by email.',
             idFront: 'ID front',
             idBack: 'ID back',
             selfie: 'Current selfie',
-            identityRequired: 'Enter your Social Security number and upload your ID front, ID back (unless you are using a passport), and a selfie before submitting.',
+            identityRequired: 'Enter your Social Security number or ITIN and upload your ID front, ID back (unless you are using a passport), and a selfie before submitting.',
             review: 'PARIS can help complete the application, but authorized staff make admissions, funding, and approval decisions.',
             language: 'Language',
+            submitFailed: 'Application could not be submitted.',
+            receivedHeading: 'Application received',
+            receivedBody: 'Your application has been saved and sent to Admissions for review.',
+            receivedPendingLink: 'One step remains on our side: linking your interview record to your application. Admissions will complete it — you do not need to submit again.',
+            referenceLabel: 'Reference number',
+            trackStatus: 'Check your application status',
+            duplicateHeading: 'You already have an application for this program',
+            callAdmissions: 'Call Admissions',
           },
     [locale],
   );
@@ -270,15 +316,13 @@ export default function ParisApplicationWorkspace({
           throw new Error(resumeUnavailable);
         }
         // Only the successful no-session response permits a new interview.
-        if (!alive) return;
-        // Starting a session is the composer's only mount path. A transport
-        // abort on that POST (the agentic-events circuit breaker tripping
-        // under load, a dev-server restart) used to strand the interview on
-        // the error panel with no composer at all; retry the start once on
-        // a transport failure, mirroring the resume GET retry above. An
-        // HTTP error from the route still fails on the first response.
-        const data = await requestInterview({ action: 'start', locale: 'en' }, { retryTransportOnce: true });
-        if (alive) setSession(data);
+        // A new interview no longer auto-starts in English (Dec 18, 2026):
+        // the applicant first picks English or Español at the top of the
+        // interview, and beginInterview starts the session in that
+        // language, so every question, button, confirmation prompt, and
+        // validation message is in the chosen language from the first
+        // question on.
+        if (alive) setAwaitingLocale(true);
       } catch (err) {
         if (alive) setError(err instanceof Error ? err.message : 'Unable to start the application interview.');
       } finally {
@@ -289,6 +333,31 @@ export default function ParisApplicationWorkspace({
       alive = false;
     };
   }, []);
+
+  async function beginInterview(choice: 'en' | 'es') {
+    if (startingLocale) return;
+    setStartingLocale(choice);
+    setError('');
+    try {
+      // Starting a session is the composer's only start path. A transport
+      // abort on that POST (the agentic-events circuit breaker tripping
+      // under load, a dev-server restart) used to strand the interview on
+      // the error panel with no composer at all; retry the start once on
+      // a transport failure, mirroring the resume GET retry above. An
+      // HTTP error from the route still fails on the first response.
+      const data = await requestInterview({ action: 'start', locale: choice }, { retryTransportOnce: true });
+      setSession(data);
+      setAwaitingLocale(false);
+    } catch (err) {
+      setError(
+        err instanceof Error
+          ? err.message
+          : 'Unable to start the application interview. / No se pudo iniciar la entrevista de solicitud.',
+      );
+    } finally {
+      setStartingLocale(null);
+    }
+  }
 
   useEffect(() => {
     scrollRef.current?.scrollTo({ top: scrollRef.current.scrollHeight, behavior: 'smooth' });
@@ -457,10 +526,16 @@ export default function ParisApplicationWorkspace({
       return;
     }
     // Identity packet (owner rule, Dec 7 2026): required on every PARIS
-    // application, exactly as on the standard form.
+    // application, exactly as on the standard form. Tax-ID deferral
+    // (owner rule, Dec 23 2026): an applicant who cannot provide an
+    // SSN/ITIN right now may submit without the number — Admissions
+    // collects it securely afterwards (never by email) and the server
+    // records a staff follow-up on the application. Only the number
+    // defers; the ID uploads stay required.
     const ssnDigits = identitySsn.replace(/\D/g, '');
     const passport = answers.idType === 'passport';
-    if (ssnDigits.length !== 9 || !identityFront || !identitySelfie || (!passport && !identityBack)) {
+    const taxIdDeferred = identityTaxIdType === 'later';
+    if ((!taxIdDeferred && ssnDigits.length !== 9) || !identityFront || !identitySelfie || (!passport && !identityBack)) {
       setError(t.identityRequired);
       return;
     }
@@ -505,9 +580,15 @@ export default function ParisApplicationWorkspace({
         cache: 'no-store',
         body: JSON.stringify({
           ...session.applicationPayload,
+          locale,
           applicationIntent,
           billingInvoiceId: paymentSessionId || undefined,
-          ssn: ssnDigits,
+          ssn: taxIdDeferred ? '' : ssnDigits,
+          taxIdType: identityTaxIdType,
+          // When the referral answer is a picked host shop's exact picker
+          // label, carry that shop record's id alongside the readable
+          // referral value already in the payload.
+          referralShopId: resolveReferralShopId(hostShops, answers.referral) || undefined,
           identityDocumentIds,
         }),
       });
@@ -520,28 +601,61 @@ export default function ParisApplicationWorkspace({
         recordType?: string;
         nextStepUrl?: string;
         inquiryUrl?: string;
+        duplicate?: boolean;
+        statusUrl?: string | null;
+        admissionsPhone?: string | null;
       };
       if (response.status === 409 && data.inquiryUrl === EMT_INQUIRY_HREF) {
         router.push(EMT_INQUIRY_HREF);
         return;
       }
-      if (!response.ok || !data.ok || !data.id) throw new Error(data.error || 'Application could not be submitted.');
+      if (response.status === 409 && data.duplicate) {
+        // A genuinely active application already exists: show its status
+        // path (the server message carries the reference number, the
+        // tracker link, and the Admissions phone, in this language).
+        setDuplicateInfo({
+          message: data.error || t.submitFailed,
+          statusUrl: data.statusUrl,
+          admissionsPhone: data.admissionsPhone,
+        });
+        return;
+      }
+      if (!response.ok || !data.ok || !data.id) throw new Error(data.error || t.submitFailed);
       if (data.recordType === 'lead') {
         if (!data.nextStepUrl?.startsWith('/enroll/'))
           throw new Error('Secure deposit checkout could not be opened.');
         router.push(data.nextStepUrl);
         return; // An inquiry ID must never be linked as an application.
       }
-      await callInterview({ action: 'link_application', applicationId: data.id, locale });
+      // The application record is SAVED from here on. Linking the
+      // interview record is a follow-up step: retry it once, and if it
+      // still fails, show the saved application as received with the
+      // remaining step named — never the generic failure. (Dec 18, 2026
+      // E2E: the link step's error was shown as a submission failure
+      // after the record had already been created.)
+      let linked = true;
+      try {
+        await callInterview({ action: 'link_application', applicationId: data.id, locale });
+      } catch {
+        try {
+          await callInterview({ action: 'link_application', applicationId: data.id, locale });
+        } catch {
+          linked = false;
+        }
+      }
       // The SSN has been captured server-side; drop it from component state.
       setIdentitySsn('');
+      if (!linked) {
+        setSubmitReceipt({ referenceNumber: data.referenceNumber, pendingLink: true });
+        return;
+      }
       const query = new URLSearchParams();
       if (data.referenceNumber) query.set('ref', data.referenceNumber);
       if (data.program) query.set('program', data.program);
       router.push(data.nextStepUrl?.startsWith('/') && !data.nextStepUrl.startsWith('//')
         ? data.nextStepUrl : `/apply/success${query.toString() ? `?${query.toString()}` : ''}`);
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Application could not be submitted.');
+      setError(err instanceof Error && err.message ? err.message : t.submitFailed);
     } finally {
       setSubmitting(false);
     }
@@ -559,10 +673,58 @@ export default function ParisApplicationWorkspace({
     return (
       <div className="flex min-h-[55vh] flex-col items-center justify-center gap-4 rounded-2xl border border-slate-200 bg-white p-4">
         <div role="status" className="flex items-center gap-3 text-sm font-bold text-slate-700">
-          <Loader2 className="h-5 w-5 animate-spin" /> Preparing PARIS…
+          <Loader2 className="h-5 w-5 animate-spin" /> Preparing PARIS… / Preparando a PARIS…
         </div>
         <Link className="inline-flex min-h-11 items-center font-bold underline" href={standardApplicationHref}>
-          Continue with the standard application
+          Continue with the standard application / Continuar con la solicitud estándar
+        </Link>
+      </div>
+    );
+  }
+
+  if (!session && awaitingLocale) {
+    return (
+      <div className="rounded-2xl border border-slate-200 bg-white p-6 shadow-sm sm:p-8">
+        <div className="flex items-center gap-2">
+          <Languages className="h-5 w-5 text-brand-red-700" />
+          <p className="text-lg font-black text-slate-950">Choose your language / Elija su idioma</p>
+        </div>
+        <p className="mt-3 text-sm leading-6 text-slate-700">
+          Start your application in English or Spanish. Every question, button, confirmation, and
+          message will use the language you choose — and you can switch at any time without losing
+          your place.
+        </p>
+        <p className="mt-1 text-sm leading-6 text-slate-700" lang="es">
+          Comience su solicitud en inglés o español. Todas las preguntas, botones, confirmaciones y
+          mensajes usarán el idioma que elija, y puede cambiar en cualquier momento sin perder su
+          lugar.
+        </p>
+        {error ? (
+          <p role="alert" className="mt-4 rounded-lg border border-red-200 bg-red-50 p-3 text-sm text-red-800">{error}</p>
+        ) : null}
+        <div className="mt-5 grid gap-3 sm:grid-cols-2">
+          <button
+            type="button"
+            disabled={startingLocale !== null}
+            onClick={() => void beginInterview('en')}
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl bg-brand-red-600 px-5 py-3 text-sm font-black text-white hover:bg-brand-red-700 disabled:opacity-60"
+          >
+            {startingLocale === 'en' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Continue in English
+          </button>
+          <button
+            type="button"
+            disabled={startingLocale !== null}
+            onClick={() => void beginInterview('es')}
+            lang="es"
+            className="inline-flex min-h-12 items-center justify-center gap-2 rounded-xl border-2 border-slate-900 bg-white px-5 py-3 text-sm font-black text-slate-950 hover:bg-slate-50 disabled:opacity-60"
+          >
+            {startingLocale === 'es' ? <Loader2 className="h-4 w-4 animate-spin" /> : null}
+            Continuar en español
+          </button>
+        </div>
+        <Link className="mt-5 inline-flex min-h-11 items-center font-bold underline" href={standardApplicationHref}>
+          Use the standard form instead / Usar el formulario estándar
         </Link>
       </div>
     );
@@ -572,7 +734,63 @@ export default function ParisApplicationWorkspace({
     return (
       <div className="rounded-2xl border border-red-200 bg-red-50 p-6 text-red-900">
         <p role="alert">{error || 'Unable to start the application interview.'}</p>
-        <Link className="mt-4 inline-block min-h-11 font-bold underline" href={standardApplicationHref}>Continue with the standard application</Link>
+        <Link className="mt-4 inline-block min-h-11 font-bold underline" href={standardApplicationHref}>Continue with the standard application / Continuar con la solicitud estándar</Link>
+      </div>
+    );
+  }
+
+  if (submitReceipt) {
+    return (
+      <div className="rounded-2xl border border-emerald-200 bg-emerald-50 p-6 text-emerald-950 sm:p-8">
+        <div className="flex items-center gap-2">
+          <CheckCircle2 className="h-5 w-5 text-emerald-700" />
+          <p className="text-lg font-black">{t.receivedHeading}</p>
+        </div>
+        <p className="mt-3 text-sm leading-6">{t.receivedBody}</p>
+        {submitReceipt.referenceNumber ? (
+          <p className="mt-3 text-sm">
+            <span className="font-bold">{t.referenceLabel}:</span>{' '}
+            <span className="font-mono font-bold">{submitReceipt.referenceNumber}</span>
+          </p>
+        ) : null}
+        {submitReceipt.pendingLink ? (
+          <p className="mt-3 text-sm leading-6">{t.receivedPendingLink}</p>
+        ) : null}
+        {submitReceipt.referenceNumber ? (
+          <Link
+            className="mt-5 inline-flex min-h-11 items-center rounded-xl bg-emerald-700 px-5 py-2.5 text-sm font-black text-white hover:bg-emerald-800"
+            href={applicationStatusTrackUrl(submitReceipt.referenceNumber)}
+          >
+            {t.trackStatus}
+          </Link>
+        ) : null}
+      </div>
+    );
+  }
+
+  if (duplicateInfo) {
+    return (
+      <div className="rounded-2xl border border-amber-300 bg-amber-50 p-6 text-amber-950 sm:p-8">
+        <p className="text-lg font-black">{t.duplicateHeading}</p>
+        <p className="mt-3 text-sm leading-6">{duplicateInfo.message}</p>
+        <div className="mt-5 flex flex-wrap gap-3">
+          {duplicateInfo.statusUrl ? (
+            <Link
+              className="inline-flex min-h-11 items-center rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-black text-white hover:bg-slate-700"
+              href={duplicateInfo.statusUrl}
+            >
+              {t.trackStatus}
+            </Link>
+          ) : null}
+          {duplicateInfo.admissionsPhone ? (
+            <a
+              className="inline-flex min-h-11 items-center rounded-xl border-2 border-slate-900 bg-white px-5 py-2.5 text-sm font-black text-slate-950 hover:bg-slate-50"
+              href={`tel:${duplicateInfo.admissionsPhone.replace(/[^+\d]/g, '')}`}
+            >
+              {t.callAdmissions}: {duplicateInfo.admissionsPhone}
+            </a>
+          ) : null}
+        </div>
       </div>
     );
   }
@@ -616,11 +834,28 @@ export default function ParisApplicationWorkspace({
   // picker must not override the Confirm/Change actions.
   const programOptions =
     !session.state.pendingConfirmation && question?.field === 'program'
-      ? programs.map((program) => ({ value: program.slug, label: program.title }))
+      ? programs.map((program) => ({
+          value: program.slug,
+          label: applicationProgramOptionLabel(program, locale),
+        }))
+      : null;
+  // Referral picker (Dec 18, 2026): the live host-shop records first (name +
+  // area from each shop's own record; the stored answer is that exact label),
+  // then the engine's "not listed" / "no one" fallbacks. Free text typed in
+  // the composer is also accepted as the referral.
+  const referralOptions =
+    !session.state.pendingConfirmation && question?.field === 'referral'
+      ? [
+          ...hostShops.map((shop) => {
+            const label = hostShopOptionLabel(shop);
+            return { value: label, label };
+          }),
+          ...(question.options ?? []),
+        ]
       : null;
   const options = session.state.pendingConfirmation
     ? question?.options ?? []
-    : programOptions ?? question?.options ?? [];
+    : programOptions ?? referralOptions ?? question?.options ?? [];
 
   return (
     <>
@@ -809,6 +1044,18 @@ export default function ParisApplicationWorkspace({
               <p className="text-xs font-black text-slate-950">{t.identityTitle}</p>
               <p className="mt-2 text-xs leading-5 text-slate-600">{t.identityBody}</p>
               <label className="mt-3 block text-xs font-bold text-slate-700">
+                {t.taxIdType}
+                <select
+                  value={identityTaxIdType}
+                  onChange={(event) => setIdentityTaxIdType(event.target.value as 'ssn' | 'itin' | 'later')}
+                  className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950"
+                >
+                  <option value="ssn">{t.taxIdSsn}</option>
+                  <option value="itin">{t.taxIdItin}</option>
+                  <option value="later">{t.taxIdLater}</option>
+                </select>
+              </label>
+              <label className="mt-3 block text-xs font-bold text-slate-700">
                 {t.ssn}
                 <input
                   type="password"
@@ -816,10 +1063,14 @@ export default function ParisApplicationWorkspace({
                   onChange={(event) => setIdentitySsn(event.target.value.slice(0, 11))}
                   inputMode="numeric"
                   autoComplete="off"
+                  disabled={identityTaxIdType === 'later'}
                   placeholder="XXX-XX-XXXX"
                   className="mt-2 block w-full rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-950"
                 />
               </label>
+              {identityTaxIdType === 'later' ? (
+                <p className="mt-2 text-xs leading-5 text-slate-600">{t.taxIdDeferredNote}</p>
+              ) : null}
               <label className="mt-3 block text-xs font-bold text-slate-700">
                 {t.idFront}
                 <input

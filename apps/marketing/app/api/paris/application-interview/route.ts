@@ -159,9 +159,14 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
+  // Tracks the applicant's chosen language so even a failure response is
+  // written in it — the generic error used to surface in English inside
+  // the Spanish interview (live E2E, Dec 18, 2026).
+  let failureLocale: ApplicationInterviewLocale = 'en';
   try {
     const body = requestSchema.parse(await request.json().catch(() => ({})));
     const requestedLocale = (body.locale ?? 'en') as ApplicationInterviewLocale;
+    failureLocale = requestedLocale;
 
     if (body.action === 'start') {
       const existing = await loadSession(request, body);
@@ -207,9 +212,20 @@ export async function POST(request: NextRequest) {
     }
 
     const session = await loadSession(request, body);
-    if (!session) return NextResponse.json({ ok: false, error: 'Application interview session not found' }, { status: 404 });
+    if (!session)
+      return NextResponse.json(
+        {
+          ok: false,
+          error:
+            failureLocale === 'es'
+              ? 'No se encontró la sesión de la entrevista de solicitud'
+              : 'Application interview session not found',
+        },
+        { status: 404 },
+      );
 
     let locale = (session.project.locale === 'es' ? 'es' : 'en') as ApplicationInterviewLocale;
+    failureLocale = locale;
     let state = stateFromMetadata(session.project.metadata, locale);
 
     if (body.action === 'locale') {
@@ -235,11 +251,23 @@ export async function POST(request: NextRequest) {
         status: 'completed',
         metadata: { applicationInterviewState: state, submittedApplicationId: body.applicationId },
       });
-      await recordAgenticEvent({ projectId: session.project.id, eventType: 'application.submitted', summary: locale === 'es' ? 'Solicitud enviada para revisión' : 'Application submitted for review', payload: { applicationId: body.applicationId } });
-      const [messages, events] = await Promise.all([
-        listAgenticMessages(updated.id),
-        listAgenticEvents(updated.id),
-      ]);
+      // The link itself is now saved and the application record exists.
+      // Ancillary bookkeeping (the event log, the message reload) must
+      // never turn that completed submission into a failure response —
+      // on Dec 18, 2026 a failure here showed the applicant a generic
+      // error AFTER her application had saved, and her retries then hit
+      // the duplicate-application block.
+      let messages: Awaited<ReturnType<typeof listAgenticMessages>> = [];
+      let events: Awaited<ReturnType<typeof listAgenticEvents>> = [];
+      try {
+        await recordAgenticEvent({ projectId: session.project.id, eventType: 'application.submitted', summary: locale === 'es' ? 'Solicitud enviada para revisión' : 'Application submitted for review', payload: { applicationId: body.applicationId } });
+        [messages, events] = await Promise.all([
+          listAgenticMessages(updated.id),
+          listAgenticEvents(updated.id),
+        ]);
+      } catch (bookkeepingError) {
+        console.error('paris.application-interview.link_bookkeeping_failed', bookkeepingError instanceof Error ? bookkeepingError.message : String(bookkeepingError));
+      }
       return NextResponse.json(responsePayload(state, updated.id, messages, events), { headers: { 'Cache-Control': 'no-store' } });
     } else {
       if (requestsHumanReview(body.message)) {
@@ -301,6 +329,15 @@ export async function POST(request: NextRequest) {
     if (error instanceof z.ZodError) {
       return NextResponse.json({ ok: false, error: 'Invalid interview request', details: error.issues }, { status: 400 });
     }
-    return NextResponse.json({ ok: false, error: 'PARIS could not process the application interview' }, { status: 500 });
+    return NextResponse.json(
+      {
+        ok: false,
+        error:
+          failureLocale === 'es'
+            ? 'PARIS no pudo procesar la entrevista de solicitud'
+            : 'PARIS could not process the application interview',
+      },
+      { status: 500 },
+    );
   }
 }

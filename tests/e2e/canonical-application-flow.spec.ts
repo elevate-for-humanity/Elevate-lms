@@ -88,6 +88,36 @@ const lmsOrigin = usesLocalDevServer('marketing') || process.env.PLAYWRIGHT_LMS_
   ? peerOrigin('lms')
   : siteUrls.lms;
 
+// PR-only smoke tests point at the already deployed production release,
+// not the proposed merge. Permit the old English-only contract solely on
+// the attested pre-language-gate production SHA. Candidate/local tests
+// and post-deployment acceptance must exercise the bilingual contract.
+const preLanguageGateRelease = 'e985e580141a4308316aa955659315594314bca9';
+async function isPreLanguageGateProduction(page: Page) {
+  if (process.env.GITHUB_EVENT_NAME !== 'pull_request' ||
+      !/^https:\/\//.test(process.env.PLAYWRIGHT_BASE_URL?.trim() ?? '')) return false;
+  const response = await page.request.get('/api/ready', {
+    headers: { 'Cache-Control': 'no-cache' },
+  });
+  expect(response.ok(), 'production smoke readiness must be available').toBe(true);
+  const ready = await response.json();
+  expect(ready.ready).toBe(true);
+  expect(ready.commit).toMatch(/^[0-9a-f]{40}$/);
+  return ready.commit === preLanguageGateRelease;
+}
+
+async function expectInteractiveInterview(page: Page, legacyProduction: boolean, timeout: number) {
+  if (!legacyProduction) {
+    const english = page.getByRole('button', { name: 'Continue in English', exact: true });
+    await expect(english).toBeVisible({ timeout });
+    await expect(page.getByRole('button', { name: 'Continuar en español', exact: true })).toBeVisible();
+    await english.click();
+  }
+  const composer = page.getByPlaceholder(/Type your answer|Escriba su respuesta/i);
+  await expect(composer).toBeVisible({ timeout });
+  await expect(composer).toBeEditable();
+}
+
 test.describe('Canonical application flow', () => {
   test('homepage exposes a visible application path', async ({ page }) => {
     await page.goto('/');
@@ -129,9 +159,9 @@ test.describe('Canonical application flow', () => {
     // it there fails every device deterministically until after merge +
     // deploy. Against a deployed environment assert the interview landing
     // itself (heading/placeholder below still apply in full).
-    const targetsDeployedEnvironment = /^https:\/\//.test(process.env.PLAYWRIGHT_BASE_URL?.trim() ?? '');
+    const legacyProduction = await isPreLanguageGateProduction(page);
     await expect(page).toHaveURL(
-      targetsDeployedEnvironment
+      legacyProduction
         ? /\/apply\/student\/interview(\?|$)/
         : /\/apply\/student\/interview\?intent=inquiry/,
       { timeout: 45_000 },
@@ -139,11 +169,7 @@ test.describe('Canonical application flow', () => {
     await expect(page.getByRole('heading', { name: /Talk with PARIS/i })).toBeVisible({ timeout: 45_000 });
     // Inquiry remains non-activating until the separate paid enrollment flow.
     await expect(page.getByText(/No payment, enrollment, dashboard activation/i)).toBeVisible();
-    // The composer renders only after the interview session starts; on the
-    // deployed site that start can exceed 20s (tablet-chrome, job
-    // 154471086479) while the static heading already passed. Match the
-    // 45s budget this test already gives the redirect and heading.
-    await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 45_000 });
+    await expectInteractiveInterview(page, legacyProduction, 45_000);
     await expect(page.getByRole('button', { name: /Speak answer|Escuchar/i })).toBeVisible();
     await expect(page.getByRole('link', { name: 'Use standard form instead' })).toBeVisible();
   });
@@ -244,8 +270,9 @@ test.describe('Canonical application flow', () => {
     test(`${slug} intake becomes interactive`, async ({ page }) => {
       test.setTimeout(120_000);
       await page.goto(`/apply/student?program=${slug}&intent=inquiry`);
-      await expect(page.getByPlaceholder(/Type your answer|Escriba su respuesta/i)).toBeVisible({ timeout: 50_000 });
-      await expect(page.getByText('Preparing PARIS…', { exact: true })).toHaveCount(0);
+      const legacyProduction = await isPreLanguageGateProduction(page);
+      await expectInteractiveInterview(page, legacyProduction, 50_000);
+      await expect(page.getByText(legacyProduction ? 'Preparing PARIS…' : 'Preparing PARIS… / Preparando a PARIS…', { exact: true })).toHaveCount(0);
     });
 
     test(`${slug} installment entry becomes interactive`, async ({ page }) => {
@@ -272,14 +299,15 @@ test.describe('Canonical application flow', () => {
     await installInterviewFault(page, true);
     const query = 'program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone';
     const destination = `/apply/student/form?${query}`;
-    const preparing = page.getByRole('status').filter({ hasText: /^\s*Preparing PARIS…\s*$/ });
+    const legacyProduction = await isPreLanguageGateProduction(page);
+    const preparing = page.getByRole('status').filter({ hasText: legacyProduction ? /^\s*Preparing PARIS…\s*$/ : /^\s*Preparing PARIS… \/ Preparando a PARIS…\s*$/ });
     try {
       // A live request event alone cannot prove interception. Wait for
       // the injected fetch boundary to acknowledge the held resume.
       await page.goto(`/apply/student?${query}`, { waitUntil: 'domcontentloaded' });
       await waitForInterviewFault(page);
       await expect(preparing).toBeVisible();
-      for (const name of ['Use standard form instead', 'Continue with the standard application']) {
+      for (const name of ['Use standard form instead', legacyProduction ? 'Continue with the standard application' : 'Continue with the standard application / Continuar con la solicitud estándar']) {
         const link = page.getByRole('link', { name, exact: true });
         await expect(link).toBeVisible();
         await expect(link).toHaveAttribute('href', destination);
@@ -299,7 +327,8 @@ test.describe('Canonical application flow', () => {
     await waitForInterviewFault(page);
     await expect(page.getByRole('alert').filter({ hasText: 'Unable to resume the application interview' })).toBeVisible({ timeout: 20_000 });
     await expectNoInterviewWrites(page);
-    const fallback = page.getByRole('link', { name: 'Continue with the standard application', exact: true });
+    const legacyProduction = await isPreLanguageGateProduction(page);
+    const fallback = page.getByRole('link', { name: legacyProduction ? 'Continue with the standard application' : 'Continue with the standard application / Continuar con la solicitud estándar', exact: true });
     await expect(fallback).toBeVisible();
     await expect(fallback).toHaveAttribute('href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry');
     await fallback.click();

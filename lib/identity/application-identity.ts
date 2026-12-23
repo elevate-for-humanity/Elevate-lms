@@ -37,15 +37,17 @@
 
 import { logger } from '@/lib/logger';
 import type { SupabaseClient } from '@/lib/supabase';
-import { isValidSSN, prepareSSNForStorage } from '@/lib/security/ssn';
+import { isValidTaxId, prepareTaxIdForStorage } from '@/lib/security/ssn';
 
 export const APPLICATION_AUTO_VERIFICATION_PROVIDER = 'application_auto';
 
 export type IdentityDocumentPart = 'front' | 'back' | 'selfie';
 
 export interface ApplicationIdentityPacketInput {
-  /** Plaintext SSN from the submission request body. Hashed immediately; never stored. */
+  /** Plaintext SSN or ITIN from the submission request body. Hashed immediately; never stored. */
   ssn?: string | null;
+  /** 'ssn' | 'itin' as selected by the applicant; server re-classifies from the number itself. */
+  taxIdType?: string | null;
   idType?: string | null;
   idState?: string | null;
   idExpiration?: string | null;
@@ -253,13 +255,14 @@ export async function captureApplicationIdentity(
 
   if (packet.ssn) {
     try {
-      if (isValidSSN(packet.ssn)) {
-        const { ssn_hash, ssn_last4 } = prepareSSNForStorage(packet.ssn);
+      if (isValidTaxId(packet.ssn)) {
+        const { ssn_hash, ssn_last4, tax_id_type } = prepareTaxIdForStorage(packet.ssn);
         const { error } = await db.from('secure_identity').upsert(
           {
             user_id: input.userId,
             ssn_last4,
             ssn_hash,
+            tax_id_type,
             updated_at: new Date().toISOString(),
           },
           { onConflict: 'user_id' },
@@ -270,7 +273,7 @@ export async function captureApplicationIdentity(
           ssnStored = true;
         }
       } else {
-        logger.warn('[application-identity] submitted SSN failed validation; not stored');
+        logger.warn('[application-identity] submitted SSN/ITIN failed validation; not stored');
       }
     } catch (error) {
       logger.warn('[application-identity] SSN capture failed (non-fatal)', {
@@ -459,4 +462,75 @@ export async function assembleApplicationIdentity(
     });
     return result;
   }
+}
+
+/**
+ * Tax-ID follow-up flag (owner rule, Dec 23, 2026). An applicant who cannot
+ * provide an SSN/ITIN at application time may defer the number: it must
+ * never hard-block an application or enrollment. The deferral is recorded
+ * on the application itself — metadata.tax_id_followup plus the
+ * application's next_step, which is what staff work from the applications
+ * queue — so it is an exception staff can see and clear, never a silent
+ * pending and never a wall for the student. When a tax ID is later
+ * captured for the application, the flag resolves in place. The number
+ * itself is collected securely (in person or another secure channel) and
+ * is NEVER collected by email.
+ */
+export const TAX_ID_FOLLOW_UP_NEXT_STEP =
+  'Collect the SSN/ITIN securely (in person or another secure channel — never by email) and enter it on this application.';
+
+export interface TaxIdFollowUp {
+  status: 'pending' | 'received';
+  /** What was deferred ('ssn' | 'itin' | 'deferred' when the kind is not yet known). */
+  tax_id_type: string;
+  deferred_at: string;
+  received_at?: string;
+  source: string;
+}
+
+export function taxIdFollowUpOf(metadata: unknown): TaxIdFollowUp | null {
+  if (!metadata || typeof metadata !== 'object' || Array.isArray(metadata)) return null;
+  const value = (metadata as Record<string, unknown>).tax_id_followup;
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const followUp = value as Partial<TaxIdFollowUp>;
+  if (followUp.status !== 'pending' && followUp.status !== 'received') return null;
+  if (typeof followUp.deferred_at !== 'string' || typeof followUp.source !== 'string') return null;
+  return followUp as TaxIdFollowUp;
+}
+
+/**
+ * Return metadata with the follow-up marked pending. An already-received
+ * flag is never reopened by a later deferral, and the original deferred_at
+ * survives repeat deferrals so staff see the true age of the follow-up.
+ */
+export function withTaxIdFollowUpDeferred(
+  metadata: Record<string, unknown> | null | undefined,
+  input: { taxIdType?: string | null; source: string; now?: Date },
+): Record<string, unknown> {
+  const base = { ...(metadata ?? {}) };
+  const existing = taxIdFollowUpOf(base);
+  if (existing?.status === 'received') return base;
+  const followUp: TaxIdFollowUp = {
+    status: 'pending',
+    tax_id_type: existing?.tax_id_type ?? input.taxIdType ?? 'deferred',
+    deferred_at: existing?.deferred_at ?? (input.now ?? new Date()).toISOString(),
+    source: existing?.source ?? input.source,
+  };
+  return { ...base, tax_id_followup: followUp };
+}
+
+/** Return metadata with a pending follow-up marked received. No-op otherwise. */
+export function withTaxIdFollowUpReceived(
+  metadata: Record<string, unknown> | null | undefined,
+  input: { now?: Date } = {},
+): Record<string, unknown> {
+  const base = { ...(metadata ?? {}) };
+  const existing = taxIdFollowUpOf(base);
+  if (!existing || existing.status === 'received') return base;
+  const followUp: TaxIdFollowUp = {
+    ...existing,
+    status: 'received',
+    received_at: (input.now ?? new Date()).toISOString(),
+  };
+  return { ...base, tax_id_followup: followUp };
 }

@@ -4,7 +4,7 @@ import { getVerifiedUser } from '@/lib/auth/resolve-session';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { hydrateProcessEnv } from '@/lib/secrets';
-import { isValidSSN, prepareSSNForStorage } from '@/lib/security/ssn';
+import { isValidTaxId, prepareTaxIdForStorage } from '@/lib/security/ssn';
 import { storeSSNData } from '@/lib/security/secure-identity';
 import { logger } from '@/lib/logger';
 
@@ -106,8 +106,8 @@ export async function POST(request: NextRequest) {
     if (!firstName || !lastName || !dateOfBirth || !streetAddress || !city || !state || !zipCode || !idType) {
       return NextResponse.json({ error: 'Complete all required identity fields.' }, { status: 400 });
     }
-    if (!isValidSSN(ssn)) {
-      return NextResponse.json({ error: 'Enter a valid 9-digit Social Security number.' }, { status: 400 });
+    if (!isValidTaxId(ssn)) {
+      return NextResponse.json({ error: 'Enter a valid 9-digit Social Security number or ITIN.' }, { status: 400 });
     }
     if (!providerVerified && (!validImageFile(idFront) || !validImageFile(selfie) || (!passport && !validImageFile(idBack)))) {
       return NextResponse.json(
@@ -116,7 +116,7 @@ export async function POST(request: NextRequest) {
       );
     }
 
-    const { ssn_hash, ssn_last4 } = prepareSSNForStorage(ssn);
+    const { ssn_hash, ssn_last4 } = prepareTaxIdForStorage(ssn);
     const identityStored = await storeSSNData(user.id, ssn_last4, ssn_hash);
     if (!identityStored) {
       return NextResponse.json({ error: 'Unable to securely store identity information. Please try again.' }, { status: 500 });

@@ -38,6 +38,40 @@ export function maskSSN(ssn: string): string {
   return `XXX-XX-${getSSNLast4(ssn)}`;
 }
 
+export type TaxIdType = 'ssn' | 'itin';
+
+/**
+ * ITIN format (IRS): 9 digits, first digit 9, and the 4th-5th digits in
+ * 50-65, 70-88, 90-92, or 94-99. An ITIN is a tax-processing number, not
+ * an SSN — it must be accepted where an SSN is requested for identity /
+ * enrollment purposes and stored labeled as an ITIN, never as an SSN.
+ */
+export function isValidITIN(value: string): boolean {
+  const cleaned = value.replace(/\D/g, '');
+  if (cleaned.length !== 9) return false;
+  if (!cleaned.startsWith('9')) return false;
+  const group = Number(cleaned.slice(3, 5));
+  const inRange =
+    (group >= 50 && group <= 65) ||
+    (group >= 70 && group <= 88) ||
+    (group >= 90 && group <= 92) ||
+    (group >= 94 && group <= 99);
+  if (!inRange) return false;
+  if (/^(\d)\1{8}$/.test(cleaned)) return false;
+  return true;
+}
+
+/** Classify a 9-digit tax ID as SSN or ITIN; null when neither validates. */
+export function classifyTaxId(value: string): TaxIdType | null {
+  if (isValidITIN(value)) return 'itin';
+  if (isValidSSN(value)) return 'ssn';
+  return null;
+}
+
+export function isValidTaxId(value: string): boolean {
+  return classifyTaxId(value) !== null;
+}
+
 export function isValidSSN(ssn: string): boolean {
   const cleaned = ssn.replace(/\D/g, '');
   if (cleaned.length !== 9) return false;
@@ -55,5 +89,24 @@ export function prepareSSNForStorage(ssn: string): { ssn_hash: string; ssn_last4
   return {
     ssn_hash: hashSSN(ssn),
     ssn_last4: getSSNLast4(ssn),
+  };
+}
+
+/**
+ * Prepare an SSN or ITIN for secure_identity storage, labeled by type so
+ * downstream reporting (RAPIDS / WIOA) never mistakes an ITIN for an SSN.
+ * Same hash + last4 pattern; the plaintext number is never stored.
+ */
+export function prepareTaxIdForStorage(value: string): {
+  ssn_hash: string;
+  ssn_last4: string;
+  tax_id_type: TaxIdType;
+} {
+  const tax_id_type = classifyTaxId(value);
+  if (!tax_id_type) throw new Error('A valid 9-digit Social Security number or ITIN is required.');
+  return {
+    ssn_hash: hashSSN(value),
+    ssn_last4: getSSNLast4(value),
+    tax_id_type,
   };
 }

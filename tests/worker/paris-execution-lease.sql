@@ -7,6 +7,7 @@ create role service_role;
 create table public.paris_code_repairs(id uuid primary key,actor_id uuid,status text,workflow_run_id bigint,candidate jsonb,verification jsonb,goal text,release_sha text,error_code text,attempt_count int default 0,dispatched_at timestamptz,ledger_revision bigint default 0);
 create table public.paris_autopilot_policy(id boolean,enabled boolean,actor_id uuid);
 \ir ../../supabase/migrations/20261213112000_paris_execution_lease.sql
+\ir ../../supabase/migrations/20261223080000_paris_pilot_defense_removed.sql
 do $$
 declare
   pilot uuid := gen_random_uuid();
@@ -16,14 +17,16 @@ declare
 begin
   insert into paris_autopilot_policy values(true,true,owner_id,null);
   insert into paris_code_repairs(id,actor_id,status) values(pilot,owner_id,'queued');
-  begin
-    update paris_code_repairs set status='dispatched',attempt_count=1,transition_guard=proof;
-    raise exception 'backlog admitted';
-  exception when raise_exception then if sqlerrm <> 'PARIS_PILOT_REQUIRED' then raise; end if; end;
-  update paris_autopilot_policy set pilot_repair_id=pilot;
+  -- Pilot admission removed entirely (owner order, Dec 23, 2026):
+  -- with NO pilot pointer set anywhere, a queued repair from the
+  -- backlog dispatches directly. Before migration 20261223080000
+  -- this update raised PARIS_PILOT_REQUIRED.
   update paris_code_repairs set status='dispatched',attempt_count=1,transition_guard=proof;
   proof := proof || '{"from":"dispatched","kind":"worker","claim":42}';
   update paris_code_repairs set status='patching',workflow_run_id=42,transition_guard=proof;
+  -- Worker-run binding (kept fencing): the claim recorded its run.
+  if not exists(select from paris_execution_runs where run_id=42 and repair_id=pilot)
+    then raise exception 'execution run not recorded'; end if;
   proof := proof || '{"from":"patching","run":42}';
   foreach bad in array array[null::jsonb,proof||'{"run":41}',proof||'{"revision":99}',proof||'{"from":"queued"}'] loop
     begin

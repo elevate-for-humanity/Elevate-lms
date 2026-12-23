@@ -71,6 +71,67 @@ describe('AI write capability matrix', () => {
   });
 });
 
+describe('LIZZY capability audit (Dec 23, 2026)', () => {
+  // Every write tool LIZZY's queue engine dispatches maps to HER OWN
+  // task_queues scope — explicitly, per tool. Before this audit the
+  // global scopes (repair_branches/testing/pull_requests, all PARIS
+  // scopes) silently vetoed every one of these for LIZZY, including
+  // studio.engineering.execute, whose owner-fenced dispatch path in
+  // her engine was dead code behind the veto.
+  it.each([
+    'courses.generate',
+    'studio.engineering.execute',
+    'studio.runtime.exec',
+    'workflows.runTests',
+    'browser.launch',
+    'browser.execute',
+    'devstudio.gitPush',
+  ])('LIZZY %s resolves to her own task_queues scope', (tool) => {
+    expect(authorizeAgentWrite('LIZZY', tool)).toMatchObject({ allowed: true, scope: 'task_queues' });
+  });
+
+  it.each([
+    ['documents.sendForSignature', 'documents'],
+    ['email.sendTest', 'notifications'],
+    ['communications.remind', 'notifications'],
+    ['video.generate', 'operational_records'],
+    ['trials.manage', 'operational_records'],
+  ] as const)('LIZZY %s uses her %s scope', (tool, scope) => {
+    expect(authorizeAgentWrite('LIZZY', tool)).toMatchObject({ allowed: true, scope });
+  });
+
+  // Other lanes' work stays other lanes': no LIZZY override reaches
+  // into intake, curriculum, communications, protected deployments,
+  // learner support, or database administration, and the hard-denied
+  // scopes stay hard-denied even though the registry lists her.
+  it.each([
+    ['applications.approve', 'AGENT_WRITE_SCOPE_DENIED'],
+    ['courses.edit', 'AGENT_WRITE_SCOPE_DENIED'],
+    ['courses.publish', 'AGENT_WRITE_SCOPE_DENIED'],
+    ['communications.bulkEmail', 'AGENT_WRITE_SCOPE_DENIED'],
+    ['deployments.autopilot', 'AGENT_WRITE_SCOPE_DENIED'],
+    ['risk.flagLearner', 'AGENT_WRITE_SCOPE_DENIED'],
+    ['risk.assignCounselor', 'AGENT_WRITE_SCOPE_DENIED'],
+    ['migrations.run', 'AGENT_WRITE_SCOPE_DENIED'],
+    ['migrations.applyAll', 'AGENT_WRITE_SCOPE_DENIED'],
+    ['quickbooks.syncPayroll', 'AGENT_HARD_DENIED'],
+    ['quickbooks.syncExpenses', 'AGENT_HARD_DENIED'],
+    ['payouts.markPaid', 'AGENT_HARD_DENIED'],
+    ['certificates.issue', 'AGENT_HARD_DENIED'],
+    ['migrations.rollback', 'AGENT_HARD_DENIED'],
+  ] as const)('LIZZY %s is denied (%s)', (tool, code) => {
+    expect(authorizeAgentWrite('LIZZY', tool)).toMatchObject({ allowed: false, code });
+  });
+
+  // The task_queues overrides are LIZZY-specific: the same tools keep
+  // their own lanes' scopes for the agents that own the work.
+  it('does not leak the LIZZY override to other agents', () => {
+    expect(authorizeAgentWrite('PARIS', 'studio.engineering.execute')).toMatchObject({ allowed: true, scope: 'repair_branches' });
+    expect(authorizeAgentWrite('ELLIE', 'courses.generate')).toMatchObject({ allowed: true, scope: 'curriculum_corrections' });
+    expect(authorizeAgentWrite('ZORA', 'browser.execute')).toMatchObject({ allowed: false, code: 'AGENT_WRITE_SCOPE_DENIED' });
+  });
+});
+
 describe('ZORA correction separation of duties', () => {
   const correction = { id: 'compliance-42', createdBy: 'ZORA' };
 

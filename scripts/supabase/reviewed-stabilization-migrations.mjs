@@ -1139,7 +1139,7 @@ export async function runReviewedMigrations({ env = process.env, root = process.
         and tgname='paris_execution_guard' and tgenabled in ('O','A') and tgtype=23
         and tgfoid=to_regprocedure('public.guard_paris_execution()'))
       and (select count(*)=3 from (values
-        ('public.guard_paris_execution()', '585c2e727db4be629701b3bb8c490d59d10b5a1eec7d1d8af402583794c1a165'),
+        ('public.guard_paris_execution()', 'd10c5cbc2378ad774c64b00677d8a03a278a3c8590358e9e91989ef15c56e7b6'),
         ('public.claim_exact_paris_merge_owner_v3(uuid,bigint,bigint,text,bigint,integer,text)', '892628164a34cd6e4a0a82f975af7b0653402786ffd99ecf08223fd2eae800c3'),
         ('public.record_exact_paris_merge_receipt_v3(uuid,bigint,bigint,text,bigint,integer,text,jsonb)', '51318e6e8e378e448e9d197b6a028f8f9882498d2244ec5f01393dea554de341')
       ) as expected(signature,digest) join pg_proc p on p.oid=to_regprocedure(signature)

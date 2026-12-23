@@ -103,6 +103,21 @@ const AGENT_SPECIFIC_TOOL_WRITE_SCOPES: Readonly<Record<string, Partial<Record<W
   // course build is a task-queue operation for her, not curriculum authorship
   // (ELLIE keeps the curriculum_corrections scope for the same tool).
   'courses.generate': { LIZZY: 'task_queues' },
+  // LIZZY capability audit (Dec 23, 2026): every other tool LIZZY's queue
+  // engine is registered to execute was silently vetoed by the GLOBAL
+  // scope, which belongs to another lane (repair_branches/testing/
+  // pull_requests are PARIS scopes). For LIZZY each of these is a
+  // task-queue dispatch — she claims a queued row and dispatches it
+  // under the row owner's identity and fences (the engineering owner
+  // fence in lib/ai/lizzy/engine.ts, plus each tool's own approval and
+  // role gates, which are unchanged). Her act is queue execution, so
+  // her scope is task_queues — explicitly, per tool, never inherited.
+  'studio.engineering.execute': { LIZZY: 'task_queues' },
+  'studio.runtime.exec': { LIZZY: 'task_queues' },
+  'workflows.runTests': { LIZZY: 'task_queues' },
+  'browser.launch': { LIZZY: 'task_queues' },
+  'browser.execute': { LIZZY: 'task_queues' },
+  'devstudio.gitPush': { LIZZY: 'task_queues' },
 };
 
 export type WriteAuthorization = {

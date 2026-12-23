@@ -15,6 +15,7 @@ import { dropoutScore, lessonPaceFlag } from '@/lib/ellie/checks';
 import { zoraSecretStatus } from '@/lib/ai/zora-alarm';
 import { processJobQueue } from '@/lib/jobs/process-job-queue';
 import { executeAICommand } from '@/lib/ai/runtime/command-executor';
+import { canAgentUseTool, getAITool } from '@/lib/ai/tools/registry';
 
 class LaneStore implements LizzyTaskStore {
   rows: LizzyTaskRow[];
@@ -95,6 +96,61 @@ describe('AI lane consumer + identity', () => {
     expect(result.status).toBe('blocked');
     expect(result.message).toContain('LIZZY cannot execute');
     expect(result.message).not.toContain('PARIS cannot');
+  });
+});
+
+describe('LIZZY registry honesty (Dec 23, 2026 audit)', () => {
+  // The registry no longer advertises LIZZY for other lanes' tools
+  // her scope map always denied — the listing and the authorization
+  // now agree, in both directions.
+  it.each([
+    'applications.approve',
+    'courses.edit',
+    'courses.publish',
+    'communications.bulkEmail',
+    'deployments.autopilot',
+    'risk.flagLearner',
+    'risk.assignCounselor',
+  ])('LIZZY is not advertised for %s and cannot use it', (tool) => {
+    const definition = getAITool(tool)!;
+    expect(definition.allowedAgents).not.toContain('LIZZY');
+    expect(canAgentUseTool(definition, 'LIZZY')).toBe(false);
+  });
+
+  it.each([
+    'courses.generate',
+    'studio.engineering.execute',
+    'studio.runtime.exec',
+    'workflows.runTests',
+    'browser.launch',
+    'browser.execute',
+    'devstudio.gitPush',
+    'documents.sendForSignature',
+    'email.sendTest',
+    'communications.remind',
+    'video.generate',
+    'trials.manage',
+  ])('LIZZY can use her queue/ops tool %s', (tool) => {
+    expect(canAgentUseTool(getAITool(tool)!, 'LIZZY')).toBe(true);
+  });
+
+  it('LIZZY engineering dispatch through her engine is no longer vetoed by the scope map', async () => {
+    const execute: LizzyExecutor = vi.fn(async () => ({
+      ok: true, executed: true, status: 'completed' as const, message: 'dispatched',
+      tool: 'studio.engineering.execute',
+      payload: { repairId: '00000000-0000-4000-8000-000000000001' }, traceId: 't1',
+    }));
+    const store = new LaneStore('LIZZY', [row('LIZZY', {
+      tool_name: 'studio.engineering.execute', command: 'fix the code',
+      user_id: 'admin-1', requested_by: 'admin-1',
+    })]);
+    const summary = await drainLaneQueue(store, { execute, now: () => NOW }, 10, 'LIZZY');
+    // The engine's receipt rules keep an accepted engineering
+    // dispatch at 'running' until certification — the point here is
+    // it was NOT blocked as TOOL_NOT_PERMITTED before dispatch.
+    expect(summary.blocked).toBe(0);
+    expect(summary.stillRunning).toBe(1);
+    expect(execute).toHaveBeenCalled();
   });
 });
 

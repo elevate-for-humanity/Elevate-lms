@@ -1,11 +1,18 @@
 import 'server-only';
 
 import type { SupabaseClient } from '@supabase/supabase-js';
-import { createSupabaseLizzyStore, drainLizzyQueue, type LizzyDrainSummary } from '@/lib/ai/lizzy/engine';
+import {
+  createSupabaseLaneStore,
+  createSupabaseLizzyStore,
+  drainLaneQueue,
+  drainLizzyQueue,
+  type LizzyDrainSummary,
+} from '@/lib/ai/lizzy/engine';
 import { drainUnifiedTasks, type UnifiedDrainSummary, type UnifiedEngineDeps } from '@/lib/ai/unified/executors';
 import { recoverStaleAiTasks } from '@/lib/devstudio/os/task-runner';
+import { recordLizzyFeedHealth, type LizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
 
-export type AgentQueueDrainStage = 'lizzy' | 'unified' | 'stale_recovery';
+export type AgentQueueDrainStage = 'lizzy' | 'ellie' | 'zora' | 'unified' | 'stale_recovery';
 
 export interface AgentQueueDrainStageError {
   stage: AgentQueueDrainStage;
@@ -17,13 +24,24 @@ export interface AgentQueueDrainResult {
   unified: UnifiedDrainSummary | null;
   staleRecovered: number | null;
   errors: AgentQueueDrainStageError[];
+  /** Lane drains added Dec 23, 2026 (ZORA/ELLIE wiring): the insert
+   * wake-up and the restored 5-minute sweep run this runner, and
+   * before this change it never claimed ELLIE or ZORA lane rows —
+   * ZORA's producer would have fed a queue with no consumer here. */
+  ellie?: LizzyDrainSummary | null;
+  zora?: LizzyDrainSummary | null;
+  /** LIZZY feed heartbeat + staleness verdict for this drain. Kept
+   * out of `errors`: a feed-health recording failure must not strand
+   * the drains, and a stale verdict is a signal, not a drain error. */
+  feed?: (LizzyFeedHealth & { recorded: boolean }) | null;
 }
 
 /**
  * The agent queue drain: claim and execute queued agent work from the
- * ONE ai_tasks queue — Lizzy's production queue, the unified four-agent
- * surface (PARIS repairs, ELLIE checks, LIZZY produces, ZORA verifies),
- * and stale Studio task recovery.
+ * ONE ai_tasks queue — Lizzy's production queue, the ELLIE and ZORA
+ * lane queues, the unified four-agent surface (PARIS repairs, ELLIE
+ * checks, LIZZY produces, ZORA verifies), and stale Studio task
+ * recovery.
  *
  * Why this runner exists (root cause, Dec 13, 2026): these drains were
  * previously reachable ONLY inside the daily platform autopilot tick,
@@ -36,13 +54,18 @@ export interface AgentQueueDrainResult {
  * this reason: the drain code was correct, but nothing invoked it on a
  * queue cadence.
  *
- * The drain is event-driven: creating a task fires it immediately
- * (lib/autopilot/agent-queue-trigger.ts in-process, plus a database
- * trigger on ai_tasks that calls /api/cron/agent-queue-drain over
- * HTTP for inserts no app code sees — migration 20261213180000).
- * The daily tick and the manual workflow_dispatch call this same
- * runner as backstops — one implementation, and no schedule the
- * queue waits on.
+ * Invocation (Dec 23, 2026): the drain is event-driven AND clocked.
+ * Creating a task fires it immediately (lib/autopilot/agent-queue-trigger.ts
+ * in-process, plus a database trigger on ai_tasks that calls
+ * /api/cron/agent-queue-drain over HTTP for inserts no app code sees —
+ * migration 20261213180000, widened to every lane and to 'pending'
+ * rows by 20261223070000). IN ADDITION, the GitHub cron scheduler's
+ * every-5-minutes queue-processors job calls the drain routes as a
+ * sweep: the insert-only design shipped Dec 14, 2026 left LIZZY
+ * silent for nine days when no producer inserted work, so the clock
+ * Elizabeth ordered restored now backstops the events. The daily tick
+ * and the manual workflow_dispatch call this same runner as further
+ * backstops — one implementation, and no schedule the queue waits on.
  *
  * Every stage is isolated: a stage that throws is recorded in
  * `errors` and never strands the stages after it.
@@ -51,14 +74,36 @@ export async function runAgentQueueDrain(
   db: SupabaseClient,
   deps: UnifiedEngineDeps = {},
 ): Promise<AgentQueueDrainResult> {
-  const result: AgentQueueDrainResult = { lizzy: null, unified: null, staleRecovered: null, errors: [] };
+  const result: AgentQueueDrainResult = {
+    lizzy: null, ellie: null, zora: null, unified: null, staleRecovered: null, feed: null, errors: [],
+  };
 
   try {
-    result.lizzy = await drainLizzyQueue(createSupabaseLizzyStore(db), {}, 10);
+    // Limit 25 (was 10): the pre-Dec 14 LIZZY backlog is 13 claimable
+    // rows; one sweep must be able to claim all of it.
+    result.lizzy = await drainLizzyQueue(createSupabaseLizzyStore(db), {}, 25);
   } catch (error) {
     result.errors.push({
       stage: 'lizzy',
       message: error instanceof Error ? error.message : 'lizzy_drain_failed',
+    });
+  }
+
+  try {
+    result.ellie = await drainLaneQueue(createSupabaseLaneStore(db, 'ELLIE'), {}, 10, 'ELLIE');
+  } catch (error) {
+    result.errors.push({
+      stage: 'ellie',
+      message: error instanceof Error ? error.message : 'ellie_drain_failed',
+    });
+  }
+
+  try {
+    result.zora = await drainLaneQueue(createSupabaseLaneStore(db, 'ZORA'), {}, 10, 'ZORA');
+  } catch (error) {
+    result.errors.push({
+      stage: 'zora',
+      message: error instanceof Error ? error.message : 'zora_drain_failed',
     });
   }
 
@@ -78,6 +123,14 @@ export async function runAgentQueueDrain(
       stage: 'stale_recovery',
       message: error instanceof Error ? error.message : 'engineering_reconcile_failed',
     });
+  }
+
+  try {
+    result.feed = await recordLizzyFeedHealth(db);
+  } catch {
+    // Feed tracing must never strand the drains; the next drain's
+    // heartbeat gap is itself the signal that recording failed.
+    result.feed = null;
   }
 
   return result;

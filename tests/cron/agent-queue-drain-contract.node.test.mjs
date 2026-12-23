@@ -26,9 +26,18 @@ test('agent queue drain route is a GET route that fails closed without the cron 
 });
 
 test('the runner drains Lizzy, the unified surface, and stale Studio recovery in isolated stages', () => {
-  assert.match(runner, /drainLizzyQueue\(createSupabaseLizzyStore\(db\), \{\}, 10\)/);
+  assert.match(runner, /drainLizzyQueue\(createSupabaseLizzyStore\(db\), \{\}, 25\)/);
   assert.match(runner, /drainUnifiedTasks\(db, deps, 5\)/);
   assert.match(runner, /recoverStaleAiTasks\(db\)/);
+});
+
+test('the runner also drains the ELLIE and ZORA lane queues and records the LIZZY feed heartbeat', () => {
+  // Dec 23, 2026 wiring: the insert wake-up fires this runner, so a
+  // producer-fed ZORA row (or an ELLIE lane row) must have a consumer
+  // here, not only in the ai-lanes-drain route.
+  assert.match(runner, /drainLaneQueue\(createSupabaseLaneStore\(db, 'ELLIE'\), \{\}, 10, 'ELLIE'\)/);
+  assert.match(runner, /drainLaneQueue\(createSupabaseLaneStore\(db, 'ZORA'\), \{\}, 10, 'ZORA'\)/);
+  assert.match(runner, /recordLizzyFeedHealth\(db\)/);
 });
 
 test('the daily autopilot tick runs the same shared drain runner as a backstop (one implementation)', () => {
@@ -36,13 +45,39 @@ test('the daily autopilot tick runs the same shared drain runner as a backstop (
   assert.doesNotMatch(tick, /drainUnifiedTasks\(db, \{\}, 5\)/);
 });
 
-test('queue processors no longer invoke the agent queue drain — the queue does not ride the 5-minute schedule', () => {
-  assert.doesNotMatch(queueProcessors, /api\/cron\/agent-queue-drain/);
-  assert.doesNotMatch(queueProcessors, /agent_queue_drain/);
-  assert.doesNotMatch(queueProcessors, /inputs\.job == 'agent-queue-drain'/);
-  // The 5-minute schedule itself remains for the other processors.
+test('queue processors sweep BOTH drain routes every 5 minutes — the clock restored Dec 23, 2026', () => {
+  // Elizabeth's order, Dec 23, 2026: the 5-minute sweep removed on
+  // Dec 14 (355e22c7/2216ce07/8899db5f) is restored IN ADDITION TO
+  // the insert trigger, and the ai-lanes-drain route — never
+  // registered in this scheduler at all before — is registered now.
+  assert.match(queueProcessors, /api\/cron\/agent-queue-drain/);
+  assert.match(queueProcessors, /api\/cron\/ai-lanes-drain/);
   assert.match(workflow, /cron: '\*\/5 \* \* \* \*'/);
   assert.match(queueProcessors, /github\.event\.schedule == '\*\/5 \* \* \* \*'/);
+  // The manual agent-queue-drain dispatch stays with the
+  // selected-agent-drain job (strict receipt), not this job.
+  assert.doesNotMatch(queueProcessors, /inputs\.job == 'agent-queue-drain'/);
+  assert.match(queueProcessors, /inputs\.job == 'ai-lanes-drain'/);
+  assert.match(workflow, /- ai-lanes-drain/);
+});
+
+test('the Dec 23 wiring migration widens the wake-up and gives compliance_events its attribution + access', () => {
+  const wiring = readFileSync(
+    'supabase/migrations/20261223070000_ai_team_wiring.sql',
+    'utf8',
+  );
+  // Wake-up: every lane + UNIFIED, and 'pending' rows included.
+  assert.match(wiring, /new\.agent_type in \('UNIFIED', 'ELLIE', 'LIZZY', 'ZORA'\)/);
+  assert.match(wiring, /new\.status in \('queued', 'planning', 'pending'\)/);
+  // Ledger attribution columns + RLS + grants.
+  assert.match(wiring, /ADD COLUMN IF NOT EXISTS agent_type/);
+  assert.match(wiring, /ADD COLUMN IF NOT EXISTS compliance_item_id/);
+  assert.match(wiring, /ADD COLUMN IF NOT EXISTS task_id/);
+  assert.match(wiring, /ALTER TABLE public\.compliance_events ENABLE ROW LEVEL SECURITY/);
+  assert.match(wiring, /GRANT ALL ON public\.compliance_events TO service_role/);
+  // Agent registry bindings for scheduled operation.
+  assert.match(wiring, /'engine_id', 'lizzy-engine-v1'/);
+  assert.match(wiring, /'engine_id', 'zora-engine-v1'/);
 });
 
 test('selected agent dispatch runs only the agents and verifies the receipt', () => {

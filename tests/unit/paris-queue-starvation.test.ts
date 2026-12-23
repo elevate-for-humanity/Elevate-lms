@@ -112,7 +112,6 @@ it('rebinds an untouched same-commit incident in place, then dispatches the same
  const fingerprint=`deployment:${path}:${sha}`;
  h.queue=[{id:'original-row',status:'queued',attempt_count:0,attempt_history:[],source_job_id:null,workflow_run_id:null,
   candidate:null,release_sha:null,dispatched_at:null,error_code:null,verification:null,goal:oldGoal,fingerprint}];
- h.pilot='original-row';
  expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'original-row'});
  expect(h.enqueues.map(e=>e.value.fingerprint)).toEqual([fingerprint]);
  expect(h.writes[0]).toMatchObject({filters:{id:'original-row',ledger_revision:0,attempt_count:0,status:'queued'},
@@ -123,26 +122,24 @@ it('rebinds an untouched same-commit incident in place, then dispatches the same
 });
 it('advances past a paused source to the next eligible repair without dispatching the paused build', async () => {
   h.queue = [{ id: 'paused-repair', attempt_count: 0, source_job_id: 'paused' }, { id: 'eligible', attempt_count: 1, source_job_id: null }];
-  // Pilot admission (execution-lease contract): the monitor scans only the
-  // operator-selected pilot per tick. Tick 1 pilots the paused row and
-  // dispositions it; tick 2 pilots the eligible row and dispatches it. The
-  // paused build is never dispatched in either tick.
+  // Pilot admission was removed entirely on the owner's order
+  // (Dec 23, 2026). The policy row still carries a pilot pointer
+  // naming the PAUSED row — it is never consulted: one tick
+  // dispositions the paused row AND dispatches the eligible row.
+  // The paused build is never dispatched.
   h.pilot = 'paused-repair';
-  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatched: 0, reason: 'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE' });
-  expect(h.writes[0]).toMatchObject({ values: { status: 'blocked', error_code: 'SOURCE_REPAIR_INELIGIBLE_CURRENT_STATE' }, filters: { id: 'paused-repair', status: 'queued', attempt_count: 0 } });
-  h.pilot = 'eligible';
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
+  expect(h.writes[0]).toMatchObject({ values: { status: 'blocked', error_code: 'SOURCE_REPAIR_INELIGIBLE_CURRENT_STATE' }, filters: { id: 'paused-repair', status: 'queued', attempt_count: 0 } });
   expect(h.writes[1]).toMatchObject({ values: { status: 'dispatched', attempt_count: 2 }, filters: { id: 'eligible', status: 'queued', attempt_count: 1 } });
 });
 it('returns without dispatch when every scanned source is paused', async () => {
   h.queue = [{ id: 'paused-repair', attempt_count: 0, source_job_id: 'paused' }];
-  h.pilot = 'paused-repair';
+  h.pilot = 'some-other-repair';
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatched: 0, reason: 'NO_ELIGIBLE_REPAIR_IN_SCANNED_QUEUE' });
   expect(h.writes.every(w => w.values.status === 'blocked')).toBe(true);
 });
 it('rejects a lost compare-and-swap on paused-source disposition without dispatch', async () => {
   h.queue = [{ id: 'paused-repair', attempt_count: 0, source_job_id: 'paused' }];
-  h.pilot = 'paused-repair';
   h.dispositionLost = true;
   await expect(tickParisCodeRepairs({ workflowOwnedDispatch: true })).rejects.toThrow('PARIS_REPAIR_DISPOSITION_LOST_CAS');
   expect(h.writes).toHaveLength(1);
@@ -154,7 +151,6 @@ it('rejects a lost compare-and-swap on paused-source disposition without dispatc
 
 it('does not spend an attempt when a new owner appears between inventory and claim', async () => {
   h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: null }];
-  h.pilot = 'eligible';
   h.concurrentOwner = true;
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({
     dispatched: 0, active: true, reason: 'ACTIVE_REPAIR_RECHECK',
@@ -162,7 +158,7 @@ it('does not spend an attempt when a new owner appears between inventory and cla
   expect(h.writes).toEqual([]);
 });
 it('cannot dispatch after losing the compare-and-set claim', async () => {
-  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }]; h.claimLost = true; h.pilot = 'eligible';
+  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }]; h.claimLost = true;
   expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).not.toHaveProperty('dispatchRequired');
 });
 it('preserves an active repair and refuses a background call without workflow authority', async () => {
@@ -174,14 +170,13 @@ it('preserves an active repair and refuses a background call without workflow au
   expect(h.writes).toEqual([]);
 });
 it('propagates source failures instead of treating missing evidence as eligibility', async () => {
-  h.queue = [{ id: 'unknown', attempt_count: 0, source_job_id: 'failed' }]; h.sourceError = true; h.pilot = 'unknown';
+  h.queue = [{ id: 'unknown', attempt_count: 0, source_job_id: 'failed' }]; h.sourceError = true;
   await expect(tickParisCodeRepairs({ workflowOwnedDispatch: true })).rejects.toThrow('source lookup failed');
   expect(h.writes).toEqual([]);
 });
 
 it('matches a source repair to its exact lesson stage, not an unrelated sibling in the build', async () => {
  h.queue = [{ id: 'eligible', attempt_count: 0, source_job_id: 'failed' }];
- h.pilot = 'eligible';
  expect(await tickParisCodeRepairs({ workflowOwnedDispatch: true })).toMatchObject({ dispatchRequired: true, repairId: 'eligible' });
  expect(h.stageLookups).toContainEqual(expect.objectContaining({build_id:'failed',job_type:'lesson_autopilot:test:media'}));
 });
@@ -209,7 +204,6 @@ it('admits only the failed controller bound by exact provider witness, not an in
     path:'.github/workflows/release-approved-google-web.yml',event:'workflow_dispatch',
     status:'completed',conclusion:'failure'};
   h.releases=[{...owned,id:44,path:'.github/workflows/deploy-google-lms-trigger.yml'},owned];
-  h.pilot='release-repair-1';
   expect(await tickParisCodeRepairs({workflowOwnedDispatch:true})).toMatchObject({dispatchRequired:true,repairId:'release-repair-1'});
   expect(h.enqueues).toHaveLength(1);
   expect(h.enqueues[0].value).toMatchObject({fingerprint:`deployment:${owned.path}:${sha}`,status:'queued'});

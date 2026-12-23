@@ -10,18 +10,20 @@ export const maxDuration = 60;
 
 /**
  * Agent queue drain — the HTTP entry to the ai_tasks queue drains
- * (Lizzy's production queue, the unified four-agent surface, stale
- * Studio recovery). The queue is event-driven: task inserts fire
- * the drain immediately (in-process via
- * lib/autopilot/agent-queue-trigger.ts, and from the database via
- * the ai_tasks insert trigger in migration 20261213180000, which
- * calls this route through pg_net). This route is also the manual
- * fire-anytime trigger (cron-scheduler workflow_dispatch job
- * 'agent-queue-drain'). It is deliberately NOT on any schedule —
- * the Dec 13, 2026 engines proof failure was a queued UNIFIED row
- * waiting on the daily tick, and the fix after that (a 5-minute
- * cron step) still made work wait for a clock; this route's
- * callers are events and people, not cadences.
+ * (Lizzy's production queue, the ELLIE and ZORA lane queues, the
+ * unified four-agent surface, stale Studio recovery). The queue is
+ * event-driven: task inserts fire the drain immediately (in-process
+ * via lib/autopilot/agent-queue-trigger.ts, and from the database
+ * via the ai_tasks insert trigger in migration 20261213180000,
+ * widened to every lane by 20261223070000, which calls this route
+ * through pg_net). This route is also the manual fire-anytime
+ * trigger (cron-scheduler workflow_dispatch job 'agent-queue-drain').
+ * AND it is back on a schedule (Dec 23, 2026, Elizabeth's order):
+ * the cron scheduler's every-5-minutes queue-processors job sweeps
+ * this route as a clock backstop — the insert-only design shipped
+ * Dec 14 left LIZZY silent for nine days when no producer inserted
+ * work, so events wake the drain fast and the clock guarantees it
+ * is never the only thing standing between a queue and its engine.
  */
 async function _GET(request: Request) {
   const authHeader = request.headers.get('authorization');
@@ -46,8 +48,11 @@ async function _GET(request: Request) {
   return NextResponse.json({
     success,
     lizzy: result.lizzy,
+    ellie: result.ellie ?? null,
+    zora: result.zora ?? null,
     unified: result.unified,
     staleRecovered: result.staleRecovered,
+    feed: result.feed ?? null,
     errors: result.errors,
     timestamp: new Date().toISOString(),
   }, { status: success ? 200 : 503, headers: { 'Cache-Control': 'no-store' } });

@@ -9,6 +9,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
+import { produceZoraComplianceTasks, type ZoraProducerSummary } from '@/lib/ai/zora-producer';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -24,6 +25,19 @@ export async function GET(request: Request) {
 
   const db = await requireAdminClient();
   const now = new Date();
+
+  // ZORA producer (Dec 23, 2026): expiring/expired compliance work
+  // becomes ZORA tasks as a matter of course — this route is one of
+  // her standing triggers (the ai-lanes-drain tick is the other).
+  // A producer failure is reported, never fatal to notifications.
+  let zoraProducer: ZoraProducerSummary | { error: string } | null = null;
+  try {
+    zoraProducer = await produceZoraComplianceTasks(db, { now });
+  } catch (error) {
+    logger.error('compliance-expiration cron: ZORA producer failed', error);
+    zoraProducer = { error: error instanceof Error ? error.message : 'zora_producer_failed' };
+  }
+
   const in30 = new Date(now.getTime() + 30 * 24 * 60 * 60 * 1000).toISOString().split('T')[0];
 
   const { data: expiring, error } = await db
@@ -36,7 +50,7 @@ export async function GET(request: Request) {
     logger.error('compliance-expiration cron: query failed', error);
     return NextResponse.json({ error: 'Query failed' }, { status: 500 });
   }
-  if (!expiring?.length) return NextResponse.json({ queued: 0, message: 'No expiring artifacts' });
+  if (!expiring?.length) return NextResponse.json({ queued: 0, message: 'No expiring artifacts', zoraProducer });
 
   const byTenant = expiring.reduce<Record<string, typeof expiring>>((acc, artifact) => {
     if (!acc[artifact.tenant_id]) acc[artifact.tenant_id] = [];
@@ -83,5 +97,5 @@ export async function GET(request: Request) {
   }
 
   logger.info(`compliance-expiration cron: queued ${queued} notifications for ${Object.keys(byTenant).length} tenants`);
-  return NextResponse.json({ queued, tenants: Object.keys(byTenant).length, artifacts: expiring.length });
+  return NextResponse.json({ queued, tenants: Object.keys(byTenant).length, artifacts: expiring.length, zoraProducer });
 }

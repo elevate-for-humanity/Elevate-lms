@@ -118,6 +118,11 @@ export default function EmployerJourneyPage() {
           >
             Contact Employer Partnerships <ArrowRight className="w-4 h-4" />
           </Link>
+          <p className="mt-5">
+            <Link href="/employers/directory" className="inline-flex items-center gap-2 font-bold text-brand-blue-700 hover:underline">
+              Browse the Employer Directory <ArrowRight className="w-4 h-4" />
+            </Link>
+          </p>
         </div>
       </section>
     </main>

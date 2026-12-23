@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { resolveCourseEntryLinks } from '@/lib/lms/resolve-course-entry-links';
 
 function mockDb(
-  lessons: { id: string; order_index: number; is_published?: boolean }[],
+  lessons: { id: string; order_index: number; is_published?: boolean; course_id?: string }[],
   progress: { lesson_id: string; completed: boolean }[] = [],
   workbookSlug?: string,
 ) {
@@ -32,10 +32,10 @@ function mockDb(
       if (table === 'course_lessons') {
         return {
           select: () => ({
-            eq: () => ({
+            eq: (courseField: string, courseId: string) => ({
               eq: (field: string, value: boolean) => ({
                 order: async () => ({
-                  data: lessons.filter(lesson => field === 'is_published' && (lesson.is_published ?? true) === value),
+                  data: lessons.map(lesson => ({ course_id: courseId, is_published: true, ...lesson })).filter(lesson => courseField === 'course_id' && lesson.course_id === courseId && field === 'is_published' && lesson.is_published === value),
                   error: null,
                 }),
               }),
@@ -70,6 +70,7 @@ describe('resolveCourseEntryLinks', () => {
   });
   it('skips draft lessons in the workbook fallback and learner continuation', async () => {
     const links = await resolveCourseEntryLinks(mockDb([
+      { id: 'foreign', course_id: 'other-course', order_index: 0, is_published: true },
       { id: 'draft', order_index: 1, is_published: false },
       { id: 'done', order_index: 2, is_published: true },
       { id: 'next', order_index: 3, is_published: true },

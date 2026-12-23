@@ -5,7 +5,7 @@ import {stripTypeScriptTypes} from 'node:module';
 
 const source=readFileSync(new URL('../lib/ai/tools/executor.ts',import.meta.url),'utf8');
 const compile=text=>stripTypeScriptTypes(text).replace(/^import[\s\S]*?;\n/gm,'').replaceAll('export ','');
-function fixture(body,{classification='write',httpStatus=200,raw=false}={}) {
+function fixture(body,{classification='write',httpStatus=200,raw=false,writeAllowed=true}={}) {
   const rows=[],events=[],calls=[];
   const tool={name:'fixture.action',method:'POST',path:'/api/fixture',
     classification,risk:'low',scope:'user',allowedAgents:['PARIS'],
@@ -13,13 +13,15 @@ function fixture(body,{classification='write',httpStatus=200,raw=false}={}) {
     timeoutMs:5000,retryAttempts:1,audit:true};
   const db={from:()=>({insert:row=>{rows.push(row);return {select:()=>({maybeSingle:async()=>({data:{id:'receipt'}})})};}})};
   const factory=new Function('NextRequest','requireAdminClient','emitPlatformEvent','logger',
-    'getPlatformHealth','getGitHubToken','dispatchGoogleDeployment','canAgentUseTool','getAITool','fetch',
+    'getPlatformHealth','getGitHubToken','dispatchGoogleDeployment','canAgentUseTool','getAITool','fetch','authorizeAgentWrite','canResolveZoraCorrection',
     compile(source)+'\nreturn executeRegisteredAITool;');
   const execute=factory(Request,async()=>db,async(_db,event)=>{events.push(event);return {id:'event'};},
     {warn(){},error(){}},async()=>({}),async()=>null,async()=>({}),()=>true,()=>tool,
     async(url,init)=>{calls.push({url,init});return raw
       ? new Response(body,{status:httpStatus,headers:{'content-type':'application/json'}})
-      : Response.json(body,{status:httpStatus});});
+      : Response.json(body,{status:httpStatus});},
+    (agent,name)=>({allowed:writeAllowed&&agent==='PARIS'&&name===tool.name,scope:'fixture',code:'fixture_denied',reason:'Fixture write policy denied'}),
+    ()=>({allowed:false}));
   return {rows,events,calls,run:()=>execute(tool.name,{},{
     agent:'PARIS',actorId:'operator',actorRoles:['admin'],
     adminOrigin:'https://admin.invalid',appOrigin:'https://app.invalid',
@@ -83,4 +85,15 @@ test('reports the persisted tool audit row and the identity that executed it', a
   const result = await f.run();
   assert.equal(result.status, 'completed');
   assert.deepEqual(result.toolRun, { id: 'receipt', agent: f.rows.at(-1).agent_id });
+});
+
+test('a denied write capability does not dispatch a tool',async()=>{
+  const f=fixture({success:true},{writeAllowed:false});
+  const result=await f.run();
+  assert.equal(result.status,'blocked');
+  assert.equal(result.httpStatus,403);
+  assert.equal(f.calls.length,0);
+  assert.equal(f.events.at(-1).eventType,'ai.tool.blocked');
+  assert.equal(f.events.at(-1).payload.reason,'fixture_denied');
+  assert.equal(f.rows.length,0);
 });

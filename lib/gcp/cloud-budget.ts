@@ -43,6 +43,15 @@ export async function refreshCloudBudget(db: SupabaseClient, request: typeof fet
   if (!tokenResponse.ok) throw new Error('CLOUD_BUDGET_IDENTITY_UNAVAILABLE');
   const token = await tokenResponse.json();
   if (typeof token.access_token !== 'string' || !token.access_token) throw new Error('CLOUD_BUDGET_IDENTITY_UNAVAILABLE');
+  // A missing or inaccessible subscription is a provisioning failure, not a
+  // provider outage: name it precisely so the poll workflow can self-heal by
+  // dispatching the configure leg instead of reporting a standing 403.
+  const subscriptionResponse = await request(`https://pubsub.googleapis.com/v1/${SUBSCRIPTION}`, {
+    headers: { authorization: `Bearer ${token.access_token}` }, signal: AbortSignal.timeout(15000), redirect: 'error',
+  });
+  if (subscriptionResponse.status === 404) throw new Error('CLOUD_BUDGET_SUBSCRIPTION_MISSING');
+  if (subscriptionResponse.status === 403) throw new Error('CLOUD_BUDGET_SUBSCRIPTION_INACCESSIBLE');
+  if (!subscriptionResponse.ok) throw new Error(`CLOUD_BUDGET_SUBSCRIPTION_HTTP_${subscriptionResponse.status}`);
   const call = async (operation: string, body: unknown) => {
     const result = await request(`https://pubsub.googleapis.com/v1/${SUBSCRIPTION}:${operation}`, {
       method: 'POST', headers: { authorization: `Bearer ${token.access_token}`, 'content-type': 'application/json' },

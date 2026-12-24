@@ -19,10 +19,19 @@ describe('Google Cloud budget evidence', () => {
   });
   it('never acknowledges a report if durable storage fails', async () => {
     const request = vi.fn().mockResolvedValueOnce(Response.json({ access_token: 'server-only' }))
+      .mockResolvedValueOnce(new Response('{}', { status: 200 }))
       .mockResolvedValueOnce(Response.json({ receivedMessages: [{ ackId: 'ack-1', message: message({ costIntervalStart: new Date(new Date().getFullYear(), new Date().getMonth(), 1).toISOString() }) }] }));
     const db = { from: () => ({ select: () => ({ eq: () => ({ maybeSingle: async () => ({ error: new Error('db unavailable') }) }) }) }) };
     await expect(refreshCloudBudget(db as any, request)).rejects.toThrow('CLOUD_BUDGET_STORAGE_UNAVAILABLE');
-    expect(request).toHaveBeenCalledTimes(2);
+    expect(request).toHaveBeenCalledTimes(3);
     expect(request.mock.calls.every(([url]) => !String(url).includes('acknowledge'))).toBe(true);
+  });
+  it('names a missing subscription so the poll can self-heal', async () => {
+    const request = vi.fn().mockResolvedValueOnce(Response.json({ access_token: 'server-only' }))
+      .mockResolvedValueOnce(new Response('{}', { status: 404 }));
+    const db = { from: () => ({}) };
+    await expect(refreshCloudBudget(db as any, request)).rejects.toThrow('CLOUD_BUDGET_SUBSCRIPTION_MISSING');
+    expect(request).toHaveBeenCalledTimes(2);
+    expect(request.mock.calls.every(([url]) => !String(url).includes(':pull'))).toBe(true);
   });
 });

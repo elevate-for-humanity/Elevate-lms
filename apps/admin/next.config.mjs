@@ -222,7 +222,7 @@ const adminConfig = {
     '@opentelemetry/resources', '@opentelemetry/semantic-conventions', 'sharp', 'fontkit',
     'ws', 'tesseract.js', 'tesseract.js-core', 'pdf-parse', 'pdfjs-dist', '@napi-rs/canvas',
     'pdfkit', 'pdf-lib', '@aws-sdk/client-s3', '@aws-sdk/s3-request-presigner', 'openai',
-    'stripe', 'ioredis', '@upstash/redis', '@upstash/ratelimit', '@sendgrid/mail',
+    'ioredis', '@upstash/redis', '@upstash/ratelimit', '@sendgrid/mail',
     'nodemailer', 'resend', '@octokit/rest', '@octokit/auth-oauth-app', 'socket.io',
   ],
 

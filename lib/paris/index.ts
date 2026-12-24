@@ -44,7 +44,7 @@ export const PARIS_QUICK_START = {
     description: 'Import external codebases and APIs',
     examples: [
       'Import this GitHub repository',
-      'Connect to the Stripe API',
+      'Connect to the QuickBooks API',
       'Analyze my codebase',
     ],
   },

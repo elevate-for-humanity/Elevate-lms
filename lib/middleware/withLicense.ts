@@ -25,7 +25,7 @@ interface LicenseRecord {
   current_period_end: string | null;
   stripe_subscription_id: string | null;
   stripe_customer_id: string | null;
-  billing_provider: 'quickbooks' | 'stripe' | null;
+  billing_provider: 'quickbooks' | 'paypal' | null;
   provider_subscription_id: string | null;
   canceled_at: string | null;
   suspended_at: string | null;
@@ -39,7 +39,7 @@ interface LicenseRecord {
  *
  * Uses billing authority rules:
  * - DB-Authoritative tiers (trial, lifetime): Access via expires_at
- * - Stripe-Authoritative tiers (*_monthly, *_annual): Access via current_period_end
+ * - Provider-authoritative tiers (*_monthly, *_annual): Access via current_period_end
  */
 export async function withLicense(
   request: NextRequest,

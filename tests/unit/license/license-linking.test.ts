@@ -1,7 +1,7 @@
 /**
  * License Linking Tests
  *
- * Verifies that Stripe checkout sessions include proper metadata
+ * Verifies that provider checkout sessions include proper metadata
  * for license provisioning and that the webhook handler correctly
  * extracts and uses this metadata.
  */
@@ -64,7 +64,7 @@ describe('License Linking', () => {
 
   describe('Webhook Metadata Extraction', () => {
     it('should extract provisioning context from session metadata', () => {
-      // Simulate a Stripe checkout session
+      // Simulate a provider checkout session
       const session = {
         id: 'cs_test_123',
         customer: 'cus_test_456',

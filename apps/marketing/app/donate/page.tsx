@@ -204,7 +204,7 @@ export default function DonatePage() {
               )}
             </button>
             <p className="mt-3 text-center text-xs leading-5 text-slate-500">
-              Payment processing is handled through Stripe. Review the checkout details before submitting payment.
+              Payment processing is handled through QuickBooks and PayPal. Review the checkout details before submitting payment.
             </p>
           </div>
 

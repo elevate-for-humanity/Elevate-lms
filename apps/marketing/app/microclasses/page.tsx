@@ -80,8 +80,8 @@ function CourseCard({ course }: { course: PartnerCourse }) {
         <div className="space-y-2">
           {/*
             Paid enrollment runs through the application/intake flow.
-            This page previously sent buyers to Stripe Payment Links with
-            prices stated in code; those links belong to a closed Stripe
+            This page previously sent buyers to provider payment links with
+            prices stated in code; those links belong to a closed provider
             account, no enrollment webhook records the purchase, and the
             Food Handler price in the repo contradicts itself ($21 in
             lib/partners/link-based-integration.ts vs $29 in

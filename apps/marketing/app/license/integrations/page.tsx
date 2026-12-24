@@ -4,11 +4,11 @@ import { CheckCircle, ArrowRight } from 'lucide-react';
 
 export const metadata: Metadata = {
   title: 'Integrations | Elevate for Humanity',
-  description: 'Connect Elevate with your existing tools including Stripe, HRIS systems, job boards, and more.',
+  description: 'Connect Elevate with your existing tools including QuickBooks, HRIS systems, job boards, and more.',
 };
 
 const integrations = [
-  { name: 'Stripe', category: 'Payments', desc: 'Process payments, manage subscriptions, and handle billing seamlessly.' },
+  { name: 'QuickBooks', category: 'Payments', desc: 'Process payments, manage subscriptions, and handle billing seamlessly.' },
   { name: 'Salesforce', category: 'CRM', desc: 'Create leads, contacts, and opportunities in Salesforce through the Salesforce API.' },
   { name: 'Adzuna', category: 'Job Boards', desc: 'Publish graduates directly to job boards for career placement.' },
   { name: 'Canvas LMS', category: 'Education', desc: 'Import courses and sync grades with Canvas.' },

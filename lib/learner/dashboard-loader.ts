@@ -698,14 +698,14 @@ export async function loadLearnerDashboard(): Promise<LearnerDashboardData> {
     (a) => a.payment_status === 'paid' && a.status !== 'enrolled',
   );
   if (paidApp) {
-    const { data: stripeSession } = await supabase
+    const { data: legacySession } = await supabase
       .from('stripe_sessions_staging')
       .select('session_id')
       .eq('application_id', paidApp.id)
       .eq('payment_status', 'paid')
       .limit(1)
       .maybeSingle();
-    if (stripeSession) {
+    if (legacySession) {
       logger.warn('[dashboard-loader] Paid session found but no active enrollment', {
         userId: user.id,
         appId: paidApp.id,

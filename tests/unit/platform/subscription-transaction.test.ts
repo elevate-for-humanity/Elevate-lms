@@ -81,7 +81,7 @@ CREATE TABLE organization_addons(tenant_id uuid REFERENCES tenants,addon_slug te
  activated_at timestamptz DEFAULT now(),canceled_at timestamptz,updated_at timestamptz,UNIQUE(tenant_id,addon_slug));
 CREATE TABLE profiles(id uuid PRIMARY KEY DEFAULT gen_random_uuid(),tenant_id uuid,email text,role text);
 CREATE TABLE licenses(id uuid DEFAULT gen_random_uuid(),max_deployments int DEFAULT 1,stripe_subscription_id text,stripe_customer_id text,tenant_id uuid REFERENCES tenants,organization_id uuid REFERENCES organizations,expires_at timestamptz,ends_at timestamptz,suspended_at timestamptz,canceled_at timestamptz,license_key text,customer_email text NOT NULL,tier text,status text,features text[],
- max_users int,billing_provider text CHECK(billing_provider IN ('quickbooks','stripe')),provider_subscription_id text,
+ max_users int,billing_provider text CHECK(billing_provider IN ('quickbooks','paypal')),provider_subscription_id text,
  provider_customer_id text,current_period_end timestamptz,metadata jsonb,updated_at timestamptz);
 `;
 async function apply(
@@ -164,6 +164,7 @@ beforeAll(async () => {
   for (const file of [
     '20261206055151_schedule_paid_store_subscription.sql',
     '20261206212100_preserve_paid_store_renewal_coverage.sql',
+    '20261224210000_remove_stripe_from_apply_platform_subscription.sql',
   ])
     await db.exec(readFileSync('supabase/migrations/' + file, 'utf8'));
   await db.query(`INSERT INTO tenants VALUES($1),($2)`, [tenant, otherTenant]);
@@ -382,7 +383,7 @@ describe('Atomic Store subscription delivery against PostgreSQL', () => {
   for (const status of ['past_due', 'unpaid', 'canceled'])
     it(`revokes access atomically when ${status}`, async () => {
       await apply('professional', ['ai-team']);
-      await apply('professional', ['ai-team'], { status, provider: 'stripe' });
+      await apply('professional', ['ai-team'], { status, provider: 'paypal' });
       const result = await snapshot();
       expect((result[3][0] as any).features).toEqual([]);
       expect((result[3][0] as any).status).toBe('suspended');

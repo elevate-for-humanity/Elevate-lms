@@ -197,7 +197,7 @@ async function ensurePlatformWorkspaceProvisioned(
   await enqueueJob({
     jobType: 'workspace_provision',
     correlationId: `platform-workspace:${workspace.id}`,
-    stripeEventId: event.id,
+    providerEventId: event.id,
     tenantId,
     payload: {
       workspace_id: workspace.id,

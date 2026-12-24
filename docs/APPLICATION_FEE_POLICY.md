@@ -103,7 +103,7 @@ Make configurable in admin:
 - [ ] Host Shop Fee Rules
 - [ ] Apprenticeship Fee Rules
 - [ ] Coupon Rules (Self-Pay only)
-- [ ] Stripe Product Mapping
+- [ ] QuickBooks Product Mapping
 
 ---
 
@@ -115,7 +115,7 @@ Make configurable in admin:
 | Host Shops require $15 application fee | ⏳ |
 | Apprenticeships do NOT require application fee | ⏳ |
 | Self-pay coupon system only applies to self-pay | ⏳ |
-| All fees tracked through Stripe | ⏳ |
+| All fees tracked through QuickBooks | ⏳ |
 | Fees visible in reporting dashboards | ⏳ |
 
 ---
@@ -136,7 +136,7 @@ Make configurable in admin:
 - [ ] Verify $15 fee applies to host shop applications
 - [ ] Verify NO fee for apprenticeship applications
 - [ ] Verify coupon 50% off only works for self-pay
-- [ ] Update Stripe webhook to track fee type
+- [ ] Update billing webhook to track fee type
 - [ ] Add admin settings for fee amounts
 - [ ] Update enrollment flow based on program type
 - [ ] Test funded program enrollment flow

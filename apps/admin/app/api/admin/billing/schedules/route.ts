@@ -16,7 +16,7 @@ const ScheduleSchema = z.object({
   cadence: z.enum(['weekly','monthly','quarterly','annual']),
   nextInvoiceDate: z.string().date(),
   remainingInvoices: z.number().int().positive().max(520).nullable().optional(),
-  legacyStripeSubscriptionId: z.string().trim().max(255).optional(),
+  legacySubscriptionId: z.string().trim().max(255).optional(),
   collectionMode: z.enum(['automatic', 'manual_invoice']).default('automatic'),
 });
 
@@ -40,7 +40,7 @@ export async function POST(request: NextRequest) {
     provider_status: input.collectionMode === 'automatic' ? 'not_configured' : 'active',
     next_invoice_date: input.nextInvoiceDate, remaining_invoices: input.remainingInvoices ?? null,
     status: input.collectionMode === 'automatic' ? 'paused' : 'active',
-    legacy_stripe_subscription_id: input.legacyStripeSubscriptionId || null,
+    legacy_stripe_subscription_id: input.legacySubscriptionId || null,
     updated_at: new Date().toISOString(),
   }).select('id').single();
   if (result.error?.code === '23505') return NextResponse.json({ error: 'This customer already has a schedule for this product. Review the existing schedule; creating another must not reset an approved agreement.' }, { status: 409 });

@@ -1,5 +1,5 @@
 // Mapping of program IDs to course slugs that should be auto-assigned
-// when a learner is enrolled for that program via Stripe payment.
+// when a learner is enrolled for that program via a completed payment.
 export const programToCourseSlugs: Record<string, string[]> = {
   // Healthcare
   'prog-cna': ['job-ready-indy-core'],

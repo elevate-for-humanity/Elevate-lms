@@ -74,8 +74,6 @@ const AUTH_PATTERNS = [
   /constructEvent\s*\(/,
   /webhookSecret/,
   /WEBHOOK_SECRET/,
-  /Stripe-Signature/i,
-  /stripe\.webhooks/,
   /x-webhook-secret/i,
   /supabaseServiceKey/,
   /SUPABASE_SERVICE_ROLE_KEY/,

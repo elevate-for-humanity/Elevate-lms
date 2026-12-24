@@ -12,7 +12,7 @@ export const metadata: Metadata = {
   // MIGRATION TOOL — not a live catalog page.
   // ALL_PRODUCTS (app/data/store-products.ts) is still the active fallback in:
   //   - app/api/licenses/checkout/route.ts
-  // Legacy Stripe checkout is retired. Keep this page only for catalog reconciliation.
+  // Legacy checkout is retired. Keep this page only for catalog reconciliation.
   description: 'Compare DB catalog against hardcoded products to verify migration.',
 };
 
@@ -222,7 +222,7 @@ export default async function CatalogSanityPage() {
         </div>
 
         <div className="mt-4 rounded-lg border border-amber-200 bg-amber-50 px-4 py-3 text-xs text-amber-800">
-          <strong>Historical comparison.</strong> Legacy Stripe checkout is retired. Use this page
+          <strong>Historical comparison.</strong> Legacy checkout is retired. Use this page
           to reconcile the database catalog with <code>ALL_PRODUCTS</code>; new QuickBooks items use
           stable canonical keys so a repeated checkout does not create a duplicate item.
         </div>

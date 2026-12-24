@@ -379,7 +379,7 @@ export async function getPlatformHealth(): Promise<PlatformHealthSnapshot> {
 
   try {
     // Canonical runtime secrets override stale container values. This is
-    // especially important after credential rotation (Stripe, Redis, AI, etc.).
+    // especially important after credential rotation (payment providers, Redis, AI, etc.).
     await hydrateProcessEnv().catch(() => undefined);
 
     const [database, redis, billing, email, storage, studioBrowser] = await Promise.all([

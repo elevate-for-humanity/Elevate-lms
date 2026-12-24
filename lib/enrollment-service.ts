@@ -8,7 +8,7 @@ import { logger } from '@/lib/logger';
  * on program_enrollments anywhere else in the codebase.
  *
  * Idempotent on (user_id, program_id) — the live unique constraint.
- * Safe against Stripe retries, double-submissions, and race conditions.
+ * Safe against payment-callback retries, double-submissions, and race conditions.
  *
  * Column names match the live DB schema:
  *   user_id        (not student_id — that column does not exist)
@@ -32,8 +32,8 @@ export type EnrollmentInput = {
   paymentStatus?: string;
   isDeposit?: boolean;
   amountPaidCents?: number;
-  stripeCheckoutSessionId?: string;
-  stripePaymentIntentId?: string;
+  providerSessionId?: string;
+  providerPaymentId?: string;
   enrollmentState?: string;
   nextRequiredAction?: string;
   email?: string;
@@ -132,8 +132,8 @@ export async function createOrUpdateEnrollment(
     fundingSource,
     isDeposit = false,
     amountPaidCents = 0,
-    stripeCheckoutSessionId,
-    stripePaymentIntentId,
+    providerSessionId,
+    providerPaymentId,
     status,
     paymentStatus,
     enrollmentState = 'confirmed',
@@ -183,9 +183,9 @@ export async function createOrUpdateEnrollment(
 
     // Record the payment reference on the row: the approved-paid login gate
     // requires payment_reference for a self-pay row, and the previous code
-    // only kept the Stripe session/intent in their own columns, so a
+    // only kept the provider session/payment ids in their own columns, so a
     // paid self-pay row still failed the gate.
-    const paymentReference = stripeCheckoutSessionId ?? stripePaymentIntentId ?? null;
+    const paymentReference = providerSessionId ?? providerPaymentId ?? null;
     // A verified paid self-pay enrollment (paid + reference) gets the
     // access fields in the same write, so the learner is not bounced to
     // /lms/access-pending. Deposit-paid rows deliberately get none: the
@@ -215,8 +215,8 @@ export async function createOrUpdateEnrollment(
       enrollment_state: enrollmentState,
       enrollment_confirmed_at: now,
       next_required_action: nextRequiredAction,
-      stripe_checkout_session_id: stripeCheckoutSessionId ?? null,
-      stripe_payment_intent_id: stripePaymentIntentId ?? null,
+      stripe_checkout_session_id: providerSessionId ?? null,
+      stripe_payment_intent_id: providerPaymentId ?? null,
       ...(paymentReference ? { payment_reference: paymentReference } : {}),
       amount_paid_cents: amountPaidCents,
       updated_at: now,

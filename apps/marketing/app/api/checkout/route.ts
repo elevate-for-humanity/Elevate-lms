@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
 
 /**
  * Stable public gateway. Specialized checkout routes retain pricing,
- * authentication, Stripe metadata, pending records, and fulfillment authority.
+ * authentication, provider metadata, pending records, and fulfillment authority.
  */
 export async function POST(request: NextRequest) {
   const rateLimited = await applyRateLimit(request, 'api');

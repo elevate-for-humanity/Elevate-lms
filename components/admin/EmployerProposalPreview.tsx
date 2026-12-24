@@ -89,7 +89,7 @@ export function EmployerProposalPreview({ employer }: Props) {
             Apprenticeship models (where appropriate) that combine hours, wages and instruction.
           </li>
           <li>
-            Employer sponsorship and payment plans via Stripe for non-grant pathways and
+            Employer sponsorship and payment plans via QuickBooks for non-grant pathways and
             microprograms.
           </li>
         </ul>

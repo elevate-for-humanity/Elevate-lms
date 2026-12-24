@@ -154,9 +154,9 @@ export const PRE_AUTH_TABLES: PreAuthTableConfig[] = [
   {
     table: 'webhook_events_processed',
     mode: 'anonymous',
-    reason: 'Stripe webhook idempotency log.',
+    reason: 'Legacy payment webhook idempotency log.',
   },
-  { table: 'stripe_webhook_events', mode: 'anonymous', reason: 'Stripe webhook record.' },
+  { table: 'stripe_webhook_events', mode: 'anonymous', reason: 'Legacy payment webhook record.' },
   {
     table: 'payments',
     mode: 'anonymous',
@@ -165,12 +165,12 @@ export const PRE_AUTH_TABLES: PreAuthTableConfig[] = [
   {
     table: 'conversions',
     mode: 'anonymous',
-    reason: 'Donation conversion tracking. Written by Stripe webhook.',
+    reason: 'Donation conversion tracking. Written by the legacy payment webhook.',
   },
   {
     table: 'purchases',
     mode: 'anonymous',
-    reason: 'Store purchase record. Written by Stripe webhook.',
+    reason: 'Store purchase record. Written by the legacy payment webhook.',
   },
   {
     table: 'notifications',
@@ -248,7 +248,7 @@ export const PRE_AUTH_TABLES: PreAuthTableConfig[] = [
     table: 'tenant_orders',
     mode: 'anonymous',
     reason:
-      'Public connected-account Checkout creates a pending order before buyer authentication. Stripe checkout_session_id and customer_email provide the reconciliation/audit key; the table has no user_id column.',
+      'Public connected-account Checkout creates a pending order before buyer authentication. The legacy checkout_session_id column and customer_email provide the reconciliation/audit key; the table has no user_id column.',
   },
   {
     table: 'community_groups',

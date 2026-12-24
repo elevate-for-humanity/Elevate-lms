@@ -10,7 +10,7 @@ import { logger } from '@/lib/logger';
  * - license_reactivate: Restore suspended license
  * - email_send: Send transactional email
  * - tenant_setup: Initialize tenant resources
- * - webhook_process: Process Stripe webhook event
+ * - webhook_process: Process provider webhook event
  */
 
 export type JobType =
@@ -47,7 +47,7 @@ export interface EnqueueJobParams {
   jobType: JobType;
   payload: Record<string, unknown>;
   correlationId: string;
-  stripeEventId?: string;
+  providerEventId?: string;
   paymentIntentId?: string;
   tenantId?: string;
   runAt?: Date;
@@ -66,7 +66,7 @@ export async function enqueueJob(params: EnqueueJobParams): Promise<string> {
       job_type: params.jobType,
       payload: params.payload,
       correlation_id: params.correlationId,
-      stripe_event_id: params.stripeEventId || null,
+      stripe_event_id: params.providerEventId || null,
       payment_intent_id: params.paymentIntentId || null,
       tenant_id: params.tenantId || null,
       run_at: params.runAt?.toISOString() || new Date().toISOString(),
@@ -76,9 +76,9 @@ export async function enqueueJob(params: EnqueueJobParams): Promise<string> {
 
   if (error) {
     // Check for duplicate (idempotency)
-    if (error.code === '23505' && params.stripeEventId) {
+    if (error.code === '23505' && params.providerEventId) {
       logger.info('Job already exists (idempotent)', {
-        stripeEventId: params.stripeEventId,
+        providerEventId: params.providerEventId,
       });
       return 'duplicate';
     }

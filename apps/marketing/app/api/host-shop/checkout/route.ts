@@ -8,7 +8,7 @@ const NO_COST_APPLICATION_URL = '/partners/host-shop/apply';
 /**
  * Host Site applications use the canonical no-cost multipart workflow.
  *
- * This endpoint previously created a paid Stripe checkout session. Keeping a
+ * This endpoint previously created a paid provider checkout session. Keeping a
  * paid path active would conflict with the current Host Site participation
  * policy and the canonical application form.
  */

@@ -9,7 +9,7 @@
  *
  * BILLING AUTHORITY RULES:
  * - DB-Authoritative tiers (trial, lifetime, one_time): Access via expires_at
- * - Stripe-Authoritative tiers (*_monthly, *_annual): Access via current_period_end
+ * - Provider-authoritative tiers (*_monthly, *_annual): Access via current_period_end
  *
  * See billing-authority.ts for implementation details.
  */

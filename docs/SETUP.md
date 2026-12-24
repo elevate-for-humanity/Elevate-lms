@@ -31,7 +31,7 @@
 ### Required Accounts
 
 - **Supabase:** Database and authentication
-- **Stripe:** Payment processing
+- **QuickBooks / PayPal:** Payment processing
 - **Resend:** Email delivery
 - **Netlify:** Deployment (optional for local dev)
 
@@ -198,11 +198,10 @@ NEXT_PUBLIC_SITE_URL=http://localhost:3000
 # PAYMENTS
 # ============================================
 
-# Stripe Configuration
-STRIPE_SECRET_KEY=sk_test_your_stripe_secret_key
-STRIPE_PUBLISHABLE_KEY=pk_test_your_stripe_publishable_key
-STRIPE_WEBHOOK_SECRET=whsec_your_webhook_secret
-NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_your_stripe_publishable_key
+# QuickBooks / PayPal Configuration
+# Billing credentials are managed in the platform integrations / approved
+# secret store (QB_CLIENT_ID, QB_CLIENT_SECRET, PAYPAL_CLIENT_ID,
+# PAYPAL_CLIENT_SECRET) — see the billing provider settings in Admin.
 
 # Affirm Configuration (optional)
 AFFIRM_PUBLIC_KEY=your_affirm_public_key
@@ -255,14 +254,11 @@ NEXT_PUBLIC_ENABLE_GAMIFICATION=true
    - Anon/Public Key → `NEXT_PUBLIC_SUPABASE_ANON_KEY`
    - Service Role Key → `SUPABASE_SERVICE_ROLE_KEY`
 
-#### Stripe
+#### QuickBooks / PayPal
 
-1. Go to https://dashboard.stripe.com
-2. Get your API keys from Developers → API keys
-3. For webhooks:
-   - Go to Developers → Webhooks
-   - Add endpoint: `http://localhost:3000/api/stripe/webhook`
-   - Copy webhook signing secret
+1. Connect QuickBooks in Admin → Integrations (OAuth) or set QB_CLIENT_ID / QB_CLIENT_SECRET.
+2. Set PAYPAL_CLIENT_ID / PAYPAL_CLIENT_SECRET for PayPal checkout.
+3. Webhook verifier tokens are stored with the other platform secrets.
 
 #### Resend
 
@@ -379,48 +375,6 @@ pnpm db:check
 ---
 
 ## Third-Party Services
-
-### Stripe Setup
-
-#### 1. Create Stripe Account
-
-- Go to https://dashboard.stripe.com
-- Complete account setup
-- Verify business details
-
-#### 2. Configure Products
-
-Create products in Stripe Dashboard:
-
-- Individual Tax Prep: $89
-- Business Tax Returns: $299
-- Bookkeeping: $199/month
-- Audit Protection: $49/year
-
-#### 3. Set Up Webhooks
-
-1. Go to Developers → Webhooks
-2. Add endpoint: `https://your-domain.com/api/stripe/webhook`
-3. Select events:
-   - `checkout.session.completed`
-   - `payment_intent.succeeded`
-   - `payment_intent.failed`
-   - `charge.refunded`
-
-#### 4. Test Mode
-
-Use test mode for development:
-
-- Test cards: https://stripe.com/docs/testing
-- Test webhook: Use Stripe CLI
-
-```bash
-# Install Stripe CLI
-brew install stripe/stripe-cli/stripe
-
-# Forward webhooks to local
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-```
 
 ### Resend Setup
 
@@ -616,17 +570,6 @@ export NODE_OPTIONS="--max-old-space-size=8192"
 pnpm build
 ```
 
-#### Issue: "Stripe webhook not working locally"
-
-**Solution:**
-
-```bash
-# Use Stripe CLI to forward webhooks
-stripe listen --forward-to localhost:3000/api/stripe/webhook
-
-# Copy webhook signing secret to .env.local
-```
-
 #### Issue: "Email not sending"
 
 **Solution:**
@@ -715,7 +658,7 @@ After setup is complete:
 
 - [Next.js Documentation](https://nextjs.org/docs)
 - [Supabase Documentation](https://supabase.com/docs)
-- [Stripe Documentation](https://stripe.com/docs)
+- [QuickBooks Developer Documentation](https://developer.intuit.com/)
 - [Tailwind CSS Documentation](https://tailwindcss.com/docs)
 
 ### Community

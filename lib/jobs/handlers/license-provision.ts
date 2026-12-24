@@ -16,11 +16,11 @@ export async function processLicenseProvision(job: ProvisioningJob): Promise<voi
     systemActor: 'license_provision_job',
     requestId: job.correlation_id,
   });
-  const { tenantId, plan, stripeCustomerId, stripeSubscriptionId } = job.payload as {
+  const { tenantId, plan, providerCustomerId, providerSubscriptionId } = job.payload as {
     tenantId: string;
     plan: string;
-    stripeCustomerId?: string;
-    stripeSubscriptionId?: string;
+    providerCustomerId?: string;
+    providerSubscriptionId?: string;
   };
 
   if (!tenantId || !plan) {
@@ -41,8 +41,8 @@ export async function processLicenseProvision(job: ProvisioningJob): Promise<voi
       .update({
         status: 'active',
         plan,
-        stripe_customer_id: stripeCustomerId,
-        stripe_subscription_id: stripeSubscriptionId,
+        stripe_customer_id: providerCustomerId,
+        stripe_subscription_id: providerSubscriptionId,
         updated_at: new Date().toISOString(),
       })
       .eq('id', existing.id);
@@ -59,8 +59,8 @@ export async function processLicenseProvision(job: ProvisioningJob): Promise<voi
       tenant_id: tenantId,
       plan,
       status: 'active',
-      stripe_customer_id: stripeCustomerId,
-      stripe_subscription_id: stripeSubscriptionId,
+      stripe_customer_id: providerCustomerId,
+      stripe_subscription_id: providerSubscriptionId,
       features: getDefaultFeatures(plan),
     });
 

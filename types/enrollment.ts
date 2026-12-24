@@ -109,7 +109,7 @@ export interface BridgePaymentPlan {
   // Down payment
   downPaymentPaid: boolean;
   downPaymentPaidAt: string | null;
-  downPaymentStripeId: string | null;
+  downPaymentProviderId: string | null;
 
   // Monthly payments
   monthsPaid: number;
@@ -118,7 +118,7 @@ export interface BridgePaymentPlan {
 
   // Auto-payment (required)
   autoPaymentEnabled: boolean;
-  stripeSubscriptionId: string | null;
+  providerSubscriptionId: string | null;
 
   // Status
   status: PaymentPlanStatus;
@@ -276,7 +276,7 @@ export interface ProgramEnrollment {
 
   // Payment
   paymentStatus: 'pending' | 'paid' | 'refunded';
-  stripePaymentId: string | null;
+  providerPaymentId: string | null;
 
   // Dates
   enrolledAt: string;

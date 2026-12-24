@@ -11,7 +11,6 @@ const required = {
 
 const optional = {
   DATABASE_URL: { description: 'Database connection string' },
-  STRIPE_SECRET_KEY: { description: 'Stripe payment processing key' },
   NODE_ENV: { description: 'Application environment', default: 'development' },
   LOG_LEVEL: { description: 'Logging level', default: 'info' },
 };

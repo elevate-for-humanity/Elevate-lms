@@ -35,7 +35,7 @@ export default tseslint.config(
     },
     rules: {
       // ── Elevate LMS custom rules ──────────────────────────────────────────
-      // Prevent top-level API client instantiation (OpenAI, Stripe, etc.)
+      // Prevent top-level API client instantiation (OpenAI, payment providers, etc.)
       'elevate-lms/no-toplevel-api-clients': 'error',
       // Prevent unguarded useSearchParams() without Suspense boundary
       'elevate-lms/no-unguarded-search-params': 'error',

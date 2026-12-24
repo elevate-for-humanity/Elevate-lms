@@ -10,6 +10,6 @@ describe('POST /api/billing/setup', () => {
     const body = await response.json();
 
     expect(response.status).toBe(410);
-    expect(body).toMatchObject({ code: 'STRIPE_CHECKOUT_RETIRED', destination: '/lms/documents' });
+    expect(body).toMatchObject({ code: 'LEGACY_CHECKOUT_RETIRED', destination: '/lms/documents' });
   });
 });

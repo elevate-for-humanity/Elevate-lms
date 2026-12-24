@@ -70,7 +70,7 @@ Elevate for Humanity is an **Enterprise AI Workforce Operating System** that com
 | **Frontend** | Next.js 15, React 19, TypeScript, Tailwind CSS |
 | **Backend** | Supabase (Azure PostgreSQL), Edge Functions |
 | **AI** | OpenAI GPT-4, MCP (Model Context Protocol) |
-| **Payments** | Stripe (Subscriptions, Lockout Enforcement) |
+| **Payments** | QuickBooks + PayPal (Subscriptions, Lockout Enforcement) |
 | **Auth** | Supabase Auth (MFA, JWT) |
 | **Hosting** | Northflank (Azure) |
 | **Storage** | Supabase Storage (S3-compatible) |
@@ -97,7 +97,7 @@ Elevate-lms/
 │   └── ui/                # UI components
 ├── lib/                   # Shared libraries
 │   ├── ai/                # AI service layer
-│   ├── billing/           # Stripe integration
+│   ├── billing/           # QuickBooks + PayPal integration
 │   └── supabase/          # Supabase clients
 └── scripts/               # Build & deployment scripts
 ```
@@ -111,7 +111,7 @@ Elevate-lms/
 - Node.js 20+
 - pnpm 8+
 - Supabase account
-- Stripe account
+- QuickBooks and PayPal accounts
 - OpenAI API key
 
 ### Installation
@@ -131,7 +131,7 @@ cp .env.example .env.local
 # SUPABASE_URL=your_supabase_url
 # SUPABASE_ANON_KEY=your_anon_key
 # OPENAI_API_KEY=your_openai_key
-# STRIPE_SECRET_KEY=your_stripe_key
+# QB_CLIENT_ID / PAYPAL_CLIENT_ID — billing provider credentials
 
 # Start development server
 pnpm dev
@@ -179,7 +179,7 @@ curl -X POST https://www.elevateforhumanity.org/api/mcp \
 | `/api/users/*` | GET/PATCH | User management |
 | `/api/programs/*` | GET/POST | Program management |
 | `/api/timeclock/*` | POST/GET | Timeclock operations |
-| `/api/billing/*` | * | Stripe billing |
+| `/api/billing/*` | * | QuickBooks + PayPal billing |
 | `/api/reports/*` | GET | Reporting |
 | `/api/ai/*` | POST | AI operations |
 

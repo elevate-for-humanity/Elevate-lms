@@ -1,5 +1,5 @@
-// Central place to define tuition + Stripe payment links for each program.
-// Replace the example stripePaymentLink values with your REAL Stripe links.
+// Central place to define tuition + payment plan terms for each program.
+// Checkout links are created by the QuickBooks/PayPal checkout flow at runtime.
 
 export type PaymentMode = 'full' | 'installments';
 
@@ -14,7 +14,6 @@ export interface PaymentOption {
     amountUsd: number;
     frequency: 'weekly' | 'biweekly' | 'monthly';
   };
-  stripePaymentLink?: string; // Paste your Stripe Payment Link URL here
 }
 
 export interface ProgramPaymentConfig {
@@ -41,7 +40,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         mode: 'full',
         amountUsd: 2200,
         description: 'Best for learners who are paying out-of-pocket or have employer sponsorship.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
       {
         id: 'cna-plan',
@@ -55,7 +53,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         },
         description:
           'Spread tuition over 6 monthly payments. Ideal when combined with part-time work.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
     ],
   },
@@ -110,7 +107,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         amountUsd: 4800,
         description:
           'Ideal when a contractor, employer, or partner pays tuition on behalf of the learner.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
       {
         id: 'hvac-plan',
@@ -124,7 +120,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         },
         description:
           'Payment plan that can be layered with WEX/OJT wages to keep out-of-pocket affordable.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
     ],
   },
@@ -143,7 +138,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         amountUsd: 5200,
         description:
           'Preferred when a carrier or employer sponsor covers tuition as part of a hire-on pathway.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
       {
         id: 'cdl-plan',
@@ -157,7 +151,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         },
         description:
           'Payment plan structure that can be paired with WEX/OJT stipends so learners can earn while they train.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
     ],
   },
@@ -176,7 +169,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         amountUsd: 3500,
         description:
           'Designed for employers who want to upskill new or current staff into business support roles.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
       {
         id: 'biz-plan',
@@ -190,7 +182,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         },
         description:
           'Can be combined with part-time WEX placements so learners earn while they study.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
     ],
   },
@@ -209,7 +200,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         amountUsd: 4200,
         description:
           'Ideal when a salon, spa, or wellness center sponsors an apprentice and recoups costs through service hours.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
       {
         id: 'esthetics-plan',
@@ -223,7 +213,6 @@ export const programPaymentConfigs: ProgramPaymentConfig[] = [
         },
         description:
           'Can be layered with apprenticeship wages so out-of-pocket costs stay manageable.',
-        stripePaymentLink: undefined, // Configure in Stripe Dashboard
       },
     ],
   },

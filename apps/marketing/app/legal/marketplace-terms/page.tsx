@@ -53,7 +53,7 @@ export default async function MarketplaceTermsPage() {
             <h2 className="text-2xl font-bold mb-3">3. Purchase Process</h2>
             <p>When you purchase a product:</p>
             <ul className="list-disc pl-6 space-y-2">
-              <li>Payment is processed securely through Stripe</li>
+              <li>Payment is processed securely through QuickBooks and PayPal</li>
               <li>You receive immediate access to download the product</li>
               <li>A download link is sent to your email</li>
               <li>Download links expire after 30 days</li>
@@ -75,7 +75,7 @@ export default async function MarketplaceTermsPage() {
               <li>All prices are in USD</li>
               <li>Prices are set by individual creators</li>
               <li>Payment is processed at the time of purchase</li>
-              <li>We accept major credit cards and payment methods supported by Stripe</li>
+              <li>We accept major credit cards and payment methods supported by QuickBooks and PayPal</li>
               <li>Prices may change at any time without notice</li>
             </ul>
           </section>
@@ -187,7 +187,7 @@ export default async function MarketplaceTermsPage() {
             </p>
             <ul className="list-disc pl-6 space-y-2">
               <li>Email address for delivery and support</li>
-              <li>Payment information (processed securely by Stripe)</li>
+              <li>Payment information (processed securely by QuickBooks and PayPal)</li>
               <li>Purchase history for record-keeping</li>
             </ul>
           </section>

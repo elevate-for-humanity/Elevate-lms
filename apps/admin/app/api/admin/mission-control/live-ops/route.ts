@@ -12,7 +12,7 @@ export const dynamic = 'force-dynamic';
  *   - Active clock-ins + recent completions
  *   - Platform event alerts (warning/error/critical)
  *   - admin_alerts (missed clock-outs, low-hour apprentices, payment failures)
- *   - Stripe payment failures (barber_subscriptions past_due/suspended)
+ *   - Subscription payment failures (barber_subscriptions past_due/suspended)
  *   - RAPIDS missing (apprentices enrolled but not registered in RAPIDS)
  *   - Recent lesson completions (24h)
  *
@@ -31,7 +31,7 @@ export async function GET(request: NextRequest) {
     eventsRes,
     lessonProgressRes,
     adminAlertsRes,
-    stripeFailuresRes,
+    subscriptionFailuresRes,
   ] = await Promise.all([
     db
       .from('progress_entries')
@@ -65,7 +65,7 @@ export async function GET(request: NextRequest) {
       .order('created_at', { ascending: false })
       .limit(30),
 
-    // Stripe failures: barber_subscriptions past_due or suspended
+    // Subscription failures: barber_subscriptions past_due or suspended
     db
       .from('barber_subscriptions')
       .select('id, user_id, payment_status, failed_payment_at, suspension_deadline')
@@ -120,17 +120,17 @@ export async function GET(request: NextRequest) {
     student_name: learnerMap[l.user_id] ?? 'Unknown',
   }));
 
-  // ── Enrich Stripe failures ────────────────────────────────────────────────
-  const stripeFailures = stripeFailuresRes.data ?? [];
-  const stripeUserIds = [...new Set(stripeFailures.map((s: any) => s.user_id).filter(Boolean))];
-  const { data: stripeProfiles } = stripeUserIds.length
-    ? await db.from('profiles').select('id, full_name, email').in('id', stripeUserIds)
+  // ── Enrich subscription failures ─────────────────────────────────────────
+  const subscriptionFailures = subscriptionFailuresRes.data ?? [];
+  const subscriptionUserIds = [...new Set(subscriptionFailures.map((s: any) => s.user_id).filter(Boolean))];
+  const { data: subscriptionProfiles } = subscriptionUserIds.length
+    ? await db.from('profiles').select('id, full_name, email').in('id', subscriptionUserIds)
     : { data: [] };
-  const stripeProfileMap = Object.fromEntries((stripeProfiles ?? []).map((p: any) => [p.id, p]));
-  const enrichedStripeFailures = stripeFailures.map((s: any) => ({
+  const subscriptionProfileMap = Object.fromEntries((subscriptionProfiles ?? []).map((p: any) => [p.id, p]));
+  const enrichedSubscriptionFailures = subscriptionFailures.map((s: any) => ({
     ...s,
-    full_name: stripeProfileMap[s.user_id]?.full_name ?? 'Unknown',
-    email: stripeProfileMap[s.user_id]?.email ?? '',
+    full_name: subscriptionProfileMap[s.user_id]?.full_name ?? 'Unknown',
+    email: subscriptionProfileMap[s.user_id]?.email ?? '',
   }));
 
   // ── Enrich RAPIDS missing ─────────────────────────────────────────────────
@@ -163,7 +163,7 @@ export async function GET(request: NextRequest) {
     lowHourAlerts,
     missedClockOuts,
     paymentAlerts,
-    stripeFailures: enrichedStripeFailures,
+    subscriptionFailures: enrichedSubscriptionFailures,
     rapidsMissing: enrichedRapidsMissing,
     recentLessonActivity: enrichedProgress,
     summary: {
@@ -172,7 +172,7 @@ export async function GET(request: NextRequest) {
       lessonCompletions24h: enrichedProgress.length,
       adminAlertCount: adminAlerts.length,
       lowHourCount: lowHourAlerts.length,
-      stripeFailureCount: enrichedStripeFailures.length,
+      subscriptionFailureCount: enrichedSubscriptionFailures.length,
       rapidsMissingCount: enrichedRapidsMissing.length,
     },
   });

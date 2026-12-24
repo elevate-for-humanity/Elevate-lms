@@ -29,7 +29,7 @@ async function _POST(request: NextRequest) {
   try {
     await hydrateProcessEnv();
 
-    // Must be called server-side after a verified Stripe payment — require CRON_SECRET or admin session
+    // Must be called server-side after a verified payment — require CRON_SECRET or admin session
     const cronSecret = process.env.CRON_SECRET;
     const authHeader = request.headers.get('authorization');
     const isInternalCall = cronSecret && authHeader === `Bearer ${cronSecret}`;

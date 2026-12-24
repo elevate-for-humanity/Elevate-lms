@@ -57,7 +57,7 @@ export default function CareerCheckout() {
           </button>
 
           <p className="text-sm text-slate-500 mt-4 text-center">
-            Payments are processed securely through Stripe
+            Payments are processed securely through QuickBooks and PayPal
           </p>
 
           <div className="mt-6 text-center">

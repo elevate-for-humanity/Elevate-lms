@@ -395,13 +395,13 @@ export async function ensureCredentialAttemptOnCourseCompletion(
 // ─────────────────────────────────────────────────────────────────────────────
 // markPaymentSucceeded
 //
-// Called by Stripe webhook after successful checkout.
+// Called after a verified successful payment.
 // Updates exam_funding_authorizations and advances funding_status to 'paid'.
 // ─────────────────────────────────────────────────────────────────────────────
 
 export async function markPaymentSucceeded(
-  stripeCheckoutSessionId: string,
-  stripePaymentIntentId: string,
+  providerSessionId: string,
+  providerPaymentId: string,
 ): Promise<{ ok: boolean; error?: string }> {
   const db = await requireAdminClient();
   if (!db) return { ok: false, error: 'Database unavailable' };
@@ -410,10 +410,10 @@ export async function markPaymentSucceeded(
     .from('exam_funding_authorizations')
     .update({
       funding_status: 'paid',
-      stripe_payment_intent_id: stripePaymentIntentId,
+      stripe_payment_intent_id: providerPaymentId,
       updated_at: new Date().toISOString(),
     })
-    .eq('stripe_checkout_session_id', stripeCheckoutSessionId);
+    .eq('stripe_checkout_session_id', providerSessionId);
 
   if (error) return { ok: false, error: 'Failed to update funding authorization' };
   return { ok: true };

@@ -7,7 +7,7 @@ import { CorrelationContext } from './correlation';
  * Tags all events with:
  * - tenant_id
  * - payment_intent_id
- * - stripe_event_id
+ * - provider_event_id
  * - job_id
  * - correlation_id
  */
@@ -18,7 +18,7 @@ interface JobErrorContext {
   correlationId: string;
   tenantId?: string;
   paymentIntentId?: string;
-  stripeEventId?: string;
+  providerEventId?: string;
   attempt?: number;
 }
 
@@ -37,8 +37,8 @@ export function captureJobError(error: Error, context: JobErrorContext): void {
     if (context.paymentIntentId) {
       scope.setTag('payment_intent_id', context.paymentIntentId);
     }
-    if (context.stripeEventId) {
-      scope.setTag('stripe_event_id', context.stripeEventId);
+    if (context.providerEventId) {
+      scope.setTag('provider_event_id', context.providerEventId);
     }
 
     // Set extra context
@@ -64,8 +64,8 @@ export function captureWebhookError(
     scope.setTag('webhook_event_type', eventType);
     scope.setTag('correlation_id', correlation.correlationId);
 
-    if (correlation.stripeEventId) {
-      scope.setTag('stripe_event_id', correlation.stripeEventId);
+    if (correlation.providerEventId) {
+      scope.setTag('provider_event_id', correlation.providerEventId);
     }
     if (correlation.paymentIntentId) {
       scope.setTag('payment_intent_id', correlation.paymentIntentId);

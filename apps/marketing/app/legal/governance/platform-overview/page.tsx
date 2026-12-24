@@ -216,7 +216,7 @@ export default async function PlatformOverviewPage() {
               </p>
               <p className="text-slate-700">
                 <strong>Key Capabilities:</strong> Product catalog, shopping cart, secure checkout
-                (Stripe), order management, digital delivery, refund processing.
+                (QuickBooks/PayPal), order management, digital delivery, refund processing.
               </p>
             </div>
 

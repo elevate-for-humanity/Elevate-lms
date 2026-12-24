@@ -11,7 +11,6 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 
 export type WebhookProvider =
-  | 'stripe'
   | 'sezzle'
   | 'affirm'
   | 'jotform'

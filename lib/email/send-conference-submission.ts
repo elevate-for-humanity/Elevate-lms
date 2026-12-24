@@ -208,7 +208,7 @@ function generateSubmissionEmail(): string {
             </tr>
             <tr>
                 <td>Payments</td>
-                <td>Stripe</td>
+                <td>QuickBooks + PayPal</td>
                 <td>Automated billing, lockout</td>
             </tr>
             <tr>

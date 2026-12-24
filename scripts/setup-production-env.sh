@@ -64,10 +64,6 @@ NEXTAUTH_URL=https://www.elevateforhumanity.org
 # STRIPE - Payment Processing
 # -----------------------------------------------------------------------------
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
-STRIPE_SECRET_KEY=
-STRIPE_WEBHOOK_SECRET=
-STRIPE_PRICE_STUDENT=
-STRIPE_PRICE_CAREER=
 
 # -----------------------------------------------------------------------------
 # EMAIL - Resend

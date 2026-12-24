@@ -482,8 +482,6 @@ function detectIntegrations(pkg: Record<string, unknown>, files: string[]): Thir
   const deps = { ...(pkg.dependencies as Record<string, string> || {}), ...(pkg.devDependencies as Record<string, string> || {}) };
 
   const integrationMap: Record<string, { name: string; category: ThirdPartyIntegration['category'] }> = {
-    stripe: { name: 'Stripe', category: 'payment' },
-    '@stripe/stripe-js': { name: 'Stripe', category: 'payment' },
     paypal: { name: 'PayPal', category: 'payment' },
     '@paypal/react-paypal-js': { name: 'PayPal', category: 'payment' },
     sentry: { name: 'Sentry', category: 'analytics' },
@@ -529,7 +527,6 @@ function detectEnvironmentVariables(files: string[]): EnvironmentVariable[] {
     { name: 'DATABASE_URL', required: true, desc: 'Database connection string' },
     { name: 'API_KEY', required: true, desc: 'API authentication key', isSecret: true },
     { name: 'SECRET_KEY', required: true, desc: 'Application secret key', isSecret: true },
-    { name: 'STRIPE_KEY', required: false, desc: 'Stripe API key', isSecret: true },
     { name: 'NEXT_PUBLIC_', required: false, desc: 'Public environment variable', isSecret: false },
     { name: 'REACT_APP_', required: false, desc: 'React environment variable', isSecret: false },
   ];

@@ -107,7 +107,7 @@ export const FEATURE_ACCESS: Record<FeatureKey, FeatureAccess> = {
     trial: false,
     licensed: true,
     expired: false,
-    description: 'External integrations (Stripe, LMS, etc.)',
+    description: 'External integrations (LMS, payment providers, etc.)',
   },
   multi_admin_creation: {
     trial: false,

@@ -251,7 +251,6 @@ function verifyEnvironment() {
     'VITE_SUPABASE_ANON_KEY',
     'VITE_STRIPE_PUBLISHABLE_KEY',
     'SUPABASE_SERVICE_KEY',
-    'STRIPE_SECRET_KEY',
   ];
 
   if (!fs.existsSync('./.env')) {

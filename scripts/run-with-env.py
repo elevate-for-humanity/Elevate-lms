@@ -51,7 +51,6 @@ if 'NEXT_PUBLIC_SUPABASE_URL' in env and env['NEXT_PUBLIC_SUPABASE_URL']:
 if len(sys.argv) < 2:
     # Debug mode: print key status
     for k in ['NEXT_PUBLIC_SUPABASE_ANON_KEY', 'SUPABASE_ANON_KEY',
-              'STRIPE_SECRET_KEY', 'SEZZLE_PUBLIC_KEY', 'SEZZLE_PRIVATE_KEY',
               'AFFIRM_PUBLIC_KEY', 'AFFIRM_PRIVATE_KEY', 'AFFIRM_PRIVATE_API_KEY',
               'SEZZLE_ENVIRONMENT', 'AFFIRM_ENVIRONMENT']:
         v = env.get(k, '')

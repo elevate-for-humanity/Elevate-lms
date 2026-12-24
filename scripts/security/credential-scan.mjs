@@ -4,8 +4,8 @@ import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 
 const RULES = [
-  ['Stripe live secret', /sk_live_[A-Za-z0-9]{20,}/g],
-  ['Stripe restricted secret', /rk_live_[A-Za-z0-9]{20,}/g],
+  ['Payment live secret (sk_live)', /sk_live_[A-Za-z0-9]{20,}/g],
+  ['Payment restricted secret (rk_live)', /rk_live_[A-Za-z0-9]{20,}/g],
   ['OpenAI secret', /sk-(?:proj-)?[A-Za-z0-9_-]{40,}/g],
   ['Anthropic secret', /sk-ant-[A-Za-z0-9_-]{20,}/g],
   ['SendGrid secret', /SG\.[A-Za-z0-9_-]{10,}\.[A-Za-z0-9_-]{10,}/g],

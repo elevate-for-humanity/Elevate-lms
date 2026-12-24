@@ -1,6 +1,6 @@
 /**
  * ESLint rule: no-toplevel-api-clients
- * Prevents instantiating API clients (OpenAI, Stripe, etc.) at module level
+ * Prevents instantiating API clients (OpenAI, Resend, etc.) at module level
  */
 module.exports = {
   meta: {
@@ -17,7 +17,7 @@ module.exports = {
     schema: [],
   },
   create(context) {
-    const dangerousClients = ['OpenAI', 'Stripe', 'Resend', 'Redis'];
+    const dangerousClients = ['OpenAI', 'Resend', 'Redis'];
 
     return {
       VariableDeclaration(node) {

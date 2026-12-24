@@ -102,7 +102,7 @@ requireText('.github/workflows/recovery-hardening-gate.yml', 'pull_request:\\n  
 forbidText('.github/workflows/recovery-hardening-gate.yml', "startsWith(github.head_ref", 'Recovery hardening must never depend on a particular PR branch name.');
 forbidText('.github/workflows/recovery-hardening-gate.yml', '    paths:', 'Recovery hardening must not silently skip PRs due to path filters.');
 
-requireText('.github/workflows/recovery-hardening-gate.yml', 'Stripe implementation integrity\n        if: ${{ always() }}', 'Stripe hardening must run even after an earlier domain fails.');
+forbidText('.github/workflows/recovery-hardening-gate.yml', 'check-stripe-integrity', 'The retired provider integrity step must not return to the recovery gate.');
 requireText('.github/workflows/recovery-hardening-gate.yml', 'Platform Doctor strict enforcement\n        if: ${{ always() }}', 'Platform Doctor hardening must run even after an earlier domain fails.');
 requireText('.github/workflows/recovery-hardening-gate.yml', 'group: recovery-hardening-${{ github.sha }}', 'Hardening validation must be keyed to exact SHA so later commits cannot cancel it.');
 
@@ -120,7 +120,7 @@ forbidText('.github/workflows/consolidation-gate.yml', 'consolidation/unified-pl
 requireText('.github/workflows/integrity-gate.yml', 'Platform media duplicate advisory', 'Visual duplicate checking must remain advisory.');
 requireText('.github/workflows/integrity-gate.yml', 'LMS course integrity check', 'LMS integrity must remain independently evaluated.');
 requireText('.github/workflows/integrity-gate.yml', 'Store product integrity check', 'Store integrity must remain independently evaluated.');
-requireText('.github/workflows/integrity-gate.yml', 'Legacy Stripe compatibility integrity check', 'Legacy Stripe compatibility integrity must remain independently evaluated.');
+forbidText('.github/workflows/integrity-gate.yml', 'integrity:stripe', 'The retired provider integrity script must not return to the integrity gate.');
 
 requireText('.github/workflows/apply-platform-media-dedupe.yml', 'contents: read', 'Media dedupe workflow must remain read-only during recovery.');
 forbidText('.github/workflows/apply-platform-media-dedupe.yml', 'git push', 'Media dedupe workflow must not push a competing repair branch.');
@@ -170,17 +170,14 @@ requireText('.github/workflows/supabase-auto-migrate-seed.yml', 'This workflow d
 // Legacy inventory-only scripts may remain for safe migration audits. No
 // historical Northflank workflow is required for a Google production release.
 
-requireText('scripts/check-stripe-integrity.mjs', 'process.exit(1)', 'Stripe violations must remain blocking.');
-forbidText('scripts/check-stripe-integrity.mjs', 'Warn only for now', 'Stripe gate must not regress to warning-only behavior.');
 
 requireText('scripts/audit-auth-gaps.sh', '--strict', 'Auth audit strict mode must remain available.');
 requireText('scripts/audit-auth-gaps.sh', 'is_production_file', 'Auth strict mode must distinguish deployed roots from detached legacy roots.');
 requireText('scripts/production-readiness-gate.sh', 'audit-auth-gaps.sh --strict', 'Production readiness must enforce strict auth auditing.');
 requireText('scripts/production-readiness-gate.sh', 'Canonical payment lifecycle', 'Production readiness must enforce the canonical payment lifecycle.');
 requireText('scripts/production-readiness-gate.sh', 'verify-payment-lifecycle-contract.mjs', 'Production readiness must execute the provider-neutral payment contract.');
-requireText('scripts/production-readiness-gate.sh', 'Legacy Stripe compatibility integrity', 'Legacy Stripe code must remain isolated behind its compatibility integrity check.');
-forbidText('scripts/production-readiness-gate.sh', 'Stripe Secret Key is required for production readiness', 'Stripe credentials must not be reintroduced as a production-readiness requirement.');
-forbidText('scripts/production-readiness-gate.sh', 'Stripe Webhook Secret is required for production readiness', 'Stripe webhook credentials must not be reintroduced as a production-readiness requirement.');
+forbidText('scripts/production-readiness-gate.sh', 'STRIPE_SECRET_KEY', 'Retired provider credentials must not be reintroduced as a production-readiness requirement.');
+forbidText('scripts/production-readiness-gate.sh', 'STRIPE_WEBHOOK_SECRET', 'Retired provider webhook credentials must not be reintroduced as a production-readiness requirement.');
 
 requireText('scripts/check-analytics-integrity.mjs', 'result.status === 1', 'Analytics audit must distinguish no-match from execution failure.');
 requireText('scripts/audit-migration-discipline.mjs', 'scripts/lint-migrations.cjs', 'Migration discipline command must remain wired to blocking migration lint.');

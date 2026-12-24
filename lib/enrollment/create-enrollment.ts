@@ -1,12 +1,9 @@
 import { deliverInternalEmail } from '@/lib/email/send-internal';
 /**
  * Shared enrollment creation logic
- * Used by the Sezzle and Affirm completion flows to create enrollments
+ * Used by card, Sezzle, and Affirm payment callbacks to create enrollments.
  * (QuickBooks/PayPal billing activates enrollments through the billing
- * ledger). Authoritative enrollment activator for all payment rails.
- * The 'stripe' member of the provider union below is retained only to type
- * historical rows written before Stripe was retired (Dec 24, 2026); no
- * live flow may pass it.
+ * ledger.) Authoritative enrollment activator for all payment rails.
  */
 
 import { randomBytes } from 'crypto';
@@ -24,7 +21,7 @@ interface EnrollmentParams {
   phone?: string;
   fundingSource?: string;
   applicationId?: string;
-  paymentProvider: 'stripe' | 'sezzle' | 'sezzle_virtual_card' | 'affirm';
+  paymentProvider: 'card' | 'sezzle' | 'sezzle_virtual_card' | 'affirm';
   paymentReference?: string;
   paymentAmountCents?: number;
 }

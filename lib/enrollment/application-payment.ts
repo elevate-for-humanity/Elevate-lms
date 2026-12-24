@@ -11,7 +11,7 @@ import { paidInvoiceMatchesProgram } from '@/lib/programs/paid-intake-policy.mjs
  * pipeline (lib/enrollment/approve.ts).
  *
  * Billing on this platform is QuickBooks + PayPal ONLY (owner rule,
- * 2026-11-23). There is no Stripe rail: no live checkout creates a Stripe
+ * 2026-11-23). There is no retired-provider rail: no live checkout creates a legacy
  * session, so the approval gate must never look for one. Paid evidence is a
  * paid `billing_invoices` row on the QuickBooks/PayPal rails — the same rows
  * the store checkout (apps/marketing/app/api/store/cart-checkout) and the

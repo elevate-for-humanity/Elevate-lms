@@ -8,7 +8,7 @@ This is the standard setup for staff and engineers. **Gitpod is not required.**
 nvm use 20.19.2
 corepack enable
 pnpm install
-cp .env.example .env.local   # then fill in Supabase + Stripe keys, or use Dev Studio after first boot
+cp .env.example .env.local   # then fill in Supabase + billing keys, or use Dev Studio after first boot
 pnpm dev:admin
 ```
 

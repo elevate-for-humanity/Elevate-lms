@@ -66,8 +66,6 @@ export interface CatalogProduct {
   appsIncluded?: string[];
   setupFeeCents?: number;
   catalogGroup?: string;
-  stripeProductId?: string;
-  stripePriceId?: string;
   isActive: boolean;
 }
 
@@ -87,8 +85,6 @@ export function toCatalogProduct(row: Product): CatalogProduct {
     appsIncluded: Array.isArray(row.apps_included) ? row.apps_included.map(String) : undefined,
     setupFeeCents: row.setup_fee_cents || 0,
     catalogGroup: row.catalog_group || 'store',
-    stripeProductId: row.stripe_product_id || undefined,
-    stripePriceId: row.stripe_price_id || undefined,
     isActive: row.is_active,
   };
 }

@@ -8,7 +8,7 @@
  * Auth classes (in priority order):
  *   ADMIN       — requireAdmin / apiRequireAdmin / requireRole
  *   AUTH        — getUser / getSession / requireAuth / apiAuthGuard / requireApiRole / requireApiAuth / getCurrentUser / withAuth / getTenantContext / providerApiGuard / AUTH: Enforced
- *   WEBHOOK     — verifyWebhookSignature / stripe-signature / svix / x-webhook-secret / webhook_secret
+ *   WEBHOOK     — verifyWebhookSignature / svix / x-webhook-secret / webhook_secret
  *   CRON        — CRON_SECRET / x-cron-secret / x-internal-token / CRON ROUTE comment
  *   PUBLIC      — explicit "// PUBLIC ROUTE" comment
  *   UNCLASSIFIED — none of the above → FAIL
@@ -55,7 +55,6 @@ const PATTERNS = {
     /authSession\b/,
   ],
   WEBHOOK: [
-    /stripe-signature/i,
     /verifyWebhookSignature\b/,
     /svix/i,
     /x-webhook-secret/i,

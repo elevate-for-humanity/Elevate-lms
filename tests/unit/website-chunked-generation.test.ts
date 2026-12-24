@@ -117,6 +117,9 @@ function fakeRunner(failOnce: Set<string> = new Set()) {
     const n = (attempts.get(chunkId) ?? 0) + 1;
     attempts.set(chunkId, n);
     if (failOnce.has(chunkId) && n === 1) throw new Error('simulated transient chunk failure');
+    if (chunkId.startsWith('distill-')) {
+      return { content: '- Paul McIntosh, executive leader in Indianapolis\n- Workforce development, program leadership, mentorship\n- Contact: pmcintosh0687@gmail.com, (463) 302-8802' };
+    }
     if (chunkId === 'shell') return { content: JSON.stringify(SHELL) };
     if (chunkId === 'plan-a') {
       return { content: JSON.stringify({ pages: PLAN_A_PAGES.map(planPageJson), morePages: true }) };
@@ -239,8 +242,8 @@ describe('chunked website generation — Paul kit shape', () => {
     expect((generated.pages as unknown[]).length).toBe(ALL_PAGES.length);
   });
 
-  it('refuses fast and named when even the shell cannot fit the window (210s default)', async () => {
-    vi.stubEnv('ELEVATE_LLM_TIMEOUT_MS', '210000');
+  it('refuses fast and named when even a distill slice cannot fit the window', async () => {
+    vi.stubEnv('ELEVATE_LLM_TIMEOUT_MS', '60000');
     const { calls, runTurn } = fakeRunner();
     await expect(generateSiteChunked(input(runTurn))).rejects.toMatchObject({
       code: 'CHUNK_CANNOT_FIT',
@@ -251,6 +254,17 @@ describe('chunked website generation — Paul kit shape', () => {
       expect.objectContaining({ operation: 'ai.chunked_generation', status: 'failed', correlationId: 'sitegen:test' }),
     );
     expect(new ChunkedGenerationError('CHUNK_CANNOT_FIT', 'x')).toBeInstanceOf(Error);
+  });
+
+  it('distills the brief when the shell cannot fit it whole, then generates', async () => {
+    vi.stubEnv('ELEVATE_LLM_TIMEOUT_MS', '210000');
+    const { calls, runTurn } = fakeRunner();
+    const { generated, chunks } = await generateSiteChunked(input(runTurn));
+    const chunkIds = calls.map((call) => chunkIdOf(call));
+    expect(chunkIds.some((id) => id.startsWith('distill-'))).toBe(true);
+    expect(chunkIds).toContain('shell');
+    expect(generated.pages).toHaveLength(5);
+    expect(chunks.some((chunk) => chunk.id.startsWith('distill-'))).toBe(true);
   });
 
   it('splits a page into section groups when the page cannot fit whole, losing and duplicating nothing', async () => {

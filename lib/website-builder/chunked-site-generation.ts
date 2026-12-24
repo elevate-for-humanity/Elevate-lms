@@ -29,6 +29,7 @@
  */
 import {
   ChunkedGenerationError,
+  chunkFitTokens,
   executeChunk,
   recordChunkedJobEvent,
   type ChunkOutcome,
@@ -121,6 +122,122 @@ function designSummary(input: ChunkedSiteGenerationInput): string {
 
 function systemMessage(): { role: 'system'; content: string } {
   return { role: 'system', content: PARIS_SYSTEM_IDENTITY };
+}
+
+/**
+ * Phase 0 — brief distillation. The shell and plan passes each carry the
+ * full brief, so a brief past ~9,700 characters pushes their prompts past
+ * the owned-CPU window (calibrated prefill + the 45s reserve inside a
+ * 270s clamp) and the job dies with CHUNK_CANNOT_FIT before any turn
+ * runs — the state every real generation attempt reached on 2026-12-24.
+ * When the shell or plan pass cannot fit at its desired completion, the
+ * brief is first distilled in slices that DO fit: each slice is
+ * extracted to compact factual bullets (inventing nothing), and the
+ * shell/plan passes then run against the digest. Contact and link facts
+ * are additionally appended verbatim (deterministic regex extraction),
+ * so nothing load-bearing depends on the model's copying. Page passes
+ * are unaffected — they already run on per-page excerpts from the plan.
+ */
+const BRIEF_SLICE_CHARS = 9000;
+const MIN_USEFUL_COMPLETION_TOKENS = 384;
+
+function sliceBrief(brief: string, sliceChars: number = BRIEF_SLICE_CHARS): string[] {
+  const paragraphs = brief.split(/\n{2,}/);
+  const slices: string[] = [];
+  let current = '';
+  for (const paragraph of paragraphs) {
+    if (current && current.length + paragraph.length + 2 > sliceChars) {
+      slices.push(current);
+      current = '';
+    }
+    if (paragraph.length > sliceChars) {
+      for (let i = 0; i < paragraph.length; i += sliceChars) {
+        if (current) {
+          slices.push(current);
+          current = '';
+        }
+        slices.push(paragraph.slice(i, i + sliceChars));
+      }
+      continue;
+    }
+    current = current ? `${current}\n\n${paragraph}` : paragraph;
+  }
+  if (current) slices.push(current);
+  return slices.length ? slices : [brief];
+}
+
+function verbatimFactsTail(brief: string): string {
+  const urls = [...new Set(brief.match(/https?:\/\/[^\s)"'\]]+/g) ?? [])];
+  const emails = [...new Set(brief.match(/[\w.+-]+@[\w-]+\.[\w.]+/g) ?? [])];
+  const phones = [...new Set(brief.match(/\(\d{3}\)\s?\d{3}-\d{4}/g) ?? [])];
+  const lines = [
+    ...urls.map((value) => `URL: ${value}`),
+    ...emails.map((value) => `Email: ${value}`),
+    ...phones.map((value) => `Phone: ${value}`),
+  ];
+  return lines.length
+    ? `\n\nVERBATIM CONTACT AND LINK FACTS (copy exactly, never alter):\n${lines.join('\n')}`
+    : '';
+}
+
+function distillChunkSpec(slice: string, index: number, total: number): ChunkSpec {
+  return {
+    id: `distill-${index + 1}`,
+    desiredMaxTokens: 550,
+    messages: [
+      systemMessage(),
+      {
+        role: 'user',
+        content: `Extract EVERY fact from this business brief excerpt (${index + 1} of ${total}) as compact bullet lines, one fact per line, so a website can be built from the bullets alone. Preserve verbatim: business and person names, program and service names, prices, deposits, schedules, addresses, phone numbers, email addresses, URLs, eligibility and funding statements, page-by-page content requirements, calls to action, and anything the brief says must or must never appear. Invent nothing and add no commentary. Return ONLY the bullet lines.\n\n${slice}`,
+      },
+    ],
+  };
+}
+
+async function distillBriefIfNeeded(
+  input: ChunkedSiteGenerationInput,
+  ctx: ChunkRunContext,
+  chunks: ChunkOutcome[],
+): Promise<ChunkedSiteGenerationInput> {
+  const shell = shellChunkSpec(input);
+  const plan = planChunkSpec(input, 'a', []);
+  const minUseful = (spec: ChunkSpec) => spec.minMaxTokens ?? MIN_USEFUL_COMPLETION_TOKENS;
+  const doomed =
+    chunkFitTokens(shell.messages, ctx.timeoutMs) < minUseful(shell) ||
+    chunkFitTokens(plan.messages, ctx.timeoutMs) < minUseful(plan);
+  if (!doomed) return input;
+
+  // Size the slices to the actual window: the largest candidate whose
+  // distill pass still fits at the minimum useful completion. If even
+  // the smallest slice cannot fit, this window refuses everything —
+  // fall through with the original brief so the refusal names the
+  // shell chunk, as it did before distillation existed.
+  let sliceChars = 0;
+  for (const candidate of [BRIEF_SLICE_CHARS, 6000, 4000, 2500, 1500]) {
+    const probe = distillChunkSpec('x'.repeat(candidate), 0, 1);
+    if (chunkFitTokens(probe.messages, ctx.timeoutMs) >= minUseful(probe)) {
+      sliceChars = candidate;
+      break;
+    }
+  }
+  if (!sliceChars) return input;
+
+  const runDistillPass = async (text: string): Promise<string> => {
+    const slices = sliceBrief(text, sliceChars);
+    const parts: string[] = [];
+    for (let i = 0; i < slices.length; i++) {
+      const outcome = await executeChunk(distillChunkSpec(slices[i], i, slices.length), ctx);
+      chunks.push(outcome);
+      if (outcome.content) parts.push(outcome.content.trim());
+    }
+    return parts.join('\n');
+  };
+
+  let digest = await runDistillPass(input.structuredBrief);
+  if (digest.length > sliceChars) {
+    digest = await runDistillPass(digest);
+  }
+  return { ...input, structuredBrief: digest + verbatimFactsTail(input.structuredBrief) };
 }
 
 function shellChunkSpec(input: ChunkedSiteGenerationInput): ChunkSpec {
@@ -266,6 +383,9 @@ export async function generateSiteChunked(
   const chunks: ChunkOutcome[] = [];
   await recordChunkedJobEvent(jobId, 'started', 0);
   try {
+    // Phase 0 — distill the brief first when the shell/plan passes
+    // cannot fit it whole inside the owned-CPU window.
+    input = await distillBriefIfNeeded(input, ctx, chunks);
     // Phase 1A — shell.
     const shellOutcome = await executeChunk(shellChunkSpec(input), ctx);
     chunks.push(shellOutcome);

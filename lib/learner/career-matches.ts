@@ -3,6 +3,7 @@ import { requireAdminClient } from '@/lib/supabase/admin';
 import type { JobPosting } from '@/lib/data/jobs';
 import { isStaffVerifiedExamEvidence } from '@/lib/credentials/upload-verification';
 import { fetchUsaJobs } from '@/lib/industry/usajobs';
+import { recordProviderFailure } from '@/lib/industry/provider-failure-ledger';
 
 const norm = (s: unknown) =>
   String(s ?? '')
@@ -128,7 +129,19 @@ export async function getLearnerCareerMatches(userId: string, limit = 8, zipCode
     ? fetchUsaJobs(searchTerm, location, providerLimit, 25)
     : fetchUsaJobs(searchTerm, location, providerLimit);
   const [live, cached] = await Promise.all([
-    providerSearch.catch(() => []),
+    // A USAJobs failure degrades matching to the imported feed — but it
+    // must never do so silently (register #107). Ledger the failure so a
+    // dead key is an alert, not an invisible downgrade.
+    providerSearch.catch(async (error) => {
+      await recordProviderFailure(db, {
+        provider: 'usajobs',
+        operation: 'career_match_search',
+        error,
+        impact: 'Career matching degraded to the imported government feed for this learner.',
+        userId,
+      });
+      return [] as Awaited<typeof providerSearch>;
+    }),
     db
       .from('government_job_feed')
       .select(

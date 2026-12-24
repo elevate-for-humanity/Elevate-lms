@@ -45,8 +45,8 @@ function fakeClient({ anchorTenant = 'qa', anchorOverrides = {}, existing = [], 
         },
         update: (patch) => {
           assert.equal(table, 'programs');
-          assert.ok(patch.price === 6000 || patch.price === 4980);
-          assert.equal(patch.total_cost, patch.price);
+          assert.ok(patch.price === 6000 || patch.price === 4980 || (patch.title === 'Cosmetology' && patch.name === 'Cosmetology'));
+          if (patch.price !== undefined) assert.equal(patch.total_cost, patch.price);
           const filters = [];
           const query = {
             eq(key, value) { filters.push([key, value]); return query; },
@@ -146,4 +146,71 @@ test('Barber anchor ownership drift fails without replacing the observed price',
   const fake = fakeClient({ anchorOverrides: { price: null, total_cost: null }, beforeAnchorUpdate(anchor) { anchor.organization_id = 'other'; } });
   await assert.rejects(run(fake), /unexpected tuition or ownership/);
   assert.equal(fake.anchor.price, null);
+});
+
+
+
+test('known synthetic cosmetology label converges without changing canonical tuition', async () => {
+  const legacyTitle = { title: 'Hair Stylist Apprenticeship', name: 'Hair Stylist Apprenticeship' };
+  const fake = fakeClient({ existing: [legacyRow(0, { ...legacyTitle, price: 6000, total_cost: 6000, unrelated: 'preserve' }), legacyRow(1), legacyRow(2)] });
+  await run(fake); await run(fake);
+  assert.equal(fake.updates(), 3);
+  assert.equal(fake.rows.get(slugs[0]).title, 'Cosmetology');
+  assert.equal(fake.rows.get(slugs[0]).name, 'Cosmetology');
+  assert.equal(fake.rows.get(slugs[0]).price, 6000);
+  assert.equal(fake.rows.get(slugs[0]).unrelated, 'preserve');
+});
+
+test('reconciles the observed numeric-string QA record with null organization ownership', async () => {
+  const fake = fakeClient({ anchorOverrides: { organization_id: null }, existing: slugs.map((_, index) => legacyRow(index, {
+    organization_id: null, price: '6000.00', total_cost: '6000.00',
+    ...(index === 0 ? { title: 'Hair Stylist Apprenticeship', name: 'Hair Stylist Apprenticeship' } : {}),
+  })) });
+  await run(fake); await run(fake);
+  assert.equal(fake.updates(), 1);
+  assert.equal(fake.rows.get(slugs[0]).title, 'Cosmetology');
+  assert.equal(fake.rows.get(slugs[0]).organization_id, null);
+  assert.equal(fake.rows.get(slugs[0]).price, '6000.00');
+  assert.equal(fake.rows.get(slugs[0]).total_cost, '6000.00');
+});
+
+test('legacy synthetic title and price reconcile atomically under all observed fields', async () => {
+  const fake = fakeClient({ existing: [legacyRow(0, { title: 'Hair Stylist Apprenticeship', name: 'Hair Stylist Apprenticeship' }), legacyRow(1), legacyRow(2)], beforeUpdate(rows, filters) {
+    if (filters.find(([key]) => key === 'slug')[1] !== slugs[0]) return;
+    for (const field of ['slug', 'title', 'name', 'category', 'description', 'tenant_id', 'organization_id', 'published', 'is_active', 'is_apprenticeship', 'is_free', 'funding_eligible', 'price', 'total_cost', 'tuition']) {
+      assert.ok(filters.some(([key, value]) => key === field && value === rows.get(slugs[0])[field]), 'missing CAS field ' + field);
+    }
+  } });
+  await run(fake);
+  assert.deepEqual(fake.rows.get(slugs[0]), legacyRow(0, { price: 6000, total_cost: 6000 }));
+});
+
+test('partial or unrelated labels, wrong prices and foreign ownership still fail before correction', async () => {
+  const oldLabel = { title: 'Hair Stylist Apprenticeship', name: 'Hair Stylist Apprenticeship' };
+  for (const overrides of [{ ...oldLabel, name: 'Cosmetology' }, { title: 'Other', name: 'Other' }, { ...oldLabel, tenant_id: 'other' }, { ...oldLabel, organization_id: 'other' }, { ...oldLabel, description: 'not synthetic' }, { ...oldLabel, price: 1200 }, { ...oldLabel, tuition: 100 }]) {
+    const protectedRow = legacyRow(0, overrides);
+    const fake = fakeClient({ existing: [protectedRow, legacyRow(1), legacyRow(2)] });
+    await assert.rejects(run(fake), /missing or inconsistent/);
+    assert.equal(fake.updates(), 0);
+    assert.deepEqual(fake.rows.get(slugs[0]), protectedRow);
+  }
+  const fake = fakeClient({ existing: [legacyRow(0), legacyRow(1, oldLabel), legacyRow(2)] });
+  await assert.rejects(run(fake), /missing or inconsistent/);
+  assert.equal(fake.updates(), 0);
+});
+
+test('concurrent exact label correction succeeds while label or ownership drift fails closed', async () => {
+  const oldLabel = { title: 'Hair Stylist Apprenticeship', name: 'Hair Stylist Apprenticeship' };
+  const parallel = fakeClient({ existing: [legacyRow(0, { ...oldLabel, price: 6000, total_cost: 6000 }), legacyRow(1), legacyRow(2)], beforeUpdate(rows, filters) {
+    if (filters.find(([key]) => key === 'slug')[1] === slugs[0]) Object.assign(rows.get(slugs[0]), { title: 'Cosmetology', name: 'Cosmetology' });
+  } });
+  await run(parallel);
+  for (const field of ['title', 'name', 'organization_id', 'price']) {
+    const fake = fakeClient({ existing: [legacyRow(0, { ...oldLabel, price: 6000, total_cost: 6000 }), legacyRow(1), legacyRow(2)], beforeUpdate(rows, filters) {
+      if (filters.find(([key]) => key === 'slug')[1] === slugs[0]) rows.get(slugs[0])[field] = field === 'price' ? 1200 : 'other';
+    } });
+    await assert.rejects(run(fake), /missing or inconsistent/);
+    assert.equal(fake.rows.get(slugs[0])[field], field === 'price' ? 1200 : 'other');
+    if (field !== 'title') assert.equal(fake.rows.get(slugs[0]).title, 'Hair Stylist Apprenticeship');
+  }
 });

@@ -65,7 +65,7 @@ export async function ensureEnrollmentCatalog({ url, serviceRoleKey, createClien
     is_active: true, published: true, is_apprenticeship: true,
     is_free: false, price: QA_PRICE, total_cost: QA_PRICE, funding_eligible: false,
   }));
-  // Insert only missing rows. Reconcile only the exact legacy synthetic fixture
+  // Insert only missing rows. Reconcile only known legacy synthetic fixtures
   // via compare-and-set below; never overwrite unrelated catalog entries.
   checked(
     await db.from('programs').upsert(fixtures, { onConflict: 'slug', ignoreDuplicates: true }),
@@ -83,11 +83,18 @@ export async function ensureEnrollmentCatalog({ url, serviceRoleKey, createClien
   const correct = (row, fixture) => owns(row, fixture) &&
     Number(row.price) === QA_PRICE && Number(row.total_cost) === QA_PRICE &&
     (row.tuition === null || Number(row.tuition) === QA_PRICE);
+  // The applicant-facing label changed to Cosmetology. Recognize only the
+  // exact previous synthetic title/name pair for that same canonical slug.
+  const previousTitle = (row, fixture) => fixture.slug === 'cosmetology-apprenticeship' &&
+    row?.title === 'Hair Stylist Apprenticeship' && row.name === 'Hair Stylist Apprenticeship';
+  const currentTitleRow = (row, fixture) => previousTitle(row, fixture)
+    ? { ...row, title: fixture.title, name: fixture.name } : row;
   const rows = await readRows();
   // Validate the entire set before making even a scoped legacy correction.
   for (const fixture of fixtures) {
     const row = rows?.find((item) => item.slug === fixture.slug);
-    if (!correct(row, fixture) && !legacy(row, fixture)) {
+    const normalized = currentTitleRow(row, fixture);
+    if (!correct(normalized, fixture) && !legacy(normalized, fixture)) {
       throw new Error(`Isolated QA enrollment catalog fixture is missing or inconsistent: ${fixture.slug}`);
     }
   }
@@ -108,15 +115,20 @@ export async function ensureEnrollmentCatalog({ url, serviceRoleKey, createClien
 
   for (const fixture of fixtures) {
     const row = rows.find((item) => item.slug === fixture.slug);
-    if (!legacy(row, fixture)) continue;
-    const { price, total_cost, ...identity } = fixture;
-    let update = db.from('programs').update({ price, total_cost });
-    for (const [key, value] of Object.entries(identity)) {
+    const rename = previousTitle(row, fixture);
+    const reprice = legacy(currentTitleRow(row, fixture), fixture);
+    if (!rename && !reprice) continue;
+    let update = db.from('programs').update({
+      ...(rename ? { title: fixture.title, name: fixture.name } : {}),
+      ...(reprice ? { price: fixture.price, total_cost: fixture.total_cost } : {}),
+    });
+    // Bind every observed identity and price field. A newer title, tuition or
+    // ownership change must not be overwritten by this fixture correction.
+    for (const [key, value] of Object.entries(row)) {
       update = value === null ? update.is(key, null) : update.eq(key, value);
     }
     // A concurrent shard may already have made this exact transition.
-    checked(await update.eq('price', LEGACY_PRICE).eq('total_cost', LEGACY_PRICE).is('tuition', null),
-      'Unable to reconcile legacy isolated QA fixture');
+    checked(await update, 'Unable to reconcile legacy isolated QA fixture');
   }
   const verified = await readRows();
   for (const fixture of fixtures) {
@@ -136,3 +148,4 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
   });
   console.info(`Verified ${count} isolated QA enrollment catalog fixtures.`);
 }
+

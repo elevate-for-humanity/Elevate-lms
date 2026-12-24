@@ -37,6 +37,7 @@ import {verifyProtectedParisMerge} from '@/lib/devstudio/paris-protected-merge.m
 import {currentWorkflowGitHubToken} from '@/lib/devstudio/workflow-github-context';
 import {getAppVersion} from '@/lib/version/getAppVersion';
 import {readRecentRepairEvents} from './repair-events';
+import {modelReadinessObservation} from './model-readiness.mjs';
 import {inspectNativeWebJobs,readOriginalJobInventory,latestOriginalNamedJobs} from '../../../scripts/gcp/verified-service-release.mjs';
 import {readApprovedReleaseClaim} from '../../../scripts/gcp/claim-approved-release.mjs';
 import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR_DEPLOYMENTS,eligibleRepairEvents,repairFingerprint,repairIncidentFingerprint,validationPassed,repairDeploymentState,originalCourseWorkerDeploymentRun,hasVerifiedCourseDeploymentJobs,canonicalCourseControllerRun,inspectControlledCourseJobs,canRetryRepair,canRetryHealthyProviderRepair,canRetryVerifiedGithubAppRepair,isGithubAppBranchFailure,canResumeLegacyCpuEdit,canResumeContextBudgetRepair,canResumePlannerInspectionRepair,canResumeZeroWritePlannerRepair,PLANNER_PROPOSAL_FIX_MERGE_SHA,canResumeStrategyExhaustedPlannerRepair,PLANNER_TARGETING_FIX_MERGE_SHA,unobservedRepairDeployment,courseDefectDisposition,canDispatchParisRepairAttempt,namespacedParisRepairErrorCode,isParisAttemptConstraintMismatch,inFlightRepairTimedOut,stalledRepairDisposition,readStalledRepairRunEvidence,repairGoalFingerprint,IN_FLIGHT_REPAIR_TIMEOUT_MINUTES,protectedMergeDispatchFailure,protectedMergeObservationTitle,protectedMergeDispatchObservation,PROTECTED_MERGE_OBSERVE_AFTER_MS,PROTECTED_MERGE_MAX_OBSERVATION_MS,prebuiltCandidateCompletion} from './code-repair-policy.mjs';
@@ -44,6 +45,23 @@ import {servingBuildCarriesTargetingFix,REPAIR_REPOSITORY,REPAIR_WORKFLOW,REPAIR
 // engine. A historical OpenHands checkpoint is restaged on the owned engine
 // instead of waiting for the removed provider; no environment variable can
 // select OpenHands.
+
+/**
+ * Persist a gating owned-model probe's verdict in paris_runtime_events
+ * (owner order, Dec 24, 2026: a successful model synchronization needs
+ * a record — before this writer existed, a proven-working model still
+ * read as "synchronization recorded: none" because the probe's verdict
+ * lived only in the probing process). recordParisObservation never
+ * throws and stores no secrets — only the probe's own status flags —
+ * so recording can never break a claim. It runs only where a probe
+ * actually gated execution (the tick admission check and the worker
+ * resume check), never on the recovery preflights, so a readiness row
+ * in the ledger means "a gate decided on this verdict".
+ */
+async function recordModelReadiness(health:{verified?:boolean,status?:string,healedAuth?:boolean}|null|undefined,startedAt:number){
+ const {recordParisObservation}=await import('@/lib/ai/runtime/supervision');
+ await recordParisObservation(modelReadinessObservation(health,Date.now()-startedAt));
+}
 
 /**
  * Read-only, cron-authenticated credential preflight. Returns only safe status
@@ -456,7 +474,9 @@ export async function prepareParisRepair(id:string,runId:number){
    if(provider==='elevate' && prior?.inferenceStrikes===1 &&
      String(prior.observations?.at(-1)??'').startsWith('INFERENCE_UNAVAILABLE:')){
     const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
+    const probeStartedAt=Date.now();
     const health=await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true});
+    await recordModelReadiness(health,probeStartedAt);
     if(!health.verified)throw Error('PARIS_PATCH_FAILED: OWNED_MODEL_NOT_READY');
    }
    let savedCheckpoint:unknown;
@@ -1719,7 +1739,9 @@ async function runParisCodeRepairTick({workflowOwnedDispatch=false}:{workflowOwn
  // provider gate left is the owned model's own readiness, checked below.
  if((process.env.AI_PROVIDER??'elevate').trim().toLowerCase()==='elevate'){
   const {probeOwnedModel}=await import('@/lib/ai/providers/owned-model-health.mjs');
+  const probeStartedAt=Date.now();
   const health=ownedProviderReadiness??await probeOwnedModel({timeoutMs:REPAIR_MODEL_PROBE_TIMEOUT_MS,recoverTransient:true}).catch(()=>({verified:false,status:'request_failed'}));
+  await recordModelReadiness(health,probeStartedAt);
   if(!health.verified)return {enabled:true,dispatched:0,awaitingProvider:true,
    reason:'OWNED_MODEL_READINESS_UNVERIFIED',providerStatus:health.status??'request_failed'};
  }

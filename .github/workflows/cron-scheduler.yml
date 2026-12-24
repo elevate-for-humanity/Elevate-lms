@@ -63,6 +63,7 @@ on:
           - memory-cleanup
           - escalate-funding-sla
           - testing-no-show
+          - testing-slots
           - barber-reinstate
           - testing-lead-followup
           - ops-scan
@@ -597,6 +598,7 @@ jobs:
             github.event.inputs.job == 'guardrail-evaluation'
          || github.event.inputs.job == 'memory-cleanup'
          || github.event.inputs.job == 'testing-no-show'
+         || github.event.inputs.job == 'testing-slots'
       ))
     steps:
       - name: Guardrail evaluation
@@ -647,15 +649,32 @@ jobs:
           echo "testing-no-show HTTP $status"
           if [ "$status" != 200 ]; then echo "::error::testing-no-show HTTP $status"; exit 1; fi
 
+      - name: Testing session supply
+        id: testing_slots
+        continue-on-error: true
+        run: |
+          set -euo pipefail
+          test -n "$CRON_SECRET" || { echo "::error::CRON_SECRET missing"; exit 1; }
+          status="$(curl --silent --show-error --max-time 60 \
+            --output /dev/null --write-out '%{http_code}' \
+            -X GET "$ADMIN_URL/api/cron/testing-slots" \
+            -H "Authorization: Bearer $CRON_SECRET")" || {
+            echo "::error::testing-slots transport failed"
+            exit 1
+          }
+          echo "testing-slots HTTP $status"
+          if [ "$status" != 200 ]; then echo "::error::testing-slots HTTP $status"; exit 1; fi
+
       - name: Require daily maintenance routes to succeed
         if: always()
         env:
           GUARDRAIL_OUTCOME: ${{ steps.guardrails.outcome }}
           MEMORY_OUTCOME: ${{ steps.memory_cleanup.outcome }}
           NO_SHOW_OUTCOME: ${{ steps.testing_no_show.outcome }}
+          SLOTS_OUTCOME: ${{ steps.testing_slots.outcome }}
         run: |
           set -euo pipefail
-          for outcome in "$GUARDRAIL_OUTCOME" "$MEMORY_OUTCOME" "$NO_SHOW_OUTCOME"; do
+          for outcome in "$GUARDRAIL_OUTCOME" "$MEMORY_OUTCOME" "$NO_SHOW_OUTCOME" "$SLOTS_OUTCOME"; do
             if [ "$outcome" != success ]; then
               echo "::error::Daily maintenance request failed; inspect redacted step diagnostics"
               exit 1

@@ -11,6 +11,7 @@ import { TESTING_CENTER } from '@/lib/testing/testing-config';
 import { testingAppointmentLabel, testingCalendarUrl } from '@/lib/testing/booking-calendar';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { notifyAdminOfStudentPayment } from '@/lib/billing/notify-student-payment';
+import { notifyAdminOfTestingBooking } from '@/lib/billing/notify-testing-booking';
 import { recordSchoolInvoiceOrder, schoolInvoiceSnapshot } from '@/lib/billing/school-invoice-order';
 import { initialTuitionPaymentSummary } from '@/lib/billing/enrollment-payment-summary';
 
@@ -285,13 +286,18 @@ export async function fulfillPaidBillingInvoice(
     if (reserved.error) throw new Error(reserved.error.message);
     const booking = reserved.data?.booking;
     if (!booking) throw new Error('Testing reservation was not returned.');
-    if (!reserved.data.created) return;
     const slot = await db
       .from('testing_slots')
       .select('start_time,end_time,location')
       .eq('id', booking.slot_id)
       .single();
     if (slot.error) throw new Error(slot.error.message);
+    // Elevate-side notification (admin alert + Testing Center inbox email).
+    // Both legs are deduplicated inside the helper, so this runs on every
+    // fulfillment pass: a retry completes whichever leg failed instead of
+    // the old shape — first pass or never — and the Testing Center learns
+    // about every confirmed booking, not only the test-taker.
+    await notifyAdminOfTestingBooking(db, job.billing_invoice_id, booking, slot.data);
     const appointment = testingAppointmentLabel(slot.data.start_time);
     const calendar = testingCalendarUrl({
       examName: booking.exam_name,
@@ -309,12 +315,24 @@ export async function fulfillPaidBillingInvoice(
         (char) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[char]!,
       );
     if (booking.email) {
-      await sendEmail({
-        to: booking.email,
-        from: 'Elevate Testing Center <testing@elevateforhumanity.org>',
-        subject: `Exam Booking Confirmed — ${booking.confirmation_code} | Elevate Testing Center`,
-        html: `<p>Hi ${escape(booking.first_name)}, your paid testing appointment for <strong>${escape(booking.exam_name)}</strong> is reserved.</p><p><strong>${escape(appointment)}</strong></p><p>Confirmation code: <strong>${escape(booking.confirmation_code)}</strong></p><p>Testing Center: ${escape(slot.data.location || TESTING_CENTER.address)}</p><p><a href="${escape(confirmation.href)}">View your private booking confirmation</a></p><p><a href="${escape(calendar)}">Add your reserved appointment to Google Calendar</a></p><p>Questions: ${escape(TESTING_CENTER.phone)}</p>`,
-      });
+      const subject = `Exam Booking Confirmed — ${booking.confirmation_code} | Elevate Testing Center`;
+      const priorConfirmation = await db
+        .from('email_logs')
+        .select('id')
+        .eq('subject', subject)
+        .eq('recipient_email', booking.email)
+        .eq('status', 'accepted')
+        .limit(1);
+      if (priorConfirmation.error) throw new Error(priorConfirmation.error.message);
+      if (!priorConfirmation.data?.length) {
+        const sent = await sendEmail({
+          to: booking.email,
+          from: 'Elevate Testing Center <testing@elevateforhumanity.org>',
+          subject,
+          html: `<p>Hi ${escape(booking.first_name)}, your paid testing appointment for <strong>${escape(booking.exam_name)}</strong> is reserved.</p><p><strong>${escape(appointment)}</strong></p><p>Confirmation code: <strong>${escape(booking.confirmation_code)}</strong></p><p>Testing Center: ${escape(slot.data.location || TESTING_CENTER.address)}</p><p><a href="${escape(confirmation.href)}">View your private booking confirmation</a></p><p><a href="${escape(calendar)}">Add your reserved appointment to Google Calendar</a></p><p>Questions: ${escape(TESTING_CENTER.phone)}</p>`,
+        });
+        if (!sent.success) throw new Error(sent.error || 'Testing confirmation email failed.');
+      }
     }
     return;
   }

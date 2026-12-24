@@ -33,6 +33,7 @@ COPY lib/compliance/appendix-a-standards.ts ./lib/compliance/appendix-a-standard
 COPY lib/curriculum/blueprints ./lib/curriculum/blueprints
 COPY lib/curriculum/registered-beauty ./lib/curriculum/registered-beauty
 COPY lib/media/licensed-course-media.ts ./lib/media/licensed-course-media.ts
+COPY lib/studio/media-acquisition/license-record.ts ./lib/studio/media-acquisition/license-record.ts
 COPY lib/video ./lib/video
 COPY remotion-src ./remotion-src
 COPY lib/storage ./lib/storage

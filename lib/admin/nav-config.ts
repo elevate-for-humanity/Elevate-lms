@@ -39,6 +39,7 @@ export const DEFAULT_NAV: NavSection[] = [
     href: '/dashboard',
     items: [
       { label: 'Dashboard', href: '/dashboard' },
+      { label: 'Prestige Hub Dashboard', href: '/hub-operator' },
       { label: 'Portal Management', href: '/portals' },
       { label: 'Infrastructure Costs', href: '/operations/infrastructure-costs' },
       { label: 'At-Risk Learners', href: '/at-risk' },

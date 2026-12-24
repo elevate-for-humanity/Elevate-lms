@@ -21,6 +21,7 @@ import {
   loadProviderAppointments,
   loadRoomBookings,
 } from '@/lib/prestige-elevation/hub';
+import { notifyHubBooking } from '@/lib/hub-operator/notifications';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -71,6 +72,7 @@ export async function POST(request: NextRequest) {
     let fulfillmentType: 'prestige_room_booking' | 'prestige_service_appointment';
     let fulfillmentKind: 'room' | 'service_appointment';
     let cancelPath: string;
+    let bookingLabel: string;
 
     if (kind === 'room') {
       const roomId = typeof body?.roomId === 'string' ? body.roomId : '';
@@ -124,6 +126,7 @@ export async function POST(request: NextRequest) {
         payment_reference: referenceId,
       };
       totalCents = quote;
+      bookingLabel = room.name;
       lineName = `${room.name} — Prestige Elevation Hub room booking`;
       fulfillmentType = 'prestige_room_booking';
       fulfillmentKind = 'room';
@@ -181,6 +184,7 @@ export async function POST(request: NextRequest) {
         payment_reference: referenceId,
       };
       totalCents = service.priceCents;
+      bookingLabel = `${service.name} with ${provider.displayName}`;
       lineName = `${service.name} with ${provider.displayName} — Prestige Elevation Hub`;
       fulfillmentType = 'prestige_service_appointment';
       fulfillmentKind = 'service_appointment';
@@ -197,6 +201,17 @@ export async function POST(request: NextRequest) {
         .single();
       if (inserted.error || !inserted.data)
         return NextResponse.json({ error: 'The booking could not be saved.' }, { status: 503 });
+      await notifyHubBooking(db, {
+        kind: fulfillmentKind,
+        bookingId: inserted.data.id,
+        event: 'confirmed',
+        bookerName: name,
+        bookerEmail: email,
+        startAt: String((row as any).start_at),
+        endAt: String((row as any).end_at),
+        label: bookingLabel,
+        status: 'confirmed',
+      });
       return NextResponse.json({ confirmed: true, bookingId: inserted.data.id, kind: fulfillmentKind });
     }
 
@@ -207,6 +222,17 @@ export async function POST(request: NextRequest) {
         { status: 409 },
       );
     const bookingId = inserted.data.id as string;
+    await notifyHubBooking(db, {
+      kind: fulfillmentKind,
+      bookingId,
+      event: 'created',
+      bookerName: name,
+      bookerEmail: email,
+      startAt: String((row as any).start_at),
+      endAt: String((row as any).end_at),
+      label: bookingLabel,
+      status: 'pending_payment',
+    });
 
     const publicOrigin = getPublicOrigin(request, 'https://www.elevateforhumanity.org');
     try {

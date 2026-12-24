@@ -193,6 +193,42 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Dynamic tenant discovery is optional during image compilation.
   }
 
+  // Published tenant sites (Paul McIntosh's site, the Prestige Elevation
+  // Hub's own site, and every other published tenant) live on their own
+  // subdomains and were missing from discovery entirely. Their published
+  // snapshots are the source of truth — drafts are never listed.
+  let tenantPublicationRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const db = await getDb();
+    const { data: publications } = await db
+      .from('website_publications')
+      .select('subdomain,site_config')
+      .not('subdomain', 'is', null);
+
+    tenantPublicationRoutes = (publications ?? []).flatMap((publication: any) => {
+      const subdomain =
+        typeof publication.subdomain === 'string' ? publication.subdomain.trim() : '';
+      if (!subdomain) return [];
+      const origin = `https://${subdomain}.elevateforhumanity.org`;
+      const pages = Array.isArray(publication.site_config?.pages)
+        ? publication.site_config.pages
+        : [];
+      const paths = new Set<string>(['/']);
+      for (const page of pages) {
+        const slug = typeof page?.slug === 'string' ? page.slug.trim() : '';
+        if (!slug) continue;
+        paths.add(slug.startsWith('/') ? slug : `/${slug}`);
+      }
+      return [...paths].map((path) => ({
+        url: `${origin}${path === '/' ? '' : path}`,
+        changeFrequency: 'weekly' as const,
+        priority: path === '/' ? 0.8 : 0.6,
+      }));
+    });
+  } catch {
+    // Tenant discovery is optional during image compilation.
+  }
+
   const seen = new Set<string>();
   return [
     ...staticRoutes,
@@ -205,6 +241,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...databaseBlogRoutes,
     ...hostShopRoutes,
     ...tenantSiteRoutes,
+    ...tenantPublicationRoutes,
   ].filter((entry) => {
     if (seen.has(entry.url)) return false;
     seen.add(entry.url);

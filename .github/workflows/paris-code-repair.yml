@@ -348,7 +348,6 @@ jobs:
           parsed=urlsplit(os.environ.get('ADMIN_URL',''))
           if parsed.scheme!='https' or not parsed.hostname or parsed.path or parsed.query or parsed.fragment or parsed.username or parsed.password: raise SystemExit('PARIS_ADMIN_ORIGIN_INVALID')
           if not re.fullmatch(r'[a-f0-9-]{36}',os.environ['REPAIR_ID']): raise SystemExit('Invalid repair ID')
-          body=json.dumps({'phase':'prepare','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID'])}).encode()
           def fresh_identity():
             parts=urllib.parse.urlsplit(os.environ['ACTIONS_ID_TOKEN_REQUEST_URL'])
             query=[(key,value) for key,value in urllib.parse.parse_qsl(parts.query,keep_blank_values=True) if key!='audience']
@@ -380,28 +379,44 @@ jobs:
             return token
           # Only owned planner continuations are accepted. Retired-provider
           # receipts must fail closed instead of keeping this workflow polling.
-          # Internal planner continuations are capped per generation by
-          # PARIS_REPAIR_MAX_TURNS. When the planner replans, the archived
-          # generation's turns must not spend the fresh generation's budget:
-          # the Admin response turn counter restarts with each generation, so
-          # a non-increasing turn marks a new generation and resets the count.
-          # A hard attempt-wide ceiling of PARIS_REPAIR_MAX_TURNS x
-          # PARIS_REPAIR_MAX_GENERATIONS still bounds the total continuations
-          # one prepare may consume, so a replan loop terminates.
+          # The Admin prepare route only enqueues the durable phase job and
+          # reports its checkpoint; a worker claim advances exactly one
+          # planner turn. This loop therefore drives the job itself through
+          # the 'work' phase (one leased turn per call, checkpointed by the
+          # worker) and reads the authoritative status through 'prepare'.
+          # Progress is measured by the reported turn counter, never by poll
+          # count: the counter only moves when a turn actually completes, so
+          # an unchanged turn means the job is still queued or leased - it is
+          # NOT a replan, and it must never spend the continuation budget
+          # (2026-12-24: a dispatched repair's prepare burned all 120
+          # continuations in ~30 seconds of hot polling while its phase job
+          # sat queued and the planner never ran a single turn). A genuine
+          # replan restarts the turn counter, so only a turn that DROPS below
+          # the highest turn already accounted marks a new generation and
+          # resets the per-generation count; the archived generation's turns
+          # stay spent. Internal planner continuations are capped per
+          # generation by PARIS_REPAIR_MAX_TURNS, and a hard attempt-wide
+          # ceiling of PARIS_REPAIR_MAX_TURNS x PARIS_REPAIR_MAX_GENERATIONS
+          # still bounds the total real turns one prepare may consume, so a
+          # replan loop terminates. A job whose worker never advances it is
+          # bounded by the repair deadline below, which ends the wait with
+          # the honest deadline verdict instead of a false planner verdict.
           deadline=time.monotonic()+required_int('PARIS_REPAIR_BUDGET_MINUTES',1440)*60
           max_turns=required_int('PARIS_REPAIR_MAX_TURNS',1000)
           max_total_turns=max_turns*required_int('PARIS_REPAIR_MAX_GENERATIONS',10)
+          poll_wait_seconds=15
           generation=1
           generation_turns=0
           total_turns=0
-          last_turn=None
-          while time.monotonic()<deadline:
+          accounted_turn=None
+          enqueued=False
+          def post(payload):
             # A planner continuation can outlive the initial five-minute JWT.
             # Renew authority before every mutation; never replay an ambiguous POST.
             token=fresh_identity()
-            req=urllib.request.Request(os.environ['ADMIN_URL']+'/api/cron/paris-code-repair',data=body,headers={'Authorization':'Bearer '+token,'X-Paris-GitHub-Token':os.environ['GH_TOKEN'],'Content-Type':'application/json'})
+            req=urllib.request.Request(os.environ['ADMIN_URL']+'/api/cron/paris-code-repair',data=json.dumps(payload).encode(),headers={'Authorization':'Bearer '+token,'X-Paris-GitHub-Token':os.environ['GH_TOKEN'],'Content-Type':'application/json'})
             try:
-              result=json.load(urllib.request.urlopen(req,timeout=required_int('PARIS_PREPARE_REQUEST_TIMEOUT_SECONDS',3600)))
+              return json.load(urllib.request.urlopen(req,timeout=required_int('PARIS_PREPARE_REQUEST_TIMEOUT_SECONDS',3600)))
             except urllib.error.HTTPError as error:
               # The Admin route emits a bounded, allow-listed failure code.
               # Preserve the failed mutation without retrying an ambiguous POST.
@@ -414,24 +429,90 @@ jobs:
                 code='PARIS_REPAIR_PHASE_FAILED'
               if error.code == 503 and code in ('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE','PARIS_REPAIR_TURN_EXCEEDS_TIME_BUDGET'):
                 print('PARIS_PREPARE_DEFERRED HTTP 503 '+code+'; checkpoint preserved, waiting before retry',flush=True)
-                time.sleep(60)
-                continue
+                return 'PARIS_PREPARE_DEFERRED'
               print('PARIS_PREPARE_REJECTED HTTP '+str(error.code)+' '+code,flush=True)
               raise
+          result=None
+          while time.monotonic()<deadline:
+            # Drive one durable turn, then read the authoritative status.
+            # The 'work' claim is lease-fenced: if a monitor tick already
+            # holds this job, the claim declines and the status read below
+            # simply observes the turn that worker completes.
+            work=post({'phase':'work','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID'])})
+            if work=='PARIS_PREPARE_DEFERRED':
+              time.sleep(60)
+              continue
+            if isinstance(work,dict) and work.get('status') in ('failed','dead_letter'):
+              raise SystemExit('PARIS repair phase '+work['status']+': '+str(work.get('errorCode') or 'PARIS_REPAIR_PHASE_FAILED'))
+            if isinstance(work,dict) and work.get('status')=='completed' and isinstance(work.get('result'),dict):
+              result=work['result']
+              break
+            if isinstance(work,dict) and work.get('pending') is not True and 'sha' in work and 'baseSha' in work:
+              result=work
+              break
+            if isinstance(work,dict) and work.get('pending') is True:
+              # A pending-shaped response is already a planner receipt; the
+              # provider gate below applies to it exactly as to a status
+              # receipt, and no second call is made for this pass.
+              result=work
+            elif not enqueued:
+              # The first status call also enqueues the durable phase job
+              # for this run; later calls only read it back.
+              result=post({'phase':'prepare','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID'])})
+              enqueued=True
+            else:
+              result=post({'phase':'repair-status','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID']),'repairPhase':'prepare'})
+            if result=='PARIS_PREPARE_DEFERRED':
+              time.sleep(60)
+              continue
+            job=result.get('job') if isinstance(result,dict) else None
+            if isinstance(job,dict):
+              # repair-status wraps the phase job; unwrap it to the same
+              # receipt shape the prepare phase returns directly.
+              if job.get('status')=='completed' and isinstance(job.get('result'),dict):
+                result=job['result']
+                break
+              if job.get('status') in ('failed','dead_letter'):
+                raise SystemExit('PARIS repair phase '+job['status']+': '+str(job.get('error_code') or 'PARIS_REPAIR_PHASE_FAILED'))
+              checkpoint=job.get('checkpoint')
+              result={'pending':True,'queued':True,'turn':checkpoint.get('nextTurn') if isinstance(checkpoint,dict) else 0,'status':job.get('status')}
+            if isinstance(work,dict) and work.get('claimed') is True and work.get('status')=='pending':
+              # The turn this loop just drove is already checkpointed; its
+              # counter is fresher than the status read that raced it.
+              turn=work.get('turn')
+              if isinstance(turn,int) and not isinstance(turn,bool): result={'pending':True,'provider':'internal','turn':turn}
+            if isinstance(work,dict) and work.get('claimed') is True and work.get('status')=='resumed':
+              checkpoint=work.get('checkpoint')
+              if isinstance(checkpoint,dict) and isinstance(checkpoint.get('nextTurn'),int):
+                result={'pending':True,'provider':'internal','turn':checkpoint['nextTurn']}
             if result.get('pending') is True:
               if result.get('provider') not in [None,'internal']:
                 raise SystemExit('PARIS_RETIRED_OR_UNSUPPORTED_PROVIDER_RECEIPT')
               turn=result.get('turn')
-              if isinstance(turn,int) and not isinstance(turn,bool) and last_turn is not None and turn<=last_turn:
-                generation+=1
-                generation_turns=0
-                print('PARIS planner replanned: generation',generation,'begins; per-generation continuation budget reset (attempt continuations so far:',total_turns,'of',max_total_turns,')',flush=True)
-              if isinstance(turn,int) and not isinstance(turn,bool): last_turn=turn
-              generation_turns+=1
-              total_turns+=1
-              if generation_turns>=max_turns+1: raise SystemExit('PARIS planner exceeded its bounded per-generation continuation limit')
-              if total_turns>=max_total_turns+1: raise SystemExit('PARIS planner exceeded its bounded attempt continuation limit')
-              print('Saved PARIS planner turn',result.get('turn'),flush=True)
+              if isinstance(turn,int) and not isinstance(turn,bool):
+                if accounted_turn is None:
+                  generation_turns=turn
+                  total_turns=turn
+                  accounted_turn=turn
+                  print('Saved PARIS planner turn',turn,flush=True)
+                elif turn>accounted_turn:
+                  generation_turns+=turn-accounted_turn
+                  total_turns+=turn-accounted_turn
+                  accounted_turn=turn
+                  print('Saved PARIS planner turn',turn,flush=True)
+                elif turn<accounted_turn:
+                  generation+=1
+                  generation_turns=turn
+                  total_turns+=turn
+                  accounted_turn=turn
+                  print('PARIS planner replanned: generation',generation,'begins; per-generation continuation budget reset (attempt continuations so far:',total_turns,'of',max_total_turns,')',flush=True)
+                if generation_turns>=max_turns+1: raise SystemExit('PARIS planner exceeded its bounded per-generation continuation limit')
+                if total_turns>=max_total_turns+1: raise SystemExit('PARIS planner exceeded its bounded attempt continuation limit')
+              if not (isinstance(work,dict) and work.get('claimed') is True and work.get('status') in ('pending','resumed')):
+                # No turn was driven by this pass (the job is queued behind
+                # another worker or not yet claimable). Wait for the worker
+                # instead of hot-polling the status route.
+                time.sleep(poll_wait_seconds)
               continue
             break
           else:

@@ -5,6 +5,7 @@ import { getErrorContext, normalizeError } from '@/lib/errors/normalize-error';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
+import { derivePushScope } from '@/lib/notifications/push-scope';
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
@@ -39,12 +40,24 @@ async function _POST(request: NextRequest) {
       );
     }
 
+    // Stamp the registering app server-side (same rule as the PWA alert
+    // registration path). This route previously saved no app at all, so
+    // every device that registered here was left app='unknown' and was
+    // silently excluded from every app-scoped alert send.
+    const registration = derivePushScope(
+      request.headers.get('origin'),
+      request.headers.get('referer'),
+    );
     const { error } = await supabase.from('push_subscriptions').upsert(
       {
         user_id: user.id,
         endpoint: subscription.endpoint,
         p256dh: subscription.keys?.p256dh ?? null,
         auth: subscription.keys?.auth ?? null,
+        active: true,
+        app: registration.app,
+        origin: registration.origin,
+        scope: registration.scope,
         updated_at: new Date().toISOString(),
       },
       { onConflict: 'user_id,endpoint' },

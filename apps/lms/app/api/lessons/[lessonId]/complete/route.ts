@@ -21,6 +21,12 @@ import { hasRequiredManufacturingSimulation } from '@/lib/lms/manufacturing-simu
 import { checkRequiredLessonWork, reportCourseBlockToParis } from '@/lib/lms/lesson-requirements';
 import { decideSeatTimeGate } from '@/lib/lms/seat-time-policy';
 import { checkBookkeepingFinalPrerequisites } from '@/lib/lms/bookkeeping-final-prerequisites';
+import {
+  effectiveRequiredWatchPercent,
+  isSecondsEvidenceEffectivelyComplete,
+  isVideoEffectivelyComplete,
+  lessonDurationSeconds,
+} from '@/lib/lms/video-completion';
 
 export const runtime = 'nodejs';
 export const maxDuration = 60;
@@ -211,27 +217,80 @@ async function _POST(request: NextRequest, { params }: { params: Promise<{ lesso
     );
     const hasRequiredVideo = Boolean(lesson.video_url && (timeline || interactiveVideo));
     if (hasRequiredVideo) {
-      const { data: videoProgress, error: videoProgressError } = await db
-        .from('learner_video_progress')
-        .select('progress_percent,completed')
-        .eq('user_id', user.id)
-        .eq('course_id', lesson.course_id)
-        .eq('lesson_id', lessonId)
-        .maybeSingle();
+      const [{ data: videoProgress, error: videoProgressError }, { data: lessonProgress }] =
+        await Promise.all([
+          db
+            .from('learner_video_progress')
+            .select('progress_percent,completed,last_position_seconds')
+            .eq('user_id', user.id)
+            .eq('course_id', lesson.course_id)
+            .eq('lesson_id', lessonId)
+            .maybeSingle(),
+          db
+            .from('lesson_progress')
+            .select('progress_percent,progress_seconds')
+            .eq('user_id', user.id)
+            .eq('lesson_id', lessonId)
+            .maybeSingle(),
+        ]);
       if (videoProgressError) throw videoProgressError;
-      if (
-        !videoProgress ||
-        Number(videoProgress.progress_percent ?? 0) < requiredWatchPercent ||
-        videoProgress.completed !== true
-      ) {
+      // Owner ruling (Dec 24, 2026): a lesson watched effectively in full
+      // counts COMPLETE. Two evidence sources exist and can disagree (the
+      // exhibit: lesson_progress at 99% / 340.9 of 342.4 seconds while
+      // learner_video_progress read 0%), so the gate accepts either —
+      // percent evidence against the ruling threshold, or watched seconds
+      // reaching 98% of the real duration (lib/lms/video-completion.ts).
+      // The player's own `completed` flag, which only flips when every
+      // in-video check question is attempted, is sufficient but no longer
+      // necessary. Standalone quiz/checkpoint/exam lessons still require
+      // a passing score (gate above), and the workbook/simulation/
+      // required-work/OJT/competency gates are unchanged.
+      const durationSeconds = lessonDurationSeconds(contentJson);
+      const percentEvidence = isVideoEffectivelyComplete(
+        videoProgress?.progress_percent,
+        requiredWatchPercent,
+      );
+      const secondsEvidence = isSecondsEvidenceEffectivelyComplete(
+        lessonProgress?.progress_seconds,
+        durationSeconds,
+      );
+      if (videoProgress?.completed !== true && !percentEvidence && !secondsEvidence) {
         return NextResponse.json(
           {
-            error: `Complete the interactive video and every required checkpoint before finishing this lesson.`,
+            error: `Watch the lesson video through to the end before finishing this lesson.`,
             code: 'INTERACTIVE_VIDEO_INCOMPLETE',
-            requiredWatchPercent,
-            actualWatchPercent: Number(videoProgress?.progress_percent ?? 0),
+            requiredWatchPercent: effectiveRequiredWatchPercent(requiredWatchPercent),
+            actualWatchPercent: Math.max(
+              Number(videoProgress?.progress_percent ?? 0),
+              Number(lessonProgress?.progress_percent ?? 0),
+            ),
           },
           { status: 403 },
+        );
+      }
+      if (videoProgress?.completed !== true) {
+        // The system recomputes the record itself: the watch evidence met
+        // the threshold, so the stored row is brought into agreement with
+        // it (same rule as public.recompute_lesson_effective_completions()).
+        const repairedPercent = Math.max(
+          Number(videoProgress?.progress_percent ?? 0),
+          Number(lessonProgress?.progress_percent ?? 0),
+        );
+        const repairedPosition = Math.max(
+          Number(videoProgress?.last_position_seconds ?? 0),
+          Number(lessonProgress?.progress_seconds ?? 0),
+        );
+        await db.from('learner_video_progress').upsert(
+          {
+            user_id: user.id,
+            course_id: lesson.course_id,
+            lesson_id: lessonId,
+            progress_percent: repairedPercent,
+            last_position_seconds: repairedPosition,
+            completed: true,
+            completed_at: new Date().toISOString(),
+          },
+          { onConflict: 'user_id,lesson_id' },
         );
       }
     }

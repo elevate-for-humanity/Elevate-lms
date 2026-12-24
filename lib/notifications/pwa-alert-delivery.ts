@@ -12,14 +12,16 @@ export async function processPwaAlerts() {
   const publicKey = config.VAPID_PUBLIC_KEY || process.env.VAPID_PUBLIC_KEY,
     privateKey = config.VAPID_PRIVATE_KEY || process.env.VAPID_PRIVATE_KEY;
   if (!publicKey || !privateKey) return { configured: false, accepted: 0, review: 0 };
-  const { data: rows, error } = await db.rpc('claim_pwa_alert_deliveries', { batch_size: 4 });
+  const { data: rows, error } = await db.rpc('claim_pwa_alert_deliveries', { batch_size: 20 });
   if (error) throw Error('PWA delivery claim unavailable');
   let accepted = 0,
     review = 0;
   await Promise.all(
     (rows || []).map(async (row: any) => {
       let state = 'skipped',
-        acceptedDevices = 0;
+        acceptedDevices = 0,
+        resolution: string | null =
+          'No eligible app-scoped device was available when this alert was claimed.';
       try {
         const { data: notification, error: noticeError } = await db
           .from('notifications')
@@ -92,15 +94,38 @@ export async function processPwaAlerts() {
             : results.some((r) => r.status === 'rejected')
               ? 'review_required'
               : 'accepted';
+          resolution =
+            state === 'accepted'
+              ? `Push provider accepted delivery on ${acceptedDevices} device(s).`
+              : state === 'review_required'
+                ? 'Push provider rejected the send or its outcome is uncertain — held for review, not resent.'
+                : 'Every eligible device endpoint was filtered out as not a push endpoint.';
+        } else {
+          // No app-scoped device: distinguish "no device at all" from the
+          // legacy case — subscriptions registered before app scoping
+          // (app='unknown') can never match a scoped send and the device
+          // must re-register. Either way the reason is recorded, never
+          // a silent skip.
+          const { count: anyActive } = await db
+            .from('push_subscriptions')
+            .select('id', { count: 'exact', head: true })
+            .eq('user_id', row.user_id)
+            .eq('active', true);
+          resolution = anyActive
+            ? 'Recipient has active device(s) but none registered for this alert’s apps (legacy unscoped or other-app registration) — device must re-register.'
+            : 'Recipient has no active push device registered.';
         }
       } catch {
         state = 'review_required';
+        resolution =
+          'Push delivery failed or its outcome is uncertain — held for review, not resent.';
       }
       const { error: saveError } = await db
         .from('pwa_alert_deliveries')
         .update({
           status: state,
           accepted_devices: acceptedDevices,
+          resolution,
           finished_at: new Date().toISOString(),
         })
         .eq('notification_id', row.notification_id)

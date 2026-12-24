@@ -334,7 +334,17 @@ export async function storeInboundCommunicationEmail(
     try {
       const target = resolveGmailCopyTarget(gmailCopyMailboxes);
       const alreadyInGmail = isGmailCopy(parsed.headers) || senderEmail.toLowerCase() === target.toLowerCase();
-      if (!alreadyInGmail) {
+      if (alreadyInGmail) {
+        // This skip was silent until Dec 24, 2026, which made a skipped
+        // copy indistinguishable from a copy path that never ran at all
+        // (the #3472 diagnosis had to prove a negative from email_logs).
+        // Every copy decision now leaves a trace.
+        logger.info('[Interoffice Gmail Copy] Copy skipped — message already in Gmail', {
+          eventId: parsed.eventId,
+          target,
+          mailboxes: gmailCopyMailboxes,
+        });
+      } else {
         const attachmentNames = parsed.attachments.map((file) => safeAttachmentName(file.name)).filter(Boolean);
         const copyText = [
           'Interoffice copy — this email was delivered to Elevate interoffice mail and copied to Gmail.',
@@ -362,6 +372,12 @@ export async function storeInboundCommunicationEmail(
             target,
             mailboxes: gmailCopyMailboxes,
             error: result.error,
+          });
+        } else {
+          logger.info('[Interoffice Gmail Copy] Copy sent', {
+            eventId: parsed.eventId,
+            target,
+            mailboxes: gmailCopyMailboxes,
           });
         }
       }

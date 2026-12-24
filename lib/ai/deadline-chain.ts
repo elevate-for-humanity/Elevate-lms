@@ -144,7 +144,7 @@ export const AI_ROUTE_DEADLINE_CHAIN: readonly AiRouteDeadlineEntry[] = [
     route: 'apps/marketing/app/api/apps/website-builder/ai-generate/route.ts',
     job: 'generation', maxDurationSeconds: 300, deadlineMs: LONG_JOB_DEADLINE_MS,
     disposition: 'aligned',
-    note: 'GENERATION_DEADLINE_MS is 285_000 in lib/website-builder/generation-response.ts. The synchronous path serves briefs that fit the window; oversize generations start a durable job here (async: true -> 202) and complete through the jobs route above — never by raising this deadline.',
+    note: 'GENERATION_DEADLINE_MS in lib/website-builder/generation-response.ts consumes LONG_JOB_DEADLINE_MS from this module — no local literal. The synchronous path serves briefs that fit the window; oversize generations start a durable job here (async: true -> 202) and complete through the jobs route above — never by raising this deadline.',
   },
   // ── Background paths: the job cannot fit a request window ─────────────
   {

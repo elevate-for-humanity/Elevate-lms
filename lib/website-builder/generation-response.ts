@@ -1,3 +1,5 @@
+import { LONG_JOB_DEADLINE_MS } from '@/lib/ai/deadline-chain';
+
 /** Keep the HTTP response active while the owned model generates a validated draft.
  * Opt-in preserves the JSON contract for existing API consumers. Audit the inner
  * operation, so the recorded status is the commit result, not the stream's 200.
@@ -16,7 +18,7 @@ export const GENERATION_MEDIA_TYPE = 'application/x-ndjson';
  * cannot finish inside one HTTP request; that case needs asynchronous
  * generation, not a larger constant.
  */
-export const GENERATION_DEADLINE_MS = 285_000;
+export const GENERATION_DEADLINE_MS = LONG_JOB_DEADLINE_MS;
 
 export function generationResponse(
   request: Request,

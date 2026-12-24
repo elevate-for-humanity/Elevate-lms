@@ -52,6 +52,13 @@ describe('AI route deadline chain', () => {
         const engineer = read('lib/devstudio/paris-code-engineer.ts');
         expect(engineer).toContain('LONG_JOB_DEADLINE_MS');
         expect(engineer).not.toContain('285_000');
+      } else if (entry.route.endsWith('website-builder/ai-generate/route.ts')) {
+        // The generation deadline lives in the response wrapper the
+        // route delegates to — and it consumes the shared constant,
+        // not a literal.
+        const wrapper = read('lib/website-builder/generation-response.ts');
+        expect(wrapper).toContain('LONG_JOB_DEADLINE_MS');
+        expect(wrapper).not.toContain('285_000');
       } else {
         expect(
           source.includes('longJobDeadlineSignal') || source.includes('LONG_JOB_DEADLINE_MS'),
@@ -88,14 +95,21 @@ describe('AI route deadline chain', () => {
     }
   });
 
-  it('documents the website generator chain as landing with its own fix branch', () => {
+  it('documents the website generator chain after its fix landed (Dec 24, 2026)', () => {
     const generator = AI_ROUTE_DEADLINE_CHAIN.find((entry) =>
       entry.route.endsWith('website-builder/ai-generate/route.ts'),
     );
-    expect(generator?.disposition).toBe('lands-with-generator-fix');
+    expect(generator?.disposition).toBe('aligned');
     expect(generator?.deadlineMs).toBe(LONG_JOB_DEADLINE_MS);
     expect(generator?.maxDurationSeconds).toBe(LONG_JOB_MAX_DURATION_SECONDS);
     expect(maxDurationOf(read(generator!.route))).toBe(300);
+    // The oversize path the fix added: a durable job advanced through
+    // the jobs route on the background path, never a bigger constant.
+    const jobs = AI_ROUTE_DEADLINE_CHAIN.find((entry) =>
+      entry.route.endsWith('website-builder/ai-generate/jobs/[jobId]/route.ts'),
+    );
+    expect(jobs?.disposition).toBe('background');
+    expect(jobs?.job).toBe('generation');
   });
 
   it('names the background paths instead of stretching their request windows', () => {

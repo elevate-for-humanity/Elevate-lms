@@ -609,28 +609,6 @@
     "payer_rule": "always_student"
   },
   {
-    "partner_name": "Milady",
-    "title": "Milady Online: Barbering Theory",
-    "description": "Supplemental barbering theory content from Milady, the industry-standard textbook publisher for cosmetology and barbering.",
-    "external_url": "https://www.miladypro.com/",
-    "credential_type": "Textbook / Theory Supplement",
-    "credential_name": "Milady Barbering Theory",
-    "duration_display": "Self-paced",
-    "is_required": false,
-    "manual_completion_enabled": true,
-    "opens_in_new_tab": true,
-    "sort_order": 120,
-    "program_slugs": [],
-    "elevate_fee_cents": 14900,
-    "fee_label": "Elevate Program Support Fee",
-    "support_included": [
-      "Theory study support",
-      "State board prep coaching",
-      "Completion tracking"
-    ],
-    "payer_rule": "always_student"
-  },
-  {
     "partner_name": "Amazon Web Services",
     "title": "AWS Cloud Practitioner Essentials",
     "description": "Learn AWS Cloud concepts, core services, security, architecture, pricing, and support. Prepares for the AWS Certified Cloud Practitioner exam.",

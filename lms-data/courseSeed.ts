@@ -6,11 +6,11 @@ export type SeedContentType = 'video' | 'pdf' | 'scorm' | 'quiz' | 'reflection' 
 export interface LessonSeed {
   title: string;
   contentType: SeedContentType;
-  // For now we leave URLs null; once you have real links (HSI, Milady, etc.),
+  // For now we leave URLs null; once you have real links (HSI, etc.),
   // you can paste them here and re-run the seed.
   contentUrl?: string | null;
   durationMinutes?: number | null;
-  partnerTag?: string; // "HSI", "Milady", "CareerSafe", "Certiport", "NationalDrug", "IRS-VITA", etc.
+  partnerTag?: string; // "HSI", "CareerSafe", "Certiport", "NationalDrug", "IRS-VITA", etc.
 }
 
 export interface ModuleSeed {
@@ -124,7 +124,7 @@ export const programSeeds: ProgramSeed[] = [
     name: 'Barber Apprenticeship',
     category: 'beauty',
     description:
-      'Milady-style barber theory plus in-shop apprenticeship hours and business skills.',
+      'Prestige Elevation barber theory plus in-shop apprenticeship hours and business skills.',
     modules: [
       {
         title: 'Barber Shop Orientation & JRI Prep',
@@ -145,25 +145,25 @@ export const programSeeds: ProgramSeed[] = [
         ],
       },
       {
-        title: 'Core Barber Theory (Milady RISE)',
+        title: 'Core Barber Theory',
         orderIndex: 2,
         lessons: [
           {
             title: 'Sanitation, Disinfection & Safety',
             contentType: 'link',
-            partnerTag: 'Milady',
+            partnerTag: 'Elevate',
             durationMinutes: 30,
           },
           {
             title: 'Hair & Scalp Structure Basics',
             contentType: 'link',
-            partnerTag: 'Milady',
+            partnerTag: 'Elevate',
             durationMinutes: 30,
           },
           {
             title: 'Cutting Fundamentals & Tools',
             contentType: 'link',
-            partnerTag: 'Milady',
+            partnerTag: 'Elevate',
             durationMinutes: 30,
           },
         ],
@@ -784,9 +784,9 @@ export const programSeeds: ProgramSeed[] = [
             durationMinutes: 15,
           },
           {
-            title: 'Sanitation, Disinfection & Safety (Milady)',
+            title: 'Sanitation, Disinfection & Safety',
             contentType: 'link',
-            partnerTag: 'Milady',
+            partnerTag: 'Elevate',
             durationMinutes: 30,
           },
         ],
@@ -810,9 +810,9 @@ export const programSeeds: ProgramSeed[] = [
             durationMinutes: 15,
           },
           {
-            title: 'Sanitation & Safety (Milady)',
+            title: 'Sanitation & Safety',
             contentType: 'link',
-            partnerTag: 'Milady',
+            partnerTag: 'Elevate',
             durationMinutes: 30,
           },
         ],

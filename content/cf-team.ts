@@ -26,7 +26,7 @@ export const teamMembers: TeamMember[] = [
     name: 'Jozanna George',
     title: 'Director of Enrollment & Beauty Industry Programs',
     headshotSrc: '/images/jozanna-george.jpg',
-    bio: 'Jozanna George is a multi-licensed beauty professional holding an Indiana Nail Technician License, Nail Instructor License, and Esthetician License. She oversees the nail program at Textures Institute of Cosmetology and manages all enrollment operations for Elevate for Humanity. Jozanna is responsible for student admissions, intake documentation, enrollment agreements, and onboarding for all programs. She coordinates Elevate\'s beauty industry programs — including Cosmetology Apprenticeship, Nail Technician Apprenticeship, Esthetician, Barber Apprenticeship, and Beauty Career Educator — and manages relationships with beauty program holder partners and Milady curriculum delivery.',
+    bio: 'Jozanna George is a multi-licensed beauty professional holding an Indiana Nail Technician License, Nail Instructor License, and Esthetician License. She oversees the nail program at Textures Institute of Cosmetology and manages all enrollment operations for Elevate for Humanity. Jozanna is responsible for student admissions, intake documentation, enrollment agreements, and onboarding for all programs. She coordinates Elevate\'s beauty industry programs — including Cosmetology Apprenticeship, Nail Technician Apprenticeship, Esthetician, Barber Apprenticeship, and Beauty Career Educator — and manages relationships with beauty program holder partners and Prestige Elevation curriculum delivery.',
   },
   {
     slug: 'leslie-wafford',

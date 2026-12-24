@@ -270,7 +270,7 @@ export const COSMETOLOGY: ProgramSchema = {
   // ─── Content model ──────────────────────────────────────────────
   deliveryModel: 'partner',
   deliveryModelDetail: 'hybrid',
-  partnerProvider: 'milady',
+  partnerProvider: 'elevate-lms',
   fundingOptions: ['self_pay'],
   funding: {
     fssa_eligible: false,
@@ -282,13 +282,12 @@ export const COSMETOLOGY: ProgramSchema = {
   enrollmentType: 'internal',
   partnerCourses: [
     {
-      courseId: 'milady-cosmetology',
-      label: 'Milady Standard Cosmetology',
-      partnerName: 'Milady/Cengage',
+      courseId: 'prestige-elevation-cosmetology-curriculum',
+      label: 'Prestige Elevation Cosmetology Curriculum',
+      partnerName: 'Elevate for Humanity',
       credentialIssued: 'Cosmetology Certificate',
       duration: '154 registered RTI hours; curriculum assigned by Elevate',
       required: true,
-      enrollmentUrl: 'https://www.milady.com/cosmetology',
     },
   ],
   microCourses: [

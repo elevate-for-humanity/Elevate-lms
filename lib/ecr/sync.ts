@@ -88,10 +88,6 @@ export async function syncStudentProgress(studentId: string): Promise<ECRRecord 
   };
 }
 
-/** @deprecated Use syncStudentProgress */
-/** @deprecated Use syncStudentProgress */
-export const syncStudentMiladyProgress = syncStudentProgress;
-
 /**
  * Sync all active students.
  */

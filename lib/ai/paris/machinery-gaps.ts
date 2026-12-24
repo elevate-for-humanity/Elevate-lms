@@ -256,6 +256,8 @@ export interface MachineryGapRecord {
   blocked_count: number;
   status: string;
   build_repair_id: string | null;
+  evidence: Record<string, unknown>;
+  detection_count: number;
   last_detected_at: string;
   [key: string]: unknown;
 }

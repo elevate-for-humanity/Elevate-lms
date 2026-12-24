@@ -7,6 +7,10 @@ import {
   storedLicensedMediaMetadata,
 } from '@/lib/media/licensed-course-media';
 
+import {
+  isServerLicensedProvider,
+  serverLicenseEvidence,
+} from '@/lib/studio/media-acquisition/license-record';
 import { buildSceneAssignments } from '../instructional/scene-assignments';
 import { selectApprovedAcquisitionMatches } from '../instructional/acquisition-selection';
 import { requestMediaDependency } from '../worker/request-media-dependency';
@@ -27,6 +31,12 @@ function evidenceUrl(value: unknown): string | undefined {
 
 /** A terms page alone is not proof that a particular item was licensed. */
 export function observedLicenseEvidence(entitlement: RecordLike): string | undefined {
+  // Server-side API acquisition carries its own evidence of equal rigor:
+  // the provider's captured per-item license record, validated against this
+  // row (provider + item ID + capture time + canonical provider domain).
+  if (entitlement.provider !== 'envato' && isServerLicensedProvider(entitlement.provider)) {
+    return serverLicenseEvidence(entitlement);
+  }
   const metadata = firstRecord(entitlement.metadata);
   const terms = evidenceUrl(metadata.licenseTermsUrl);
   for (const value of [entitlement.license_document_url, metadata.license_evidence_url, metadata.licenseEvidenceUrl]) {
@@ -48,8 +58,13 @@ export function observedLicenseEvidence(entitlement: RecordLike): string | undef
 }
 
 export function hasCourseLicense(entitlement: RecordLike, courseId: string): boolean {
-  return entitlement.provider === 'envato' && Boolean(String(entitlement.provider_item_id ?? '').trim()) &&
-    licensedMediaBelongsToCourse(entitlement.metadata, courseId) && Boolean(observedLicenseEvidence(entitlement));
+  if (!String(entitlement.provider_item_id ?? '').trim()) return false;
+  if (!licensedMediaBelongsToCourse(entitlement.metadata, courseId)) return false;
+  if (entitlement.provider === 'envato') return Boolean(observedLicenseEvidence(entitlement));
+  // A server-acquired asset is licensed for the course only when its
+  // captured provider record validates against this exact entitlement row.
+  if (isServerLicensedProvider(entitlement.provider)) return Boolean(serverLicenseEvidence(entitlement));
+  return false;
 }
 
 export function canAutoApproveLicensedMediaMatch(match: RecordLike, courseId: string): boolean {

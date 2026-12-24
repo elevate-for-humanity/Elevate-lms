@@ -4,6 +4,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { requireAdminClient } from '@/lib/supabase/admin';
 import { resolvePublishedTenantFromRequest } from '@/lib/tenant/resolve-public-tenant';
+import { notifyTenantSiteLead } from '@/lib/hub-operator/notifications';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
@@ -76,6 +77,19 @@ export async function POST(request: NextRequest) {
       status: 'new',
     });
     if (error) return NextResponse.json({ error: 'Could not send message' }, { status: 500 });
+    const { data: site } = await db
+      .from('user_websites')
+      .select('site_name')
+      .eq('id', tenant.websiteId)
+      .maybeSingle();
+    await notifyTenantSiteLead(db, {
+      websiteId: tenant.websiteId,
+      ownerUserId: tenant.ownerUserId,
+      siteName: site?.site_name ?? null,
+      leadName: name,
+      leadEmail: email,
+      sourcePath: path,
+    });
   }
 
   await db.from('tenant_site_events').insert({

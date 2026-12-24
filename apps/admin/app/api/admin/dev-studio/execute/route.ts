@@ -3,6 +3,7 @@ import { apiRequireDevStudio } from '@/lib/devstudio/api-auth';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import { aiChat } from '@/lib/ai/ai-service';
+import { longJobDeadlineSignal } from '@/lib/ai/deadline-chain';
 import { canAgentUseTool, getAITool, getAIToolCatalogForPrompt, listAIToolsForAgent, type AIAgentId } from '@/lib/ai/tools/registry';
 import { planAIToolFromCommand } from '@/lib/ai/tools/planner';
 import { executeRegisteredAITool } from '@/lib/ai/tools/executor';
@@ -10,7 +11,7 @@ import { logger } from '@/lib/logger';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 120;
+export const maxDuration = 300;
 
 type PlannedCommand = {
   tool: string | null;
@@ -96,6 +97,7 @@ async function classifyCommand(command: string, agent: AIAgentId): Promise<Plann
   const toolCatalog = unifiedToolCatalog();
   const result = await aiChat({
     providerPolicy: 'owned-only',
+    signal: longJobDeadlineSignal(),
     messages: [
       {
         role: 'system',
@@ -221,6 +223,7 @@ export async function POST(request: NextRequest) {
           } else {
             const answer = await aiChat({
               providerPolicy: 'owned-only',
+              signal: longJobDeadlineSignal(),
               messages: [
                 {
                   role: 'system',

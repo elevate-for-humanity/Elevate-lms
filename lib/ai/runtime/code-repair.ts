@@ -360,12 +360,18 @@ export async function enqueueParisRepair({actorId,goal,candidate,fingerprint,sou
   // same source failure (owner cure, Dec 23, 2026): reuse the oldest
   // live receipt; when only failed generations exist, fall through and
   // admit a fresh generation under a generation-scoped fingerprint.
+  // Filter non-'failed' FIRST (review follow-up, Dec 24, 2026): reading
+  // the oldest 25 generations unfiltered let 25+ failed generations hide
+  // a live receipt beyond the window and admit a duplicate.
   const prior=await db.from('paris_code_repairs').select('id,status').eq('source_job_id',sourceJobId)
-   .order('created_at',{ascending:true}).limit(25);
+   .neq('status','failed').order('created_at',{ascending:true}).limit(1);
   if(prior.error)throw prior.error;
-  const original=(prior.data??[]).find((row:any)=>row.status!=='failed');
+  const original=(prior.data??[])[0];
   if(original?.id)return {id:original.id};
-  const failed=[...(prior.data??[])].reverse().find((row:any)=>row.status==='failed');
+  const failedPrior=await db.from('paris_code_repairs').select('id').eq('source_job_id',sourceJobId)
+   .eq('status','failed').order('created_at',{ascending:false}).limit(1);
+  if(failedPrior.error)throw failedPrior.error;
+  const failed=(failedPrior.data??[])[0];
   if(failed?.id)generationFingerprint=`course:${sourceJobId}:quality:re:${String(failed.id).slice(0,8)}`;
  }
  // Dedup (2026-12-10): no explicit fingerprint and no source job used to

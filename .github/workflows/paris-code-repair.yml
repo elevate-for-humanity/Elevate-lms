@@ -33,6 +33,18 @@ permissions:
   contents: read
   id-token: write
   actions: write
+# Tick-flood cure (Dec 24, 2026): this workflow triggers on the completion
+# of 14 other workflows plus a 10-minute schedule, and every trigger used
+# to mint a durable queued run — 503 sat queued at once, almost all of them
+# monitor ticks that could only ever coalesce at the job level. A
+# workflow-level concurrency group caps monitor runs at one in progress +
+# one pending (a newer trigger supersedes the pending one instead of
+# queueing behind it), so tick dispatch can no longer outrun the drain.
+# Explicit repair dispatches key their own group by repair_id and are
+# never coalesced away.
+concurrency:
+  group: paris-code-repair-${{ inputs.repair_id || 'monitor' }}
+  cancel-in-progress: false
 # PARIS operational controls are explicitly configured in repository variables.
 env:
   PARIS_ADMIN_ORIGIN: ${{ vars.PARIS_ADMIN_ORIGIN }}

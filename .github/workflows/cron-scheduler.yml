@@ -26,6 +26,7 @@ on:
           - lesson-pace-check
           - ai-operator
           - agent-queue-drain
+          - ai-lanes-drain
           - enrollment-automation
           - stale-applications
           - program-holder-payouts
@@ -180,16 +181,39 @@ jobs:
             github.event.inputs.job == 'workflow-event-processor'
          || github.event.inputs.job == 'workflow-schedule-processor'
          || github.event.inputs.job == 'ai-operator'
+         || github.event.inputs.job == 'ai-lanes-drain'
          || github.event.inputs.job == 'video-render-queue'
          || github.event.inputs.job == 'course-builder-queue'
          || github.event.inputs.job == 'program-holder-payouts'
          || github.event.inputs.job == 'process-billing-fulfillment'
          ))
     steps:
-      # Agent queue drain is NOT a step here anymore: the queue is
-      # event-driven — an ai_tasks insert fires the drain immediately
-      # (in-process trigger + database trigger, migration 20261213180000).
-      # The by-hand path is the selected-agent-drain workflow_dispatch job.
+      # Agent queue drains ARE steps here again (restored Dec 23, 2026
+      # on Elizabeth's order). The queue is event-driven FIRST — an
+      # ai_tasks insert fires the drain immediately (in-process trigger
+      # + database trigger, migrations 20261213180000 + 20261223070000)
+      # — and this 5-minute sweep is the clock backstop IN ADDITION TO
+      # the insert trigger, not instead of it. The insert-only design
+      # shipped Dec 14, 2026 (355e22c7/2216ce07/8899db5f) removed this
+      # clock; LIZZY then went silent for nine days when no producer
+      # inserted work, and the ai-lanes-drain route — which describes
+      # itself as running every 5 minutes via this job — was never
+      # registered here at all. Both drain routes are swept below.
+      # The by-hand path remains the selected-agent-drain
+      # workflow_dispatch job (strict receipt verification).
+      - name: Agent queue drain sweep (Lizzy, ELLIE/ZORA lanes, unified, stale recovery)
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/agent-queue-drain" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 55 || echo "::warning::agent-queue-drain sweep failed"
+
+      - name: AI lanes drain sweep (ZORA producer, ELLIE/LIZZY/ZORA lane queues, LIZZY feed health)
+        run: |
+          curl -sf -X GET "$ADMIN_URL/api/cron/ai-lanes-drain" \
+            -H "Authorization: Bearer $CRON_SECRET" \
+            -H "Content-Type: application/json" \
+            --max-time 300 || echo "::warning::ai-lanes-drain sweep failed"
 
       # Notification Queue Worker is the single canonical POST processor.
       # GET /process-notifications only reads statistics and must never be

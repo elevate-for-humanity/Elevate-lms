@@ -45,6 +45,13 @@ const ELEVATE_PUBLIC_HOSTS = new Set([
   'portal.elevateforhumanity.org',
   'store.elevateforhumanity.org',
   'testing.elevateforhumanity.org',
+  // Supersonic Fast Cash is a first-party Elevate business whose site is
+  // the main app's tax section (owner model: her businesses live on the
+  // Elevate platform). Its domain must serve the real marketing routes
+  // (/tax, /tax-prep, /tax-software) — without this entry the host falls
+  // into the custom-tenant path and serves the generic tenant shell.
+  'supersonicfastcash.org',
+  'www.supersonicfastcash.org',
 ]);
 
 const DEPLOYMENT_HOST_SUFFIXES = ['.northflank.app', '.run.app'] as const;

@@ -136,7 +136,7 @@ export async function generateTppOverviewPdf(): Promise<Uint8Array> {
    'individuals across Marion County and surrounding communities. Our model combines hands-on credential',
    'training, wraparound supportive services, and direct employer connections to achieve sustainable',
    'employment outcomes. We are an Indiana ETPL-listed provider, DOL Registered Apprenticeship Sponsor',
-   '(RAPIDS: 2025-IN-132301), ByBlack certified, Certiport CATC, CareerSafe OSHA provider,
+   '(RAPIDS: 2025-IN-132301), ByBlack certified, Certiport CATC, CareerSafe OSHA provider',
    'NRF Rise Up provider, Job Ready Indy approved, WorkOne partner, and EmployIndy partner.',
   ].forEach((l, i) => t(l, ML + 10, y - 18 - i * 10.5, reg, 8, BLACK));
   y -= 100; y -= 6;

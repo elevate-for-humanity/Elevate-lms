@@ -83,6 +83,7 @@ temp/
 !netlify/lib/secrets-standalone.ts
 !scripts/seed-app-secrets.sh
 !supabase/migrations/*app_secrets*
+!lib/connections/secret-store.ts
 *private*
 *.cert
 *.p12

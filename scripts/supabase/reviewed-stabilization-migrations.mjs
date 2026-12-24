@@ -455,6 +455,7 @@ const dec24GateTrainLateMigrations = Object.freeze([
   Object.freeze({version:'20261224140000',name:'drop_milady_provisioning_queue',sha256:'3e41a78574c0d9939b2fa1e59dc9ef11e4f107e7d4301d5e1aba08dc1a5e3d42'}),
   Object.freeze({version:'20261224150000',name:'paris_machinery_gaps',sha256:'86bd638971824dbcd5cd5b17c31846fe47435ef93d190f33f780a313cec580b6'}),
   Object.freeze({version:'20261224160000',name:'milady_columns_retirement',sha256:'827a1fd8bc2140a00cba9c7badaef9c080f4c9595f44515860f0dbdd20eba297'}),
+  Object.freeze({version:'20261224170000',name:'ci_schema_contract_repairs',sha256:'fced822953109df1502fa7e033298cbb1ba47b673389d0d93c5ea400773015f3'}),
 ]);
 
 export const reviewedMigrations = Object.freeze([

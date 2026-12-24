@@ -22,7 +22,7 @@ const {build} = require('@bubblewrap/cli/dist/lib/cmds/build.js');
 const config = new core.Config(process.env.JDK_PATH, process.env.ANDROID_SDK_PATH);
 const log = new core.ConsoleLog('build');
 const prompt = {
-  printMessage: (m) => console.log('[bw]', m),
+  printMessage: (m) => console.info('[bw]', m),
   promptConfirm: async () => true,
   promptInput: async () => '1.0.0',
   promptPassword: async () => {
@@ -34,6 +34,6 @@ build(config, {
   manifest: path.join(workDir, 'twa-manifest.json'),
   directory: workDir,
 }, log, prompt).then(
-  (ok) => { console.log('BUILD_RESULT', ok); process.exit(ok ? 0 : 1); },
+  (ok) => { console.info('BUILD_RESULT', ok); process.exit(ok ? 0 : 1); },
   (err) => { console.error('BUILD_ERROR', err); process.exit(2); },
 );

@@ -1,0 +1,130 @@
+import 'server-only';
+
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { getInvictaAccess } from './access';
+import { INVICTA_APP_SLUG } from './plans';
+import {
+  INVICTA_CREDIT_COSTS,
+  type InvictaCreditOperation,
+} from './credit-policy';
+
+export type InvictaJobGateResult =
+  | {
+      allowed: true;
+      /** Credits debited for this job (0 for admins, who are not metered). */
+      charged: number;
+      balance: number | null;
+      isTrial: boolean;
+      // The repo tsconfig runs with strictNullChecks off, which disables
+      // discriminant narrowing — the denial fields are declared as
+      // always-undefined on the success variant so call sites can read
+      // them off the union directly.
+      reason?: undefined;
+      error?: undefined;
+      upgradeUrl?: string;
+    }
+  | {
+      allowed: false;
+      charged: 0;
+      balance: number | null;
+      isTrial: boolean;
+      reason:
+        | 'subscription_required'
+        | 'trial_expired'
+        | 'inactive'
+        | 'billing_verification_unavailable'
+        | 'insufficient_credits'
+        | 'credit_service_unavailable';
+      error: string;
+      upgradeUrl?: string;
+    };
+
+/**
+ * THE enforcement point for Invicta work. Dev Studio / PARIS job creation
+ * calls this before any run is created:
+ *
+ *  1. Entitlement — the caller must hold an active paid Invicta
+ *     subscription or an unexpired trial (an expired trial has already
+ *     been transitioned to trial_expired by the shared sync, so the
+ *     shutoff is enforced here, not by convention).
+ *  2. Metering — the job's credit cost is debited through the
+ *     consume_app_credits RPC, which row-locks the wallet and writes the
+ *     ledger row in the same transaction. Insufficient balance denies
+ *     the job before any work runs. Unmetered work is the defect this
+ *     gate exists to close.
+ *
+ * Platform admins bypass metering (they operate the platform itself),
+ * mirroring the Website Builder trial gate.
+ */
+export async function authorizeInvictaStudioJob(
+  db: SupabaseClient<any>,
+  userId: string,
+  operation: InvictaCreditOperation = 'studio_job',
+): Promise<InvictaJobGateResult> {
+  const access = await getInvictaAccess(userId, db);
+
+  if (access.isAdmin) {
+    return { allowed: true, charged: 0, balance: null, isTrial: false };
+  }
+
+  if (!access.allowed) {
+    return {
+      allowed: false,
+      charged: 0,
+      balance: null,
+      isTrial: false,
+      reason: access.reason ?? 'subscription_required',
+      error:
+        access.reason === 'trial_expired'
+          ? 'Your 14-day Invicta free trial has expired. Subscribe to keep building.'
+          : 'An Invicta subscription or free trial is required to run studio jobs.',
+      upgradeUrl: access.upgradeUrl,
+    };
+  }
+
+  const cost = INVICTA_CREDIT_COSTS[operation];
+  const { data: consumed, error: consumeError } = await db.rpc('consume_app_credits', {
+    p_user_id: userId,
+    p_app_slug: INVICTA_APP_SLUG,
+    p_operation: operation,
+    p_cost: cost,
+  });
+
+  if (consumeError) {
+    return {
+      allowed: false,
+      charged: 0,
+      balance: null,
+      isTrial: access.status === 'trial',
+      reason: 'credit_service_unavailable',
+      error: 'Invicta credit check is temporarily unavailable. No work was started.',
+      upgradeUrl: access.upgradeUrl,
+    };
+  }
+
+  const row = Array.isArray(consumed) ? consumed[0] : consumed;
+  const allowed = Boolean(row?.success);
+  const balance = typeof row?.balance === 'number' ? row.balance : Number(row?.balance ?? 0);
+
+  if (!allowed) {
+    return {
+      allowed: false,
+      charged: 0,
+      balance,
+      isTrial: access.status === 'trial',
+      reason: 'insufficient_credits',
+      error:
+        access.status === 'trial'
+          ? 'Your Invicta trial credits are used up. Subscribe or buy a credit pack to keep building.'
+          : 'Your Invicta credit balance is too low for this job. Buy a credit pack to keep building.',
+      upgradeUrl: access.upgradeUrl,
+    };
+  }
+
+  return {
+    allowed: true,
+    charged: cost,
+    balance,
+    isTrial: access.status === 'trial',
+  };
+}

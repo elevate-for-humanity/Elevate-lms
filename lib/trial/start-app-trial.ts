@@ -8,6 +8,8 @@ import type { SupabaseClient } from '@supabase/supabase-js';
 import { getAdminClient } from '@/lib/supabase/admin';
 import { logger } from '@/lib/logger';
 import { WEBSITE_BUILDER_TRIAL } from '@/lib/apps/website-builder-trial';
+import { INVICTA_TRIAL } from '@/lib/invicta/credit-policy';
+import { INVICTA_APP_SLUG } from '@/lib/invicta/plans';
 
 const TRIAL_DURATION_DAYS = 14;
 
@@ -87,6 +89,23 @@ export async function startAppTrial(
       });
       if (walletError) {
         logger.warn('[startAppTrial] Website Builder credit wallet will initialize lazily', {
+          appSlug,
+          userId,
+          message: walletError.message,
+        });
+      }
+    }
+
+    if (appSlug === INVICTA_APP_SLUG) {
+      // The trial grant is ledger-backed: ensure_app_trial_wallet writes
+      // the trial_grant ledger row with the wallet's first balance.
+      const { error: walletError } = await db.rpc('ensure_app_trial_wallet', {
+        p_user_id: userId,
+        p_app_slug: appSlug,
+        p_trial_credits: INVICTA_TRIAL.credits,
+      });
+      if (walletError) {
+        logger.warn('[startAppTrial] Invicta credit wallet will initialize lazily', {
           appSlug,
           userId,
           message: walletError.message,

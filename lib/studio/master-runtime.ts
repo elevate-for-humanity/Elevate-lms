@@ -3,6 +3,7 @@ import 'server-only';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { decomposePlan, type Plan } from '@/lib/platform/planner';
 import { ensureCanonicalStudioRun, appendStudioRunEvent } from '@/lib/devstudio/studio-run';
+import { authorizeInvictaStudioJob } from '@/lib/invicta/job-gate';
 
 export type MasterStudioSpecialist = 'ELLIE' | 'PARIS' | 'LIZZY' | 'ZORA' | 'OPENHANDS' | 'ROUTER';
 
@@ -95,6 +96,18 @@ export async function createMasterStudioRun(
     recordOnly?: boolean;
   },
 ) {
+  // Invicta metering gate (same gate as the plan route): creating an
+  // executable master studio run is creating a job — entitlement is
+  // checked and the credit cost is debited through the ledger before
+  // the run exists. Record-only runs are chat bookkeeping (their one
+  // caller is the Admin Dev Studio chat surface; they never queue
+  // work), so no job is created and nothing is metered.
+  if (!input.recordOnly) {
+    const gate = await authorizeInvictaStudioJob(db, input.actorId);
+    if (!gate.allowed) {
+      throw new Error(gate.error);
+    }
+  }
   const prepared = prepareMasterStudioPlan(input.goal, input.params);
   const plan = input.recordOnly
     ? {

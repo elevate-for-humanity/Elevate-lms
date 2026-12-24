@@ -3,6 +3,10 @@ import { NextRequest, NextResponse } from 'next/server';
 import { fulfillPaidBillingInvoice } from '@/lib/billing/fulfillment';
 import { recordStoreSubscriptionPayment } from '@/lib/store/subscription-ledger';
 import { ensureStoreOrderSubscriptionSchedules } from '@/lib/billing/subscription-schedules';
+import {
+  fulfillInvictaStoreOrderItems,
+  grantInvictaCreditsForPaidInvoice,
+} from '@/lib/invicta/fulfillment';
 import { clearDunningForSchedule } from '@/lib/billing/dunning';
 import { runRecurringBillingSweep } from '@/lib/billing/recurring-sweep';
 import { applyCleaningCommerceConfig } from '@/lib/cleaning/apply-site-config';
@@ -99,6 +103,14 @@ export async function processBillingFulfillmentJobs(
         paid_at: invoice.data.paid_at,
         customer_email: invoice.data.customer_email,
       });
+      if (job.fulfillment_type === 'individual_app_subscription') {
+        // The delivery RPC activated the app subscription; an Invicta
+        // buyer's monthly credit allowance is granted against the same
+        // verified invoice (first purchase and renewals alike), keyed by
+        // the invoice so a retried job never grants twice. No-ops for
+        // every other app.
+        await grantInvictaCreditsForPaidInvoice(db, job.billing_invoice_id);
+      }
       if (invoice.data.provider === 'quickbooks' && ['platform_subscription', 'individual_app_subscription', 'course_builder_subscription', 'host_shop_subscription'].includes(job.fulfillment_type)) {
         // One combined schedule per buyer+plan; add-ons ride the same
         // renewal invoice (separate add-on schedules would double-bill).
@@ -111,6 +123,35 @@ export async function processBillingFulfillmentJobs(
         // Subscription cart items (Monthly/Community products) get their
         // recurring schedule only now, on verified payment.
         await ensureStoreOrderSubscriptionSchedules(db, job.billing_invoice_id);
+        // Invicta cart items deliver to the credit wallet / app
+        // subscription on the same verified payment (the RPC above
+        // completed the order itself). Grants are keyed by the order, so
+        // an outbox retry never grants twice; a failure throws and the
+        // job stays retryable instead of reporting a false delivery.
+        const orderId = (invoice.data.fulfillment_payload as Record<string, unknown> | null)
+          ?.store_order_id;
+        if (typeof orderId === 'string' && orderId) {
+          const { data: paidOrder } = await db
+            .from('store_orders')
+            .select('id,user_id,items')
+            .eq('id', orderId)
+            .maybeSingle();
+          if (paidOrder?.user_id) {
+            const items = (Array.isArray(paidOrder.items) ? paidOrder.items : []) as Array<{
+              product_id: string;
+              slug: string;
+              quantity: number;
+            }>;
+            const failures = await fulfillInvictaStoreOrderItems(db, {
+              userId: paidOrder.user_id,
+              orderId,
+              items,
+            });
+            if (failures.length) {
+              throw new Error(`Invicta order fulfillment incomplete: ${failures.join('; ')}`);
+            }
+          }
+        }
       }
       if (invoice.data.billing_schedule_id) {
         await clearDunningForSchedule(db, invoice.data.billing_schedule_id);

@@ -423,6 +423,11 @@ export const PROGRAM_IMAGES: Record<string, ProgramImageEntry> = {
     hero: '/images/programs/building-maintenance-hero.svg',
     alt: 'Building maintenance technician working on facility systems',
   },
+  'building-services-technician': {
+    card: '/images/programs/efh-building-tech-card.jpg',
+    hero: '/images/programs/efh-building-tech-hero.jpg',
+    alt: 'Building services technician maintaining a commercial building',
+  },
   'commercial-cleaning': {
     card: '/images/refresh-20261014/trades.webp',
     hero: '/images/refresh-20261014/trades.webp',

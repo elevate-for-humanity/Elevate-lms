@@ -1,7 +1,7 @@
 import { deliverInternalEmail } from '@/lib/email/send-internal';
 /**
  * Shared enrollment creation logic
- * Used by Stripe, Sezzle, and Affirm webhooks to create enrollments.
+ * Used by card, Sezzle, and Affirm payment callbacks to create enrollments.
  * Authoritative enrollment activator for all payment rails.
  */
 
@@ -20,7 +20,7 @@ interface EnrollmentParams {
   phone?: string;
   fundingSource?: string;
   applicationId?: string;
-  paymentProvider: 'stripe' | 'sezzle' | 'sezzle_virtual_card' | 'affirm';
+  paymentProvider: 'card' | 'sezzle' | 'sezzle_virtual_card' | 'affirm';
   paymentReference?: string;
   paymentAmountCents?: number;
 }

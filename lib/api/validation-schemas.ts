@@ -92,7 +92,7 @@ export const contactSchema = z.object({
 export const enrollmentSchema = z.object({
   courseId: uuidSchema,
   userId: uuidSchema.optional(),
-  paymentMethod: z.enum(['stripe', 'affirm', 'free', 'funded']).optional(),
+  paymentMethod: z.enum(['card', 'affirm', 'free', 'funded']).optional(),
   metadata: z.record(z.string(), z.any()).optional(),
 });
 

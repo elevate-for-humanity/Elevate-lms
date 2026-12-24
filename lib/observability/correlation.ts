@@ -1,5 +1,3 @@
-import type Stripe from 'stripe';
-
 /**
  * STEP 6C: Correlation ID management
  *
@@ -7,7 +5,7 @@ import type Stripe from 'stripe';
  *
  * Priority order:
  * 1. payment_intent_id (if available)
- * 2. stripe_event_id (for webhooks)
+ * 2. provider event id (for webhooks)
  * 3. checkout_session_id
  * 4. Generated UUID (fallback)
  */
@@ -15,51 +13,9 @@ import type Stripe from 'stripe';
 export interface CorrelationContext {
   correlationId: string;
   paymentIntentId?: string;
-  stripeEventId?: string;
+  providerEventId?: string;
   checkoutSessionId?: string;
   tenantId?: string;
-}
-
-/**
- * Extract correlation ID from Stripe event
- */
-export function getCorrelationFromStripeEvent(event: Stripe.Event): CorrelationContext {
-  const eventObject = event.data.object as Record<string, unknown>;
-
-  // Try to extract payment_intent_id from various event types
-  let paymentIntentId: string | undefined;
-  let checkoutSessionId: string | undefined;
-
-  if ('payment_intent' in eventObject) {
-    paymentIntentId = eventObject.payment_intent as string;
-  }
-
-  if (event.type === 'checkout.session.completed') {
-    const session = eventObject as Stripe.Checkout.Session;
-    paymentIntentId = session.payment_intent as string;
-    checkoutSessionId = session.id;
-  }
-
-  if (event.type.startsWith('charge.')) {
-    const charge = eventObject as Stripe.Charge;
-    paymentIntentId = charge.payment_intent as string;
-  }
-
-  if (event.type.startsWith('invoice.')) {
-    const invoice = eventObject as Stripe.Invoice & { payment_intent?: string | null };
-    paymentIntentId = (invoice.payment_intent as string) ?? '';
-  }
-
-  // Correlation ID priority: payment_intent > event_id
-  const correlationId = paymentIntentId || event.id;
-
-  return {
-    correlationId,
-    paymentIntentId,
-    stripeEventId: event.id,
-    checkoutSessionId,
-    tenantId: (eventObject.metadata as Record<string, string>)?.tenant_id,
-  };
 }
 
 /**
@@ -118,7 +74,7 @@ export function withCorrelation(
   const contextData = {
     correlationId: context.correlationId,
     ...(context.paymentIntentId && { paymentIntentId: context.paymentIntentId }),
-    ...(context.stripeEventId && { stripeEventId: context.stripeEventId }),
+    ...(context.providerEventId && { providerEventId: context.providerEventId }),
     ...(context.tenantId && { tenantId: context.tenantId }),
   };
 
@@ -139,7 +95,7 @@ export function formatCorrelationMetadata(context: CorrelationContext): Record<s
   return {
     correlation_id: context.correlationId,
     ...(context.paymentIntentId && { payment_intent_id: context.paymentIntentId }),
-    ...(context.stripeEventId && { stripe_event_id: context.stripeEventId }),
+    ...(context.providerEventId && { provider_event_id: context.providerEventId }),
     ...(context.checkoutSessionId && { checkout_session_id: context.checkoutSessionId }),
     ...(context.tenantId && { tenant_id: context.tenantId }),
   };

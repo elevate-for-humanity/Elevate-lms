@@ -50,7 +50,7 @@ async function _POST(req: NextRequest) {
     'site_name', 'support_email', 'contact_phone', 'timezone',
     'email_notifications', 'system_alerts',
     'sms_notifications', 'slack_webhook',
-    'stripe_mode', 'currency', 'payment_methods',
+    'currency', 'payment_methods',
     'email_from_name', 'email_from_address', 'email_provider',
     'mfa_required', 'session_timeout', 'ip_allowlist',
   ];

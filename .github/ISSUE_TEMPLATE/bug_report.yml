@@ -20,7 +20,7 @@ body:
         - Student Portal
         - Employer / Partner Portal
         - Authentication / Access Control
-        - Payments / Stripe
+        - Payments / Billing
         - API
         - Public Pages
         - Other

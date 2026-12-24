@@ -103,7 +103,7 @@ const AI_AGENTS = [
 
 // Integration partners
 const INTEGRATIONS = [
-  { name: 'Stripe', description: 'Payment processing', icon: CreditCard },
+  { name: 'QuickBooks', description: 'Payment processing', icon: CreditCard },
   { name: 'Supabase', description: 'Database & auth', icon: Database },
   { name: 'Twilio', description: 'SMS & voice', icon: MessageSquare },
   { name: 'Adzuna', description: 'Job matching', icon: Briefcase },

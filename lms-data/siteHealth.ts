@@ -37,15 +37,6 @@ export const siteHealthChecklist: SiteHealthItem[] = [
     status: 'todo',
   },
   {
-    id: 'content-stripe-products',
-    category: 'Integrations',
-    label: 'Real Stripe products configured',
-    description:
-      'Each program in billingConfig.ts uses real Stripe product + price IDs instead of example IDs.',
-    status: 'todo',
-    docsLink: '/docs/ENV_CONFIG.md',
-  },
-  {
     id: 'content-images',
     category: 'Content',
     label: 'Placeholder images replaced',
@@ -66,7 +57,7 @@ export const siteHealthChecklist: SiteHealthItem[] = [
     category: 'Config',
     label: 'Critical env vars set in production',
     description:
-      'NEXT_PUBLIC_SITE_URL, STRIPE_SECRET_KEY, and OPENAI_API_KEY all set with correct production values.',
+      'NEXT_PUBLIC_SITE_URL, QB_CLIENT_ID, and OPENAI_API_KEY all set with correct production values.',
     status: 'todo',
     docsLink: '/docs/ENV_CONFIG.md',
   },
@@ -75,7 +66,7 @@ export const siteHealthChecklist: SiteHealthItem[] = [
     category: 'Testing',
     label: 'Enrollment flow tested end-to-end',
     description:
-      'From program page → enroll → funding explanation → Stripe (if applicable) → dashboard access.',
+      'From program page → enroll → funding explanation → checkout (if applicable) → dashboard access.',
     status: 'todo',
   },
   {

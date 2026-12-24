@@ -23,7 +23,7 @@ export const BARBER_PROGRAM = {
   durationFormatted: '12 months',
   hoursPerWeek: 40,
 
-  // Pricing (in cents for Stripe, dollars for display)
+  // Pricing (in cents for billing, dollars for display)
   tuitionCents: 498000,
   tuitionDollars: 4980,
   tuitionFormatted: '$4,980',

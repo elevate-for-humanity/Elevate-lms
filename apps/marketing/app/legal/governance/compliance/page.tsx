@@ -310,7 +310,7 @@ export default async function ComplianceFrameworkPage() {
               <tr>
                 <td className="border p-3">PCI DSS</td>
                 <td className="border p-3">Payment card security</td>
-                <td className="border p-3">Stripe handles card data (Level 1 certified)</td>
+                <td className="border p-3">QuickBooks and PayPal handle card data (PCI DSS certified)</td>
               </tr>
               <tr className="bg-slate-50">
                 <td className="border p-3">Sales Tax</td>

@@ -72,32 +72,6 @@ const SERVICE_GROUPS: ServiceGroup[] = [
     ],
   },
   {
-    label: 'Stripe',
-    keys: [
-      'STRIPE_SECRET_KEY',
-      'STRIPE_PUBLISHABLE_KEY',
-      'STRIPE_RESTRICTED_KEY',
-      'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY',
-      'STRIPE_WEBHOOK_SECRET',
-      'STRIPE_WEBHOOK_SECRET_BARBER',
-      'STRIPE_WEBHOOK_SECRET_BOOTH',
-      'STRIPE_WEBHOOK_SECRET_CAREER_COURSES',
-      'STRIPE_WEBHOOK_SECRET_DONATIONS',
-      'STRIPE_WEBHOOK_SECRET_LICENSE',
-      'STRIPE_WEBHOOK_SECRET_LICENSES',
-      'STRIPE_WEBHOOK_SECRET_STORE',
-      'STRIPE_WEBHOOK_SECRET_TAX',
-      'STRIPE_TESTING_WEBHOOK_SECRET',
-      'STRIPE_IDENTITY_WEBHOOK_SECRET',
-      'STRIPE_PMC_BARBER_TEST',
-      'STRIPE_PRICES_JSON',
-      'STRIPE_PRICE_CR_ENTERPRISE',
-      'STRIPE_PRICE_CR_GUIDE',
-      'STRIPE_REFRESH_URL',
-      'STRIPE_RETURN_URL',
-    ],
-  },
-  {
     // Primary AI providers — devstudio, AI assistant, and onboarding flows use these.
     // GROQ_API_KEY is the primary (free tier available). GEMINI_API_KEY is the fallback.
     // At least one must be set for natural-language commands to work.

@@ -55,7 +55,7 @@ type ScheduleRow = {
 
 /**
  * Dec 7, 2026: learners who pay through QuickBooks invoices have no legacy
- * Stripe-era subscription row. Derive their tuition account from the
+ * Legacy subscription row. Derive their tuition account from the
  * enrollment + invoice ledger (lib/billing/derive-tuition-account.ts) so
  * the Billing page shows the real account state instead of "No barber
  * tuition account was found".

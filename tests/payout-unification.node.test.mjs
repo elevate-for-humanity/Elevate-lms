@@ -51,14 +51,10 @@ test('host-shop tiers are single-sourced with the canonical values', () => {
   assert.equal(tiers.isHostShopTier(undefined), false);
 });
 
-test('host-shop checkout route and lifecycle module carry no literal tier table', () => {
+test('host-shop checkout route carries no literal tier table', () => {
   const route = read('apps/marketing/app/api/host-shop/subscription/checkout/route.ts');
   assert.match(route, /from '@\/lib\/billing\/host-shop-tiers'/);
   assert.doesNotMatch(route, /14900|29900|49900|99900/);
-
-  const lifecycle = read('lib/platform/orchestration/host-shop-subscription.ts');
-  assert.match(lifecycle, /from '@\/lib\/billing\/host-shop-tiers'/);
-  assert.doesNotMatch(lifecycle, /14900|29900|49900|99900/);
 });
 
 // ------------------------------------------------- partner-cert fulfillment

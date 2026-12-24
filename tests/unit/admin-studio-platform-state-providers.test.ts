@@ -51,7 +51,7 @@ describe('platform state uses authoritative scoped credential configuration', ()
       ai_provider_probe: 'completed',
       ai_providers: { xai: true, groq: false, gemini: false, openai: false },
       github_connected: true,
-      stripe_connected: false,
+      payments_connected: false,
       resend_connected: true,
     });
     expect(mocks.read).toHaveBeenCalledWith(expect.any(AbortSignal));
@@ -94,17 +94,17 @@ describe('platform state uses authoritative scoped credential configuration', ()
   it('preserves GitHub App mode and independent read failures', async () => {
     mocks.integrations.mockResolvedValue({
       PARIS_GITHUB_AUTH_MODE: 'app',
-      STRIPE_SECRET_KEY: 'fixture-stripe',
+      QB_CLIENT_ID: 'fixture-quickbooks',
     });
     mocks.github.mockResolvedValue('fixture-issued');
     const state = await (await GET(new NextRequest(url))).json();
     expect(mocks.github).toHaveBeenCalledWith({ signal: expect.any(AbortSignal) });
-    expect(state.deployment).toMatchObject({ github_connected: true, stripe_connected: true });
+    expect(state.deployment).toMatchObject({ github_connected: true, payments_connected: true });
     mocks.integrations.mockRejectedValue(new Error('unavailable'));
     const next = await (await GET(new NextRequest(url))).json();
     expect(next.deployment).toMatchObject({
       github_connected: null,
-      stripe_connected: null,
+      payments_connected: null,
       resend_connected: null,
       ai_providers: { xai: true },
     });

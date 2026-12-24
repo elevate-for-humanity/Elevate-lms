@@ -22,7 +22,7 @@ interface LicenseData {
   planId: PlanId;
   trialEndsAt: Date | null;
   currentPeriodEnd: Date | null;
-  stripeCustomerId: string | null;
+  providerCustomerId: string | null;
 }
 
 export default function BillingPage() {
@@ -66,7 +66,7 @@ export default function BillingPage() {
           currentPeriodEnd: profile.current_period_end
             ? new Date(profile.current_period_end)
             : null,
-          stripeCustomerId: profile.stripe_customer_id,
+          providerCustomerId: profile.stripe_customer_id,
         });
       } else {
         // No subscription data yet - show default state
@@ -307,7 +307,7 @@ export default function BillingPage() {
         </div>
 
         {/* Payment Method Card */}
-        {license.stripeCustomerId && (
+        {license.providerCustomerId && (
           <div className="bg-white rounded-xl shadow-sm p-6 mb-6">
             <h2 className="text-lg font-bold text-slate-900 mb-4">Payment Method</h2>
             <div className="flex items-center justify-between">

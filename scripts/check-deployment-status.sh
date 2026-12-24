@@ -56,13 +56,10 @@ echo ""
 
 # Check for environment variables
 echo "⚙️  Environment Variables to Verify:"
-echo "   - STRIPE_SECRET_KEY (required for payment processing)"
-echo "   - STRIPE_WEBHOOK_SECRET (required for webhooks)"
 echo "   - NEXT_PUBLIC_SUPABASE_URL"
 echo "   - SUPABASE_SERVICE_ROLE_KEY"
 echo ""
 
 echo "✅ Deployment monitoring setup complete!"
 echo ""
-echo "💡 Tip: Run 'node scripts/validate-stripe-version.cjs' after deployment"
 echo "   to verify the fix is live."

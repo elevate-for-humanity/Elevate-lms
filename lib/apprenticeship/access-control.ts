@@ -7,7 +7,7 @@
  * - active: Full access to portal, hours, LMS
  * - paused: Access suspended (payment failed, compliance issue)
  *
- * CRITICAL: Stripe payment does NOT grant training access.
+ * CRITICAL: A payment by itself does NOT grant training access.
  * Only admin approval moves status to 'active'.
  */
 

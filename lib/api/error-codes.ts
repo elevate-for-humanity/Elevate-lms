@@ -34,7 +34,7 @@ export enum ErrorCode {
   DB_TRANSACTION_ERROR = 'DB_005',
 
   // External Service Errors (EXT_xxx)
-  EXT_STRIPE_ERROR = 'EXT_001',
+  EXT_PAYMENT_ERROR = 'EXT_001',
   EXT_SUPABASE_ERROR = 'EXT_002',
   EXT_RESEND_ERROR = 'EXT_003',
   EXT_OPENAI_ERROR = 'EXT_004',
@@ -88,7 +88,7 @@ export const ErrorMessages: Record<ErrorCode, string> = {
   [ErrorCode.DB_TRANSACTION_ERROR]: 'Database transaction error',
 
   // External Services
-  [ErrorCode.EXT_STRIPE_ERROR]: 'Payment service error',
+  [ErrorCode.EXT_PAYMENT_ERROR]: 'Payment service error',
   [ErrorCode.EXT_SUPABASE_ERROR]: 'Database service error',
   [ErrorCode.EXT_RESEND_ERROR]: 'Email service error',
   [ErrorCode.EXT_OPENAI_ERROR]: 'AI service error',

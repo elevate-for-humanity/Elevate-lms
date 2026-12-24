@@ -34,7 +34,7 @@ const lmsControls = [
 const storeControls = [
   'Products must be clearly scoped, priced, and mapped to defined post-purchase behavior',
   'Quarterly Store audits validate checkout integrity and post-purchase experience',
-  'Stripe product configuration follows metadata discipline',
+  'Payment product configuration follows metadata discipline',
   'Refund and dispute handling procedures are documented',
 ];
 

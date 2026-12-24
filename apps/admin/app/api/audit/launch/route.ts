@@ -176,7 +176,7 @@ async function checkEnvironment() {
   const missing = required.filter((key) => !process.env[key]);
 
   const notes: string[] = [];
-  if (process.env.STRIPE_SECRET_KEY) notes.push('Stripe configured');
+  if (process.env.QB_CLIENT_ID) notes.push('QuickBooks configured');
   if (process.env.SENDGRID_API_KEY) notes.push('SendGrid email configured');
   if (process.env.NEXT_PUBLIC_GA_MEASUREMENT_ID) notes.push('Google Analytics configured');
   if (process.env.NEXT_PUBLIC_FACEBOOK_PIXEL_ID) notes.push('Facebook Pixel configured');

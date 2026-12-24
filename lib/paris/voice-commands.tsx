@@ -272,5 +272,5 @@ export const VOICE_COMMAND_EXAMPLES = [
   { category: 'Getting Started', examples: ['Import this GitHub repository', 'Hire a recruiter agent', 'Create a marketing campaign'] },
   { category: 'Content', examples: ['Generate a video reel about Medical Assistant training', 'Write social media posts for our new program', 'Schedule posts for next week'] },
   { category: 'Agents', examples: ['Create a customer support agent', 'Add a grant writing specialist', 'Train the recruiter on our hiring process'] },
-  { category: 'Code', examples: ['Analyze this codebase', 'Connect to the Stripe API', 'Import the React components'] },
+  { category: 'Code', examples: ['Analyze this codebase', 'Connect to the QuickBooks API', 'Import the React components'] },
 ];

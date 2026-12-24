@@ -479,7 +479,7 @@ export default function ApprenticeForm({
       // Checkout response received
 
       if (checkoutResponse.ok && checkoutData.url) {
-        // Redirect to Stripe Checkout
+        // Redirect to checkout
         window.location.href = checkoutData.url;
       } else {
         logger.error('Checkout error:', checkoutData);

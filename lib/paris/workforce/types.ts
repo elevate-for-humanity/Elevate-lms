@@ -662,7 +662,7 @@ export const AVAILABLE_TOOLS: AgentTool[] = [
   { id: 'adzuna_api', name: 'Adzuna Jobs API', description: 'Search job listings', category: 'api' },
   { id: 'rapids_api', name: 'RAPIDS manual reporting', description: 'Prepare records for reviewed portal submission; no automated agency API transport', category: 'external' },
   { id: 'wioa_api', name: 'WIOA API', description: 'WIOA reporting and eligibility', category: 'api' },
-  { id: 'stripe', name: 'Stripe Payments', description: 'Process payments and invoices', category: 'api' },
+  { id: 'quickbooks', name: 'QuickBooks Payments', description: 'Process payments and invoices', category: 'api' },
 
   // Notification tools
   { id: 'email', name: 'Email', description: 'Send emails', category: 'notification' },

@@ -65,7 +65,7 @@ Every Blueprint module must satisfy:
 - Standardize shared types
 - Remove unnecessary `any`
 - Consolidate authentication models
-- Consolidate Stripe models
+- Consolidate payment provider models
 - Consolidate CRM models
 - Consolidate AI models
 - Consolidate enrollment models
@@ -173,7 +173,7 @@ Audit all integrations.
 | Integration | Authentication | Authorization | Retries | Timeouts | Error Handling | Monitoring |
 |-------------|----------------|---------------|---------|----------|----------------|------------|
 | Supabase | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
-| Stripe | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
+| QuickBooks / PayPal | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | Auth | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | CRM | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
 | LMS | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ | ⬜ |
@@ -369,7 +369,7 @@ The branch may only be merged when ALL conditions are satisfied:
 | Condition | Status |
 |-----------|--------|
 | Critical production issues resolved | ⬜ |
-| Stripe certification complete | ⬜ |
+| Payment provider certification complete | ⬜ |
 | Authentication certification complete | ⬜ |
 | Enterprise workflows pass E2E | ⬜ |
 | Marketing, LMS, Admin builds succeed | ⬜ |

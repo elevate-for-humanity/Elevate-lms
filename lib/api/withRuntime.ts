@@ -9,12 +9,12 @@
  *   3. Auth boilerplate: every protected route repeats the same guard + check pattern.
  *
  * Usage — public route with rate limiting:
- *   export const GET = withRuntime({ secrets: ['STRIPE_SECRET_KEY'], rateLimit: 'public' },
- *     async (req, ctx) => { ... ctx.env.STRIPE_SECRET_KEY ... }
+ *   export const GET = withRuntime({ secrets: ['CRON_SECRET'], rateLimit: 'public' },
+ *     async (req, ctx) => { ... ctx.env.CRON_SECRET ... }
  *   );
  *
  * Usage — admin-only route:
- *   export const POST = withRuntime({ secrets: ['STRIPE_SECRET_KEY'], auth: 'admin' },
+ *   export const POST = withRuntime({ secrets: ['CRON_SECRET'], auth: 'admin' },
  *     async (req, ctx) => { ... ctx.user.id ... }
  *   );
  *

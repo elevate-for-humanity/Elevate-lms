@@ -6,7 +6,6 @@
 
 # Licensing and payment logic - requires owner review
 /lib/licensing/ @elevateforhumanity
-/lib/stripe/ @elevateforhumanity
 /lib/supabase/ @elevateforhumanity
 
 # API routes - security sensitive

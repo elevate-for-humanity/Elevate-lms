@@ -58,23 +58,20 @@ async function httpCheck(href) {
   }
 }
 
-async function stripeHealth() {
-  const webhook = path.join(ROOT, 'app/api/webhooks/stripe/route.ts');
-  const ok = fs.existsSync(webhook);
+async function paymentsHealth() {
   const bnpl = fs.existsSync(path.join(ROOT, 'lib/bnpl-config.ts'));
-  return { webhook: ok, bnplConfig: bnpl };
+  return { bnplConfig: bnpl };
 }
 
 async function main() {
   const surfaces = await loadSurfaces();
-  const stripe = await stripeHealth();
+  const payments = await paymentsHealth();
   const rows = [];
   let fail = 0;
 
   console.log('# Apply content health report\n');
   console.log(`Surfaces: ${surfaces.length}`);
-  console.log(`Stripe webhook route: ${stripe.webhook ? 'OK' : 'MISSING'}`);
-  console.log(`BNPL config: ${stripe.bnplConfig ? 'OK' : 'MISSING'}\n`);
+  console.log(`BNPL config: ${payments.bnplConfig ? 'OK' : 'MISSING'}\n`);
 
   for (const s of surfaces) {
     const fp = pagePath(s.href);

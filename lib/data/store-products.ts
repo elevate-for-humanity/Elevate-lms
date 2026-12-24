@@ -17,7 +17,6 @@ export interface PaymentPlan {
   months: number;
   monthlyPrice: number;
   totalPrice: number;
-  stripePriceId?: string;
 }
 
 export interface StoreProduct {
@@ -33,8 +32,6 @@ export interface StoreProduct {
   requiresApproval?: boolean;
   features: string[];
   idealFor: string[];
-  stripeProductId?: string;
-  stripePriceId?: string;
   paymentPlans?: PaymentPlan[];
 }
 
@@ -161,12 +158,10 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       'Pilot programs',
     ],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOZIXY6zYbhRB',
-    stripePriceId: 'price_1SqlmaIRNf5vPH3ACHgpKmel',
     paymentPlans: [
-      { months: 3, monthlyPrice: 1750, totalPrice: 5250, stripePriceId: 'price_efh_core_3mo' },
-      { months: 6, monthlyPrice: 900, totalPrice: 5400, stripePriceId: 'price_efh_core_6mo' },
-      { months: 12, monthlyPrice: 475, totalPrice: 5700, stripePriceId: 'price_efh_core_12mo' },
+      { months: 3, monthlyPrice: 1750, totalPrice: 5250 },
+      { months: 6, monthlyPrice: 900, totalPrice: 5400 },
+      { months: 12, monthlyPrice: 475, totalPrice: 5700 },
     ],
   },
   {
@@ -207,12 +202,10 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       'Nonprofits with multiple programs',
     ],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOZBAQ4kvlKKk',
-    stripePriceId: 'price_1SqlmbIRNf5vPH3AAK1dIDMK',
     paymentPlans: [
-      { months: 3, monthlyPrice: 5250, totalPrice: 15750, stripePriceId: 'price_efh_school_3mo' },
-      { months: 6, monthlyPrice: 2750, totalPrice: 16500, stripePriceId: 'price_efh_school_6mo' },
-      { months: 12, monthlyPrice: 1450, totalPrice: 17400, stripePriceId: 'price_efh_school_12mo' },
+      { months: 3, monthlyPrice: 5250, totalPrice: 15750 },
+      { months: 6, monthlyPrice: 2750, totalPrice: 16500 },
+      { months: 12, monthlyPrice: 1450, totalPrice: 17400 },
     ],
   },
   {
@@ -256,8 +249,6 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       'Enterprise employers with training programs',
     ],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOZ6fD0L8CUyV',
-    stripePriceId: 'price_1SqlmbIRNf5vPH3AAxjxhPYN',
   },
   {
     id: 'efh-monthly',
@@ -284,8 +275,6 @@ export const STORE_PRODUCTS: StoreProduct[] = [
       'Budget-conscious organizations',
     ],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOZPCv9vGYJgc',
-    stripePriceId: 'price_1SqlmcIRNf5vPH3AtcLZ9zYR',
   },
 ];
 
@@ -343,8 +332,6 @@ export const COMMUNITY_ADDONS: StoreProduct[] = [
     ],
     idealFor: ['Single program owners', 'Small training providers', 'Testing community features'],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOcx8FkIywNrw',
-    stripePriceId: 'price_1SqlpMIRNf5vPH3AuvVYn1Qa',
   },
   {
     id: 'community-pro',
@@ -374,8 +361,6 @@ export const COMMUNITY_ADDONS: StoreProduct[] = [
     ],
     idealFor: ['Multi-program training providers', 'Community colleges', 'Workforce boards'],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOcdTkz2xafSu',
-    stripePriceId: 'price_1SqlpMIRNf5vPH3A7FsVZBeC',
   },
   {
     id: 'community-enterprise',
@@ -407,8 +392,6 @@ export const COMMUNITY_ADDONS: StoreProduct[] = [
     ],
     idealFor: ['State workforce agencies', 'Large training networks', 'Multi-state programs'],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOcgzaU2klz7V',
-    stripePriceId: 'price_1SqlpNIRNf5vPH3AqltrUPSP',
   },
 ];
 
@@ -434,8 +417,6 @@ export const CLONE_LICENSES: StoreProduct[] = [
     ],
     idealFor: ['Individual developers', 'Small training providers', 'Proof of concept projects'],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOiTGsUDJPopc',
-    stripePriceId: 'price_1SqluuIRNf5vPH3A7VEoPwRw',
   },
   {
     id: 'clone-pro',
@@ -462,8 +443,6 @@ export const CLONE_LICENSES: StoreProduct[] = [
       'Development teams',
     ],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOiCEdY0Z48Mp',
-    stripePriceId: 'price_1SqluuIRNf5vPH3AAHrdLDu3',
   },
   {
     id: 'clone-enterprise',
@@ -498,8 +477,6 @@ export const CLONE_LICENSES: StoreProduct[] = [
     ],
     idealFor: ['Enterprise organizations', 'Government agencies', 'Large training networks'],
     requiresApproval: false,
-    stripeProductId: 'prod_ToOiS4Hg9blBzB',
-    stripePriceId: 'price_1SqluuIRNf5vPH3ALcAcExyz',
   },
 ];
 

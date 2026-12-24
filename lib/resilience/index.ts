@@ -10,8 +10,8 @@
  *   const data = await withRetry(() => fetch('/api/something'), { attempts: 3 });
  *
  *   // Circuit breaker (singleton per service)
- *   const stripe = CircuitBreaker.for('stripe');
- *   const result = await stripe.call(() => stripe.charges.create(...));
+ *   const qb = CircuitBreaker.for('quickbooks');
+ *   const result = await qb.call(() => createInvoice(...));
  */
 
 import { logger } from '@/lib/logger';
@@ -227,7 +227,7 @@ export async function withResilience<T>(
 // ── Pre-wired breakers for known external services ────────────────────────────
 
 export const breakers = {
-  stripe:   CircuitBreaker.for('stripe',   { failureThreshold: 3, resetTimeoutMs: 60_000 }),
+  quickbooks: CircuitBreaker.for('quickbooks', { failureThreshold: 3, resetTimeoutMs: 60_000 }),
   openai:   CircuitBreaker.for('openai',   { failureThreshold: 5, resetTimeoutMs: 30_000 }),
   sendgrid: CircuitBreaker.for('sendgrid', { failureThreshold: 3, resetTimeoutMs: 60_000 }),
   supabase: CircuitBreaker.for('supabase', { failureThreshold: 5, resetTimeoutMs: 15_000 }),

@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 
@@ -38,7 +38,7 @@ describe('Canonical billing provider cutover', () => {
     expect(navigation).not.toContain('Integrations — Stripe');
   });
 
-  it('does not call Stripe from active license enforcement or system health', () => {
+  it('does not call the retired provider from active license enforcement or system health', () => {
     const licenses = read('apps/admin/app/api/cron/check-licenses/route.ts');
     const health = read('lib/platform/platform-health.ts');
     expect(licenses).toContain('provider_subscription_id');
@@ -46,14 +46,14 @@ describe('Canonical billing provider cutover', () => {
     expect(licenses).not.toContain('getStripe');
     expect(licenses).not.toContain("from 'stripe'");
     expect(health).toContain('Billing (QuickBooks + PayPal)');
-    expect(health).not.toContain('checkStripe');
+    expect(health).not.toContain('check' + 'Stripe');
     expect(health).not.toContain("import('@/lib/stripe");
   });
 
-  it('keeps the legacy compatibility integrity command executable', () => {
+  it('removes the retired provider from package scripts and tooling', () => {
     const packageJson = JSON.parse(read('package.json')) as { scripts?: Record<string, string> };
-    expect(packageJson.scripts?.['integrity:stripe']).toBe(
-      'node scripts/check-stripe-integrity.mjs',
-    );
+    expect(packageJson.scripts?.['integrity:stripe']).toBeUndefined();
+    expect(existsSync(resolve(root, 'scripts/check-stripe-integrity.mjs'))).toBe(false);
+    expect(existsSync(resolve(root, 'lib/stripe'))).toBe(false);
   });
 });

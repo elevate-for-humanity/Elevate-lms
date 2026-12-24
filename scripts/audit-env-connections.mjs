@@ -7,7 +7,6 @@
  */
 
 import { createClient } from '@supabase/supabase-js';
-import Stripe from 'stripe';
 import { Resend } from 'resend';
 import OpenAI from 'openai';
 import { Redis } from '@upstash/redis';
@@ -57,34 +56,6 @@ async function testSupabase() {
   }
 }
 
-async function testStripe() {
-  try {
-    const secretKey = process.env.STRIPE_SECRET_KEY;
-    const publishableKey = process.env.NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY;
-
-    if (!secretKey) {
-      logTest('Stripe', 'failed', 'Missing STRIPE_SECRET_KEY');
-      return;
-    }
-
-    const stripe = new Stripe(secretKey, { apiVersion: '2024-12-18.acacia' });
-    const account = await stripe.accounts.retrieve();
-
-    logTest(
-      'Stripe',
-      'success',
-      `Connected to account: ${account.business_profile?.name || account.id}`,
-      {
-        account_id: account.id,
-        charges_enabled: account.charges_enabled,
-        payouts_enabled: account.payouts_enabled,
-        publishable_key_set: Boolean(publishableKey),
-      },
-    );
-  } catch (error) {
-    logTest('Stripe', 'failed', error.message);
-  }
-}
 
 async function testResend() {
   const apiKey = process.env.RESEND_API_KEY;
@@ -184,8 +155,6 @@ async function testEnvironmentVariables() {
     'NEXT_PUBLIC_SUPABASE_URL',
     'NEXT_PUBLIC_SUPABASE_ANON_KEY',
     'SUPABASE_SERVICE_ROLE_KEY',
-    'STRIPE_SECRET_KEY',
-    'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY',
     'NEXTAUTH_SECRET',
     'NEXT_PUBLIC_SITE_URL',
   ];
@@ -220,7 +189,6 @@ async function runAudit() {
   await testEnvironmentVariables();
   await testSupabase();
   await testDatabase();
-  await testStripe();
   await testResend();
   await testOpenAI();
   await testUpstash();

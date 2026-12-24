@@ -84,12 +84,6 @@ const RESOURCES = [
     border: 'border-purple-200',
     items: [
       {
-        label: 'Stripe Issuing — Virtual & Physical Cards',
-        url: 'https://dashboard.stripe.com/issuing/overview',
-        desc: 'Issue virtual debit cards instantly. Enable Issuing on your Stripe account first.',
-        badge: 'Needs activation',
-      },
-      {
         label: 'QuickBooks Money — Payroll Debit Card',
         url: 'https://quickbooks.intuit.com/money/',
         desc: 'Employees get a Visa debit card funded on payday — no bank account needed',
@@ -424,11 +418,6 @@ export default function PayrollClient({ staffCount, payrollRuns: initial, w9Queu
                       <div className="min-w-0">
                         <p className="text-sm font-medium text-slate-800 group-hover:text-brand-blue-700 flex items-center gap-1.5">
                           {item.label}
-                          {'badge' in item && item.badge && (
-                            <span className="text-xs bg-orange-100 text-orange-700 px-1.5 py-0.5 rounded font-normal">
-                              {item.badge}
-                            </span>
-                          )}
                         </p>
                         <p className="text-xs text-slate-400 mt-0.5">{item.desc}</p>
                       </div>

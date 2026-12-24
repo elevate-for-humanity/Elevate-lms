@@ -70,7 +70,7 @@ export async function GET(req: NextRequest) {
       runHealthProbe(
         (signal) =>
           getSelectedRuntimeSecrets(
-            ['PARIS_GITHUB_AUTH_MODE', 'GITHUB_TOKEN', 'STRIPE_SECRET_KEY', 'RESEND_API_KEY'],
+            ['PARIS_GITHUB_AUTH_MODE', 'GITHUB_TOKEN', 'QB_CLIENT_ID', 'PAYPAL_CLIENT_ID', 'RESEND_API_KEY'],
             { signal },
           ),
         { signal: req.signal, timeoutMs: STUDIO_HEALTH_SECRET_MS },
@@ -124,7 +124,7 @@ export async function GET(req: NextRequest) {
         ai_provider_probe: providerRead.status,
         ai_providers: aiProviders,
         github_connected: githubConnected,
-        stripe_connected: integrations ? Boolean(integrations.STRIPE_SECRET_KEY) : null,
+        payments_connected: integrations ? Boolean(integrations.QB_CLIENT_ID || integrations.PAYPAL_CLIENT_ID) : null,
         resend_connected: integrations ? Boolean(integrations.RESEND_API_KEY) : null,
       },
       platform: {

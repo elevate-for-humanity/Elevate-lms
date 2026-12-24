@@ -341,7 +341,7 @@ export default async function SponsorLicensingPage() {
               {
                 title: 'Employer Billing',
                 price: '$1,500 setup',
-                description: 'Stripe Connect integration',
+                description: 'QuickBooks payout integration',
               },
               {
                 title: 'Custom Reports',

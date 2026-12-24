@@ -8,7 +8,7 @@
  * 2. Payment Race (concurrent charge processing)
  * 3. Checkpoint Pass Race (completion gating)
  * 4. Certificate Issuance Race (duplicate detection)
- * 5. Parallel Verification (Stripe + manual)
+ * 5. Parallel Verification (provider + manual)
  * 6. Admin Override Race (concurrent admin + learner)
  * 7. Session Expiry Race (token validation)
  * 8. Mobile Touch Race (rapid form submission)
@@ -81,10 +81,10 @@ describe('Race Condition Test Suite', () => {
   // 2. PAYMENT PROCESSING RACE
   // =========================================================================
   
-  describe('Stripe Payment Race Prevention', () => {
+  describe('Provider Payment Race Prevention', () => {
     it('should handle duplicate webhook events idempotently', async () => {
       /**
-       * Race Condition: Stripe sends duplicate charge.succeeded events
+       * Race Condition: The provider sends duplicate charge.succeeded events
        * Expected: Fund only captured once; duplicate webhook ignored
        * Risk: Double charge / double deposit to bank account
        */
@@ -124,7 +124,7 @@ describe('Race Condition Test Suite', () => {
       /**
        * Client-side race: User clicks checkout button twice in rapid succession
        * Expected: Second request rejected or idempotent (same order ID)
-       * Risk: Duplicate Stripe sessions / orders
+       * Risk: Duplicate provider sessions / orders
        */
       
       const checkoutPayload = {
@@ -229,10 +229,10 @@ describe('Race Condition Test Suite', () => {
   // =========================================================================
   
   describe('Identity Verification Race Prevention', () => {
-    it('should handle concurrent Stripe + manual verification attempts', async () => {
+    it('should handle concurrent provider + manual verification attempts', async () => {
       /**
        * Race Condition: 
-       * 1. Learner submits Stripe Identity verification form
+       * 1. Learner submits provider identity verification form
        * 2. Simultaneously, admin uploads manual identity document
        * Expected: Only 1 verification recorded; later attempt rejected
        * Risk: Multiple program_holder_verification rows, verification state confusion
@@ -241,22 +241,22 @@ describe('Race Condition Test Suite', () => {
       const userId = 'test-user-verify-001';
       const programHolderId = 'ph-test-001';
       
-      const stripeVerify = async () => ({
-        method: 'stripe_identity',
-        session_id: 'vi_test_stripe_001',
+      const providerVerify = async () => ({
+        method: 'provider_identity',
+        session_id: 'vi_test_provider_001',
         timestamp: Date.now(),
       });
 
       const manualVerify = async () => ({
         method: 'manual_upload',
         document_id: 'doc_manual_001',
-        timestamp: Date.now() + 50, // Slightly after Stripe
+        timestamp: Date.now() + 50, // Slightly after the provider
       });
 
       /**
        * Expected database behavior:
        * - program_holder_verification(user_id, verification_method, status)
-       * - First write (Stripe): INSERT with status = 'pending'
+       * - First write (provider): INSERT with status = 'pending'
        * - Second write (manual): Check existing record; reject with 409 Conflict
        * - OR: Use soft-lock via timestamp + status check
        */

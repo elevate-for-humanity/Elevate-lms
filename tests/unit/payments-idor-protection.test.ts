@@ -54,9 +54,9 @@ class MockDatabase {
       email: 'user2@test.com',
       stripe_customer_id: 'cus_user2',
     });
-    this.users.set('user-no-stripe', {
-      id: 'user-no-stripe',
-      email: 'nostripe@test.com',
+    this.users.set('user-no-provider', {
+      id: 'user-no-provider',
+      email: 'noprovider@test.com',
       stripe_customer_id: null,
     });
 
@@ -76,13 +76,13 @@ class MockDatabase {
     this.subscriptions.set('sub-1', {
       id: 'sub-1',
       user_id: 'user-1',
-      stripe_subscription_id: 'sub_stripe_1',
+      stripe_subscription_id: 'sub_provider_1',
       status: 'active',
     });
     this.subscriptions.set('sub-2', {
       id: 'sub-2',
       user_id: 'user-2',
-      stripe_subscription_id: 'sub_stripe_2',
+      stripe_subscription_id: 'sub_provider_2',
       status: 'active',
     });
 
@@ -123,13 +123,13 @@ function verifySubscriptionOwnership(
   return subscription?.user_id === userId;
 }
 
-function getUserStripeCustomerId(db: MockDatabase, userId: string): string | null {
+function getUserProviderCustomerId(db: MockDatabase, userId: string): string | null {
   const user = db.users.get(userId);
   return user?.stripe_customer_id || null;
 }
 
 function verifyPaymentMethodOwnership(db: MockDatabase, userId: string, methodId: string): boolean {
-  const userCustomerId = getUserStripeCustomerId(db, userId);
+  const userCustomerId = getUserProviderCustomerId(db, userId);
   if (!userCustomerId) return false;
 
   const paymentMethod = db.paymentMethods.get(methodId);
@@ -264,8 +264,8 @@ describe('Payments API IDOR Protection', () => {
       expect(result).toBe(false);
     });
 
-    it('should deny access for user without Stripe customer', () => {
-      const result = verifyCustomerOwnership(db, 'user-no-stripe', 'cus_user1');
+    it('should deny access for user without provider customer', () => {
+      const result = verifyCustomerOwnership(db, 'user-no-provider', 'cus_user1');
       expect(result).toBe(false);
     });
   });
@@ -289,12 +289,12 @@ describe('Payments API IDOR Protection', () => {
 
   describe('Subscription Ownership Verification', () => {
     it('should allow user to access their own subscription', () => {
-      const result = verifySubscriptionOwnership(db, 'user-1', 'sub_stripe_1');
+      const result = verifySubscriptionOwnership(db, 'user-1', 'sub_provider_1');
       expect(result).toBe(true);
     });
 
     it("should deny access to another user's subscription", () => {
-      const result = verifySubscriptionOwnership(db, 'user-1', 'sub_stripe_2');
+      const result = verifySubscriptionOwnership(db, 'user-1', 'sub_provider_2');
       expect(result).toBe(false);
     });
 
@@ -315,8 +315,8 @@ describe('Payments API IDOR Protection', () => {
       expect(result).toBe(false);
     });
 
-    it('should deny access for user without Stripe customer', () => {
-      const result = verifyPaymentMethodOwnership(db, 'user-no-stripe', 'pm-1');
+    it('should deny access for user without provider customer', () => {
+      const result = verifyPaymentMethodOwnership(db, 'user-no-provider', 'pm-1');
       expect(result).toBe(false);
     });
   });
@@ -404,22 +404,22 @@ describe('Payments API IDOR Protection', () => {
 
   describe('Cancel Subscription - IDOR Protection', () => {
     it('should allow cancelling own subscription', async () => {
-      const result = await paymentsService.cancelSubscription('user-1', 'sub_stripe_1');
+      const result = await paymentsService.cancelSubscription('user-1', 'sub_provider_1');
 
       expect(result.success).toBe(true);
       const subscription = Array.from(db.subscriptions.values()).find(
-        (s) => s.stripe_subscription_id === 'sub_stripe_1',
+        (s) => s.stripe_subscription_id === 'sub_provider_1',
       );
       expect(subscription?.status).toBe('cancelled');
     });
 
     it("should deny cancelling another user's subscription", async () => {
-      const result = await paymentsService.cancelSubscription('user-1', 'sub_stripe_2');
+      const result = await paymentsService.cancelSubscription('user-1', 'sub_provider_2');
 
       expect(result.success).toBe(false);
       expect(result.error).toBe('Access denied: subscription does not belong to you');
       const subscription = Array.from(db.subscriptions.values()).find(
-        (s) => s.stripe_subscription_id === 'sub_stripe_2',
+        (s) => s.stripe_subscription_id === 'sub_provider_2',
       );
       expect(subscription?.status).toBe('active'); // Unchanged
     });
@@ -474,12 +474,12 @@ describe('IDOR Attack Scenarios', () => {
 
   it("should prevent attacker from cancelling victim's subscription", async () => {
     // Attacker (user-1) tries to cancel victim's (user-2) subscription
-    const attackResult = await paymentsService.cancelSubscription('user-1', 'sub_stripe_2');
+    const attackResult = await paymentsService.cancelSubscription('user-1', 'sub_provider_2');
 
     expect(attackResult.success).toBe(false);
     // Verify victim's subscription is unchanged
     const subscription = Array.from(db.subscriptions.values()).find(
-      (s) => s.stripe_subscription_id === 'sub_stripe_2',
+      (s) => s.stripe_subscription_id === 'sub_provider_2',
     );
     expect(subscription?.status).toBe('active');
   });

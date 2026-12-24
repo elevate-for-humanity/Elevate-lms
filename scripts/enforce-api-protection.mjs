@@ -68,7 +68,7 @@ const EXEMPT_PATTERNS = [
 
 const HIGH_RISK_KEYWORDS = [
   'wioa', 'iep', 'pii', 'ssn',
-  'payment', 'checkout', 'stripe',
+  'payment', 'checkout',
   'export', 'provision', 'certificate', 'audit',
 ];
 

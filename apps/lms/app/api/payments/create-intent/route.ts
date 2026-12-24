@@ -6,6 +6,6 @@ export const dynamic = 'force-dynamic';
 export async function POST() {
   return retiredLegacyCheckout({
     destination: '/store/cart',
-    reason: 'Direct Stripe payment intents are retired.',
+    reason: 'Direct payment intents are retired.',
   });
 }

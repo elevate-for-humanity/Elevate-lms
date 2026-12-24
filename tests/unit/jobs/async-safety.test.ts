@@ -2,7 +2,7 @@
  * STEP 6F: Async Safety Acceptance Tests
  *
  * Verifies:
- * 1. Stripe webhook returns 200 quickly even if DB/email is slow
+ * 1. Webhook handlers return 200 quickly even if DB/email is slow
  * 2. Job retries happen on failure
  * 3. A job cannot be double-processed under concurrent worker runs
  * 4. Dead-letter jobs are visible and retryable
@@ -11,53 +11,26 @@
 
 import { describe, it, expect, vi } from 'vitest';
 import {
-  getCorrelationFromStripeEvent,
   generateCorrelationId,
   createCorrelationContext,
 } from '@/lib/observability/correlation';
 
-// Mock Stripe event
-function createMockStripeEvent(type: string, paymentIntentId?: string) {
-  return {
-    id: `evt_${Date.now()}`,
-    type,
-    data: {
-      object: {
-        id: `obj_${Date.now()}`,
-        payment_intent: paymentIntentId || `pi_${Date.now()}`,
-        metadata: {
-          tenant_id: 'tenant-123',
-        },
-      },
-    },
-  };
-}
 
 describe('Async Safety', () => {
   describe('1. Webhook returns quickly (async pattern)', () => {
-    it('should extract correlation from Stripe event', () => {
-      const event = createMockStripeEvent('checkout.session.completed', 'pi_test123');
-      const correlation = getCorrelationFromStripeEvent(event as any);
+    it('should carry the payment reference as correlation', () => {
+      const correlation = createCorrelationContext('pi_test123', 'tenant-123');
 
       expect(correlation.correlationId).toBe('pi_test123');
       expect(correlation.paymentIntentId).toBe('pi_test123');
-      expect(correlation.stripeEventId).toBe(event.id);
+      expect(correlation.tenantId).toBe('tenant-123');
     });
 
-    it('should use event ID as correlation when no payment_intent', () => {
-      const event = {
-        id: 'evt_test456',
-        type: 'customer.subscription.updated',
-        data: {
-          object: {
-            id: 'sub_123',
-            metadata: {},
-          },
-        },
-      };
+    it('should generate a correlation ID when no payment reference exists', () => {
+      const correlation = createCorrelationContext();
 
-      const correlation = getCorrelationFromStripeEvent(event as any);
-      expect(correlation.correlationId).toBe('evt_test456');
+      expect(correlation.correlationId).toMatch(/^cor_/);
+      expect(correlation.paymentIntentId).toBeUndefined();
     });
   });
 

@@ -32,29 +32,29 @@ describe('Bug #1 — enrollments/create: db.rpc fallback', () => {
   });
 });
 
-// ─── Bug #2: payments/route — stripe class used as instance ──────────────────
+// ─── Bug #2: payments/route — provider class used as instance ──────────────────
 //
-// The fix instantiates stripe at module scope, guarded by the env var.
+// The fix instantiates the provider client at module scope, guarded by the env var.
 // We test the guard logic.
 
-describe('Bug #2 — payments/route: stripe instantiation guard', () => {
-  function makeStripeClient(secretKey: string | undefined): { type: 'client' } | null {
-    // Mirrors: const stripe = process.env.STRIPE_SECRET_KEY ? new Stripe(...) : null
+describe('Bug #2 — payments/route: provider instantiation guard', () => {
+  function makeProviderClient(secretKey: string | undefined): { type: 'client' } | null {
+    // Mirrors: const provider = key ? new ProviderClient(...) : null
     return secretKey ? { type: 'client' } : null;
   }
 
-  it('returns null when STRIPE_SECRET_KEY is absent', () => {
-    expect(makeStripeClient(undefined)).toBeNull();
+  it('returns null when the provider secret key is absent', () => {
+    expect(makeProviderClient(undefined)).toBeNull();
   });
 
-  it('returns a client when STRIPE_SECRET_KEY is present', () => {
-    expect(makeStripeClient('sk_test_abc')).not.toBeNull();
+  it('returns a client when the provider secret key is present', () => {
+    expect(makeProviderClient('sk_test_abc')).not.toBeNull();
   });
 
-  it('null stripe causes a 503 guard, not a TypeError', () => {
-    const stripe = makeStripeClient(undefined);
-    // Route should check `if (!stripe)` and return early
-    const wouldThrow = stripe === null;
+  it('null provider causes a 503 guard, not a TypeError', () => {
+    const provider = makeProviderClient(undefined);
+    // Route should check `if (!provider)` and return early
+    const wouldThrow = provider === null;
     expect(wouldThrow).toBe(true);
   });
 });

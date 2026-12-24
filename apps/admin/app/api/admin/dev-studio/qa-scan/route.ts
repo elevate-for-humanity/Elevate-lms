@@ -306,7 +306,7 @@ export async function GET(req: NextRequest) {
           const recommended = [
             'OPENAI_API_KEY',
             'GROQ_API_KEY',
-            'STRIPE_SECRET_KEY',
+            'QB_CLIENT_ID',
             'RESEND_API_KEY',
             'GITHUB_TOKEN',
           ];

@@ -6,15 +6,12 @@
  *
  * Usage:
  *   export const POST = withRuntime(
- *     { secrets: ENV.STRIPE, rateLimit: 'payment' },
- *     async (req, ctx) => { const key = ctx.env.STRIPE_SECRET_KEY; ... }
+ *     { secrets: ENV.CRON, rateLimit: 'payment' },
+ *     async (req, ctx) => { const key = ctx.env.CRON_SECRET; ... }
  *   );
  */
 
 export const ENV = {
-  STRIPE: ['STRIPE_SECRET_KEY'] as const,
-  STRIPE_WEBHOOK: ['STRIPE_SECRET_KEY', 'STRIPE_WEBHOOK_SECRET'] as const,
-  STRIPE_TESTING_WEBHOOK: ['STRIPE_SECRET_KEY', 'STRIPE_TESTING_WEBHOOK_SECRET'] as const,
   CALENDLY: ['CALENDLY_WEBHOOK_SECRET'] as const,
   CRON: ['CRON_SECRET'] as const,
   SENDGRID: ['SENDGRID_API_KEY'] as const,

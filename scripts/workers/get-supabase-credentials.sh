@@ -127,7 +127,6 @@ SUPABASE_SERVICE_ROLE_KEY=$SUPABASE_SERVICE_KEY
 
 # Other required variables (add your values)
 NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_placeholder
-STRIPE_SECRET_KEY=sk_test_placeholder
 NEXT_PUBLIC_SITE_URL=https://www.elevateconnectsdirectory.org
 RESEND_API_KEY=re_placeholder
 EMAIL_FROM=noreply@elevateforhumanity.org

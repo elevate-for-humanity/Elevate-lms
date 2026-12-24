@@ -91,7 +91,6 @@ const optionalEnv = [
   'XAPI_USERNAME',
   'XAPI_PASSWORD',
   'RESEND_API_KEY',
-  'STRIPE_SECRET_KEY',
 ];
 
 function fileExists(relativePath) {

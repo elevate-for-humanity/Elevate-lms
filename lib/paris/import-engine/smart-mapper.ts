@@ -35,8 +35,8 @@ export const ELEVATE_CONCEPTS = {
   },
   payment: {
     description: 'Financial transaction',
-    fields: ['id', 'student_id', 'amount', 'type', 'status', 'date', 'stripe_id'],
-    integrations: ['stripe', 'dashboard', 'invoicing'],
+    fields: ['id', 'student_id', 'amount', 'type', 'status', 'date', 'provider_id'],
+    integrations: ['quickbooks', 'paypal', 'dashboard', 'invoicing'],
   },
   employer: {
     description: 'Partner employer organization',
@@ -79,7 +79,6 @@ const MAPPING_PATTERNS = {
   sequelize: ['supabase_client'],
   
   // Payments
-  stripe: ['elevate_stripe', 'payment_gateway'],
   paypal: ['payment_gateway'],
   checkout: ['elevate_checkout'],
   enrollment_payment: ['enrollment_payment', 'program_payment'],
@@ -204,7 +203,6 @@ function detectCategory(
   
   // Check integrations
   const integrationCategories: Record<string, 'payments' | 'notifications' | 'database' | 'files' | 'analytics' | 'users' | 'authentication' | 'api' | 'custom'> = {
-    stripe: 'payments',
     paypal: 'payments',
     sendgrid: 'notifications',
     twilio: 'notifications',
@@ -366,7 +364,7 @@ export function generateSmartMapping(analysis: RepositoryAnalysis): SmartMapping
     /database|supabase|storage/.test(m.targetConcept)
   );
   const payments = componentMappings.filter(m =>
-    /payment|stripe|billing/.test(m.targetConcept)
+    /payment|billing/.test(m.targetConcept)
   );
   const files = componentMappings.filter(m =>
     /file|upload|storage|document/.test(m.targetConcept)
@@ -441,7 +439,6 @@ export function generateImportCode(mapping: SmartMappingResult): string {
   // Imports
   lines.push("// Import Elevate platform modules");
   lines.push("import { supabase } from '@/lib/supabase/client';");
-  lines.push("import { stripe } from '@/lib/stripe/client';");
   lines.push("import { elevateAuth } from '@/lib/auth/elevate';");
   lines.push('');
   

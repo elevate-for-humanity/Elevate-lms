@@ -36,11 +36,11 @@ describe('unified checkout routing', () => {
   });
 
   it('normalizes both existing response shapes', () => {
-    expect(checkoutResponseUrl({ url: 'https://checkout.stripe.com/a' })).toBe(
-      'https://checkout.stripe.com/a',
+    expect(checkoutResponseUrl({ url: 'https://checkout.example.com/a' })).toBe(
+      'https://checkout.example.com/a',
     );
-    expect(checkoutResponseUrl({ checkoutUrl: 'https://checkout.stripe.com/b' })).toBe(
-      'https://checkout.stripe.com/b',
+    expect(checkoutResponseUrl({ checkoutUrl: 'https://checkout.example.com/b' })).toBe(
+      'https://checkout.example.com/b',
     );
     expect(checkoutResponseUrl({})).toBeNull();
   });

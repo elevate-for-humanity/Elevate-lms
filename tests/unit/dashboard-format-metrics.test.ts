@@ -22,7 +22,7 @@ describe('dashboard format-metrics', () => {
     expect(
       isTestOrSuspiciousPayment({
         email: 'elevateforhumanity@gmail.com',
-        label: 'Stripe',
+        label: 'Card',
         amountCents: 100,
       }),
     ).toBe(true);

@@ -17,7 +17,6 @@ export interface PartnerCourse {
   duration: string;
   vendorCost: number;
   retailPrice: number;
-  stripePriceId: string;
   paymentLink: string;
   enrollmentUrl: string;
   loginUrl: string;
@@ -51,8 +50,7 @@ export const NRF_COURSES: PartnerCourse[] = [
     duration: '2 hours',
     vendorCost: 13.5,
     retailPrice: 21, // $13.50 × 1.5 = $20.25 → $21
-    stripePriceId: 'price_1TL8htH4a2yrVOt5NIqzSJ30',
-    paymentLink: 'https://buy.stripe.com/8x2aEXdzyfvw1BN4NbgIo0y',
+    paymentLink: '',
     enrollmentUrl: 'https://www.servsafe.com/access/ss/Catalog/ProductDetails/SSFH7',
     loginUrl: 'https://www.servsafe.com/login',
     supportUrl: 'https://www.servsafe.com/support',
@@ -69,8 +67,7 @@ export const NRF_COURSES: PartnerCourse[] = [
     duration: '16 hours',
     vendorCost: 137.66,
     retailPrice: 199, // retailOverride from servsafe-programs.ts
-    stripePriceId: 'price_1TL8huH4a2yrVOt59YVknndf',
-    paymentLink: 'https://buy.stripe.com/28E7sLdzy6Z080bgvTgIo0z',
+    paymentLink: '',
     enrollmentUrl: 'https://www.servsafe.com/access/ss/Catalog/ProductDetails/SSMC7',
     loginUrl: 'https://www.servsafe.com/login',
     supportUrl: 'https://www.servsafe.com/support',
@@ -87,8 +84,7 @@ export const NRF_COURSES: PartnerCourse[] = [
     duration: '4 hours',
     vendorCost: 20,
     retailPrice: 30, // $20 × 1.5 = $30
-    stripePriceId: 'price_1TL8XbH4a2yrVOt5XvDSzwsS',
-    paymentLink: 'https://buy.stripe.com/cNidR9brq4QS2FR93rgIo0o',
+    paymentLink: '',
     enrollmentUrl: 'https://www.servsafe.com/access/ss/Catalog/ProductDetails/SSA7',
     loginUrl: 'https://www.servsafe.com/login',
     supportUrl: 'https://www.servsafe.com/support',
@@ -109,7 +105,6 @@ export const JRI_COURSES: PartnerCourse[] = [
     duration: '8 hours',
     vendorCost: 0,
     retailPrice: 0,
-    stripePriceId: '',
     paymentLink: '',
     enrollmentUrl: 'https://employindy.tovutilms.com',
     loginUrl: 'https://employindy.tovutilms.com/login',
@@ -127,7 +122,6 @@ export const JRI_COURSES: PartnerCourse[] = [
     duration: '6 hours',
     vendorCost: 0,
     retailPrice: 0,
-    stripePriceId: '',
     paymentLink: '',
     enrollmentUrl: 'https://employindy.tovutilms.com',
     loginUrl: 'https://employindy.tovutilms.com/login',
@@ -145,7 +139,6 @@ export const JRI_COURSES: PartnerCourse[] = [
     duration: '6 hours',
     vendorCost: 0,
     retailPrice: 0,
-    stripePriceId: '',
     paymentLink: '',
     enrollmentUrl: 'https://employindy.tovutilms.com',
     loginUrl: 'https://employindy.tovutilms.com/login',

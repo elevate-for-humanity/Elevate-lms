@@ -347,7 +347,7 @@ test('every non-SendGrid provider preserves the original lifecycle matrix and de
  const expected=new Set([...oldGuard.matchAll(/\[\s*'([^']+)'\s*,\s*'([^']+)'\s*\]/g)].map(match=>match[1]+'>'+match[2]));
  assert.equal(expected.size,11);
  const statuses=['received','validated','processing','processed','failed','skipped','errored'];
- for(const provider of ['stripe','sezzle','affirm','jotform','calendly','resend']){
+ for(const provider of ['sezzle','affirm','jotform','calendly','resend']){
   for(const prior of statuses)for(const next of statuses){
    const id='matrix-'+provider+'-'+prior+'-'+next;
    await db.query("insert into webhook_events_processed(event_id,provider,event_type,status) values($1,$2,'fixture',$3)",[id,provider,prior]);

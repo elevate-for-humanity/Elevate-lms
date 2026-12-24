@@ -120,5 +120,4 @@ jobs:
         run: |
           pnpm run integrity:links
           pnpm run integrity:media
-          pnpm run integrity:stripe
           pnpm run integrity:analytics

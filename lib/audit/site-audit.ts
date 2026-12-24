@@ -157,7 +157,7 @@ function checkMissingAuthGuards(root: string): AuditFinding[] {
       const rel = relative(root, route);
 
       // Skip webhook routes (they use signature verification)
-      if (rel.includes('webhook') || rel.includes('stripe') || rel.includes('cron')) continue;
+      if (rel.includes('webhook') || rel.includes('cron')) continue;
 
       const hasAuth = AUTH_PATTERNS.some(p => content.includes(p));
       if (!hasAuth) {

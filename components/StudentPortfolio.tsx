@@ -181,7 +181,7 @@ export function StudentPortfolio() {
         'Full-featured online shopping platform with payment integration, inventory management, and admin dashboard.',
       category: 'Web Development',
       imageUrl: 'https://images.unsplash.com/photo-1556742049-0cfed4f6a45d?w=800&h=600&fit=crop',
-      technologies: ['React', 'Node.js', 'MongoDB', 'Stripe', 'Tailwind CSS'],
+      technologies: ['React', 'Node.js', 'MongoDB', 'PayPal', 'Tailwind CSS'],
       completedDate: '2024-01',
       githubUrl: 'https://github.com/example/ecommerce',
       liveUrl: `${PLATFORM_DEFAULTS.siteUrl}/demo/ecommerce`,

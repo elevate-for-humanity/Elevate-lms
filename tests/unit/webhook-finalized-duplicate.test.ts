@@ -74,7 +74,7 @@ it.each(['processed', 'skipped'])(
   },
 );
 it('preserves the existing duplicate contract for other webhook callers', async () => {
-  expect(await claimWebhookEvent('stripe', 'event', 'payment')).toMatchObject({
+  expect(await claimWebhookEvent('sezzle', 'event', 'payment')).toMatchObject({
     confident: true,
     shouldProcess: false,
   });

@@ -123,13 +123,13 @@ export async function GET(request: NextRequest) {
       write(fmt(results.at(-1)!));
 
       results.push(
-        await check('Stripe configuration', async () => {
-          const [secret, webhook] = await Promise.all([
-            resolveSecret('STRIPE_SECRET_KEY'),
-            resolveSecret('STRIPE_WEBHOOK_SECRET'),
+        await check('Payments configuration', async () => {
+          const [qb, paypal] = await Promise.all([
+            resolveSecret('QB_CLIENT_ID'),
+            resolveSecret('PAYPAL_CLIENT_ID'),
           ]);
-          if (!secret) throw new Error('STRIPE_SECRET_KEY missing');
-          return webhook ? 'secret + webhook configured' : 'secret configured; webhook missing';
+          if (!qb && !paypal) throw new Error('No billing provider configured');
+          return [qb ? 'QuickBooks' : null, paypal ? 'PayPal' : null].filter(Boolean).join(' + ');
         }),
       );
       write(fmt(results.at(-1)!));

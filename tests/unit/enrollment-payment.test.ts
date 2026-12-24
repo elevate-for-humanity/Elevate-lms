@@ -83,7 +83,7 @@ class PaymentService {
     const session: CheckoutSession = {
       id: this.generateId('cs'),
       payment_intent_id: paymentIntentId,
-      url: `https://checkout.stripe.com/pay/${paymentIntentId}`,
+      url: `https://checkout.example.com/pay/${paymentIntentId}`,
       expires_at: Date.now() + 1800000, // 30 minutes
       status: 'open',
     };
@@ -306,7 +306,7 @@ describe('Payment Processing', () => {
       const session = await paymentService.createCheckoutSession(intent.id, '/success', '/cancel');
 
       expect(session.id).toBeDefined();
-      expect(session.url).toContain('checkout.stripe.com');
+      expect(session.url).toContain('checkout.example.com');
       expect(session.status).toBe('open');
     });
 
@@ -388,7 +388,7 @@ describe('Enrollment with Payment', () => {
       expect(result.enrollment.id).toBeDefined();
       expect(result.enrollment.status).toBe('pending_payment');
       expect(result.enrollment.payment_status).toBe('pending');
-      expect(result.checkoutUrl).toContain('checkout.stripe.com');
+      expect(result.checkoutUrl).toContain('checkout.example.com');
     });
 
     it('should activate enrollment after payment completion', async () => {

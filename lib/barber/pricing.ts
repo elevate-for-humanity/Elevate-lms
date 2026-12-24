@@ -11,7 +11,7 @@
  *   Import BARBER_PROGRAM_ID and BARBER_COURSE_ID from here instead.
  *
  * If this policy changes, update:
- *   - All four Stripe session creation routes in app/api/barber/checkout/
+ *   - The barber checkout routes under app/api/barber/checkout/
  *   - Email templates in app/api/barber/webhook/route.ts
  *   - Cron email in app/api/cron/barber-billing/route.ts
  *   - lib/barber/suspension.ts (policy comment)

@@ -153,13 +153,6 @@ async function _PATCH(request: Request) {
         });
         status = r.ok ? 'ok' : 'error';
         message = `HTTP ${r.status}`;
-      } else if (key === 'STRIPE_SECRET_KEY') {
-        const r = await fetch('https://api.stripe.com/v1/balance', {
-          headers: { Authorization: `Bearer ${value}` },
-          signal: AbortSignal.timeout(6000),
-        });
-        status = r.ok ? 'ok' : 'error';
-        message = `HTTP ${r.status}`;
       } else {
         status = value.length > 0 ? 'set' : 'empty';
         message = value.length > 0 ? 'Value is set (untestable)' : 'Value is empty';

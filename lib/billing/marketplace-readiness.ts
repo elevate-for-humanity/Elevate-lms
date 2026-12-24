@@ -3,7 +3,7 @@ import { getQuickBooksWebhookVerifier } from '@/lib/billing/quickbooks-webhook';
 import { loadBillingProviderConfig } from '@/lib/billing/config';
 import { loadQuickBooksConfig, quickBooksRequest } from '@/lib/integrations/quickbooks-client';
 
-/** Checks the provider used by tenant checkout; no retired Stripe account is required. */
+/** Checks the provider used by tenant checkout; no retired provider account is required. */
 export async function getMarketplaceBillingReadiness(db: any) {
   const base = {
     merchantOfRecord: 'elevate',

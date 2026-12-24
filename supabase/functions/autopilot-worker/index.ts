@@ -296,7 +296,7 @@ async function runTask(task: any) {
           'worker',
           'site',
           'warn',
-          'Payments expansion requires Stripe/processor keys',
+          'Payments expansion requires QuickBooks/PayPal processor keys',
           undefined,
           task.id,
         );

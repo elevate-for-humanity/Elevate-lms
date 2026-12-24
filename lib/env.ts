@@ -49,11 +49,6 @@ export const env = {
   // Site
   NEXT_PUBLIC_SITE_URL: safeEnv('NEXT_PUBLIC_SITE_URL') || PLATFORM_DEFAULTS.siteUrl,
 
-  // Stripe
-  STRIPE_SECRET_KEY: safeEnv('STRIPE_SECRET_KEY'),
-  STRIPE_WEBHOOK_SECRET: safeEnv('STRIPE_WEBHOOK_SECRET'),
-  NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY: safeEnv('NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY'),
-
   // Email
   SENDGRID_API_KEY: safeEnv('SENDGRID_API_KEY'),
 
@@ -75,10 +70,6 @@ export function hasServiceRoleKey(): boolean {
 
 export function hasEmailConfigured(): boolean {
   return Boolean(env.SENDGRID_API_KEY);
-}
-
-export function hasStripeConfigured(): boolean {
-  return Boolean(env.STRIPE_SECRET_KEY && env.STRIPE_WEBHOOK_SECRET);
 }
 
 export function hasSupabaseConfigured(): boolean {

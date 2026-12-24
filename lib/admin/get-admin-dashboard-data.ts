@@ -153,7 +153,7 @@ async function loadDashboardPrograms(db: Awaited<ReturnType<typeof requireAdminC
   }
 }
 
-async function loadDashboardStripeSessions(db: Awaited<ReturnType<typeof requireAdminClient>>) {
+async function loadDashboardLegacySessions(db: Awaited<ReturnType<typeof requireAdminClient>>) {
   const rows: any[] = [];
   const pageSize = 500;
   for (let offset = 0; ; offset += pageSize) {
@@ -386,7 +386,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     wioaDocsRes,
     submissionsRes,
     programsRes,
-    stripeSessionsRes,
+    legacySessionsRes,
     barberSubsRes,
     cosmetologySubsRes,
     barberPaymentsRes,
@@ -458,7 +458,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     ),
     timeboxDashboardQuery(loadDashboardSubmissions(db), 'step submissions'),
     timeboxDashboardQuery(loadDashboardPrograms(db), 'programs'),
-    timeboxDashboardQuery(loadDashboardStripeSessions(db), 'historical payment sessions'),
+    timeboxDashboardQuery(loadDashboardLegacySessions(db), 'historical payment sessions'),
     timeboxDashboardQuery(loadDashboardBarberSubscriptions(db), 'barber subscriptions'),
     timeboxDashboardQuery(loadDashboardCosmetologySubscriptions(db), 'cosmetology subscriptions'),
     timeboxDashboardQuery(loadDashboardBarberPayments(db), 'barber payments'),
@@ -601,13 +601,13 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
   });
 
   const recentPayments: RecentPayment[] = [];
-  for (const row of stripeSessionsRes.error ? [] : (stripeSessionsRes.data ?? [])) {
+  for (const row of legacySessionsRes.error ? [] : (legacySessionsRes.data ?? [])) {
     recentPayments.push({
       id: row.session_id,
       email: row.email ?? null,
       amountCents: n(row.amount),
       label: row.program_slug ?? row.kind ?? null,
-      source: 'stripe',
+      source: 'legacy_session',
       paidAt: row.created_at,
     });
   }
@@ -650,7 +650,7 @@ export async function getAdminDashboardData(): Promise<AdminDashboardData> {
     ? {allTimeCents:0,thisMonthCents:0,paidCount:0,allTimeAvailable:false,monthAvailable:false}
     : paidInvoicesRes.data ?? {allTimeCents:0,thisMonthCents:0,paidCount:0,allTimeAvailable:false,monthAvailable:false};
   if (hasUnavailableInvoiceTotals(invoiceTotals)) degradedSections.push('paid_invoices');
-  if ([stripeSessionsRes,barberSubsRes,cosmetologySubsRes,barberPaymentsRes].some(result => result.error)) {
+  if ([legacySessionsRes,barberSubsRes,cosmetologySubsRes,barberPaymentsRes].some(result => result.error)) {
     if (!degradedSections.includes('dashboard_data')) degradedSections.push('dashboard_data');
   }
   // Paid invoices have an explicit cents contract and one canonical identity.

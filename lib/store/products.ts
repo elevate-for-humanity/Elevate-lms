@@ -31,8 +31,6 @@ export interface StoreProduct {
   downloadUrl?: string; // For digital products
   videoUrl?: string; // For video products
   scormPackageId?: string; // For SCORM
-  stripeProductId?: string;
-  stripePriceId?: string;
   inStock: boolean;
   featured: boolean;
   digital: boolean; // True for instant download

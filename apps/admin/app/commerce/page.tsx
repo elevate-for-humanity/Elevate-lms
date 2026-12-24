@@ -173,7 +173,7 @@ export default async function CommerceAdminPage() {
           <div>
             <h2 className="text-2xl font-black">Recent store orders</h2>
             <p className="text-sm text-slate-600">
-              Server-created Stripe Checkout orders. Client prices are not trusted.
+              Server-created checkout orders. Client prices are not trusted.
             </p>
           </div>
           <Link
@@ -191,7 +191,7 @@ export default async function CommerceAdminPage() {
                 <th className="px-3 py-3">Status</th>
                 <th className="px-3 py-3">Total</th>
                 <th className="px-3 py-3">Items</th>
-                <th className="px-3 py-3">Stripe session</th>
+                <th className="px-3 py-3">Checkout session</th>
               </tr>
             </thead>
             <tbody className="divide-y">

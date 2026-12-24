@@ -211,7 +211,7 @@ async function processJob(job: ProvisioningJob): Promise<void> {
       break;
 
     case 'webhook_process':
-      // Retired Stripe jobs are never replayed or certified as processed.
+      // Retired legacy-provider jobs are never replayed or certified as processed.
       throw new Error('Legacy webhook requires manual reconciliation');
 
     default:

@@ -255,7 +255,7 @@ describe('createOrUpdateEnrollment access fields', () => {
       programId: 'program-1',
       fundingSource: 'self_pay',
       amountPaidCents: 60000,
-      stripeCheckoutSessionId: 'cs_test_123',
+      providerSessionId: 'cs_test_123',
     });
     expect(result.error).toBeUndefined();
     expect(mockUpsert).toHaveBeenCalledTimes(1);
@@ -273,7 +273,7 @@ describe('createOrUpdateEnrollment access fields', () => {
       programId: 'program-1',
       fundingSource: 'self_pay',
       amountPaidCents: 60000,
-      stripePaymentIntentId: 'pi_test_456',
+      providerPaymentId: 'pi_test_456',
     });
     const payload = mockUpsert.mock.calls[0][0] as Record<string, unknown>;
     expect(payload.payment_reference).toBe('pi_test_456');
@@ -287,7 +287,7 @@ describe('createOrUpdateEnrollment access fields', () => {
       fundingSource: 'self_pay',
       isDeposit: true,
       amountPaidCents: 60000,
-      stripeCheckoutSessionId: 'cs_test_789',
+      providerSessionId: 'cs_test_789',
     });
     const payload = mockUpsert.mock.calls[0][0] as Record<string, unknown>;
     expect(payload.payment_status).toBe('deposit_paid');

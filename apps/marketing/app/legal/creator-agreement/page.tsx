@@ -84,7 +84,7 @@ export default async function CreatorAgreementPage() {
                 <strong>Minimum:</strong> $50 USD minimum balance required for payout
               </li>
               <li>
-                <strong>Methods:</strong> ACH, PayPal, Zelle, or Stripe Connect (when available)
+                <strong>Methods:</strong> ACH, PayPal, or Zelle
               </li>
               <li>
                 <strong>Timing:</strong> Payouts may take 3-7 business days to process

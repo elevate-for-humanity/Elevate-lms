@@ -114,21 +114,10 @@ const INTEGRATIONS: Integration[] = [
     docsUrl: 'https://app.sendgrid.com/settings/api_keys',
   },
   {
-    name: 'Stripe',
-    slug: 'stripe',
-    description:
-      'Payment processing for licensing, course purchases, and subscription billing. Eligible payment methods are selected dynamically from the live Stripe payment configuration.',
-    icon: CreditCard,
-    category: 'payments',
-    envVars: ['STRIPE_SECRET_KEY', 'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY', 'STRIPE_WEBHOOK_SECRET'],
-    status: 'not_configured',
-    docsUrl: 'https://dashboard.stripe.com/apikeys',
-  },
-  {
     name: 'Affirm',
     slug: 'affirm',
     description:
-      'Standalone BNPL — monthly installment financing at 0–36% APR over 3–36 months. No Stripe required.',
+      'Standalone BNPL — monthly installment financing at 0–36% APR over 3–36 months.',
     icon: CreditCard,
     category: 'payments',
     envVars: ['AFFIRM_PUBLIC_KEY', 'AFFIRM_PRIVATE_KEY'],
@@ -138,7 +127,7 @@ const INTEGRATIONS: Integration[] = [
   {
     name: 'Sezzle',
     slug: 'sezzle',
-    description: 'Standalone BNPL — 4 interest-free payments over 6 weeks. No Stripe required.',
+    description: 'Standalone BNPL — 4 interest-free payments over 6 weeks.',
     icon: CreditCard,
     category: 'payments',
     envVars: ['SEZZLE_PUBLIC_KEY', 'SEZZLE_PRIVATE_KEY'],
@@ -254,7 +243,7 @@ export default async function AdminIntegrationsPage() {
   const canonicalIds = new Set(RUNTIME_INTEGRATIONS.map((item) => item.id));
   const aliases: Record<string, string> = { 'google-calendar': 'google', sendgrid: 'sendgrid-inbound' };
   const providerId = (slug: string) => aliases[slug] || slug;
-  const existing = INTEGRATIONS.filter(item => item.slug !== 'stripe');
+  const existing = INTEGRATIONS;
   const missing = RUNTIME_INTEGRATIONS.filter(item => !existing.some(row => providerId(row.slug) === item.id));
   const catalog: Integration[] = [...existing, ...missing.map(item => ({
     name: item.id.replace(/-/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase()), slug: item.id,

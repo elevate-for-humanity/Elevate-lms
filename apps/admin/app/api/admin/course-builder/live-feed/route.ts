@@ -160,7 +160,7 @@ export async function GET(request: NextRequest) {
       careerPipeline: {
         enabled: true,
         sources: careerSources,
-        stripePaymentFlowIncluded: false,
+        legacyPaymentFlowIncluded: false,
       },
       courses: courseRows.map((course) => ({
         ...course,

@@ -129,7 +129,6 @@ export const ADMIN_COMPLETION_CHECKLIST: CompletionItem[] = [
   { id: 'containers', label: 'Container Status', description: 'Check Google Cloud Run containers', required: true, category: 'Infrastructure', route: '/admin/containers', weight: 10 },
   { id: 'queue', label: 'Background Jobs', description: 'Monitor job queue status', required: true, category: 'Infrastructure', route: '/admin/queue', weight: 10 },
   { id: 'failed_alerts', label: 'Failed Alerts', description: 'Review and resolve failed alerts', required: true, category: 'Monitoring', route: '/admin/alerts', weight: 10 },
-  { id: 'stripe', label: 'Stripe Dashboard', description: 'Monitor payment processing', required: true, category: 'Payments', route: '/admin/stripe', weight: 10 },
   { id: 'sendgrid', label: 'Email Status', description: 'Monitor email delivery', required: false, category: 'Communications', route: '/admin/email', weight: 5 },
   { id: 'twilio', label: 'SMS Status', description: 'Monitor SMS delivery', required: false, category: 'Communications', route: '/admin/sms', weight: 5 },
   { id: 'ai', label: 'AI Services', description: 'Monitor AI service health', required: false, category: 'AI', route: '/admin/ai', weight: 5 },

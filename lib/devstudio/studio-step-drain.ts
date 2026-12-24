@@ -1,0 +1,383 @@
+import 'server-only';
+
+import type { SupabaseClient } from '@supabase/supabase-js';
+import { canExecuteStep, type Plan, type PlanStep } from '@/lib/platform/planner';
+import {
+  appendStudioRunEvent,
+  ensureCanonicalStudioRun,
+  failCanonicalStudioStep,
+  readOwnedStudioCheckpoint,
+  refreshCanonicalStudioTaskCheckpoint,
+  startCanonicalStudioStep,
+  syncCanonicalStudioRunCheckpoint,
+  verifyCanonicalStudioStep,
+  type CanonicalStudioRun,
+} from '@/lib/devstudio/studio-run';
+import { restoreCheckpointGraph } from '@/lib/devstudio/studio-checkpoint-snapshot';
+import { createAiTask, runTaskExecution } from '@/lib/devstudio/os/task-runner';
+import {
+  hasOriginalDispatchProof,
+  plannerTaskPhase,
+} from '@/lib/platform/orchestration/planner-task-state';
+import { evaluateExecution } from '@/lib/platform/orchestration/evaluator';
+import { requestsOperationalWrite } from '@/lib/ai/command-intent';
+import { getAITool } from '@/lib/ai/tools/registry';
+import { parisCapabilityRole } from '@/lib/ai/paris-identity';
+import { getSecret } from '@/lib/secrets';
+
+/**
+ * Studio step drain (Dec 23, 2026) — the background driver the studio
+ * run graph never had.
+ *
+ * Before this module, the ONLY executor of studio_run_steps was the
+ * /plan route's in-request loop (apps/admin/app/api/admin/dev-studio/
+ * plan/route.ts). Every drain in the platform works on ai_tasks, and
+ * a studio step without a bound task is invisible to all of them, so
+ * any plan whose request ended mid-loop — stream closed, deploy,
+ * maxDuration — stranded its remaining steps at 'pending' forever,
+ * and its run at 'planning' (production census, Dec 23, 2026: 215
+ * non-terminal steps, 209 with no task at all).
+ *
+ * This drain resumes checkpointed runs exactly the way the plan
+ * route's resume path does — same checkpoint snapshot, same claim
+ * RPC, same bound-task creation, same evaluator, same verify/fail
+ * projection — one step per run per pass, so the restored 5-minute
+ * sweep and the insert wake-ups walk a run to completion without any
+ * request having to stay open. Concurrency is fenced by the
+ * checkpoint machinery itself: a driver holding a stale graph
+ * revision gets STUDIO_CHECKPOINT_STALE and stops.
+ *
+ * Scope fences:
+ *   - Only runs WITH a plan checkpoint are resumed. Checkpoint-less
+ *     runs are chat bookkeeping graphs; the backlog disposition sweep
+ *     (lib/devstudio/studio-backlog-disposition.ts) closes those
+ *     with the reason recorded.
+ *   - ZORA steps are gated on a live read of ZORA_VERIFICATION_SECRET
+ *     through the same getSecret path every fixed consumer uses
+ *     (lib/secrets → platform_secrets, scope 'runtime'). The read
+ *     result (boolean only — never the value) is recorded on the run
+ *     before dispatch, per step. A missing/unreadable secret leaves
+ *     the step pending and raises the ZORA alarm; it is the one case
+ *     where the secret legitimately gates a step.
+ *   - Tasks execute as the run owner with no request roles: anything
+ *     role-gated fails closed or lands at awaiting_approval for a
+ *     human, exactly as an owner-driven resume would.
+ */
+
+export interface StudioStepDrainOutcome {
+  runId: string;
+  outcome:
+    | 'dispatched'
+    | 'observed'
+    | 'awaiting_approval'
+    | 'still_running'
+    | 'already_claimed'
+    | 'checkpoint_stale'
+    | 'no_checkpoint'
+    | 'complete'
+    | 'zora_secret_missing'
+    | 'error';
+  stepId?: string;
+  detail?: string;
+}
+
+export interface StudioStepDrainSummary {
+  runsExamined: number;
+  outcomes: StudioStepDrainOutcome[];
+}
+
+type TaskRecord = Record<string, any>;
+
+function parsePlan(value: unknown): Plan | null {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return null;
+  const candidate = value as Plan;
+  if (!candidate.id || !candidate.goal || !Array.isArray(candidate.steps)) return null;
+  return candidate;
+}
+
+async function currentTask(
+  db: SupabaseClient,
+  taskId: string,
+  ownerId: string,
+): Promise<TaskRecord | null> {
+  const { data, error } = await db
+    .from('ai_tasks')
+    .select(
+      'id,status,attempts,result,result_json,tool_output,error_message,approval_reason,approval_status,tool_name,requires_approval,tool_input,dispatch_recovery,execution_token,updated_at',
+    )
+    .eq('id', taskId)
+    .eq('user_id', ownerId)
+    .maybeSingle();
+  if (error) throw error;
+  return (data as TaskRecord | null) ?? null;
+}
+
+function taskEvidence(task: TaskRecord | null): unknown {
+  if (!task) return null;
+  if (task.tool_output !== undefined && task.tool_output !== null) return task.tool_output;
+  if (task.result_json?.payload !== undefined) return task.result_json.payload;
+  return task.result_json ?? task.result ?? null;
+}
+
+/** The plan route's evaluation, unchanged: a bound task is never
+ * retried by a background driver, so a retryable verdict on a task
+ * that is not itself failed is blocking here. */
+function evaluateStudioTask(task: TaskRecord, step: PlanStep) {
+  const tool = String(task.tool_name ?? 'advisory');
+  const evaluation = evaluateExecution({
+    tool,
+    result: taskEvidence(task),
+    error: task.error_message ??
+      (plannerTaskPhase(task.status) === 'failed'
+        ? 'The canonical task ended without verified execution.'
+        : null),
+    attempts: Number(task.attempts ?? 1),
+    maxAttempts: step.max_attempts ?? 2,
+    expectedOutput: step.expected_output,
+    verificationRule: step.verification_rule,
+    executionReceipt: task.result_json ?? task.result ?? { status: task.status },
+    requiresWrite: requestsOperationalWrite(step.command),
+    toolClassification: getAITool(tool)?.classification,
+  });
+  if (evaluation.status === 'FAIL_RETRYABLE' && task.status !== 'failed') {
+    return {
+      ...evaluation,
+      status: 'FAIL_BLOCKING' as const,
+      reasons: [...evaluation.reasons, 'The task is not in a retryable execution state.'],
+    };
+  }
+  return evaluation;
+}
+
+function allStepsSettled(plan: Plan): boolean {
+  return plan.steps.every((step) =>
+    ['done', 'failed', 'skipped'].includes(step.status));
+}
+
+async function settleStepFromTask(
+  db: SupabaseClient,
+  run: CanonicalStudioRun,
+  plan: Plan,
+  step: PlanStep,
+  task: TaskRecord,
+): Promise<'awaiting_approval' | 'still_running' | 'settled'> {
+  const phase = plannerTaskPhase(task.status);
+  if (phase === 'awaiting_approval') {
+    step.status = 'awaiting_approval';
+    step.evaluation = 'REQUIRES_HUMAN_REVIEW';
+    step.output = String(task.approval_reason ?? 'Human approval required');
+    await syncCanonicalStudioRunCheckpoint(db, run, plan, false);
+    return 'awaiting_approval';
+  }
+  if (phase === 'running') {
+    step.status = 'running';
+    step.output = JSON.stringify({
+      task_id: step.task_id, tool: task.tool_name ?? null, status: 'running',
+    });
+    await syncCanonicalStudioRunCheckpoint(db, run, plan, false);
+    return 'still_running';
+  }
+  const evaluation = evaluateStudioTask(task, step);
+  step.evaluation = evaluation.status;
+  step.output = JSON.stringify({
+    task_id: step.task_id,
+    tool: task.tool_name ?? null,
+    result: taskEvidence(task),
+    evaluation,
+  });
+  if (evaluation.status === 'PASS') {
+    step.status = 'done';
+    await verifyCanonicalStudioStep(db, run, step, {
+      source: 'studio_step_drain', task_id: step.task_id,
+      evaluation: evaluation.status, tool: task.tool_name ?? null,
+    }, task);
+  } else if (evaluation.status === 'REQUIRES_HUMAN_REVIEW') {
+    step.status = 'awaiting_approval';
+    await syncCanonicalStudioRunCheckpoint(db, run, plan, false);
+    return 'awaiting_approval';
+  } else {
+    step.status = 'failed';
+    step.error = evaluation.reasons.join(' | ');
+    await failCanonicalStudioStep(db, run, step, step.error, task);
+    for (const dependent of plan.steps) {
+      if (dependent.depends_on?.includes(step.id) && dependent.status === 'pending') {
+        dependent.status = 'skipped';
+      }
+    }
+  }
+  await syncCanonicalStudioRunCheckpoint(db, run, plan, allStepsSettled(plan));
+  return 'settled';
+}
+
+async function resumeStudioRun(
+  db: SupabaseClient,
+  runRow: {
+    id: string; user_id: string; organization_id: string | null;
+    conversation_id: string | null; context: Record<string, unknown> | null;
+  },
+): Promise<StudioStepDrainOutcome> {
+  const planId = typeof runRow.context?.plan_id === 'string' ? runRow.context.plan_id : null;
+  if (!planId) return { runId: runRow.id, outcome: 'no_checkpoint' };
+  const snapshot = await readOwnedStudioCheckpoint(
+    db, planId, runRow.user_id, runRow.organization_id ?? null,
+  );
+  if (!snapshot?.content) return { runId: runRow.id, outcome: 'no_checkpoint' };
+  const plan = parsePlan(JSON.parse(snapshot.content));
+  if (!plan || plan.id !== planId) return { runId: runRow.id, outcome: 'no_checkpoint' };
+
+  const run = await ensureCanonicalStudioRun(db, {
+    actorId: runRow.user_id,
+    organizationId: runRow.organization_id ?? undefined,
+    command: plan.goal,
+    plan,
+  });
+  if (run.id !== runRow.id || snapshot.run_id !== runRow.id ||
+      run.checkpointVersion !== snapshot.graph_revision) {
+    return { runId: runRow.id, outcome: 'checkpoint_stale' };
+  }
+  run.contentVersion = snapshot.content_revision;
+  restoreCheckpointGraph(plan, run, snapshot);
+
+  if (allStepsSettled(plan)) {
+    await syncCanonicalStudioRunCheckpoint(db, run, plan, true);
+    return { runId: runRow.id, outcome: 'complete' };
+  }
+
+  // Observation first: a step whose task already exists and has moved
+  // (executed in-request, approved by a human, or finished by the
+  // stale-task recovery) is settled from the task's true state.
+  for (const step of plan.steps) {
+    if (!step.task_id || !['running', 'awaiting_approval'].includes(step.status)) continue;
+    const task = await currentTask(db, step.task_id, runRow.user_id);
+    if (!task) return { runId: runRow.id, outcome: 'error', stepId: step.id, detail: 'bound task could not be reloaded' };
+    if (plannerTaskPhase(task.status) === 'running' && task.status !== 'awaiting_approval') {
+      return { runId: runRow.id, outcome: 'still_running', stepId: step.id };
+    }
+    const settled = await settleStepFromTask(db, run, plan, step, task);
+    return {
+      runId: runRow.id,
+      outcome: settled === 'settled' ? 'observed' : settled,
+      stepId: step.id,
+    };
+  }
+
+  // Dispatch: the first pending step whose dependencies are done.
+  const step = plan.steps.find(
+    (candidate) => candidate.status === 'pending' && canExecuteStep(candidate, plan.steps),
+  );
+  if (!step) return { runId: runRow.id, outcome: 'complete' };
+  const stepId = run.stepIds.get(step.id);
+  if (!stepId) return { runId: runRow.id, outcome: 'error', stepId: step.id, detail: 'canonical step missing' };
+
+  // ZORA gate: prove this step's execution path can read the signing
+  // secret through the fixed consumer (getSecret → platform_secrets)
+  // before dispatch, and record the proof on the run.
+  if (step.runner === 'ZORA' || step.runner === 'zora') {
+    const secret = (await getSecret('ZORA_VERIFICATION_SECRET').catch(() => undefined))?.trim();
+    await appendStudioRunEvent(db, run.id, 'zora.secret_read_path', secret
+      ? 'ZORA_VERIFICATION_SECRET read through getSecret for this step\'s execution path.'
+      : 'ZORA_VERIFICATION_SECRET could not be read; ZORA step left pending and the alarm raised.',
+    { readable: Boolean(secret), step_id: stepId }, stepId, secret ? 'info' : 'warning');
+    if (!secret) {
+      const { checkZoraSecret } = await import('@/lib/ai/zora-alarm');
+      await checkZoraSecret(db as never).catch(() => undefined);
+      return { runId: runRow.id, outcome: 'zora_secret_missing', stepId: step.id };
+    }
+  }
+
+  const claimed = await startCanonicalStudioStep(db, run, step);
+  if (!claimed) return { runId: runRow.id, outcome: 'already_claimed', stepId: step.id };
+  step.status = 'running';
+  await syncCanonicalStudioRunCheckpoint(db, run, plan, false);
+
+  const created = await createAiTask(
+    db,
+    {
+      title: `[${plan.id}] ${step.title}`,
+      description: `Synthetic-intelligence plan step ${step.id} for goal: ${plan.goal}`,
+      command: step.command,
+      agentSlug: parisCapabilityRole(step.runner)?.toLowerCase(),
+      ...(step.runner === 'studio-engineering' ? {
+        toolName: 'studio.engineering.execute',
+        toolInput: { task: step.command },
+      } : {}),
+      requestedBy: runRow.user_id,
+      traceId: `${plan.id}:${step.id}`,
+      conversationId: runRow.conversation_id ?? undefined,
+      studioRunId: run.id,
+      studioRunStepId: stepId,
+    },
+    {
+      actorRoles: [],
+      tenantId: runRow.organization_id ?? null,
+    },
+  );
+  step.task_id = String(created.id);
+  let task = await currentTask(db, step.task_id, runRow.user_id);
+  if (!task) return { runId: runRow.id, outcome: 'error', stepId: step.id, detail: 'created task could not be reloaded' };
+  if (hasOriginalDispatchProof(task)) {
+    await runTaskExecution(db, String(task.id), runRow.user_id, {
+      actorRoles: [],
+      tenantId: runRow.organization_id ?? null,
+      approvalGranted: task.approval_status === 'approved',
+    });
+    task = await currentTask(db, step.task_id, runRow.user_id);
+    if (!task) return { runId: runRow.id, outcome: 'error', stepId: step.id, detail: 'task disappeared after dispatch' };
+  }
+  await refreshCanonicalStudioTaskCheckpoint(db, run, plan, step, task);
+  const settled = await settleStepFromTask(db, run, plan, step, task);
+  return {
+    runId: runRow.id,
+    outcome: settled === 'settled' ? 'dispatched' : settled,
+    stepId: step.id,
+  };
+}
+
+/**
+ * One bounded drain pass over checkpointed studio runs that still
+ * hold non-terminal steps, oldest first. Per-run failures are
+ * recorded as outcomes and never strand the other runs.
+ */
+export async function drainStudioSteps(
+  db: SupabaseClient,
+  runLimit = 3,
+): Promise<StudioStepDrainSummary> {
+  const { data: candidates, error } = await db
+    .from('studio_runs')
+    .select('id,user_id,organization_id,conversation_id,context,created_at')
+    .in('status', ['planning', 'executing', 'blocked'])
+    .not('context->>plan_id', 'is', null)
+    .order('created_at', { ascending: true })
+    .limit(50);
+  if (error) throw new Error(`STUDIO_STEP_DRAIN_FETCH_FAILED: ${error.message}`);
+
+  const outcomes: StudioStepDrainOutcome[] = [];
+  let examined = 0;
+  for (const runRow of (candidates ?? []) as Array<{
+    id: string; user_id: string; organization_id: string | null;
+    conversation_id: string | null;
+    context: Record<string, unknown> | null; created_at: string;
+  }>) {
+    if (examined >= Math.max(1, runLimit)) break;
+    // Only runs that actually hold a non-terminal step are work.
+    const { data: open } = await db
+      .from('studio_run_steps')
+      .select('id')
+      .eq('run_id', runRow.id)
+      .in('status', ['pending', 'ready', 'running', 'verifying', 'blocked'])
+      .limit(1);
+    if (!open?.length) continue;
+    examined += 1;
+    try {
+      outcomes.push(await resumeStudioRun(db, runRow));
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error);
+      outcomes.push({
+        runId: runRow.id,
+        outcome: message === 'STUDIO_CHECKPOINT_STALE' ? 'checkpoint_stale' : 'error',
+        detail: message.slice(0, 300),
+      });
+    }
+  }
+  return { runsExamined: examined, outcomes };
+}

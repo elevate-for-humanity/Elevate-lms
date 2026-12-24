@@ -3,7 +3,7 @@ on:
   workflow_dispatch:
 permissions:
   contents: read
-id-token: <redacted>
+  id-token: write
 jobs:
   diagnose:
     runs-on: ubuntu-24.04

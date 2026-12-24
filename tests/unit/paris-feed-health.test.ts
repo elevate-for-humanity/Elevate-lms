@@ -79,7 +79,7 @@ function fixtureDb(state: {
             return Promise.resolve(resolve({ data: Array.from({ length: state.waiting }, (_, i) => ({ id: `r${i}` })), error: null }));
           }
           if (table === 'paris_execution_runs') {
-            return Promise.resolve(resolve({ data: state.lastExecutionAt ? [{ created_at: state.lastExecutionAt }] : [], error: null }));
+            return Promise.resolve(resolve({ data: state.lastExecutionAt ? [{ claimed_at: state.lastExecutionAt }] : [], error: null }));
           }
           return Promise.resolve(resolve({ data: [], error: null }));
         },

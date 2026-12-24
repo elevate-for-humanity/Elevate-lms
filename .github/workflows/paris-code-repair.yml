@@ -58,7 +58,7 @@ jobs:
       cancel-in-progress: false
       queue: single
     if: github.ref == 'refs/heads/main' && (github.event_name == 'schedule' || github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.repair_id == '') || (github.event_name == 'workflow_run' && github.event.workflow_run.head_branch == 'main' && (github.event.workflow_run.conclusion == 'failure' || github.event.workflow_run.conclusion == 'success')))
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}
     steps:
       - name: Obtain short-lived PARIS workflow identity
@@ -305,7 +305,7 @@ jobs:
       actions: read
       id-token: write
     if: github.event_name == 'workflow_dispatch' && inputs.repair_id != '' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: ${{ fromJSON(vars.PARIS_PREPARE_JOB_TIMEOUT_MINUTES) }}
     outputs:
       sha: ${{ steps.patch.outputs.sha }}
@@ -425,7 +425,7 @@ jobs:
           PY
   validate:
     needs: prepare
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: ${{ fromJSON(vars.PARIS_VALIDATE_JOB_TIMEOUT_MINUTES) }}
     permissions:
       contents: read
@@ -515,7 +515,7 @@ jobs:
       actions: write
       id-token: write
     needs: [prepare,validate]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: ${{ fromJSON(vars.PARIS_PUBLISH_JOB_TIMEOUT_MINUTES) }}
     steps:
       - name: Obtain short-lived PARIS workflow identity
@@ -538,7 +538,7 @@ jobs:
     name: Failure reporting (repair stages only; runs only on failure)
     if: always() && github.event_name == 'workflow_dispatch' && inputs.repair_id != '' && (needs.prepare.result != 'success' || needs.validate.result != 'success' || needs.publish.result != 'success')
     needs: [prepare,validate,publish]
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     steps:
       - name: Obtain short-lived PARIS workflow identity
         env:
@@ -566,7 +566,7 @@ jobs:
        needs.validate.result != 'skipped' ||
        needs.publish.result != 'skipped' ||
        needs.report.result != 'skipped')
-    runs-on: ubuntu-24.04
+    runs-on: [self-hosted, elevate-critical]
     timeout-minutes: ${{ fromJSON(vars.PARIS_MONITOR_JOB_TIMEOUT_MINUTES) }}
     steps:
       - name: Classify this run honestly

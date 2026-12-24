@@ -92,7 +92,41 @@ export async function POST(request:NextRequest){
    if(job.status==='completed')return NextResponse.json(job.result??{},{status:200});
    if(job.status==='dead_letter'||job.status==='failed')
     return NextResponse.json({error:'PARIS repair phase failed; see the protected execution log.',errorCode:job.status==='dead_letter'?'PARIS_REPAIR_PHASE_DEAD_LETTER':(job.error_code??'PARIS_REPAIR_PHASE_FAILED'),jobId:job.id,status:job.status},{status:502});
-   return NextResponse.json({pending:true,queued:true,turn:job.checkpoint?.nextTurn??0,jobId:job.id,status:job.status},{status:202});
+   // The signed phase request is the durable job's executor: each request
+   // advances exactly one planner turn and reports the job's fresh
+   // checkpoint (the durable-turn-v1 contract the workflow's continuation
+   // loop is built on). Enqueue-only left the checkpoint at turn 0 for the
+   // whole prepare run — no other executor runs at prepare cadence — so
+   // the workflow read the static turn as an endless replan and burned its
+   // bounded continuation budget in seconds, and the phase job was only
+   // claimed by a later tick, after the workflow run (and with it the
+   // handler's run authority) had already ended. The durable queue still
+   // owns leases, checkpoints and dead-lettering; this request drives it.
+   const enqueuedJobId=job.id;
+   const drive=async()=>{
+    const outcome=await runParisRepairPhaseJob({
+     workerId:`workflow:${body.runId}:${Date.now()}`,
+     now:Date.now(),
+     leaseMs:REPAIR_PHASE_LEASE_MS,
+     repairId:body.repairId,
+    });
+    const fresh=await getParisRepairPhaseJob({repairId:body.repairId,phase,runId:body.runId});
+    if(fresh?.status==='completed')return NextResponse.json(fresh.result??{},{status:200});
+    if(fresh?.status==='dead_letter'||fresh?.status==='failed')
+     return NextResponse.json({error:'PARIS repair phase failed; see the protected execution log.',errorCode:fresh.status==='dead_letter'?'PARIS_REPAIR_PHASE_DEAD_LETTER':(fresh.error_code??'PARIS_REPAIR_PHASE_FAILED'),jobId:fresh.id,status:fresh.status},{status:502});
+    // A resumable deferral keeps the workflow's 503 contract: it waits and
+    // retries without spending a continuation. Only deferrals recorded on
+    // this exact job by this drive qualify.
+    if(outcome?.status==='requeued'&&outcome.jobId===enqueuedJobId){
+     const recorded=String(fresh?.last_error??'');
+     if(recorded.includes('PARIS_REPAIR_TURN_EXCEEDS_TIME_BUDGET'))
+      return NextResponse.json({error:'PARIS repair phase deferred; checkpoint preserved.',errorCode:'PARIS_REPAIR_TURN_EXCEEDS_TIME_BUDGET',jobId:enqueuedJobId},{status:503});
+     if(recorded.includes('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE')||recorded.includes('PARIS_INFERENCE_CONTINUATION_CLOSED'))
+      return NextResponse.json({error:'PARIS repair phase deferred; checkpoint preserved.',errorCode:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE',jobId:enqueuedJobId},{status:503});
+    }
+    return NextResponse.json({pending:true,queued:true,turn:fresh?.checkpoint?.nextTurn??0,jobId:fresh?.id??enqueuedJobId,status:fresh?.status??'queued'},{status:202});
+   };
+   return await withWorkflowGitHubToken(token,drive);
   }
   if(body.phase==='failure'){return NextResponse.json(await reportParisRepairFailure(body.repairId,body.runId));}
   const mergeIdentity=body.phase==='merge-authorize'||body.phase==='merge-result'

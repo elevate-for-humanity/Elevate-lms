@@ -37,13 +37,30 @@ it('requires temporary authorization for repair writes after checking signed ide
  expect(response.status).toBe(400);expect(await response.json()).toMatchObject({errorCode:'PARIS_WORKFLOW_GITHUB_TOKEN_REQUIRED'});
 });
 
-it('enqueues prepare and returns 202 without running AI in the Admin request',async()=>{
+it('enqueues prepare, drives the durable worker once inside the workflow token context, and returns the advanced turn',async()=>{
  getJob.mockResolvedValueOnce(null);
  enqueue.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:null,idempotency_key:'paris-repair:00000000-0000-4000-8000-000000000001:prepare:7'});
+ const {currentWorkflowGitHubToken}=await import('@/lib/devstudio/workflow-github-context');
+ runWorker.mockImplementationOnce(async()=>{
+  expect(currentWorkflowGitHubToken()).toBe('temporary-workflow-token-123456');
+  return {claimed:true,status:'pending',turn:1,jobId:'job-1'};
+ });
+ getJob.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:{nextTurn:1},idempotency_key:'paris-repair:00000000-0000-4000-8000-000000000001:prepare:7'});
  const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only','x-paris-github-token':'temporary-workflow-token-123456'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
  expect(response.status).toBe(202);
- expect(await response.json()).toMatchObject({pending:true,queued:true,jobId:'job-1',status:'queued'});
+ expect(await response.json()).toMatchObject({pending:true,queued:true,jobId:'job-1',status:'queued',turn:1});
  expect(enqueue).toHaveBeenCalledWith({repairId:'00000000-0000-4000-8000-000000000001',phase:'prepare',runId:7});
+ expect(runWorker).toHaveBeenCalledOnce();
+ expect(currentWorkflowGitHubToken()).toBeUndefined();
+});
+
+it('returns the workflow 503 deferral when the driven turn requeues on unavailable inference',async()=>{
+ getJob.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:{nextTurn:2},last_error:null});
+ runWorker.mockResolvedValueOnce({claimed:true,status:'requeued',errorCode:'PARIS_REPAIR_PHASE_RESUMABLE',attemptCount:1,resumable:true,jobId:'job-1'});
+ getJob.mockResolvedValueOnce({id:'job-1',status:'queued',checkpoint:{nextTurn:2},last_error:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE'});
+ const response=await POST(new NextRequest('https://admin.example/api/cron/paris-code-repair',{method:'POST',headers:{authorization:'Bearer test-only','x-paris-github-token':'temporary-workflow-token-123456'},body:JSON.stringify({phase:'prepare',repairId:'00000000-0000-4000-8000-000000000001',runId:7})}));
+ expect(response.status).toBe(503);
+ expect(await response.json()).toMatchObject({errorCode:'PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE',jobId:'job-1'});
 });
 
 it('runs the durable worker only inside an authenticated work request',async()=>{

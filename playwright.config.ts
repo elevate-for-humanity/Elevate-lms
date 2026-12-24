@@ -229,17 +229,44 @@ const DEV_SERVER_HEAP_MB: Record<E2EApp, number> = {
   lms: 6144,
 };
 
+// Serve mode for the local servers Playwright starts.
+//   dev (default): `next dev` per app — fast local iteration.
+//   production (CI PR gate, E2E_SERVE_MODE=production): the production
+//   build, served by each app's own production entry (`node server.js` —
+//   the same entry the Cloud Run containers run). The dev server is the
+//   flake source this mode removes: in dev, Next retains every compiled
+//   route in heap and, past 80% of the heap limit, logs "Server is
+//   approaching the used memory threshold, restarting..." and exits,
+//   dropping in-flight requests (ECONNRESET) mid-shard — run 51458035234
+//   shard 3/4 and the 57c0d4d0 final-head run both died on that exact
+//   signature in code paths the change under test never touched. A
+//   production build has no on-demand compilation and no self-restart,
+//   so a long shard cannot lose its server. The CI jobs that set this
+//   build the apps first (see e2e-desktop-chrome.yml); the data target
+//   is unchanged — still the isolated QA Supabase project via env.
+const PRODUCTION_SERVE = process.env.E2E_SERVE_MODE === 'production';
+
 const webServer: PlaywrightTestConfig['webServer'] = apps
   .filter((app) => usesLocalDevServer(app) && requested.has(app))
   .map((app) => ({
     // Prefix Next.js stderr with the app name so RSC aborts and ECONNRESET
     // are attributable to Marketing, Admin, or LMS instead of [WebServer].
     name: `next-${app}`,
-    // Run the workspace's own dev script (and predev asset sync) on its port.
-    command: `pnpm --filter ${E2E_APPS[app].workspace} dev --port ${E2E_APPS[app].port}`,
+    // dev: run the workspace's own dev script (and predev asset sync) on
+    // its port. production: run the app's production entry from its own
+    // directory (the container layout), serving the workflow's build.
+    ...(PRODUCTION_SERVE
+      ? { command: 'node server.js', cwd: `apps/${app}` }
+      : {
+          command: `pnpm --filter ${E2E_APPS[app].workspace} dev --port ${E2E_APPS[app].port}`,
+        }),
     url: `${appOrigin(app)}${E2E_APPS[app].readyPath}`,
     env: {
       ...crossAppEnv,
+      // The apps' server.js entries select dev vs production from
+      // NODE_ENV; without this the "production" serve would boot Next
+      // in dev mode against the build output.
+      ...(PRODUCTION_SERVE ? { NODE_ENV: 'production' } : {}),
       PORT: String(E2E_APPS[app].port),
       NODE_OPTIONS: `--max-old-space-size=${DEV_SERVER_HEAP_MB[app]}`,
       // timedFetch (lib/supabase/timed-fetch.ts) defaults are production

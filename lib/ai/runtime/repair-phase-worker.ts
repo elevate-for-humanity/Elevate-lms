@@ -54,7 +54,7 @@ export async function enqueueParisRepairPhase({
   db?: Db;
 }): Promise<RepairPhaseJob & { created: boolean }> {
   const client = db ?? await requireAdminClient();
-  const key = repairPhaseIdempotencyKey(repairId, phase, runId == null ? 'manual' : String(runId));
+  const key = repairPhaseIdempotencyKey(repairId, phase, String(runId ?? 'manual'));
   const { data, error } = await client.from('paris_repair_phase_jobs')
     .upsert({
       repair_id: repairId,
@@ -87,7 +87,7 @@ export async function getParisRepairPhaseJob({
   db?: Db;
 }): Promise<RepairPhaseJob | null> {
   const client = db ?? await requireAdminClient();
-  const key = repairPhaseIdempotencyKey(repairId, phase, runId == null ? 'manual' : String(runId));
+  const key = repairPhaseIdempotencyKey(repairId, phase, String(runId ?? 'manual'));
   const { data, error } = await client.from('paris_repair_phase_jobs')
     .select('*').eq('idempotency_key', key).maybeSingle();
   if (error) throw error;

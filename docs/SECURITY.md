@@ -29,7 +29,7 @@ This policy covers the Elevate for Humanity Workforce Operating System, includin
 
 ## Out of Scope
 
-- Third-party services (Supabase, Stripe, Netlify, Resend, OpenAI) — report those directly to the respective vendor
+- Third-party services (Supabase, QuickBooks, PayPal, Netlify, Resend, OpenAI) — report those directly to the respective vendor
 - Social engineering or phishing attacks
 - Denial of service
 
@@ -40,7 +40,7 @@ This policy covers the Elevate for Humanity Workforce Operating System, includin
 | **Authentication**   | Supabase Auth — JWT tokens, server-side validation on every request        |
 | **Authorization**    | Row Level Security (RLS) on all database tables; role-based access control |
 | **Transport**        | HTTPS enforced via Netlify; HSTS enabled                                   |
-| **Payments**         | Stripe — no card data stored; PCI DSS handled by Stripe                    |
+| **Payments**         | QuickBooks / PayPal — no card data stored; PCI DSS handled by the provider  |
 | **Secrets**          | Environment variables only; never committed to source                      |
 | **Audit logging**    | All critical actions logged with actor, timestamp, and context             |
 | **Input validation** | Zod schemas on all API routes                                              |
@@ -52,7 +52,7 @@ This policy covers the Elevate for Humanity Workforce Operating System, includin
 | ----------------------------------- | -------------- | ----------------------------------------------- |
 | Student PII (name, DOB, SSN last 4) | Restricted     | Encrypted at rest; RLS-protected; FERPA-aligned |
 | Enrollment and funding records      | Restricted     | Audit-logged; agency-reportable                 |
-| Payment data                        | Restricted     | Stripe-managed; not stored locally              |
+| Payment data                        | Restricted     | Provider-managed; not stored locally            |
 | Course content and credentials      | Internal       | RLS-protected                                   |
 | Public program information          | Public         | No restrictions                                 |
 
@@ -66,7 +66,7 @@ Two merge-blocking CI scanners enforce structural invariants on every PR. Neithe
 
 **What it catches:** Public form routes (enrollment, application, barbershop) that write rows without a `user_id`. Those rows must be reconcilable after signup — the registry drives `reconcilePreAuthRows()` in both auth callback paths.
 
-**Exemption:** `// pre-auth-registry: exempt — <reason>` in the route file. Use only for routes that are always called with a verified `userId` (e.g. Stripe webhook handlers).
+**Exemption:** `// pre-auth-registry: exempt — <reason>` in the route file. Use only for routes that are always called with a verified `userId` (e.g. payment webhook handlers).
 
 **Extending:** Add the table to `PRE_AUTH_TABLES` in `lib/pre-auth-tables.ts`. CI enforces immediately.
 

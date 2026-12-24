@@ -8,7 +8,7 @@ describe('billing provider configuration', () => {
   it('rejects a retired provider for new charges', () => {
     expect(() => assertProviderCanCreateCharges('stripe' as never, { primary: 'quickbooks' })).toThrow('stripe is not the active billing provider.');
   });
-  it('rejects contradictory Stripe settings', () => {
+  it('rejects a retired provider setting', () => {
     expect(() => getBillingProviderConfig({ BILLING_PROVIDER: 'stripe' } as NodeJS.ProcessEnv)).toThrow('Invalid billing configuration');
   });
 });

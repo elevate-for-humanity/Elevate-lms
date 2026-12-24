@@ -43,7 +43,6 @@ test('completes routing-only Store with confined Google credentials and preserve
     QB_CLIENT_SECRET: 'commerce',
     ENVATO_API_TOKEN: 'studio-only',
     NORTHFLANK_API_TOKEN: 'retired',
-    STRIPE_SECRET_KEY: 'retired',
   });
   const result = completeStoreConfig(store, marketing);
   assert.equal(result.runtimeEnvironment.SUPABASE_SERVICE_ROLE_KEY, 'test-private');

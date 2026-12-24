@@ -13,7 +13,7 @@ interface FlagParams {
   studentId?: string;
   enrollmentId?: string;
   reason: FundingStatus;
-  paymentProvider: 'stripe' | 'sezzle' | 'affirm';
+  paymentProvider: 'card' | 'sezzle' | 'affirm';
   paymentReference: string;
 }
 

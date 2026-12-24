@@ -19,10 +19,10 @@
 //   import { writeApiAuditEvent } from '@/lib/audit/api-audit';
 //
 //   await writeApiAuditEvent({
-//     endpoint: '/api/webhooks/stripe',
+//     endpoint: '/api/webhooks/quickbooks',
 //     method: 'POST',
 //     actor_type: 'webhook',
-//     actor_id: 'stripe',
+//     actor_id: 'quickbooks',
 //     params: { event_type: event.type },
 //     result: 'success',
 //   });

@@ -137,7 +137,7 @@ function unifiedToolCatalog(): string {
 
 function redactSecrets(value: string): string {
   return value
-    .replace(/\bsk_(?:live|test)_[A-Za-z0-9_*.-]+/gi, '[REDACTED STRIPE KEY]')
+    .replace(/\bsk_(?:live|test)_[A-Za-z0-9_*.-]+/gi, '[REDACTED PAYMENT KEY]')
     .replace(/\bSG\.[A-Za-z0-9_.-]+/g, '[REDACTED SENDGRID KEY]')
     .replace(/\bBearer\s+[A-Za-z0-9_.-]+/gi, 'Bearer [REDACTED]');
 }

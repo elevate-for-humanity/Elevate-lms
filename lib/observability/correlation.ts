@@ -13,7 +13,7 @@
 export interface CorrelationContext {
   correlationId: string;
   paymentIntentId?: string;
-  stripeEventId?: string;
+  providerEventId?: string;
   checkoutSessionId?: string;
   tenantId?: string;
 }
@@ -74,7 +74,7 @@ export function withCorrelation(
   const contextData = {
     correlationId: context.correlationId,
     ...(context.paymentIntentId && { paymentIntentId: context.paymentIntentId }),
-    ...(context.stripeEventId && { stripeEventId: context.stripeEventId }),
+    ...(context.providerEventId && { providerEventId: context.providerEventId }),
     ...(context.tenantId && { tenantId: context.tenantId }),
   };
 
@@ -95,7 +95,7 @@ export function formatCorrelationMetadata(context: CorrelationContext): Record<s
   return {
     correlation_id: context.correlationId,
     ...(context.paymentIntentId && { payment_intent_id: context.paymentIntentId }),
-    ...(context.stripeEventId && { stripe_event_id: context.stripeEventId }),
+    ...(context.providerEventId && { provider_event_id: context.providerEventId }),
     ...(context.checkoutSessionId && { checkout_session_id: context.checkoutSessionId }),
     ...(context.tenantId && { tenant_id: context.tenantId }),
   };

@@ -109,9 +109,8 @@ for pattern in "example.com" "your-email" "test@test"; do
 done
 
 section "SECTION 8: PAYMENT PROVIDER INTEGRITY"
-echo "OK: Canonical production billing authority is provider-neutral QuickBooks/Affirm fulfillment; Stripe is compatibility-only."
+echo "OK: Canonical production billing authority is provider-neutral QuickBooks/Affirm fulfillment."
 run "Canonical payment lifecycle" node scripts/verify-payment-lifecycle-contract.mjs
-run "Legacy Stripe compatibility integrity" node scripts/check-stripe-integrity.mjs
 
 section "SECTION 9: DEPLOYMENT BLOCKERS"
 UNFINISHED=$(grep -rE '<!--\s*(TODO|FIXME|UNDER CONSTRUCTION)' components/ apps/ app-legacy/ 2>/dev/null | grep -vE '\.(test|spec)\.' | wc -l || true)

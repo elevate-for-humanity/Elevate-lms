@@ -1,7 +1,7 @@
 /**
  * Unit tests for the 11 bugs fixed in round 2.
  *
- * Bug A  — lib/payments/stripe.ts: Stripe class used as instance (no new Stripe())
+ * Bug A  — lib/payments/provider.ts: provider class used as instance (missing construction)
  * Bug B  — OAuth state: Math.random() + state never validated in callbacks
  * Bug C  — app/api/enroll/complete: Math.random() temp password
  * Bug D  — app/apply/actions.ts: Math.random() fallback password
@@ -17,26 +17,26 @@
 import { describe, it, expect } from 'vitest';
 import { randomBytes } from 'crypto';
 
-// ─── Bug A — lib/payments/stripe.ts: null-guard before every stripe.* call ───
+// ─── Bug A — lib/payments/provider.ts: null-guard before every provider call ───
 
-describe('Bug A — StripeService: null-guard before stripe calls', () => {
-  function makeStripeOrNull(key: string | undefined): { type: 'instance' } | null {
+describe('Bug A — ProviderService: null-guard before provider calls', () => {
+  function makeProviderOrNull(key: string | undefined): { type: 'instance' } | null {
     return key ? { type: 'instance' } : null;
   }
 
-  function callWithGuard(stripe: { type: 'instance' } | null): string {
-    if (!stripe) throw new Error('Stripe is not configured');
+  function callWithGuard(provider: { type: 'instance' } | null): string {
+    if (!provider) throw new Error('Provider is not configured');
     return 'ok';
   }
 
-  it('throws a clear error when stripe is null (key absent)', () => {
-    const stripe = makeStripeOrNull(undefined);
-    expect(() => callWithGuard(stripe)).toThrow('Stripe is not configured');
+  it('throws a clear error when provider is null (key absent)', () => {
+    const provider = makeProviderOrNull(undefined);
+    expect(() => callWithGuard(provider)).toThrow('Provider is not configured');
   });
 
-  it('does not throw when stripe is configured', () => {
-    const stripe = makeStripeOrNull('sk_test_abc');
-    expect(callWithGuard(stripe)).toBe('ok');
+  it('does not throw when provider is configured', () => {
+    const provider = makeProviderOrNull('sk_test_abc');
+    expect(callWithGuard(provider)).toBe('ok');
   });
 });
 

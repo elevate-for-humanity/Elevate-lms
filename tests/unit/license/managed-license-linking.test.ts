@@ -137,7 +137,7 @@ describe('Managed License Linking', () => {
       expect(licenseId).toBe(SAMPLE_LICENSE_ID);
     });
 
-    it('updates license with stripe IDs on invoice.paid', () => {
+    it('updates license with provider IDs on invoice.paid', () => {
       const invoice = {
         id: 'in_test_123',
         customer: 'cus_test_456',
@@ -175,7 +175,7 @@ describe('Managed License Linking', () => {
   });
 
   describe('License Row State', () => {
-    it('before checkout: stripe fields are null', () => {
+    it('before checkout: provider fields are null', () => {
       const licenseBefore = {
         id: SAMPLE_LICENSE_ID,
         tenant_id: SAMPLE_TENANT_ID,
@@ -188,7 +188,7 @@ describe('Managed License Linking', () => {
       expect(licenseBefore.stripe_subscription_id).toBeNull();
     });
 
-    it('after webhook: stripe fields are populated', () => {
+    it('after webhook: provider fields are populated', () => {
       const licenseAfter = {
         id: SAMPLE_LICENSE_ID,
         tenant_id: SAMPLE_TENANT_ID,

@@ -267,7 +267,7 @@ export default async function AdminIntegrationsPage({
   const canonicalIds = new Set(RUNTIME_INTEGRATIONS.map((item) => item.id));
   const aliases: Record<string, string> = { 'google-calendar': 'google', sendgrid: 'sendgrid-inbound' };
   const providerId = (slug: string) => aliases[slug] || slug;
-  const existing = INTEGRATIONS.filter(item => item.slug !== 'stripe');
+  const existing = INTEGRATIONS;
   const missing = RUNTIME_INTEGRATIONS.filter(item => !existing.some(row => providerId(row.slug) === item.id));
   const catalog: Integration[] = [...existing, ...missing.map(item => ({
     name: item.id.replace(/-/g, ' ').replace(/\b\w/g, letter => letter.toUpperCase()), slug: item.id,

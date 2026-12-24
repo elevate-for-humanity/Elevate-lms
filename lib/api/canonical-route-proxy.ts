@@ -44,7 +44,6 @@ export async function proxyCanonicalRoute(
     'content-type',
     'cookie',
     'idempotency-key',
-    'stripe-signature',
     'x-api-key',
     'x-hub-signature',
     'x-hub-signature-256',

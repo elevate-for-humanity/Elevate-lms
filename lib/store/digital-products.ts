@@ -16,7 +16,6 @@ export interface DigitalProduct {
   price: number; // in cents
   priceDisplay: string;
   category: 'toolkit' | 'guide' | 'course' | 'template' | 'donation';
-  stripePriceId?: string; // One-time payment price ID
   deliveryType: 'download' | 'email' | 'access';
   downloadUrl?: string;
   fileSize?: string;
@@ -66,7 +65,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'IRS compliance checklist',
       'Social media templates',
     ],
-    stripePriceId: 'price_1SqluqIRNf5vPH3ACSGhnzrO',
     featured: true,
   },
   {
@@ -87,7 +85,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'Compliance requirements',
       'Funder research tips',
     ],
-    stripePriceId: 'price_1SqluqIRNf5vPH3Au88XZjmR',
     featured: true,
   },
   {
@@ -108,7 +105,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'Email support',
       'Lifetime access',
     ],
-    stripePriceId: 'price_1SqluqIRNf5vPH3AD2ZIRqg0',
     featured: true,
   },
   {
@@ -129,7 +125,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'Documentation templates',
       'Audit readiness guide',
     ],
-    stripePriceId: 'price_1SqlurIRNf5vPH3AtDLNBIVX',
   },
   {
     id: 'donation',
@@ -142,7 +137,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
     category: 'donation',
     deliveryType: 'email',
     features: ['Tax-deductible receipt', 'Impact report', 'Donor recognition'],
-    stripePriceId: 'price_donation_custom',
   },
   // AI STUDIO PRODUCTS
   {
@@ -163,7 +157,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'HD quality exports',
       'Commercial license',
     ],
-    stripePriceId: 'price_1SqlurIRNf5vPH3A6j37XvWk',
     featured: true,
   },
   {
@@ -187,7 +180,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'API access',
       'Priority support',
     ],
-    stripePriceId: 'price_1SqlusIRNf5vPH3AqLbVXWn2',
     featured: true,
   },
   {
@@ -211,7 +203,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'Lesson script generator',
       'Lifetime access',
     ],
-    stripePriceId: 'price_1SqlusIRNf5vPH3AT11GLqso',
     featured: true,
   },
   {
@@ -235,7 +226,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'Unlimited members',
       'Source code access',
     ],
-    stripePriceId: 'price_1SqlusIRNf5vPH3A4OVqbua3',
   },
   {
     id: 'crm-hub-license',
@@ -258,7 +248,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'Salesforce integration',
       'Custom reports',
     ],
-    stripePriceId: 'price_1SqlutIRNf5vPH3AIb2JXemT',
   },
   {
     id: 'ai-tutor-license',
@@ -281,7 +270,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'Unlimited students',
       'API access',
     ],
-    stripePriceId: 'price_1SqlutIRNf5vPH3A3dTfpAoH',
     featured: true,
   },
   {
@@ -326,7 +314,6 @@ export const DIGITAL_PRODUCTS: DigitalProduct[] = [
       'Deadline reminders',
       'Workspace organization',
     ],
-    stripePriceId: 'price_grants_nav_49',
     featured: true,
   },
 ];

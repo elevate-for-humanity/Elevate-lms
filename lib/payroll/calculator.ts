@@ -59,6 +59,6 @@ export async function calculateGrossPay(
 }
 
 /**
- * TO DO: Integrate with Stripe Connect for automated payouts.
+ * TO DO: Integrate with the active payout provider for automated payouts.
  * TO DO: Sync with QuickBooks using the existing lib/quickbooks-sync logic.
  */

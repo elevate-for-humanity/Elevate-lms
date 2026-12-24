@@ -127,7 +127,7 @@ export default async function ConfirmationPage({
 
             {(paymentType || sessionId) && (
               <p className="text-sm font-semibold text-brand-green-700 bg-brand-green-50 border border-brand-green-100 rounded-lg px-4 py-2 mb-4 inline-block">
-                Payment {paymentType === 'stripe' ? 'via Card' : paymentType === 'bnpl' ? 'via BNPL' : 'Confirmed'}
+                Payment {paymentType === 'card' ? 'via Card' : paymentType === 'bnpl' ? 'via BNPL' : 'Confirmed'}
                 {sessionId && ` — Session ${sessionId.slice(0, 16)}…`}
               </p>
             )}

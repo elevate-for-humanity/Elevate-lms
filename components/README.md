@@ -89,7 +89,7 @@ components/
 │   └── VideoDownload.tsx
 │
 ├── payment/               # Payment components
-│   ├── StripeCheckout.tsx
+│   ├── Checkout.tsx
 │   ├── PaymentPlan.tsx
 │   └── InvoiceDisplay.tsx
 │

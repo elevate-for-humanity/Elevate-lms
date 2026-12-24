@@ -214,7 +214,7 @@ export default async function SecurityStatementPage() {
               <tr className="bg-slate-50">
                 <td className="border p-3">Payment Data</td>
                 <td className="border p-3">Highly Sensitive</td>
-                <td className="border p-3">PCI-compliant tokenization via Stripe</td>
+                <td className="border p-3">PCI-compliant tokenization via QuickBooks and PayPal</td>
               </tr>
               <tr>
                 <td className="border p-3">Tax Documents</td>
@@ -252,7 +252,7 @@ export default async function SecurityStatementPage() {
               <strong>Application Hosting:</strong> Google Cloud Run-managed containers with automatic HTTPS
             </li>
             <li>
-              <strong>Payment Processing:</strong> Stripe (PCI DSS Level 1 certified)
+              <strong>Payment Processing:</strong> QuickBooks and PayPal (PCI DSS certified)
             </li>
           </ul>
 

@@ -17,9 +17,6 @@ export interface Program {
   headlineBenefits?: string[];
   deliveryEngine: DeliveryEngine;
   salePrice: number; // what student pays (after markup)
-  stripeProductId?: string; // set after you create in Stripe
-  stripePriceId?: string; // pay in full
-  stripePriceIdPlan?: string; // payment plan
   partnerRequirements: ProgramPartnerRequirement[];
   isStateTuitionFunded: boolean; // true only if WRG/WIOA actually covers tuition
   earnWhileYouLearnNotes?: string;

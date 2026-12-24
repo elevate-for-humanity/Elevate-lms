@@ -109,7 +109,7 @@ export const fundingSources: FundingSource[] = [
     label: 'Tuition / Self-Pay & Payment Plans',
     shortLabel: 'Tuition',
     description:
-      'Some programs are tuition-based and can be paid out-of-pocket, through payment plans, employer tuition assistance, or philanthropy. Elevate uses Stripe to support secure pay-in-full or installment options.',
+      'Some programs are tuition-based and can be paid out-of-pocket, through payment plans, employer tuition assistance, or philanthropy. Elevate uses QuickBooks and PayPal to support secure pay-in-full or installment options.',
     idealFor: [
       'Learners ready to invest directly in training.',
       'Short pathways with clear return on investment.',

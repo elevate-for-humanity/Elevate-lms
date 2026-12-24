@@ -66,8 +66,8 @@ export function getDegradedAdminDashboardData(): AdminDashboardData {
     degradedSections: ['dashboard_data'],
     isSuperAdmin: false,
     systemHealth: {
-      stripeWebhookOk: false,
-      stripeIssuingOk: false,
+      paymentWebhookOk: false,
+      cardIssuingOk: false,
       buildEnvOk: false,
       staleJobs: 0,
       degraded: true,

@@ -31,7 +31,6 @@ const EXEMPT_PATTERNS = [
   /CRON ROUTE/,
   /WEBHOOK/,
   /INTERNAL/,
-  /stripe.*webhook/i,
   /Webhook/,
   /webhook/,
 ];

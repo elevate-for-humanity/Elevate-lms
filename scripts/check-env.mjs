@@ -16,10 +16,6 @@ const requiredEnvVars = {
     required: false,
     description: 'Database connection string',
   },
-  STRIPE_SECRET_KEY: {
-    required: false,
-    description: 'Stripe secret key for payments',
-  },
   LOG_LEVEL: {
     required: false,
     default: 'info',

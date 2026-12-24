@@ -9,7 +9,7 @@ import type { BasePlanId } from '@/lib/store/platform-pricing';
  * Two active billing authorities:
  * 1. DB-authoritative: Access controlled by expires_at (trial, lifetime, one_time)
  * 2. Provider-authoritative: QuickBooks-backed plans use current_period_end.
- *    Historical Stripe identifiers remain readable for archive compatibility only.
+ *    Historical provider identifiers remain readable for archive compatibility only.
  *
  * Rules:
  * - Subscription tiers MUST have a provider subscription id AND current_period_end
@@ -63,7 +63,7 @@ const ALL_KNOWN_TIERS = new Set([
   ...TIERS_ALLOWING_PERPETUAL,
 ]);
 
-export type BillingAuthority = 'database' | 'stripe' | 'quickbooks';
+export type BillingAuthority = 'database' | 'quickbooks' | 'paypal';
 
 export interface License {
   id?: string;
@@ -73,7 +73,7 @@ export interface License {
   current_period_end: string | Date | null;
   stripe_subscription_id: string | null;
   stripe_customer_id?: string | null;
-  billing_provider?: 'stripe' | 'quickbooks' | null;
+  billing_provider?: 'quickbooks' | 'paypal' | null;
   provider_subscription_id?: string | null;
   // Lifecycle fields - if set, license should be denied
   canceled_at?: string | Date | null;
@@ -109,7 +109,7 @@ export interface AccessResult {
 }
 
 /**
- * Check if a tier is subscription-based (Stripe-authoritative)
+ * Check if a tier is subscription-based (provider-authoritative)
  */
 export function isSubscriptionTier(tier: string | null | undefined): boolean {
   return !!tier && SUBSCRIPTION_TIERS.has(tier);
@@ -152,7 +152,7 @@ function toDate(d: string | Date | null | undefined): Date | null {
  * 2. canceled_at or suspended_at set = DENY (regardless of status)
  * 3. status != 'active' = DENY
  * 4. Unknown tier = DENY (fail closed)
- * 5. Subscription tiers: require stripe_subscription_id AND current_period_end > now
+ * 5. Subscription tiers: require a provider subscription id AND current_period_end > now
  * 6. DB tiers requiring expiry (trial, pilot): require expires_at > now
  * 7. DB tiers allowing perpetual: expires_at IS NULL OR expires_at > now
  */
@@ -358,12 +358,13 @@ export function assertSubscriptionData(license: License): void {
 }
 
 /**
- * Determine which fields Stripe webhooks should update based on tier
- * Prevents Stripe from overwriting DB-authoritative fields
+ * Determine which fields a billing-provider sync may update based on tier.
+ * Prevents provider syncs from overwriting DB-authoritative fields.
+ * The stripe_* keys below are live legacy column names on the licenses table.
  */
-export function getStripeUpdatableFields(
+export function getProviderUpdatableFields(
   tier: string | null | undefined,
-  stripeData: {
+  providerData: {
     status?: string;
     current_period_end?: string;
     stripe_subscription_id?: string;
@@ -375,19 +376,19 @@ export function getStripeUpdatableFields(
   };
 
   // Always safe to update customer_id (informational)
-  if (stripeData.stripe_customer_id) {
-    updates.stripe_customer_id = stripeData.stripe_customer_id;
+  if (providerData.stripe_customer_id) {
+    updates.stripe_customer_id = providerData.stripe_customer_id;
   }
 
   if (isSubscriptionTier(tier)) {
-    // Stripe controls lifecycle for subscription tiers
-    if (stripeData.status) updates.status = stripeData.status;
-    if (stripeData.current_period_end) updates.current_period_end = stripeData.current_period_end;
-    if (stripeData.stripe_subscription_id)
-      updates.stripe_subscription_id = stripeData.stripe_subscription_id;
+    // The billing provider controls lifecycle for subscription tiers
+    if (providerData.status) updates.status = providerData.status;
+    if (providerData.current_period_end) updates.current_period_end = providerData.current_period_end;
+    if (providerData.stripe_subscription_id)
+      updates.stripe_subscription_id = providerData.stripe_subscription_id;
   } else {
-    // DB-authoritative: Stripe should NOT update status or expiration
-    logger.info('[billing-authority] Skipping Stripe lifecycle fields for DB tier', { tier });
+    // DB-authoritative: provider syncs must NOT update status or expiration
+    logger.info('[billing-authority] Skipping provider lifecycle fields for DB tier', { tier });
   }
 
   return updates;
@@ -403,7 +404,7 @@ export function checkLicenseAccess(license: License): AccessResult & { hasAccess
 }
 
 // Legacy alias
-export const getUpdatableFields = getStripeUpdatableFields;
+export const getUpdatableFields = getProviderUpdatableFields;
 
 // ============================================================================
 // ACCESS MODE (for graceful degradation on expiry)

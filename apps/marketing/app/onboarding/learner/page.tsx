@@ -426,7 +426,7 @@ export default async function LearnerOnboardingPage({
         items={[{ label: 'Onboarding', href: '/onboarding' }, { label: 'Student Onboarding' }]}
       />
 
-      {/* Payment confirmation banner — shown after Stripe checkout redirect */}
+      {/* Payment confirmation banner — shown after checkout redirect */}
       {checkout === 'success' && (
         <div className="bg-brand-green-600 text-white px-4 py-4">
           <div className="max-w-6xl mx-auto flex items-start gap-3">

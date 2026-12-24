@@ -6,7 +6,7 @@ export type QuickBooksProgramPromotion = {
   scope: 'deposit' | 'tuition';
 };
 
-/** Validate an Elevate promotion without creating or consulting any Stripe object. */
+/** Validate an Elevate promotion against QuickBooks billing only. */
 export async function resolveQuickBooksProgramPromotion(options: {
   admin: SupabaseClient;
   code: string;

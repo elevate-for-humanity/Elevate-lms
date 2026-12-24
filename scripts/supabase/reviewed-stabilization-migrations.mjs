@@ -65,7 +65,7 @@ const storeCheckout20261213Migrations = Object.freeze([
   { version: '20261213094500', name: 'store_product_usage_events', sha256: 'eae09491742b34056c048aa297981cb3fe3f76e92cc27064a2d268c607b3d222' },
 ]);
 // Registered Dec 13, 2026 for the stabilization work: microcourse paid
-// activation moves off the retired Stripe gate onto QuickBooks fulfillment.
+// activation moves off the retired provider gate onto QuickBooks fulfillment.
 // Applies in the after-merge-fence phase.
 const microcourseQuickBooksActivationMigration = Object.freeze({
   version: '20261213120000', name: 'microcourse_paid_activation_quickbooks',

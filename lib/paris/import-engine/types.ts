@@ -314,7 +314,6 @@ export const ELEVATE_CONCEPT_MAPPINGS = {
     'mongodb': 'supabase_postgres',
   },
   payments: {
-    'stripe': 'elevate_stripe',
     'paypal': 'elevate_paypal',
     'square': 'elevate_paypal',
     'checkout': 'elevate_checkout',
@@ -359,7 +358,6 @@ export type ImportSource =
   | 'supabase'
   | 'firebase'
   | 'airtable'
-  | 'stripe'
   | 'twilio'
   | 'hubspot'
   | 'salesforce'

@@ -80,7 +80,6 @@ interface Filters {
 
 const PROVIDERS = [
   '',
-  'stripe',
   'sezzle',
   'affirm',
   'jotform',
@@ -111,7 +110,6 @@ const STATUS_STYLES: Record<string, string> = {
 };
 
 const PROVIDER_COLORS: Record<string, string> = {
-  stripe: 'bg-indigo-100 text-indigo-800',
   jotform: 'bg-orange-100 text-orange-800',
   calendly: 'bg-teal-100 text-teal-800',
   resend: 'bg-purple-100 text-purple-800',

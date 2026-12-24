@@ -32,8 +32,8 @@ check() {
 check "Supabase JWT"       'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9\.[a-zA-Z0-9_-]{50,}'
 check "OpenAI key"         'sk-[a-zA-Z0-9_-]{40,}'
 check "Anthropic key"      'sk-ant-[a-zA-Z0-9_-]{20,}'
-check "Stripe live key"    'sk_live_[a-zA-Z0-9]{20,}'
-check "Stripe test key"    'sk_test_[a-zA-Z0-9]{20,}'
+check "Live secret key (sk_live)"    'sk_live_[a-zA-Z0-9]{20,}'
+check "Test secret key (sk_test)"    'sk_test_[a-zA-Z0-9]{20,}'
 check "Private key block"  'BEGIN (RSA |EC |OPENSSH )?PRIVATE KEY'
 
 if [ "$FOUND" -eq 1 ]; then

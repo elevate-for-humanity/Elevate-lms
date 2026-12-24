@@ -137,7 +137,7 @@ export default async function PaymentPage() {
                     href="/programs/barber-apprenticeship"
                     className="bg-white text-brand-orange-600 hover:bg-brand-orange-50 px-8 py-4 rounded-lg font-bold text-center transition-colors"
                   >
-                    Enroll & Pay with Stripe
+                    Enroll & Pay
                   </Link>
                 </div>
               </div>

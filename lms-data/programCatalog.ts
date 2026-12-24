@@ -22,9 +22,6 @@ export interface ProgramCatalogItem {
   category: ProgramCategory;
   tuitionModel: TuitionModel;
   tuitionInfo: string;
-  stripeProductId?: string;
-  stripePriceIdFull?: string;
-  stripePriceIdPaymentPlan?: string;
   featured: boolean;
   stateFundingPossible: boolean;
   earnWhileYouLearnPossible: boolean;

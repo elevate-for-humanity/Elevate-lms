@@ -82,9 +82,9 @@ export async function approveApplication(
 
 
   // Payment gate (owner rule: billing is QuickBooks + PayPal ONLY — there is
-  // no Stripe rail and no live checkout creates a Stripe session, so payment
-  // evidence is a paid billing_invoices row on those rails, never a Stripe
-  // session). Funded paths (WIOA / WorkOne / WRG / agency / employer / grant)
+  // no retired-provider rail and no live checkout creates a legacy session, so
+  // payment evidence is a paid billing_invoices row on those rails, never a
+  // legacy session). Funded paths (WIOA / WorkOne / WRG / agency / employer / grant)
   // skip the gate entirely and are never sent a deposit demand.
   const repairSource = (input as any).source;
   const isRepair = repairSource === 'billing_repair' || repairSource === 'stripe_repair';

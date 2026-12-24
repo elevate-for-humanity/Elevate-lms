@@ -316,8 +316,8 @@ export interface ExamFundingAuthorization {
   fundingNotes: string | null;
   fundingApprovedBy: string | null;
   fundingApprovedAt: string | null;
-  stripeCheckoutSessionId: string | null;
-  stripePaymentIntentId: string | null;
+  providerSessionId: string | null;
+  providerPaymentId: string | null;
   createdAt: string;
   updatedAt: string;
 }
@@ -478,8 +478,8 @@ export function mapExamFundingAuthorizationRow(
     fundingNotes: row.funding_notes ?? null,
     fundingApprovedBy: row.funding_approved_by ?? null,
     fundingApprovedAt: row.funding_approved_at ?? null,
-    stripeCheckoutSessionId: row.stripe_checkout_session_id ?? null,
-    stripePaymentIntentId: row.stripe_payment_intent_id ?? null,
+    providerSessionId: row.stripe_checkout_session_id ?? null,
+    providerPaymentId: row.stripe_payment_intent_id ?? null,
     createdAt: row.created_at,
     updatedAt: row.updated_at,
   };

@@ -93,7 +93,6 @@ export default async function AdminSettingsPage() {
       icon: CreditCard,
       href: '/settings/payments',
       fields: [
-        { label: 'Stripe Mode', value: settings['stripe_mode'] ?? '—' },
         { label: 'Currency', value: settings['currency'] ?? 'USD' },
         { label: 'Payment Methods', value: settings['payment_methods'] ?? '—' },
       ],

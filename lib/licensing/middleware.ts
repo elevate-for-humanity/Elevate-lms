@@ -13,7 +13,7 @@ import { checkLicenseAccess, type BillingAuthority } from './billing-authority';
  *
  * Uses billing authority rules:
  * - DB-Authoritative tiers: Access via expires_at
- * - Stripe-Authoritative tiers: Access via current_period_end
+ * - Provider-authoritative tiers: Access via current_period_end
  */
 export async function validateLicenseForAPI(
   request: NextRequest,

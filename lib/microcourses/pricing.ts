@@ -13,13 +13,3 @@ export function formatMoney(cents: number, currency = 'usd'): string {
     currency: currency.toUpperCase(),
   }).format(cents / 100);
 }
-
-export function assertStripePriceMatches(
-  price: { active: boolean; currency: string; unit_amount: number | null },
-  expectedCents: number,
-  currency: string,
-): void {
-  if (!price.active || price.currency !== currency || price.unit_amount !== expectedCents) {
-    throw new Error('Stripe price does not match the active microcourse catalog');
-  }
-}

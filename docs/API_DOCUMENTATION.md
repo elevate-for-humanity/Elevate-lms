@@ -391,177 +391,14 @@ GET /api/courses?status=published&level=beginner&page=1&limit=20
 
 ### Payments
 
-#### Create Checkout Session
-
-**Endpoint:** `POST /api/stripe/create-checkout-session`
-
-**Request:**
-
-```json
-{
-  "courseId": "uuid",
-  "priceId": "price_xxx",
-  "successUrl": "https://example.com/success",
-  "cancelUrl": "https://example.com/cancel"
-}
-```
-
-**Response:**
-
-```json
-{
-  "sessionId": "cs_test_xxx",
-  "url": "https://checkout.stripe.com/pay/cs_test_xxx"
-}
-```
-
-#### Stripe Webhook
-
-**Endpoint:** `POST /api/stripe/webhook`
-
-**Headers:**
-
-```
-stripe-signature: t=xxx,v1=xxx
-```
-
-**Events Handled:**
-
-- `checkout.session.completed`
-- `payment_intent.succeeded`
-- `payment_intent.failed`
-- `charge.refunded`
-
-**Response:**
-
-```json
-{
-  "received": true
-}
-```
-
-### Partner APIs
-
-#### Partner Enrollment
-
-**Endpoint:** `POST /api/partner/enroll`
-
-**Request:**
-
-```json
-{
-  "studentEmail": "student@example.com",
-  "courseId": "uuid",
-  "partnerCode": "PARTNER123"
-}
-```
-
-**Response:**
-
-```json
-{
-  "enrollment": {
-    "id": "uuid",
-    "student_id": "uuid",
-    "course_id": "uuid",
-    "partner_id": "uuid",
-    "status": "active"
-  }
-}
-```
-
-#### Partner Attendance
-
-**Endpoint:** `POST /api/partner/attendance`
-
-**Request:**
-
-```json
-{
-  "enrollmentId": "uuid",
-  "date": "2026-01-04",
-  "status": "present",
-  "notes": "Completed module 1"
-}
-```
-
-**Response:**
-
-```json
-{
-  "attendance": {
-    "id": "uuid",
-    "enrollment_id": "uuid",
-    "date": "2026-01-04",
-    "status": "present",
-    "recorded_at": "2026-01-04T21:00:00.000Z"
-  }
-}
-```
-
-### Admin APIs
-
-#### Get All Students
-
-**Endpoint:** `GET /api/admin/students`
-
-**Query Parameters:**
-
-- `page` - Page number
-- `limit` - Items per page
-- `search` - Search by name or email
-- `status` - Filter by status
-
-**Response:**
-
-```json
-{
-  "students": [
-    {
-      "id": "uuid",
-      "email": "student@example.com",
-      "full_name": "John Doe",
-      "role": "student",
-      "created_at": "2026-01-01T00:00:00.000Z",
-      "enrollments_count": 3,
-      "completed_courses": 1
-    }
-  ],
-  "total": 500,
-  "page": 1,
-  "limit": 20
-}
-```
-
-#### Generate Report
-
-**Endpoint:** `POST /api/admin/reports/generate`
-
-**Request:**
-
-```json
-{
-  "type": "wioa_compliance",
-  "startDate": "2026-01-01",
-  "endDate": "2026-01-31",
-  "format": "pdf"
-}
-```
-
-**Response:**
-
-```json
-{
-  "report": {
-    "id": "uuid",
-    "type": "wioa_compliance",
-    "status": "generating",
-    "downloadUrl": null
-  }
-}
-```
+Program and store checkout run on QuickBooks and PayPal. Checkout sessions
+are created by the enrollment and store checkout routes, which return a
+provider-hosted payment link (QuickBooks invoice link or PayPal approval
+URL); payment confirmation arrives through the provider webhooks below and
+is recorded on the canonical `billing_invoices` rows.
 
 ---
+
 
 ## Error Handling
 
@@ -670,23 +507,11 @@ if (response.status === 429) {
 
 ## Webhooks
 
-### Stripe Webhooks
+### Provider Webhooks
 
-**Endpoint:** `POST /api/stripe/webhook`
-
-**Events:**
-
-- `checkout.session.completed` - Payment successful
-- `payment_intent.succeeded` - Payment processed
-- `payment_intent.failed` - Payment failed
-- `charge.refunded` - Refund processed
-
-**Verification:**
-
-```javascript
-const signature = request.headers.get('stripe-signature');
-const event = stripe.webhooks.constructEvent(body, signature, process.env.STRIPE_WEBHOOK_SECRET);
-```
+QuickBooks and PayPal webhooks are verified with each provider's signing
+scheme (QuickBooks verifier token; PayPal webhook id + signature headers)
+before any event is applied.
 
 ### Custom Webhooks
 

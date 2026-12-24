@@ -5,7 +5,7 @@
  * DO NOT hardcode pricing elsewhere in the codebase.
  *
  * EVIDENCE SOURCES:
- * - app/data/store-products.ts (primary, has Stripe integration)
+ * - app/data/store-products.ts (primary catalog)
  * - lib/store/digital-products.ts (digital products)
  *
  * Last reconciled: January 2026

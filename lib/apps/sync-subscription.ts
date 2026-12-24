@@ -75,8 +75,8 @@ export async function syncIndividualAppSubscription(
     return row;
   }
 
-  // Paid individual-app access is provider-neutral. Legacy Stripe identifiers may
-  // remain on historical rows, but runtime access must not call Stripe.
+  // Paid individual-app access is provider-neutral. Legacy provider identifiers
+  // may remain on historical rows, but runtime access must not call the retired provider.
   // Current billing fulfillment is authoritative when it marks the local row active.
   if (row.status === 'active') return row;
 

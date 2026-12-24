@@ -56,8 +56,6 @@ function catalogLicenseProduct(license: CatalogStoreProduct): StoreProduct {
     description: license.description,
     longDescription: license.longDescription,
     image: '/images/pages/store-hero.webp',
-    stripeProductId: license.stripeProductId,
-    stripePriceId: license.stripePriceId,
     inStock: true,
     featured: false,
     digital: true,

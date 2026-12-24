@@ -16,9 +16,6 @@ export interface TuitionConfig {
   baseTuition: string;
   notes?: string;
   fundingFlags: FundingFlag[];
-  stripeProductId?: string;
-  stripePriceFullId?: string;
-  stripePriceInstallmentId?: string;
 }
 
 export const tuitionConfigs: TuitionConfig[] = [

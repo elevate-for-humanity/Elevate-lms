@@ -1,7 +1,7 @@
 /**
  * Enqueue helper for the LMS job_queue table.
  *
- * Separate from the existing provisioning_jobs queue (Stripe/license flows).
+ * Separate from the existing provisioning_jobs queue (legacy license flows).
  * This queue handles certificate side effects: email, notifications, verification.
  *
  * Idempotency: the dedupe index on (type, payload->>'certificateId') silently

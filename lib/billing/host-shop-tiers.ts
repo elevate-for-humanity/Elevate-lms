@@ -6,7 +6,7 @@
  * subscription lifecycle module each carried a literal copy of this table.
  * Two literal copies are a drift risk on money values, so both now import
  * from here. This module is deliberately dependency-free so the API route
- * can import it without pulling in the retired Stripe lifecycle module.
+ * can import it without pulling in the retired provider lifecycle module.
  */
 export type HostShopTier = 'bronze' | 'silver' | 'gold' | 'platinum';
 

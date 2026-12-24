@@ -153,13 +153,13 @@ export async function checkFeatureAccess(
 }
 
 /**
- * Handle Stripe refund event
+ * Handle a payment refund event
  */
 export async function handleRefund(paymentIntentId: string): Promise<void> {
   const supabase = await requireAdminClient();
   const requestId = crypto.randomUUID();
 
-  await setAuditContext(supabase, { systemActor: 'stripe_refund_handler', requestId });
+  await setAuditContext(supabase, { systemActor: 'payment_refund_handler', requestId });
 
   // Find the purchase
   const { data: purchase } = await supabase
@@ -184,7 +184,7 @@ export async function handleRefund(paymentIntentId: string): Promise<void> {
 
   await logAuditEvent({
     action: 'LICENSE_REFUND_PROCESSED',
-    actor_id: 'system:stripe_refund_handler',
+    actor_id: 'system:payment_refund_handler',
     target_type: 'license_purchase',
     target_id: purchase.license_id || paymentIntentId,
     metadata: { payment_intent_id: paymentIntentId, tenant_id: purchase.tenant_id },
@@ -197,13 +197,13 @@ export async function handleRefund(paymentIntentId: string): Promise<void> {
 }
 
 /**
- * Handle Stripe dispute event
+ * Handle a payment dispute event
  */
 export async function handleDispute(paymentIntentId: string): Promise<void> {
   const supabase = await requireAdminClient();
   const requestId = crypto.randomUUID();
 
-  await setAuditContext(supabase, { systemActor: 'stripe_dispute_handler', requestId });
+  await setAuditContext(supabase, { systemActor: 'payment_dispute_handler', requestId });
 
   // Find the purchase
   const { data: purchase } = await supabase
@@ -228,7 +228,7 @@ export async function handleDispute(paymentIntentId: string): Promise<void> {
 
   await logAuditEvent({
     action: 'LICENSE_DISPUTE_OPENED',
-    actor_id: 'system:stripe_dispute_handler',
+    actor_id: 'system:payment_dispute_handler',
     target_type: 'license_purchase',
     target_id: purchase.license_id || paymentIntentId,
     metadata: { payment_intent_id: paymentIntentId, tenant_id: purchase.tenant_id },

@@ -10,7 +10,7 @@ import { recordParisObservation } from '@/lib/ai/runtime/supervision';
 //   export const POST = withApiAudit('/api/enroll', handler);
 //
 // For webhooks (no user session):
-//   export const POST = withApiAudit('/api/webhooks/stripe', handler, { actor_type: 'webhook', actor_id: 'stripe' });
+//   export const POST = withApiAudit('/api/webhooks/quickbooks', handler, { actor_type: 'webhook', actor_id: 'quickbooks' });
 //
 // For cron jobs:
 //   export const POST = withApiAudit('/api/cron/enrollment-automation', handler, { actor_type: 'cron' });
@@ -103,7 +103,7 @@ export function withApiAudit<TRequest extends Request, TArgs extends unknown[]>(
         e instanceof Error ? e : new Error(String(e)),
       );
       Sentry.captureException(e, { tags: { endpoint, subsystem: 'withApiAudit' } });
-      // For webhook routes: never propagate — Stripe must receive a response, not a connection error.
+      // For webhook routes: never propagate — the provider must receive a response, not a connection error.
       // For all other routes: re-throw so Next.js renders its error boundary.
       if (options?.actor_type === 'webhook') {
         response = NextResponse.json({ error: 'Internal error' }, { status: 500 });

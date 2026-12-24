@@ -26,7 +26,7 @@ export async function consumeWebsiteBuilderCredits(
   options: { deferDebitUntilCommit?: boolean } = {},
 ): Promise<TrialCreditResult> {
   // Use the same canonical access decision as the builder pages and APIs.
-  // This preserves Stripe-synchronized customer enforcement while allowing
+  // This preserves provider-synchronized customer enforcement while allowing
   // platform administrators to operate and verify the product without a
   // redundant personal subscription.
   const access = await getWebsiteBuilderAccess(userId, supabase);

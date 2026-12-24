@@ -92,7 +92,7 @@ function subscriptionAccessState(
 /**
  * Normalize either identifier used historically by billing:
  * - tenants.id (canonical application identity)
- * - organizations.id (legacy Stripe metadata / billing identity)
+ * - organizations.id (legacy provider metadata / billing identity)
  */
 export async function resolveOrganizationIdentity(
   tenantOrOrganizationId: string,
@@ -255,7 +255,7 @@ export async function getOrganizationFeatures(
 
   // A legacy/manual license is a compatibility source only when there is no
   // recurring organization subscription. It must never resurrect features for
-  // a canceled, past-due, or expired Stripe subscription/trial.
+  // a canceled, past-due, or expired provider subscription/trial.
   if (featureSet.size === 0 && !orgSub) {
     const { data: license, error: licenseError } = await supabase
       .from('licenses')

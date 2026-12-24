@@ -114,11 +114,11 @@ export async function GET(request: NextRequest) {
       .eq('slug', slug).eq('published', true).eq('is_active', true).maybeSingle();
     const pricingQuery = supabase
       .from('program_pricing')
-      // Stripe payment-link columns are deliberately not selected: the Stripe
-      // account is closed and the canonical enrollment checkout is the
-      // QuickBooks invoice flow, so this display route must never hand out a
-      // provider payment link (payout unification, Dec 13, 2026). The
-      // response keeps the fields, always null, for contract stability.
+      // Legacy payment-link columns are deliberately not selected: the
+      // canonical enrollment checkout is the QuickBooks invoice flow, so
+      // this display route must never hand out a provider payment link
+      // (payout unification, Dec 13, 2026). The response keeps the legacy
+      // fields, always null, for contract stability.
       .select(
         'program_slug, program_name, tuition_cents, deposit_min_cents, deposit_default_cents, payment_frequency, payment_weeks, notes',
       )

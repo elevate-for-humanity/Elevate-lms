@@ -15,7 +15,7 @@ import { checkLicenseAccess, type BillingAuthority } from '@/lib/licensing/billi
  *
  * Billing Authority Rules:
  * - DB-Authoritative tiers (trial, lifetime, one_time): Access via expires_at
- * - Stripe-Authoritative tiers (*_monthly, *_annual): Access via current_period_end
+ * - Provider-authoritative tiers (*_monthly, *_annual): Access via current_period_end
  */
 
 export type LicenseStatus = 'active' | 'suspended' | 'expired' | 'revoked';
@@ -30,7 +30,7 @@ export interface License {
   current_period_end: string | null;
   stripe_subscription_id: string | null;
   stripe_customer_id: string | null;
-  billing_provider?: 'quickbooks' | 'stripe' | null;
+  billing_provider?: 'quickbooks' | 'paypal' | null;
   provider_subscription_id?: string | null;
   canceled_at?: string | null;
   suspended_at?: string | null;
@@ -81,7 +81,7 @@ export async function getActiveLicense(tenantId: string): Promise<License | null
 /**
  * Validate license using billing authority rules
  * - DB-Authoritative: Check expires_at
- * - Stripe-Authoritative: Check current_period_end
+ * - Provider-authoritative: Check current_period_end
  */
 function validateLicense(license: License | null): void {
   if (!license) {

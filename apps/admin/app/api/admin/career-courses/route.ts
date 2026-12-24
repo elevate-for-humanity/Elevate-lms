@@ -73,12 +73,6 @@ async function _POST(req: Request) {
   try {
     const { action } = await req.json();
 
-    if (action === 'sync-stripe') {
-      return NextResponse.json({
-        error: 'Legacy product synchronization is retired. Set course prices in the active program catalog.',
-      }, { status: 410 });
-    }
-
     return NextResponse.json({ error: 'Invalid action' }, { status: 400 });
   } catch (error) {
     return NextResponse.json({ error: 'Failed to process request' }, { status: 500 });

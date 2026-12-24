@@ -7,7 +7,7 @@ function normalizeKeyPart(value: string): string {
   return value.trim().toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '');
 }
 
-/** Stable Stripe lookup key. Checkout code must resolve a Price by this key. */
+/** Stable provider lookup key. Checkout code must resolve a price by this key. */
 export function canonicalPriceLookupKey(parts: string[]): string {
   return ['elevate', ...parts.map(normalizeKeyPart)].join('_');
 }

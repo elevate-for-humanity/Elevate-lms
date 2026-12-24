@@ -1,17 +1,18 @@
-import type { BillingProvider } from './contracts';
+import { BILLING_PROVIDERS, type BillingProvider } from './contracts';
 
 export interface BillingProviderConfig {
   primary: BillingProvider;
 }
 
-/** Active billing is provider-neutral and no longer permits Stripe. */
+/** Active billing runs only on the canonical providers (QuickBooks / PayPal). */
 export function getBillingProviderConfig(env: NodeJS.ProcessEnv = process.env): BillingProviderConfig {
   const requested = String(env.BILLING_PROVIDER || 'quickbooks').toLowerCase();
-  if (requested === 'stripe') {
-    throw new Error('Invalid billing configuration: Stripe is retired. Use QuickBooks or PayPal.');
+  if (!(BILLING_PROVIDERS as readonly string[]).includes(requested)) {
+    throw new Error(
+      `Invalid billing configuration: ${requested} is not an active billing provider. Use QuickBooks or PayPal.`,
+    );
   }
-  const primary: BillingProvider = requested === 'paypal' ? 'paypal' : 'quickbooks';
-  return { primary };
+  return { primary: requested as BillingProvider };
 }
 
 export function assertProviderCanCreateCharges(

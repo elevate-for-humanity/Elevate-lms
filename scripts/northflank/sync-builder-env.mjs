@@ -24,8 +24,6 @@ const ALLOWED_KEYS = new Set([
   'OPENAI_ORG_ID',
   'ELEVENLABS_API_KEY',
   // Payments/entitlement
-  'STRIPE_SECRET_KEY',
-  'STRIPE_WEBHOOK_SECRET',
   'NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY',
   // Messaging used by trial/onboarding flows
   'SENDGRID_API_KEY',

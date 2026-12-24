@@ -1,7 +1,7 @@
 /**
  * Canonical platform capability keys.
  *
- * These keys are shared by Marketing, LMS, Admin, Store, Stripe fulfillment,
+ * These keys are shared by Marketing, LMS, Admin, Store, payment fulfillment,
  * licenses, organization subscriptions and feature gates. Add new commercial
  * capabilities here first so every application speaks the same entitlement language.
  */

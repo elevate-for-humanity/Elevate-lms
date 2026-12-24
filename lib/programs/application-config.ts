@@ -25,8 +25,6 @@ export interface ProgramFundingOptions {
   supportsBnpl: boolean;
   depositCents?: number;
   fullTuitionCents?: number;
-  stripeDepositLink?: string;
-  stripeFullLink?: string;
 }
 
 export interface ProgramApplicationConfig {

@@ -282,7 +282,7 @@ export async function checkEligibilityAndAuthorize(
   const efaFundingSource = EFA_FUNDING_SOURCE_MAP[fundingSource] ?? 'grant';
 
   // Determine initial funding_status:
-  // - self_pay: unresolved (learner must pay via Stripe)
+  // - self_pay: unresolved (learner must pay via the billing portal)
   // - approved enrollment funding record: pending (staff will authorize)
   // - no record or pending record: unresolved
   const efrApproved = efr?.status === 'approved' || efr?.status === 'disbursed';

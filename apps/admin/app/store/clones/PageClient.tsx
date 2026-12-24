@@ -22,7 +22,7 @@ export default function StoreBuilderPage() {
       'Course Builder & LMS',
       'Student & Program Holder portals',
       'Supabase integration',
-      'Stripe payments',
+      'Card payments',
       'Email automation (Resend)',
       'AI course generation',
       'Media management',

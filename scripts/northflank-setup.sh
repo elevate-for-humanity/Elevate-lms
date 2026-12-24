@@ -54,8 +54,6 @@ fi
 SUPABASE_URL="$1"
 SUPABASE_ANON="$2"
 SUPABASE_SERVICE="$3"
-STRIPE_SECRET="${4:-}"
-STRIPE_WEBHOOK="${5:-}"
 SENDGRID_KEY="${6:-}"
 ADMIN_API_KEY="${7:-$(openssl rand -hex 24)}"
 

@@ -115,7 +115,7 @@ const aiProducts = [
     tagline: 'Connect Everything',
     description: 'Integrate with payroll, HRIS, LMS, and workforce systems across the enterprise.',
     icon: '🔗',
-    features: ['Stripe payments', 'SendGrid email', 'Google Classroom', 'API webhooks'],
+    features: ['Card payments', 'SendGrid email', 'Google Classroom', 'API webhooks'],
     color: 'from-cyan-600 to-blue-600',
     href: '/integrations',
   },

@@ -18,7 +18,7 @@ interface ProvisionTenantParams {
   organizationName?: string;
   productId: string;
   licenseId: string;
-  stripeEventId?: string;
+  providerEventId?: string;
 }
 
 /**
@@ -52,10 +52,10 @@ function generateSlug(name: string): string {
 export async function provisionTenant(
   params: ProvisionTenantParams,
 ): Promise<TenantProvisioningResult> {
-  const { email, organizationName, productId, licenseId, stripeEventId } = params;
+  const { email, organizationName, productId, licenseId, providerEventId } = params;
   const supabase = await requireAdminClient();
 
-  await setAuditContext(supabase, { systemActor: 'tenant_provisioning', requestId: stripeEventId });
+  await setAuditContext(supabase, { systemActor: 'tenant_provisioning', requestId: providerEventId });
 
   try {
     // Check if tenant already exists for this email
@@ -169,7 +169,7 @@ export async function provisionTenant(
         organization_name: orgName,
         product_id: productId,
         license_id: licenseId,
-        stripe_event_id: stripeEventId,
+        stripe_event_id: providerEventId,
         admin_user_id: adminUserId,
         new_user_created: !!temporaryPassword,
       },

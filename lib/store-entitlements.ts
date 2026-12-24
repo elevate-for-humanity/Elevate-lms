@@ -81,7 +81,7 @@ export async function getUserEntitlements(userId: string): Promise<string[]> {
 
 /**
  * Get user's active subscription. A stale local `trialing` status never grants
- * access after its recorded Stripe trial end.
+ * access after its recorded provider trial end.
  */
 export async function getActiveSubscription(userId: string) {
   const supabaseAdmin = await getSupabaseAdmin();
@@ -97,7 +97,7 @@ export async function getActiveSubscription(userId: string) {
   if (data.status === 'trialing') {
     const trialEnd = data.trial_end ? new Date(data.trial_end).getTime() : NaN;
     if (!Number.isFinite(trialEnd) || trialEnd <= Date.now()) {
-      // Fail closed even when Stripe/webhook synchronization is delayed.
+      // Fail closed even when provider/webhook synchronization is delayed.
       return null;
     }
   }

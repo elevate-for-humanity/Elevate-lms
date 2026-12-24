@@ -140,7 +140,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json(
       {
         error:
-          'This host shop still has an active Stripe subscription. QuickBooks billing was not started, preventing a duplicate charge.',
+          'This host shop still has an active legacy subscription. QuickBooks billing was not started, preventing a duplicate charge.',
         cutoverRequired: true,
       },
       { status: 409 },

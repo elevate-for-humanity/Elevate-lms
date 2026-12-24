@@ -2,7 +2,7 @@
  * GET /api/credentials/funding-decision?attemptId=<uuid>
  *
  * Returns the funding decision for a credential attempt.
- * Called by /lms/payments/checkout before creating a Stripe session.
+ * Called by /lms/payments/checkout before creating a checkout session.
  *
  * Response shape:
  *   { fundingSource, fundingStatus, requiresCheckout, amountCents, authorizationId, reason }

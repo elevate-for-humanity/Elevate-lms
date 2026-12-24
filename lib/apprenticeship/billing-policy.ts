@@ -10,7 +10,7 @@ export type ApprenticeBillingState =
 export type ApprenticeBillingPolicyInput = {
   enrollmentStatus?: string | null;
   paymentStatus?: string | null;
-  stripeSubscriptionStatus?: string | null;
+  providerSubscriptionStatus?: string | null;
   nextPaymentDate?: string | null;
   balanceRemaining?: number | null;
   failedInvoiceCount?: number | null;
@@ -24,7 +24,7 @@ export const APPRENTICE_BILLING_POLICY = {
   preserveTrainingOnPaymentFailure: true,
   requireExplicitAdminActionToTerminateTraining: true,
   requireInvoiceAuditTrail: true,
-  requireStripeWebhookSync: true,
+  requireProviderWebhookSync: true,
 } as const;
 
 function normalize(value?: string | null) {
@@ -37,7 +37,7 @@ export function resolveApprenticeBillingState(
 ): ApprenticeBillingState {
   const enrollment = normalize(input.enrollmentStatus);
   const payment = normalize(input.paymentStatus);
-  const subscription = normalize(input.stripeSubscriptionStatus);
+  const subscription = normalize(input.providerSubscriptionStatus);
 
   if (enrollment === 'cancelled' || enrollment === 'canceled') return 'cancelled';
   if (enrollment === 'completed') return 'completed';
@@ -72,8 +72,8 @@ export function shouldAllowTrainingAccess(state: ApprenticeBillingState) {
 export function validateApprenticePaymentPlan(input: {
   amountCents?: number | null;
   interval?: string | null;
-  stripeCustomerId?: string | null;
-  stripeSubscriptionId?: string | null;
+  providerCustomerId?: string | null;
+  providerSubscriptionId?: string | null;
 }) {
   const errors: string[] = [];
   if (!Number.isInteger(input.amountCents) || Number(input.amountCents) <= 0) {
@@ -82,7 +82,7 @@ export function validateApprenticePaymentPlan(input: {
   if (!APPRENTICE_BILLING_POLICY.supportedIntervals.includes(input.interval as 'week' | 'month')) {
     errors.push('supported_interval_required');
   }
-  if (!input.stripeCustomerId) errors.push('stripe_customer_required');
-  if (!input.stripeSubscriptionId) errors.push('stripe_subscription_required');
+  if (!input.providerCustomerId) errors.push('provider_customer_required');
+  if (!input.providerSubscriptionId) errors.push('provider_subscription_required');
   return { valid: errors.length === 0, errors };
 }

@@ -6,7 +6,7 @@ import type { ApprenticeDashboardInvoice } from './apprentice-invoice-batch';
  *
  * Dec 7, 2026 root cause: the apprentice Billing page read ONLY the legacy
  * `barber_subscriptions` / `cosmetology_subscriptions` tables, which are
- * written by the old Stripe checkout flow. Learners who pay through
+ * written by the legacy checkout flow. Learners who pay through
  * QuickBooks invoices (Rebecca Sebree — $4,980 paid in full; Angel
  * Damian-Martinez — $600 deposit + $84.23 weekly invoices) have no row
  * there, so the page claimed "No barber tuition account was found", and

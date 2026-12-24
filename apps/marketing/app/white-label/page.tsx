@@ -223,7 +223,7 @@ export default async function WhiteLabelPage() {
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
-                  <span>Stripe payment processing</span>
+                  <span>QuickBooks payment processing</span>
                 </li>
                 <li className="flex items-start gap-2">
                   <Check className="w-5 h-5 text-green-600 flex-shrink-0 mt-0.5" />
@@ -285,7 +285,7 @@ export default async function WhiteLabelPage() {
               <h3 className="text-xl font-bold text-zinc-900 mb-4">Integrations</h3>
               <ul className="space-y-2 text-zinc-700">
                 <li>• OpenAI (AI features)</li>
-                <li>• Stripe (payments)</li>
+                <li>• QuickBooks (payments)</li>
                 <li>• Resend (email)</li>
                 <li>• Sentry (error tracking)</li>
                 <li>• PostHog (analytics)</li>

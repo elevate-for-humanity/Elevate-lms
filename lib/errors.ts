@@ -42,13 +42,6 @@ export class SupabaseError extends Error {
   }
 }
 
-export class StripeError extends Error {
-  constructor(msg: string) {
-    super(msg);
-    this.name = 'StripeError';
-  }
-}
-
 export class AutopilotError extends Error {
   constructor(msg: string) {
     super(msg);

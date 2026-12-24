@@ -172,8 +172,7 @@ export default async function AdminPayoutsPage() {
           <li>Creator will see updated balance in their dashboard</li>
         </ol>
         <p className="mt-4 text-sm text-brand-blue-700">
-          <strong>Future:</strong> Upgrade to Stripe Connect for automatic payouts. See
-          STRIPE_CONNECT_UPGRADE.md for details.
+          <strong>Future:</strong> Upgrade to automatic provider payouts when a payout integration is selected.
         </p>
       </div>
     </div>

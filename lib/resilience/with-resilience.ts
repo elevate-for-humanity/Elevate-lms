@@ -9,7 +9,7 @@
  *   import { withResilience } from '@/lib/resilience/with-resilience';
  *
  *   const result = await withResilience('openai',   () => openai.chat(...));
- *   const charge  = await withResilience('stripe',   () => stripe.charges.create(...));
+ *   const charge  = await withResilience('quickbooks', () => createInvoice(...));
  *   const email   = await withResilience('sendgrid', () => sendEmail(...));
  */
 
@@ -30,7 +30,7 @@ const RETRY_DEFAULTS: Record<string, Partial<RetryOptions>> = {
   openai:   { attempts: 2, baseDelayMs: 1000 },
   groq:     { attempts: 2, baseDelayMs: 500  },
   gemini:   { attempts: 2, baseDelayMs: 500  },
-  stripe:   { attempts: 3, baseDelayMs: 300  },
+  quickbooks: { attempts: 3, baseDelayMs: 300 },
   sendgrid: { attempts: 3, baseDelayMs: 500  },
   supabase: { attempts: 2, baseDelayMs: 200  },
 };
@@ -63,6 +63,5 @@ export async function withResilience<T>(
 export const resilientOpenAI   = <T>(fn: () => Promise<T>, opts?: ResilienceOptions) => withResilience('openai',   fn, opts);
 export const resilientGroq     = <T>(fn: () => Promise<T>, opts?: ResilienceOptions) => withResilience('groq',     fn, opts);
 export const resilientGemini   = <T>(fn: () => Promise<T>, opts?: ResilienceOptions) => withResilience('gemini',   fn, opts);
-export const resilientStripe   = <T>(fn: () => Promise<T>, opts?: ResilienceOptions) => withResilience('stripe',   fn, opts);
 export const resilientSendGrid = <T>(fn: () => Promise<T>, opts?: ResilienceOptions) => withResilience('sendgrid', fn, opts);
 export const resilientSupabase = <T>(fn: () => Promise<T>, opts?: ResilienceOptions) => withResilience('supabase', fn, opts);

@@ -13,7 +13,6 @@ import {
   XCircle,
   DollarSign,
   Plus,
-  ExternalLink,
 } from 'lucide-react';
 import { BOOTH_RENTAL_TIERS, type BoothRentalDiscipline } from '@/lib/programs/pricing';
 
@@ -227,17 +226,7 @@ export default async function BoothRentersPage() {
                         </td>
                         <td className="px-4 py-4 text-xs text-slate-400">{since}</td>
                         <td className="px-4 py-4">
-                          {renter.stripe_customer_id && (
-                            <a
-                              href={`https://dashboard.stripe.com/customers/${renter.stripe_customer_id}`}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-brand-blue-600 hover:underline"
-                            >
-                              Stripe <ExternalLink className="w-3 h-3" />
-                            </a>
-                          )}
-                        </td>
+                                                  </td>
                       </tr>
                     );
                   })}

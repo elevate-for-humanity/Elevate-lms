@@ -60,12 +60,12 @@ else
   echo -e "${GREEN}✅ No top-level OpenAI instantiation${NC}"
 fi
 
-# Check for top-level Stripe client
-STRIPE_ISSUES=$(grep -rn "^const.*= new Stripe(" --include="*.ts" --include="*.tsx" app/ lib/ 2>/dev/null || true)
+# Guard: the retired payment provider must not be reintroduced (owner directive, Dec 24, 2026)
+RETIRED_PROVIDER_ISSUES=$(grep -rnE "from 'stripe'|require\('stripe'\)|new Stripe\(" --include="*.ts" --include="*.tsx" app/ lib/ 2>/dev/null || true)
 
-if [ -n "$STRIPE_ISSUES" ]; then
-  echo -e "${YELLOW}⚠️  WARNING:${NC} Top-level Stripe client found (may cause build issues):"
-  echo "$STRIPE_ISSUES" | while read line; do
+if [ -n "$RETIRED_PROVIDER_ISSUES" ]; then
+  echo -e "${RED}❌ ERROR:${NC} Retired payment provider code found — billing is QuickBooks + PayPal only:"
+  echo "$RETIRED_PROVIDER_ISSUES" | while read line; do
     echo "   $line"
   done
 fi

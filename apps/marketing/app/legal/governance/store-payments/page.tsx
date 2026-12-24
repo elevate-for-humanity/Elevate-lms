@@ -231,7 +231,7 @@ export default async function StorePaymentsPage() {
 
           <h3 className="text-lg font-semibold mt-6 mb-3">3.1 Payment Provider</h3>
           <p className="text-slate-700 mb-4">
-            All payments processed through <strong>Stripe</strong>, a PCI DSS Level 1 certified
+            All payments processed through <strong>QuickBooks and PayPal</strong>, PCI DSS certified
             payment processor. Elevate For Humanity does not store credit card numbers directly.
           </p>
 
@@ -252,7 +252,7 @@ export default async function StorePaymentsPage() {
               <strong>Sales Tax:</strong> Calculated and collected based on customer location
             </li>
             <li>
-              <strong>Tax Remittance:</strong> Automated via Stripe Tax
+              <strong>Tax Remittance:</strong> Automated via QuickBooks
             </li>
             <li>
               <strong>Invoices:</strong> Provided for all purchases via email
@@ -263,7 +263,7 @@ export default async function StorePaymentsPage() {
           <ul className="list-disc pl-6 space-y-2 text-slate-700">
             <li>TLS 1.3 encryption for all transactions</li>
             <li>3D Secure authentication for high-risk transactions</li>
-            <li>Fraud detection via Stripe Radar</li>
+            <li>Fraud detection via provider screening</li>
             <li>No storage of full card numbers on our servers</li>
           </ul>
         </section>
@@ -467,7 +467,7 @@ export default async function StorePaymentsPage() {
 
           <h3 className="text-lg font-semibold mt-6 mb-3">7.3 Payouts</h3>
           <ul className="list-disc pl-6 space-y-2 text-slate-700 mb-4">
-            <li>Monthly payouts via Stripe Connect</li>
+            <li>Monthly payouts via the billing provider</li>
             <li>Minimum payout threshold: $50</li>
             <li>Payout methods: Bank transfer, debit card</li>
             <li>Refunds deducted from creator balance</li>

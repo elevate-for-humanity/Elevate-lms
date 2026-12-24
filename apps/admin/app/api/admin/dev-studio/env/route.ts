@@ -38,7 +38,7 @@ function inferCategory(key: string): string {
     )
   )
     return 'infra';
-  if (/^(STRIPE|AFFIRM|SEZZLE|QB_)/.test(key)) return 'payments';
+  if (/^(AFFIRM|SEZZLE|QB_|PAYPAL)/.test(key)) return 'payments';
   if (
     /^(SMTP|SENDGRID|RESEND|EMAIL|MAIL|REPLY_TO|ALERT_EMAIL|ADMIN_ALERT|SPONSOR_FINANCE|MOU_ARCHIVE|NOTIFY|LEAD_NOTIFICATION|LICENSE_NOTIFICATION|SECURITY_EMAIL)/.test(
       key,

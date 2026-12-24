@@ -58,7 +58,7 @@ const categories = [
     category: 'Integrations',
     icon: Settings,
     color: 'bg-slate-100 text-slate-600',
-    topics: ['Stripe Setup', 'Calendar Sync', 'Email Integration', 'API Access']
+    topics: ['Payments Setup', 'Calendar Sync', 'Email Integration', 'API Access']
   }
 ];
 

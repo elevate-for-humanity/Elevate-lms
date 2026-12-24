@@ -32,7 +32,7 @@ export interface TrackedRevenueInput {
   rpcThisMonth: number;
   rpcLastMonth: number;
   enrollmentRows: Record<string, unknown>[];
-  stripeRows: Record<string, unknown>[];
+  legacySessionRows: Record<string, unknown>[];
   barberSubs: Record<string, unknown>[];
   cosmoSubs: Record<string, unknown>[];
   barberPayments: Record<string, unknown>[];
@@ -41,7 +41,7 @@ export interface TrackedRevenueInput {
   lastMonthEnd: string;
 }
 
-/** RPC-first revenue — avoids Math.max double-count across enrollment + Stripe. */
+/** RPC-first revenue — avoids Math.max double-count across enrollment + legacy session rows. */
 export function computeTrackedRevenue(input: TrackedRevenueInput): {
   allTimeCents: number;
   thisMonthCents: number;
@@ -66,19 +66,19 @@ export function computeTrackedRevenue(input: TrackedRevenueInput): {
     input.lastMonthEnd,
   );
 
-  const stripeAll = sumCentsFromRows(
-    input.stripeRows,
+  const legacyAll = sumCentsFromRows(
+    input.legacySessionRows,
     (row) => toSafeNumber(row.amount),
     (row) => String(row.created_at ?? ''),
   );
-  const stripeThisMonth = sumCentsFromRows(
-    input.stripeRows,
+  const legacyThisMonth = sumCentsFromRows(
+    input.legacySessionRows,
     (row) => toSafeNumber(row.amount),
     (row) => String(row.created_at ?? ''),
     input.thisMonthStart,
   );
-  const stripeLastMonth = sumCentsFromRows(
-    input.stripeRows,
+  const legacyLastMonth = sumCentsFromRows(
+    input.legacySessionRows,
     (row) => toSafeNumber(row.amount),
     (row) => String(row.created_at ?? ''),
     input.lastMonthStart,
@@ -135,9 +135,9 @@ export function computeTrackedRevenue(input: TrackedRevenueInput): {
     };
   }
 
-  const enrollmentBaseAll = Math.max(enrollmentAll, stripeAll);
-  const enrollmentBaseThisMonth = Math.max(enrollmentThisMonth, stripeThisMonth);
-  const enrollmentBaseLastMonth = Math.max(enrollmentLastMonthOnly, stripeLastMonth);
+  const enrollmentBaseAll = Math.max(enrollmentAll, legacyAll);
+  const enrollmentBaseThisMonth = Math.max(enrollmentThisMonth, legacyThisMonth);
+  const enrollmentBaseLastMonth = Math.max(enrollmentLastMonthOnly, legacyLastMonth);
 
   return {
     allTimeCents: enrollmentBaseAll + supplementAll,

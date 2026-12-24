@@ -9,17 +9,10 @@ gcloud services enable secretmanager.googleapis.com --project="$PROJECT" --quiet
 SECRETS=(
   elevate-source-elevate-platform-elevate-production-env
   elevate-source-elevate-platform-sentry-config-new
-  elevate-source-elevate-platform-stripe-secret-key
-  elevate-source-elevate-platform-stripe-webhook-secret
   elevate-source-elevate-platform-anthropic-api-key
   elevate-source-elevate-platform-groq-api-key
   elevate-source-elevate-platform-admin-api-key
   elevate-source-elevate-platform-resend-api-key
-  elevate-source-elevate-platform-next-public-stripe-publishable-key
-  elevate-source-elevate-platform-stripe-webhook-secret-store
-  elevate-source-elevate-platform-stripe-webhook-secret-barber
-  elevate-source-elevate-platform-stripe-webhook-secret-license
-  elevate-source-elevate-platform-stripe-webhook-secret-donations
   elevate-source-elevate-platform-ssn-salt
   elevate-source-elevate-platform-elevate-gpu-client-env
   elevate-source-elevate-platform-elevate-cron-runtime

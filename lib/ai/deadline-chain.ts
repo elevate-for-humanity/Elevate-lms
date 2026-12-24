@@ -143,10 +143,16 @@ export const AI_ROUTE_DEADLINE_CHAIN: readonly AiRouteDeadlineEntry[] = [
   {
     route: 'apps/marketing/app/api/apps/website-builder/ai-generate/route.ts',
     job: 'generation', maxDurationSeconds: 300, deadlineMs: LONG_JOB_DEADLINE_MS,
-    disposition: 'lands-with-generator-fix',
-    note: 'GENERATION_DEADLINE_MS 240s -> 285s by commit 12500397 (fix/website-generator-deadline-20261223). On this branch the constant is still 240_000 in lib/website-builder/generation-response.ts.',
+    disposition: 'aligned',
+    note: 'GENERATION_DEADLINE_MS is 285_000 in lib/website-builder/generation-response.ts. The synchronous path serves briefs that fit the window; oversize generations start a durable job here (async: true -> 202) and complete through the jobs route above — never by raising this deadline.',
   },
   // ── Background paths: the job cannot fit a request window ─────────────
+  {
+    route: 'apps/marketing/app/api/apps/website-builder/ai-generate/jobs/[jobId]/route.ts',
+    job: 'generation', maxDurationSeconds: 300, deadlineMs: null,
+    disposition: 'background',
+    note: 'Durable async website generation (Dec 24, 2026 cure): the ai-generate route starts a website_generation_jobs row (202); this route ADVANCES it in bounded slices — chunk turns sized to a 120s window, a 110s start budget, every finished chunk checkpointed to the job row — and runs the validation + commit path on the advance that finishes. Generation as a whole routinely exceeds 285s on the owned CPU model (both Dec 24 attempts died at ~272-285s), so it must never again be squeezed into one request; the synchronous route remains for briefs that fit.',
+  },
   {
     route: 'apps/admin/app/api/admin/dev-studio/engineering/route.ts',
     job: 'repair', maxDurationSeconds: 300, deadlineMs: null,

@@ -78,6 +78,13 @@ export type ChunkedSiteGenerationInput = {
   /** Contents of chunks already completed by an earlier run, by id. */
   completedChunks?: ReadonlyMap<string, string>;
   timeoutMs?: number;
+  /** Async-job budget hook (see ChunkRunContext.shouldPause): the job
+   * stops cleanly with CHUNK_PAUSED between chunks so a durable caller
+   * can resume it in a later request. */
+  shouldPause?: () => boolean;
+  /** Checkpoint hook (see ChunkRunContext.onChunkComplete): fired the
+   * moment each chunk's turn completes so the caller can persist it. */
+  onChunkComplete?: (outcome: ChunkOutcome) => void | Promise<void>;
 };
 
 export type ChunkedSiteGenerationResult = {
@@ -378,6 +385,8 @@ export async function generateSiteChunked(
     signal: input.signal,
     completedChunks: input.completedChunks,
     timeoutMs: input.timeoutMs,
+    shouldPause: input.shouldPause,
+    onChunkComplete: input.onChunkComplete,
   };
   const startedAt = Date.now();
   const chunks: ChunkOutcome[] = [];
@@ -451,6 +460,12 @@ export async function generateSiteChunked(
     await recordChunkedJobEvent(jobId, 'completed', Date.now() - startedAt);
     return { generated, jobId, chunks };
   } catch (error) {
+    if (error instanceof ChunkedGenerationError && error.code === 'CHUNK_PAUSED') {
+      // A budget pause is not a failure: the durable caller resumes
+      // from the checkpointed chunks. Record it as still running.
+      await recordChunkedJobEvent(jobId, 'paused', Date.now() - startedAt);
+      throw error;
+    }
     await recordChunkedJobEvent(jobId, 'failed', Date.now() - startedAt, error);
     throw error;
   }

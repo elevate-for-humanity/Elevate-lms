@@ -242,6 +242,48 @@ describe('chunked website generation — Paul kit shape', () => {
     expect((generated.pages as unknown[]).length).toBe(ALL_PAGES.length);
   });
 
+  it('pauses cleanly at the caller budget with every finished chunk checkpointed, then resumes to completion', async () => {
+    const checkpointed = new Map<string, string>();
+    const first = fakeRunner();
+    let completedCount = 0;
+    await expect(
+      generateSiteChunked({
+        ...input(first.runTurn),
+        shouldPause: () => completedCount >= 2,
+        onChunkComplete: (outcome) => {
+          if (typeof outcome.content === 'string') {
+            checkpointed.set(outcome.id, outcome.content);
+            completedCount += 1;
+          }
+        },
+      }),
+    ).rejects.toMatchObject({ code: 'CHUNK_PAUSED' });
+
+    // The pause stopped the job between chunks: exactly the two
+    // finished chunks ran, both were checkpointed, and the ledger
+    // records the job as still running — never as failed.
+    expect(first.calls.map(chunkIdOf)).toEqual(['shell', 'plan-a']);
+    expect([...checkpointed.keys()]).toEqual(['shell', 'plan-a']);
+    expect(observations).toContainEqual(
+      expect.objectContaining({ operation: 'ai.chunked_generation', status: 'running', correlationId: 'sitegen:test' }),
+    );
+    expect(observations).not.toContainEqual(
+      expect.objectContaining({ operation: 'ai.chunked_generation', status: 'failed', correlationId: 'sitegen:test' }),
+    );
+
+    // Resuming from the checkpoints completes the site without
+    // re-running (or re-billing) the finished passes.
+    const second = fakeRunner();
+    const { generated } = await generateSiteChunked({
+      ...input(second.runTurn),
+      completedChunks: checkpointed,
+    });
+    expect(second.calls.map(chunkIdOf)).not.toContain('shell');
+    expect(second.calls.map(chunkIdOf)).not.toContain('plan-a');
+    expect((generated.pages as unknown[]).length).toBe(ALL_PAGES.length);
+    expect(generated.branding).toEqual(SHELL.branding);
+  });
+
   it('refuses fast and named when even a distill slice cannot fit the window', async () => {
     vi.stubEnv('ELEVATE_LLM_TIMEOUT_MS', '60000');
     const { calls, runTurn } = fakeRunner();

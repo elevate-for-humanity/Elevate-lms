@@ -91,14 +91,24 @@ export type ChunkRunContext = {
   timeoutMs?: number;
   /** Runaway guard: maximum leaf chunks in one job. Default 64. */
   maxLeaves?: number;
+  /** Async-job budget hook: consulted before each chunk starts. When
+   * it returns true the job stops cleanly with CHUNK_PAUSED — every
+   * finished chunk is already checkpointed through onChunkComplete,
+   * so a later run resumes exactly where this one stopped. A turn in
+   * flight is never interrupted by the pause. */
+  shouldPause?: () => boolean;
+  /** Checkpoint hook: fired with each leaf chunk's outcome the moment
+   * its turn completes, so the caller can persist the content durably
+   * before the next chunk starts. */
+  onChunkComplete?: (outcome: ChunkOutcome) => void | Promise<void>;
 };
 
 export class ChunkedGenerationError extends Error {
-  code: 'CHUNK_CANNOT_FIT' | 'CHUNK_FAILED' | 'CHUNK_LIMIT';
+  code: 'CHUNK_CANNOT_FIT' | 'CHUNK_FAILED' | 'CHUNK_LIMIT' | 'CHUNK_PAUSED';
   chunkId?: string;
 
   constructor(
-    code: 'CHUNK_CANNOT_FIT' | 'CHUNK_FAILED' | 'CHUNK_LIMIT',
+    code: 'CHUNK_CANNOT_FIT' | 'CHUNK_FAILED' | 'CHUNK_LIMIT' | 'CHUNK_PAUSED',
     message: string,
     chunkId?: string,
   ) {
@@ -151,6 +161,13 @@ async function runLeaf(
   const maxAttempts = Math.max(1, ctx.maxChunkAttempts ?? 2);
   let lastError: unknown;
   for (let attempt = 1; attempt <= maxAttempts; attempt += 1) {
+    if (attempt > 1 && ctx.shouldPause?.()) {
+      throw new ChunkedGenerationError(
+        'CHUNK_PAUSED',
+        `Chunked job ${ctx.jobId} paused before retrying chunk "${spec.id}" at the caller's budget; completed chunks are checkpointed and the job resumes from them`,
+        spec.id,
+      );
+    }
     if (ctx.signal?.aborted) {
       throw new ChunkedGenerationError(
         'CHUNK_FAILED',
@@ -172,7 +189,9 @@ async function runLeaf(
       if (spec.validate && !spec.validate(content)) {
         throw new Error(`Chunk "${spec.id}" returned content that failed validation`);
       }
-      return { id: spec.id, content, attempts: attempt, resumed: false, maxTokens };
+      const outcome: ChunkOutcome = { id: spec.id, content, attempts: attempt, resumed: false, maxTokens };
+      await ctx.onChunkComplete?.(outcome);
+      return outcome;
     } catch (error) {
       lastError = error;
       if (ctx.signal?.aborted) break;
@@ -196,6 +215,13 @@ async function executeChunkInner(
   const resumed = ctx.completedChunks?.get(spec.id);
   if (resumed !== undefined) {
     return { id: spec.id, content: resumed, attempts: 0, resumed: true };
+  }
+  if (ctx.shouldPause?.()) {
+    throw new ChunkedGenerationError(
+      'CHUNK_PAUSED',
+      `Chunked job ${ctx.jobId} paused before chunk "${spec.id}" at the caller's budget; completed chunks are checkpointed and the job resumes from them`,
+      spec.id,
+    );
   }
 
   const fit = chunkFitTokens(spec.messages, ctx.timeoutMs);
@@ -248,14 +274,14 @@ export async function executeChunk(
  */
 export async function recordChunkedJobEvent(
   jobId: string,
-  phase: 'started' | 'assembled' | 'completed' | 'failed',
+  phase: 'started' | 'assembled' | 'completed' | 'failed' | 'paused',
   durationMs: number,
   error?: unknown,
 ): Promise<void> {
   await recordParisObservation({
     kind: 'workflow',
     operation: phase === 'assembled' ? 'ai.chunked_generation.assembly' : 'ai.chunked_generation',
-    status: phase === 'started' ? 'running' : phase === 'failed' ? 'failed' : 'completed',
+    status: phase === 'started' || phase === 'paused' ? 'running' : phase === 'failed' ? 'failed' : 'completed',
     durationMs,
     correlationId: phase === 'assembled' ? `${jobId}:assembly` : jobId,
     ...(phase === 'failed' ? { error } : {}),

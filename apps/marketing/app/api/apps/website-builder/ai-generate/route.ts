@@ -113,6 +113,47 @@ async function _POST(request: NextRequest, signal: AbortSignal) {
   const credit = await consumeWebsiteBuilderCredits(supabase, user.id, 'initial_site_generation', { deferDebitUntilCommit: true });
   if (!credit.allowed) return NextResponse.json({ error: credit.error || 'Not enough Website Builder credits', creditsRemaining: credit.balance, upgradeUrl: credit.upgradeUrl || '/store/apps/website-builder' }, { status: 402 });
 
+  if (body.async === true) {
+    // Durable async generation (builder edge-timeout cure, Dec 24, 2026):
+    // a full chunked generation on the owned CPU model genuinely exceeds
+    // this route's 285s deadline chain, so the synchronous path can never
+    // commit a real brief — both December 24 attempts died at ~272-285s
+    // with the draft uncommitted. The job row below is the durable form
+    // of this exact request: the jobs route advances it across bounded
+    // requests, checkpointing every finished chunk, and runs the same
+    // validation + commit path once the final chunk lands. No credits
+    // move here — the preflight above only proves the balance, and the
+    // commit RPC debits atomically at completion, exactly as the
+    // synchronous path does.
+    const admin = await requireAdminClient();
+    const { data: job, error: jobError } = await admin
+      .from('website_generation_jobs')
+      .insert({
+        user_id: user.id,
+        status: 'queued',
+        phase: 'queued',
+        request_body: body,
+        context: {
+          reusableWebsiteId: reusable?.id || null,
+          plan: Object.hasOwn(PLAN_SITE_LIMITS, plan) ? plan : 'starter',
+          isTrial: credit.isTrial,
+        },
+      })
+      .select('id')
+      .single();
+    if (jobError || !job) {
+      return NextResponse.json({ error: 'Could not start the generation job. No credits were charged.', retryable: true }, { status: 503 });
+    }
+    return NextResponse.json(
+      {
+        jobId: job.id,
+        status: 'queued',
+        statusUrl: `/api/apps/website-builder/ai-generate/jobs/${job.id}`,
+      },
+      { status: 202 },
+    );
+  }
+
   try {
     // Chunked generation (lib/website-builder/chunked-site-generation):
     // the single-shot turn this replaces (~5,212 estimated prompt tokens,

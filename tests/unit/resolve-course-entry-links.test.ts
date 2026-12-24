@@ -35,7 +35,7 @@ function mockDb(
             eq: () => ({
               eq: (field: string, value: boolean) => ({
                 order: async () => ({
-                  data: lessons.filter(lesson => field === 'is_published' && (lesson.is_published ?? true) === value),
+                  data: lessons.filter(lesson => field === 'is_published' && (lesson.is_published ?? true) === value).map(lesson => ({ course_id: 'course-1', ...lesson })),
                   error: null,
                 }),
               }),

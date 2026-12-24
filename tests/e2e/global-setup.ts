@@ -81,6 +81,15 @@ const LMS_ROLE_WARMUPS: Array<{
     ],
     routes: ['/program-holder', '/program-holder/students', '/program-holder/reports'],
   },
+  {
+    // The WorkOne journey spec (workone-journey.spec.ts) exercises the
+    // workforce route family with the case-manager identity; warm those
+    // compiles here so the shard's first navigator navigation is not the
+    // cold one.
+    label: 'case manager',
+    envPairs: [['E2E_CASE_MANAGER_EMAIL', 'E2E_CASE_MANAGER_PASSWORD']],
+    routes: ['/workforce', '/workforce/dashboard', '/workforce/participants'],
+  },
 ];
 
 function firstProvisionedIdentity(

@@ -60,6 +60,7 @@ const SPECS: Record<E2EApp, string[]> = {
     'student-career-resume.spec.ts',
     'student-login-flow.spec.ts',
     'student-portal.spec.ts',
+    'workone-journey.spec.ts',
   ],
 };
 
@@ -150,6 +151,7 @@ const PEER_APPS: Record<string, E2EApp[]> = {
   'portal-responsive-design.spec.ts': ['admin', 'marketing'],
   'program-holder.spec.ts': ['marketing'],
   'registered-apprenticeship-authenticated.spec.ts': ['admin'],
+  'workone-journey.spec.ts': ['admin', 'marketing'],
   'student-login-flow.spec.ts': ['marketing'],
   'student-portal.spec.ts': ['marketing'],
   'jordan-magic-link.spec.ts': ['marketing'],

@@ -20,10 +20,15 @@ unset LLM_WORKER_SECRET
 # disconnects, so without supervision an orphaned task can hold a slot long
 # past the 300s Cloud Run request timeout and wedge the instance while it
 # still answers as healthy.
+# Prompt processing runs in ubatches: the old 256/128 batch geometry capped
+# prefill at the calibrated ~27.5 tokens/s (production profile 2026-12-23:
+# ai.chat p50 51.1s is prefill + decode at that rate). 2048/512 is the
+# standard llama.cpp prompt-processing geometry for this context size and
+# stays inside the 16384-token window; decode geometry is unchanged.
 /opt/llama/llama-server --model /models/elevate/model-q4_k_m.gguf \
   --alias elevate-local --host 0.0.0.0 --port "${PORT:-8080}" \
   --api-key-file /tmp/model-api-key --ctx-size 16384 --parallel 2 \
-  --threads 8 --threads-batch 8 --batch-size 256 --ubatch-size 128 \
+  --threads 8 --threads-batch 8 --batch-size 2048 --ubatch-size 512 \
   --n-gpu-layers 0 --jinja --no-webui &
 server_pid=$!
 python3 /opt/llama/watchdog.py "$server_pid" &

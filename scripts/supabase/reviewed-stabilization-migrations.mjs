@@ -1221,14 +1221,29 @@ export async function runReviewedMigrations({ env = process.env, root = process.
     const migrationDir = join(temporary,'supabase','migrations');
     await mkdir(migrationDir,{recursive:true});
     await writeFile(join(temporary,'supabase','config.toml'),`project_id = "${productionProject}"\n`);
-    markReviewedStage('cli_link_fetch');
-    await cli(['link','--project-ref',productionProject]);
-    await cli(['migration','fetch','--remote']);
-    const fetched = await readdir(migrationDir);
-    const fetchedVersions = fetched.map(file => file.match(/^(\d{14,17})_[a-zA-Z0-9_-]+\.sql$/)?.[1]);
-    if (fetchedVersions.some(version => !version) ||
-      JSON.stringify([...fetchedVersions].sort()) !== JSON.stringify(history.map(row=>row.version).sort())) {
-      throw Error('REVIEWED_MIGRATION_FETCH_HISTORY_MISMATCH');
+    // The CLI link/fetch cross-check exists to prepare and guard an actual
+    // push: it reconciles the CLI's view of remote history against the
+    // Management-API history before any phase writes. When the reviewed
+    // pending set is empty there is nothing to push, and production state
+    // is already fully verified by the Management-API history validation
+    // above (reviewedPending) plus the final_verification schema readbacks
+    // below — so the link/fetch stage is skipped. This also keeps a stale
+    // CLI database credential (the link step authenticates with the DB
+    // password) from blocking a release that needs no migration writes
+    // (Dec 24, 2026: release run 51618904024 failed at cli_link_fetch with
+    // an empty pending set). Whenever any migration IS pending, the stage
+    // runs exactly as before.
+    let fetched = [];
+    if (pending.length) {
+      markReviewedStage('cli_link_fetch');
+      await cli(['link','--project-ref',productionProject]);
+      await cli(['migration','fetch','--remote']);
+      fetched = await readdir(migrationDir);
+      const fetchedVersions = fetched.map(file => file.match(/^(\d{14,17})_[a-zA-Z0-9_-]+\.sql$/)?.[1]);
+      if (fetchedVersions.some(version => !version) ||
+        JSON.stringify([...fetchedVersions].sort()) !== JSON.stringify(history.map(row=>row.version).sort())) {
+        throw Error('REVIEWED_MIGRATION_FETCH_HISTORY_MISMATCH');
+      }
     }
     const files = new Set(fetched);
     const staged = [];

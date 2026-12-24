@@ -76,9 +76,32 @@ export async function createMasterStudioRun(
     courseId?: string;
     goal: string;
     params?: Record<string, string>;
+    /**
+     * Record-only runs (Dec 23, 2026): the Dev Studio CHAT surface
+     * persists the master plan graph as bookkeeping for the
+     * conversation it is answering inline with its own tools — it
+     * never queues the plan for execution. Before this option, those
+     * steps were persisted as 'pending', and because no background
+     * driver existed for studio steps they sat pending forever,
+     * indistinguishable from real queued work (production census,
+     * Dec 23, 2026: 142 pending steps in 39 checkpoint-less planning
+     * runs, every one a chat bookkeeping graph). A record-only plan's
+     * steps are persisted in the terminal 'skipped' state with the
+     * reason on the run event, so the graph stays as evidence without
+     * pretending to be a queue. Executable plans are created by the
+     * /plan surface, which owns the execution loop (and the studio
+     * step drain resumes its checkpointed runs in the background).
+     */
+    recordOnly?: boolean;
   },
 ) {
-  const plan = prepareMasterStudioPlan(input.goal, input.params);
+  const prepared = prepareMasterStudioPlan(input.goal, input.params);
+  const plan = input.recordOnly
+    ? {
+        ...prepared,
+        steps: prepared.steps.map((step) => ({ ...step, status: 'skipped' as const })),
+      }
+    : prepared;
   const run = await ensureCanonicalStudioRun(db, {
     actorId: input.actorId,
     conversationId: input.conversationId,
@@ -91,6 +114,12 @@ export async function createMasterStudioRun(
     plan_id: plan.id,
     specialists: [...new Set(plan.steps.map((step) => step.runner).filter(Boolean))],
     step_count: plan.steps.length,
+    record_only: input.recordOnly === true,
   });
+  if (input.recordOnly) {
+    await appendStudioRunEvent(db, run.id, 'master.plan.recorded',
+      'Plan recorded as conversation bookkeeping only; execution was not queued on this surface. Executable plans run through the Studio plan surface.',
+      { plan_id: plan.id, disposition: 'recorded_not_queued' });
+  }
   return { run, plan };
 }

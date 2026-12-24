@@ -336,6 +336,7 @@ jobs:
             --project=elegant-racer-299721 \
             --region=us-central1 \
             --cpu=1 --memory=4Gi --max=1 --max-instances=1 --no-cpu-boost \
+            --timeout=1800 \
             "${TAX_ARGS[@]}" \
             --image="$IMAGE@$DIGEST" \
             --revision-suffix="$SUFFIX" \

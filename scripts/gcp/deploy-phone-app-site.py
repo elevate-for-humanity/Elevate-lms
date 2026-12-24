@@ -1,7 +1,12 @@
 #!/usr/bin/env python3
 """Serve the standalone Elevate Phone app at phone.elevateforhumanity.org.
 
-Adds exactly two handlers to the existing TLS gateway site block:
+Adds exactly three handlers to the existing TLS gateway site block:
+  /.well-known/assetlinks.json
+                 -> the Digital Asset Links statement for the Elevate
+                    Phone Android package (installed from the staged,
+                    hash-pinned assetlinks.json in the same mount), so
+                    the TWA verifies against this origin
   /              -> the app download page (installed from the staged,
                     hash-pinned index.html in the existing /config bind mount)
   the app surface -> reverse-proxied to the Admin app, which already serves
@@ -46,7 +51,14 @@ CONTAINER_LANDING_FILE = f'{CONTAINER_LANDING_DIR}/index.html'
 # sha256 of infra/pbx/phone-app/index.html in this repository. The workflow
 # stages that exact file; a different page is never installed.
 LANDING_SHA256 = '1feab3d420d34e6fcd80181d9cf62e723026c109fce0d5fed014c783fc0ae4e5'
-MARKER = '# elevate-phone-app-site v3'
+ASSETLINKS_FILE = LANDING_DIR / 'assetlinks.json'
+CONTAINER_ASSETLINKS_FILE = f'{CONTAINER_LANDING_DIR}/assetlinks.json'
+# sha256 of infra/pbx/phone-app/assetlinks.json in this repository (the
+# Digital Asset Links statement for the Elevate Phone Android package,
+# org.elevateforhumanity.phone, signed with the platform upload key).
+ASSETLINKS_SHA256 = 'fdee2a445313e5f35b8951f8460fbc27d134a0daa1b64e1c497b3e03e39d9f0c'
+MARKER = '# elevate-phone-app-site v4'
+V3_MARKER = '# elevate-phone-app-site v3'
 LEGACY_MARKER = '# elevate-phone-app-site v2'
 LEGACY_V1_MARKER = '# elevate-phone-app-site v1'
 SITE = 'phone.elevateforhumanity.org {'
@@ -70,14 +82,33 @@ LEGACY_BLOCK = '''  # elevate-phone-app-site v2: standalone Elevate Phone app at
 '''
 LEGACY_V1_BLOCK = LEGACY_BLOCK.replace(LEGACY_MARKER, LEGACY_V1_MARKER).replace(
     CONTAINER_LANDING_DIR, '/opt/elevate-pbx/phone-app')
-LEGACY_BLOCKS = ((LEGACY_BLOCK, LEGACY_MARKER), (LEGACY_V1_BLOCK, LEGACY_V1_MARKER))
-BLOCK = LEGACY_BLOCK.replace(LEGACY_MARKER, MARKER).replace(
+# v3 is v2 plus the pinned upstream Host (see the v2 note above). Kept
+# verbatim as a legacy generation so a gateway still carrying it is
+# upgraded, not refused.
+V3_BLOCK = LEGACY_BLOCK.replace(LEGACY_MARKER, V3_MARKER).replace(
     '    reverse_proxy https://admin.elevateforhumanity.org\n',
     '    reverse_proxy https://admin.elevateforhumanity.org {\n'
     '      header_up Host admin.elevateforhumanity.org\n'
     '    }\n')
+LEGACY_BLOCKS = ((V3_BLOCK, V3_MARKER), (LEGACY_BLOCK, LEGACY_MARKER),
+                 (LEGACY_V1_BLOCK, LEGACY_V1_MARKER))
+# v4 adds the Digital Asset Links handler: without
+# /.well-known/assetlinks.json the Elevate Phone TWA cannot verify
+# against this origin and opens with a browser bar instead of
+# standalone. The statement file is installed in the same verified
+# mount as the landing page and is hash-pinned like it.
+ASSETLINKS_HANDLE = '''  @phoneAppAssetLinks path /.well-known/assetlinks.json
+  handle @phoneAppAssetLinks {
+    root * /config/elevate-phone-app
+    rewrite * /assetlinks.json
+    file_server
+  }
+'''
+BLOCK = V3_BLOCK.replace(V3_MARKER, MARKER).replace(
+    '  @phoneAppLanding path /\n',
+    ASSETLINKS_HANDLE + '  @phoneAppLanding path /\n')
 ANCHOR = '  respond /healthz "ok" 200'
-ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v3.original')
+ROLLBACK = Path('/var/lib/elevate-pbx/rollback/phone-app-Caddyfile.v4.original')
 
 
 def _structural_rows(lines):
@@ -279,6 +310,31 @@ def require_landing_in_container(gateway_id):
         raise ValueError('phone_app_landing_mount_checksum_mismatch')
 
 
+def require_assetlinks_in_container(gateway_id):
+    output = run(['docker', 'exec', gateway_id, 'sha256sum', CONTAINER_ASSETLINKS_FILE])
+    expected = f'{ASSETLINKS_SHA256}  {CONTAINER_ASSETLINKS_FILE}'
+    if output.strip() != expected:
+        raise ValueError('phone_app_assetlinks_mount_checksum_mismatch')
+
+
+def install_assetlinks(data):
+    trusted_path(CONFIG_MOUNT, 'directory', 'tls_gateway_asset_mount_ownership_unverified')
+    LANDING_DIR.mkdir(mode=0o755, exist_ok=True)
+    trusted_path(LANDING_DIR, 'directory', 'phone_app_landing_ownership_unverified')
+    if os.path.lexists(ASSETLINKS_FILE):
+        trusted_path(ASSETLINKS_FILE, 'file', 'phone_app_assetlinks_ownership_unverified')
+        if hashlib.sha256(ASSETLINKS_FILE.read_bytes()).hexdigest() != ASSETLINKS_SHA256:
+            raise ValueError('existing_phone_app_assetlinks_requires_review')
+        return False
+    with tempfile.NamedTemporaryFile(dir=LANDING_DIR) as temp:
+        temp.write(data)
+        temp.flush()
+        os.fchmod(temp.fileno(), 0o644)
+        os.fsync(temp.fileno())
+        os.link(temp.name, ASSETLINKS_FILE)
+    return True
+
+
 def install_landing(data):
     trusted_path(CONFIG_MOUNT, 'directory', 'tls_gateway_asset_mount_ownership_unverified')
     LANDING_DIR.mkdir(mode=0o755, exist_ok=True)
@@ -372,6 +428,10 @@ def post_checks():
                   lambda status, body: status == 200
                   and b'Elevate Phone (dedicated communications PWA)' in body
                   and b'self.addEventListener' in body)
+    _sample_route('phone_app_assetlinks_not_verified', 'GET',
+                  '/.well-known/assetlinks.json',
+                  lambda status, body: status == 200
+                  and hashlib.sha256(body).hexdigest() == ASSETLINKS_SHA256)
     _sample_route('existing_healthz_not_verified', 'GET', '/healthz',
                   lambda status, body: status == 200)
     _sample_route('existing_provisioning_proxy_not_healthy', 'POST',
@@ -386,10 +446,13 @@ def check_no_active_calls():
         raise ValueError('active_call_or_unverified_state')
 
 
-def deploy(staged_landing):
+def deploy(staged_landing, staged_assetlinks):
     data = Path(staged_landing).read_bytes()
     if hashlib.sha256(data).hexdigest() != LANDING_SHA256:
         raise ValueError('phone_app_landing_hash_mismatch')
+    assetlinks_data = Path(staged_assetlinks).read_bytes()
+    if hashlib.sha256(assetlinks_data).hexdigest() != ASSETLINKS_SHA256:
+        raise ValueError('phone_app_assetlinks_hash_mismatch')
     trusted_path(FILE, 'file', 'tls_gateway_config_ownership_unverified')
     gateway_id = require_gateway_mounts()
     check_no_active_calls()
@@ -398,16 +461,22 @@ def deploy(staged_landing):
     if not changed:
         trusted_path(LANDING_FILE, 'file', 'phone_app_landing_ownership_unverified')
         require_landing_in_container(gateway_id)
+        trusted_path(ASSETLINKS_FILE, 'file', 'phone_app_assetlinks_ownership_unverified')
+        require_assetlinks_in_container(gateway_id)
         post_checks()
         return {'result': 'PASS', 'changed': False, 'scope': 'phone_app_site_only',
-                'landing_sha256': LANDING_SHA256}
+                'landing_sha256': LANDING_SHA256,
+                'assetlinks_sha256': ASSETLINKS_SHA256}
     prepare_backup(original)
     created = False
+    assetlinks_created = False
     config_written = False
     try:
         created = install_landing(data)
+        assetlinks_created = install_assetlinks(assetlinks_data)
         require_gateway_mounts(gateway_id)
         require_landing_in_container(gateway_id)
+        require_assetlinks_in_container(gateway_id)
         check_no_active_calls()
         # Do not overwrite another release's concurrent config change. Keep
         # the inode because the running container binds this exact file.
@@ -427,12 +496,16 @@ def deploy(staged_landing):
                  '--config', CONTAINER_FILE, '--adapter', 'caddyfile'])
         if created:
             LANDING_FILE.unlink()
+        if assetlinks_created:
+            ASSETLINKS_FILE.unlink()
         raise
     return {'result': 'PASS', 'changed': True, 'scope': 'phone_app_site_only',
-            'landing_sha256': LANDING_SHA256}
+            'landing_sha256': LANDING_SHA256,
+            'assetlinks_sha256': ASSETLINKS_SHA256}
 
 
 if __name__ == '__main__':
-    if len(sys.argv) != 2:
-        raise SystemExit('usage: deploy-phone-app-site.py <staged index.html>')
-    print(json.dumps(deploy(sys.argv[1])))
+    if len(sys.argv) != 3:
+        raise SystemExit('usage: deploy-phone-app-site.py <staged index.html> '
+                         '<staged assetlinks.json>')
+    print(json.dumps(deploy(sys.argv[1], sys.argv[2])))

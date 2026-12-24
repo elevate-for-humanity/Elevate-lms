@@ -1,0 +1,78 @@
+name: Build Elevate Phone Android package (APK + AAB)
+
+# Builds the standalone Elevate Phone TWA (package org.elevateforhumanity.phone,
+# host phone.elevateforhumanity.org) signed with the platform-held upload key.
+# Keystore + password live in GCP Secret Manager (elevate-phone-android-keystore,
+# elevate-phone-android-keystore-password); the deploy SA was granted
+# secretAccessor on both on 2026-12-24. Artifacts go to the workflow run and to
+# gs://elevate-phone-builds/ (deploy SA has objectAdmin there).
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  id-token: write
+
+concurrency:
+  group: build-phone-android
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: [self-hosted, elevate-ci]
+    timeout-minutes: 45
+    environment: production
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          skip_install: true
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '22'
+      - name: Materialize the signing keystore from Secret Manager
+        run: |
+          set -euo pipefail
+          gcloud secrets versions access latest --secret=elevate-phone-android-keystore --project=elegant-racer-299721 > /tmp/elevate-phone.keystore
+          gcloud secrets versions access latest --secret=elevate-phone-android-keystore-password --project=elegant-racer-299721 > /tmp/ks-pass.txt
+          chmod 600 /tmp/elevate-phone.keystore /tmp/ks-pass.txt
+      - name: Install Bubblewrap
+        run: npm install -g @bubblewrap/cli
+      - name: Build APK + AAB (signed)
+        env:
+          TWA_WORK_DIR: ${{ runner.temp }}/phone-twa
+          JDK_PATH: ${{ env.JAVA_HOME }}
+          ANDROID_SDK_PATH: ${{ env.ANDROID_HOME }}
+        run: |
+          set -euo pipefail
+          mkdir -p "$TWA_WORK_DIR"
+          export BUBBLEWRAP_KEYSTORE_PASSWORD="$(cat /tmp/ks-pass.txt)"
+          export BUBBLEWRAP_KEY_PASSWORD="$(cat /tmp/ks-pass.txt)"
+          node infra/phone-android/build-phone-twa.cjs
+          cp "$TWA_WORK_DIR/app-release-signed.apk" elevate-phone.apk
+          cp "$TWA_WORK_DIR/app-release-bundle.aab" elevate-phone.aab
+          "$ANDROID_HOME/build-tools/36.1.0/apksigner" verify --print-certs elevate-phone.apk | tee apk-certs.txt
+      - name: Publish artifacts
+        run: |
+          set -euo pipefail
+          gcloud storage cp elevate-phone.apk elevate-phone.aab apk-certs.txt gs://elevate-phone-builds/v1.0.0/
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: elevate-phone-android
+          path: |
+            elevate-phone.apk
+            elevate-phone.aab
+            apk-certs.txt
+          retention-days: 30
+      - name: Shred key material
+        if: always()
+        run: shred -u /tmp/elevate-phone.keystore /tmp/ks-pass.txt || true

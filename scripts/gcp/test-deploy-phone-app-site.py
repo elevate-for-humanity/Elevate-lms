@@ -140,18 +140,23 @@ def verify_gateway_fixtures():
 
 
 def verify_roll_back_and_positive_receipts(page_bytes):
+    assetlinks_bytes = (HERE.parent.parent / 'infra' / 'pbx' / 'phone-app'
+                        / 'assetlinks.json').read_bytes()
+    assert hashlib.sha256(assetlinks_bytes).hexdigest() == deploy.ASSETLINKS_SHA256
     # A similarly named page or captive response cannot stand in for the exact asset.
     responses = [
         (200, page_bytes), (200, b'Elevate Phone'),
         (200, b'<h1>Install Elevate Phone</h1>'),
         (200, b'// Elevate Phone (dedicated communications PWA)\nself.addEventListener'),
+        (200, assetlinks_bytes),
         (200, b'ok'), (401, b''),
     ]
     with patch.object(deploy, 'https', side_effect=responses) as probes:
         deploy.post_checks()
         assert [call.args[:2] for call in probes.call_args_list] == [
             ('GET', '/'), ('GET', '/manifest-phone.json'),
-            ('GET', '/phone/install'), ('GET', '/sw-phone.js'), ('GET', '/healthz'),
+            ('GET', '/phone/install'), ('GET', '/sw-phone.js'),
+            ('GET', '/.well-known/assetlinks.json'), ('GET', '/healthz'),
             ('POST', '/internal/pbx/devices'),
         ]
     good_by_path = {
@@ -159,8 +164,9 @@ def verify_roll_back_and_positive_receipts(page_bytes):
         '/manifest-phone.json': responses[1],
         '/phone/install': responses[2],
         '/sw-phone.js': responses[3],
-        '/healthz': responses[4],
-        '/internal/pbx/devices': responses[5],
+        '/.well-known/assetlinks.json': responses[4],
+        '/healthz': responses[5],
+        '/internal/pbx/devices': responses[6],
     }
 
     def routed(table):
@@ -202,6 +208,7 @@ def verify_roll_back_and_positive_receipts(page_bytes):
         for path, code in (
             ('/phone/install', 'phone_app_installer_not_verified'),
             ('/sw-phone.js', 'phone_app_service_worker_not_verified'),
+            ('/.well-known/assetlinks.json', 'phone_app_assetlinks_not_verified'),
         ):
             for bad_response in ((404, b'Not Found'), (200, b'<h1>Sign in</h1>')):
                 table = dict(good_by_path)
@@ -216,23 +223,31 @@ def verify_roll_back_and_positive_receipts(page_bytes):
     for failure_phase in ('mount', 'https', None):
         candidate, original = Mock(), FIXTURE.encode()
         candidate.read_bytes.return_value = page_bytes
+        assetlinks_candidate = Mock()
+        assetlinks_candidate.read_bytes.return_value = assetlinks_bytes
         config = Mock()
         config.read_bytes.return_value = original
         asset = Mock()
+        assetlinks_asset = Mock()
         with patch.multiple(
-            deploy, Path=Mock(return_value=candidate), FILE=config, LANDING_FILE=asset,
+            deploy,
+            Path=Mock(side_effect=[candidate, assetlinks_candidate]),
+            FILE=config, LANDING_FILE=asset, ASSETLINKS_FILE=assetlinks_asset,
             trusted_path=Mock(), require_gateway_mounts=Mock(return_value='a' * 64),
             check_no_active_calls=Mock(),
-            prepare_backup=Mock(), install_landing=Mock(return_value=True), run=Mock(),
+            prepare_backup=Mock(), install_landing=Mock(return_value=True),
+            install_assetlinks=Mock(return_value=True), run=Mock(),
             require_landing_in_container=Mock(
                 side_effect=ValueError('mount') if failure_phase == 'mount' else None),
+            require_assetlinks_in_container=Mock(),
             post_checks=Mock(
                 side_effect=ValueError('https') if failure_phase == 'https' else None),
         ):
             if failure_phase:
-                expect_failure(lambda: deploy.deploy('staged fixture'), failure_phase)
+                expect_failure(lambda: deploy.deploy('staged fixture', 'staged assetlinks'),
+                               failure_phase)
             else:
-                assert deploy.deploy('staged fixture')['changed'] is True
+                assert deploy.deploy('staged fixture', 'staged assetlinks')['changed'] is True
             deploy.require_landing_in_container.assert_called_once_with('a' * 64)
             assert [c.args for c in deploy.require_gateway_mounts.call_args_list] == [(), ('a' * 64,)]
             assert all(c.args[0][2] == 'a' * 64 for c in deploy.run.call_args_list)
@@ -249,8 +264,10 @@ def verify_roll_back_and_positive_receipts(page_bytes):
                 assert [c.args[0][4] for c in deploy.run.call_args_list] == ['validate', 'reload']
             if failure_phase:
                 asset.unlink.assert_called_once_with()
+                assetlinks_asset.unlink.assert_called_once_with()
             else:
                 asset.unlink.assert_not_called()
+                assetlinks_asset.unlink.assert_not_called()
 
 
 def main():

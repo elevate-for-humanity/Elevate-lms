@@ -1,0 +1,72 @@
+{
+  "packageId": "org.elevateforhumanity.phone",
+  "host": "phone.elevateforhumanity.org",
+  "name": "Elevate Phone",
+  "launcherName": "Elevate Phone",
+  "display": "standalone",
+  "themeColor": "#153052",
+  "themeColorDark": "#000000",
+  "navigationColor": "#000000",
+  "navigationColorDark": "#000000",
+  "navigationDividerColor": "#000000",
+  "navigationDividerColorDark": "#000000",
+  "backgroundColor": "#FFFFFF",
+  "enableNotifications": true,
+  "startUrl": "/phone/dial-pad",
+  "iconUrl": "https://admin.elevateforhumanity.org/icon-phone-512.png",
+  "maskableIconUrl": "https://admin.elevateforhumanity.org/icon-phone-maskable-512.png",
+  "splashScreenFadeOutDuration": 300,
+  "signingKey": {
+    "path": "/tmp/elevate-phone.keystore",
+    "alias": "elevate-phone"
+  },
+  "appVersionName": "1.0.0",
+  "appVersionCode": 0,
+  "shortcuts": [
+    {
+      "name": "Dial pad",
+      "shortName": "Dial pad",
+      "url": "/phone/dial-pad",
+      "chosenIconUrl": "https://admin.elevateforhumanity.org/icon-phone-512.png"
+    },
+    {
+      "name": "Calls & voicemail",
+      "shortName": "Voicemail",
+      "url": "/phone/inbox",
+      "chosenIconUrl": "https://admin.elevateforhumanity.org/icon-phone-512.png"
+    },
+    {
+      "name": "Texts",
+      "shortName": "Texts",
+      "url": "/phone/texts",
+      "chosenIconUrl": "https://admin.elevateforhumanity.org/icon-phone-512.png"
+    },
+    {
+      "name": "Video meetings",
+      "shortName": "Meetings",
+      "url": "/phone/meetings",
+      "chosenIconUrl": "https://admin.elevateforhumanity.org/icon-phone-512.png"
+    }
+  ],
+  "generatorApp": "bubblewrap-cli",
+  "webManifestUrl": "https://phone.elevateforhumanity.org/manifest-phone.json",
+  "fallbackType": "customtabs",
+  "features": {},
+  "alphaDependencies": {
+    "enabled": false
+  },
+  "enableSiteSettingsShortcut": true,
+  "isChromeOSOnly": false,
+  "isMetaQuest": false,
+  "minSdkVersion": 24,
+  "orientation": "default",
+  "fingerprints": [],
+  "serviceAccountJsonFile": null,
+  "additionalTrustedOrigins": [],
+  "retainedBundles": [],
+  "protocolHandlers": [],
+  "fileHandlers": [],
+  "launchHandlerClientMode": "",
+  "displayOverride": [],
+  "appVersion": "1.0.0"
+}

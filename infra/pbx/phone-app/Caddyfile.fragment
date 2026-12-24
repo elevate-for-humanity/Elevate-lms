@@ -22,7 +22,13 @@
 #   /ws (SIP) and /internal/pbx/* (provisioner) are NOT matched here and stay
 #   on their existing local handlers. /download and /elevate-phone.apk keep
 #   their existing static handlers (native Android option).
-  # elevate-phone-app-site v3: standalone Elevate Phone app at this origin.
+  # elevate-phone-app-site v4: standalone Elevate Phone app at this origin.
+  @phoneAppAssetLinks path /.well-known/assetlinks.json
+  handle @phoneAppAssetLinks {
+    root * /config/elevate-phone-app
+    rewrite * /assetlinks.json
+    file_server
+  }
   @phoneAppLanding path /
   handle @phoneAppLanding {
     root * /config/elevate-phone-app

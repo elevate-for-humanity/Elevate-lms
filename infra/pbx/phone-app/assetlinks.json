@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "org.elevateforhumanity.phone",
+      "sha256_cert_fingerprints": ["1C:37:8D:76:A6:7F:F8:E4:4A:22:12:25:C1:43:3C:5B:5E:C0:9B:CF:E2:84:A6:9F:1C:65:6A:96:8E:40:10:2F"]
+    }
+  }
+]

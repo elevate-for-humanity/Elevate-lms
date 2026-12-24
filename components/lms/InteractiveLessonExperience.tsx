@@ -26,6 +26,8 @@ import ForkliftSimulator from '@/components/lms/ForkliftSimulator';
 import { FORKLIFT_SIMULATOR_KEY } from '@/lib/lms/forklift-simulation';
 import ScenarioSimulator from '@/components/lms/ScenarioSimulator';
 import { SCENARIO_SIMULATOR_KEY } from '@/lib/lms/scenario-simulation';
+import BeautyStationSimulation from '@/components/lms/BeautyStationSimulation';
+import { BEAUTY_STATION_SIMULATOR_KEY } from '@/lib/lms/beauty-station-simulation';
 
 type Interaction = {
   id: string;
@@ -231,6 +233,18 @@ export default function InteractiveLessonExperience({
         )
           return (
             <ScenarioSimulator
+              key={interaction.id}
+              interaction={interaction}
+              courseId={courseId}
+              lessonId={lessonId}
+            />
+          );
+        if (
+          interaction.type === 'simulation' &&
+          interaction.data?.simulator === BEAUTY_STATION_SIMULATOR_KEY
+        )
+          return (
+            <BeautyStationSimulation
               key={interaction.id}
               interaction={interaction}
               courseId={courseId}

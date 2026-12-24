@@ -46,6 +46,11 @@ import {
   type ScenarioSimulationConfig,
 } from '@/lib/lms/scenario-simulation';
 import {
+  BEAUTY_STATION_SIMULATOR_KEY,
+  scoreBeautyStationAttempt,
+  type BeautyStationSimulationConfig,
+} from '@/lib/lms/beauty-station-simulation';
+import {
   GuidedPracticeAttemptSchema,
   experienceToGuidedPracticeInteractions,
   guidedPracticeInteractionId,
@@ -624,8 +629,16 @@ function scoreAttempt(
       | ManifoldGaugeSimulationConfig
       | ForkliftSimulationConfig
       | ScenarioSimulationConfig
+      | BeautyStationSimulationConfig
       | undefined;
     if (!config) return null;
+    if (config.simulator === BEAUTY_STATION_SIMULATOR_KEY) {
+      return scoreBeautyStationAttempt(
+        config,
+        responses,
+        resolveLessonMasteryPolicy(experience).threshold,
+      );
+    }
     if (config.simulator === SCENARIO_SIMULATOR_KEY) {
       return scoreScenarioAttempt(
         config,

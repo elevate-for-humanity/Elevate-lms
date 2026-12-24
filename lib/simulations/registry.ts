@@ -208,3 +208,131 @@ registerSimulation({
   description:
     'Hands-on forklift lab: work a ten-item pre-operation inspection with planted defects, make the tag-out decision, calculate derated capacity from the data plate, judge three loads, and finish with safe travel and shutdown — per OSHA 1910.178.',
 });
+
+// Beauty chemical-technique labs (Dec 2026 v2 build-out): the technique
+// layer — formulas, ratios, timing, neutralization — that the original
+// beauty courses taught only as recognition rules. Scenario engine,
+// server-side scorer in lib/lms/scenario-simulation.ts.
+registerSimulation({
+  id: 'barber-chemical-texture-lab',
+  title: 'Chemical Texture Lab — Relaxer Service, Full Procedure',
+  trade: 'barbering',
+  component: 'ScenarioSimulator',
+  description:
+    'A complete relaxer retouch: station inspection, hair and scalp analysis with a postpone decision, new-growth measurement, strength selection, new-growth-only application order, timing and smoothing inside the manufacturer ceiling, and pH-verified neutralization — overlap and broken-skin choices hard-fail.',
+});
+
+registerSimulation({
+  id: 'cosmetology-color-formulation-lab',
+  title: 'Color Formulation Lab — Levels, Developer, and Ratios',
+  trade: 'cosmetology',
+  component: 'ScenarioSimulator',
+  description:
+    'Color as working math: levels of lift, developer volume selection, 1:1.5 mixing by weight, gray-coverage formulation, complementary-tone neutralization, and a lightener-overlap refusal that hard-fails.',
+});
+
+registerSimulation({
+  id: 'esthetician-peel-protocol-lab',
+  title: 'Peel Protocol Lab — Selection, Timing, and Neutralization',
+  trade: 'esthetics',
+  component: 'ScenarioSimulator',
+  description:
+    'Chemical exfoliation end to end: contraindication screening (isotretinoin, cold sore, fresh waxing, sunburn), acid selection by skin and Fitzpatrick type, series spacing math, response-over-clock neutralization, and post-peel homecare — proceeding over a contraindication hard-fails.',
+});
+
+registerSimulation({
+  id: 'nail-gel-system-lab',
+  title: 'Gel System Lab — Selection, Cure, and Safe Removal',
+  trade: 'nail-technology',
+  component: 'ScenarioSimulator',
+  description:
+    'Gel as a matched system: soft vs hard gel by client, lamp/wavelength matching with full-cure discipline, cure-time scheduling math, e-file speed and grit control, and soak-off removal — prying, MMA, and under-cure choices hard-fail.',
+});
+
+// Beauty 3D station labs (Dec 2026 v2 build-out): one full service worked
+// at each program's 3D workstation (components/lms/WorkbookStation3D.tsx),
+// player components/lms/BeautyStationSimulation.tsx, config + server-side
+// scorer in lib/lms/beauty-station-simulation.ts.
+registerSimulation({
+  id: 'barber-station-3d',
+  title: '3D Barber Station — The Fade, Start to Finish',
+  trade: 'barbering',
+  component: 'BeautyStationSimulation',
+  description:
+    'A complete fade at the 3D barber station: crown growth read, a scalp finding that refers out, guard verification, nape guideline, parietal blend, sideburn outline, finish product, and station close-out.',
+});
+
+registerSimulation({
+  id: 'cosmetology-station-3d',
+  title: '3D Styling Station — Color Service Setup and Thermal Finish',
+  trade: 'cosmetology',
+  component: 'BeautyStationSimulation',
+  description:
+    'Color service setup at the 3D styling station: four-section parting, nape-first application, developer verification, crown-whorl planning, and thermal-finish temperature discipline — max heat on lightened hair hard-fails.',
+});
+
+registerSimulation({
+  id: 'esthetician-station-3d',
+  title: '3D Treatment Room — The Facial, Room to Close-Out',
+  trade: 'esthetics',
+  component: 'BeautyStationSimulation',
+  description:
+    'A full facial in the 3D treatment room: draping, magnifying-lamp analysis, a lesion referral, T-zone work, analysis-led product selection, a retinoid peel contraindication, and room turnover.',
+});
+
+registerSimulation({
+  id: 'nail-station-3d',
+  title: '3D Nail Station — Enhancement Service, Plate to Close-Out',
+  trade: 'nail-technology',
+  component: 'BeautyStationSimulation',
+  description:
+    'An enhancement service at the 3D nail station: plate assessment, a Pseudomonas referral, cuticle scope discipline, gel/lamp matching, and station reset — cutting living cuticle tissue and sealing an infected nail hard-fail.',
+});
+
+// Platform thin-course build-out labs (Dec 2026 v2): scenario-engine
+// configs authored for the programs whose courses carried no simulation
+// at all. Server-side scorer in lib/lms/scenario-simulation.ts.
+registerSimulation({
+  id: 'emt-patient-assessment-lab',
+  title: 'Patient Assessment Lab — Size-Up to Transport Decision',
+  trade: 'ems',
+  component: 'ScenarioSimulator',
+  description:
+    'One full EMT assessment: scene size-up with planted hazards, primary assessment in ABC order, a computed GCS, shock recognition from a vital-sign set, and the load-and-go transport call — delaying an airway intervention hard-fails.',
+});
+
+registerSimulation({
+  id: 'cna-resident-care-lab',
+  title: 'Resident Care Lab — Observe, Record, Report',
+  trade: 'healthcare',
+  component: 'ScenarioSimulator',
+  description:
+    'A morning of CNA judgment: competing call lights, a change of condition reported with measured facts, an intake/output calculation, dignity during personal care, and a fall-risk room round — administering medication hard-fails.',
+});
+
+registerSimulation({
+  id: 'cdl-pre-trip-inspection-lab',
+  title: 'Pre-Trip Inspection Lab — Work the Sequence, Make the Calls',
+  trade: 'transportation',
+  component: 'ScenarioSimulator',
+  description:
+    'An ELDT pre-trip worked in order: engine-compartment defect hunt, the air brake test judged by its psi limits, an out-of-service refusal under dispatch pressure, coupling proof by tug test and visual check, and a full light check.',
+});
+
+registerSimulation({
+  id: 'culinary-food-safety-lab',
+  title: 'Food Safety Lab — Temperatures, Time, and the Right Refusals',
+  trade: 'culinary',
+  component: 'ScenarioSimulator',
+  description:
+    'ServSafe rules as decisions: walk-in storage order, the 4-hour danger-zone discard, two-stage cooling math, a 165°F poultry verification, and a severe-allergen ticket handled with the full protocol.',
+});
+
+registerSimulation({
+  id: 'tax-preparation-practice-lab',
+  title: 'Tax Practice Lab — Due Diligence and the Right Refusals',
+  trade: 'tax-preparation',
+  component: 'ScenarioSimulator',
+  description:
+    'A filing-season day: Form 8867 due diligence on an unsubstantiated EITC claim, a worked Schedule SE computation, a ghost-preparation refusal, a duplicate-SSN reject resolved by tie-breaker rules, and a closing file audit.',
+});

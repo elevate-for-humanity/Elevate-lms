@@ -3,7 +3,9 @@
  * Sourced from existing repo content (app/about/team/page.tsx fallbackTeam).
  * Used by: /about/team, /team, homepage "Meet the Team" section.
  *
- * Do NOT fabricate bios or credentials. If data is missing, use placeholder text.
+ * Do NOT fabricate bios or credentials, and never use placeholder text.
+ * If verified data is missing, keep the entry to the facts on record and
+ * mark the fuller bio as pending owner input.
  */
 
 export interface TeamMember {

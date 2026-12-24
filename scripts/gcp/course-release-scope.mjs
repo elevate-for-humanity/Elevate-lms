@@ -22,6 +22,7 @@ export const workerSourcePatterns=Object.freeze([
   "lib/supabase/admin.ts",
   "lib/supabase/timed-fetch.ts",
   "lib/media/licensed-course-media.ts",
+  "lib/studio/media-acquisition/**",
   "lib/lms/manufacturing-simulation.ts",
   "lib/lms/manufacturing-simulation-reference.mjs",
   "lib/lms/manufacturing-simulation-store.ts",

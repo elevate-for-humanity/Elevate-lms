@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-21-non-dot-urine-hair",
+  "moduleSlug": "dtc-non-dot-collections",
+  "title": "Non-DOT Urine and Hair Collections: Same Hands, Different Rules",
+  "type": "lesson",
+  "durationMinutes": 50,
+  "hourCategory": "Non-DOT Collections: Urine, Hair, and Oral Fluid",
+  "objectives": [
+    "Distinguish non-DOT urine collections from DOT collections: forms, panels, and whose rules govern",
+    "Describe hair specimen collection and its chain of custody, detection window, and collection specifics",
+    "Apply the rule that DOT and non-DOT procedures are never blended in a single collection"
+  ],
+  "keyTerms": [
+    {
+      "term": "Non-DOT test",
+      "definition": "A drug test conducted under employer policy or state law rather than Part 40 \u2014 different form, different panels, different consequences."
+    },
+    {
+      "term": "Non-federal CCF",
+      "definition": "The laboratory/employer chain-of-custody form used for non-DOT tests; never interchangeable with the federal CCF."
+    },
+    {
+      "term": "Hair testing",
+      "definition": "Collection of a hair specimen (typically ~1.5 inches from the scalp, roughly 100\u2013120 strands) detecting drug use over approximately 90 days."
+    },
+    {
+      "term": "Detection window",
+      "definition": "The period a specimen type can reveal: urine days, hair months \u2014 the reason employers choose one over the other."
+    },
+    {
+      "term": "Panel",
+      "definition": "The set of drugs a test screens for; non-DOT panels are set by employer policy and state law, including marijuana rules that vary by state."
+    }
+  ],
+  "contentHtml": "<h2>Non-DOT Urine and Hair Collections</h2><p>Most collection sites live in two worlds. The DOT world you have spent nine modules learning is federal, uniform, and unforgiving of improvisation. The non-DOT world \u2014 employer-policy and state-law testing \u2014 uses your same hands and room but different paper, different panels, and different rules. The professional skill is keeping the worlds separate: the most dangerous sentence in a collection site is 'we just do it the DOT way for everything' \u2014 or its mirror, letting non-DOT habits leak into a federal collection.</p><h3>Non-DOT urine</h3><p>The mechanics rhyme: identity, privacy, a specimen, a form, a laboratory. The differences govern. The form is a <strong>non-federal CCF</strong> from the laboratory or employer program \u2014 using a federal CCF for a non-DOT test, or a non-federal form for a DOT test, is a defect in both directions. The panel is whatever the employer's policy and state law set: it may include drugs Part 40 does not test for, and marijuana \u2014 excluded from no non-DOT panel by federal rule, but regulated state by state, including states that restrict its use in employment decisions. Procedures like observed collection, temperature checks, and split specimens may be adopted by policy, but they bind as policy, not as Part 40 \u2014 and the consequences of a positive (hiring, discipline) run through employment law and the employer's program, not the MRO verification structure of Part 40, though many non-DOT programs use MROs voluntarily. Know which test you are running before the kit opens; the donor's paperwork, and your script, differ.</p><h3>Hair collections</h3><p>Hair testing trades immediacy for history: a specimen cut close to the scalp \u2014 conventionally about 1.5 inches of hair, roughly 100\u2013120 strands, taken from the crown \u2014 carries a detection window of about 90 days, and cannot detect use in the most recent several days, which is why employers pair it with urine rather than replace it. Collection specifics matter: cut, don't pull; take from the crown where growth is most uniform; if head hair is unavailable, body hair may be collected under the laboratory's protocol with its different window documented; the specimen is folded into its foil and envelope in the donor's presence, sealed and initialed with the same custody discipline as urine. Cosmetic treatments, hair type, and external contamination are live scientific debates in hair testing \u2014 which is precisely why the collector's contribution is, again, a defensible collection and an exact record, not an opinion about the result.</p><h3>The separation rule</h3><p>One donor, one test, one rulebook at a time. If a donor is present for both a DOT and a non-DOT test, they are two collections: two specimens (a DOT specimen is never split with a non-DOT test), two forms, two custodies. Write the rule on your wall: <strong>the federal form is for federal tests; everything else is a different test.</strong></p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A non-DOT urine test uses\u2026",
+        "choices": [
+          "The federal CCF",
+          "A non-federal CCF from the laboratory/employer program",
+          "No form",
+          "The ATF"
+        ],
+        "answerIndex": 1,
+        "rationale": "Forms are never interchangeable between DOT and non-DOT tests.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hair testing's detection window is approximately\u2026",
+        "choices": [
+          "24 hours",
+          "90 days for a standard 1.5-inch scalp specimen \u2014 but it misses the most recent several days",
+          "One year exactly",
+          "The same as urine"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hair trades immediacy for a ~90-day history.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor is present for both a DOT test and a non-DOT test. Correct handling:",
+        "choices": [
+          "One specimen, split between the two forms",
+          "Two separate collections \u2014 two specimens, two forms, two custodies",
+          "Run the DOT test and photocopy the form",
+          "Run whichever the donor prefers"
+        ],
+        "answerIndex": 1,
+        "rationale": "A DOT specimen is never shared with a non-DOT test.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Non-DOT panels differ from DOT panels because\u2026",
+        "choices": [
+          "Laboratories choose randomly",
+          "Employer policy and state law set them \u2014 including marijuana rules that vary by state",
+          "They test for more drugs by federal rule",
+          "They are unpublished"
+        ],
+        "answerIndex": 1,
+        "rationale": "Panels in the non-DOT world are policy-and-state-law creatures.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A standard hair specimen is\u2026",
+        "choices": [
+          "Pulled from the donor's arm",
+          "Cut close to the scalp at the crown, about 1.5 inches and 100\u2013120 strands, sealed in the donor's presence",
+          "Any hair the donor provides in an envelope from home",
+          "Taken only from the nape"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cut, crown, measured, witnessed \u2014 hair has its own collection discipline.",
+        "type": "recall"
+      }
+    ]
+  }
+}

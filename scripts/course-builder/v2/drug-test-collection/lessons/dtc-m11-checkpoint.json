@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m11-checkpoint",
+  "moduleSlug": "dtc-staying-qualified",
+  "title": "Checkpoint: Privacy, Records, and Staying Qualified",
+  "type": "checkpoint",
+  "durationMinutes": 10,
+  "hourCategory": "Privacy, Professionalism, Records, and Staying Qualified",
+  "objectives": [
+    "Confirm command of confidentiality duties and the qualification-maintenance cycle",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "40.321",
+      "definition": "Part 40's confidentiality rule for drug and alcohol program information."
+    },
+    {
+      "term": "Five years",
+      "definition": "The maximum interval between refresher trainings."
+    },
+    {
+      "term": "30 days / three mocks",
+      "definition": "The error-correction deadline and its proficiency component."
+    },
+    {
+      "term": "Staying current",
+      "definition": "The collector's continuing duty to know Part 40 and agency changes affecting collections."
+    },
+    {
+      "term": "Producible",
+      "definition": "Documentation that can actually be produced on request \u2014 the file standard."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Privacy, Records, and Staying Qualified</h2><p>Ten short questions on the duties that outlast any single collection: confidentiality, retention, refreshers, and correction. These are the rules with no monitor in the room \u2014 the checkpoint verifies you know them before the course releases you to the final examination, where everything returns at once.</p><p>Hold the three maintenance numbers as tightly as the collection numbers: five years to refresher, thirty days to error correction after a cancelling error, at least one year for the records you keep. Qualification was earned in the laboratory; it is kept \u2014 or lost \u2014 in the calendar and the filing cabinet.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A CCF left face-up on a public counter violates\u2026",
+        "choices": [
+          "Nothing",
+          "Confidentiality \u2014 it names a donor and a test reason",
+          "Only site policy",
+          "The donor's Step 5 rights"
+        ],
+        "answerIndex": 1,
+        "rationale": "Forms are confidential records at every moment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your refresher is due five years from\u2026",
+        "choices": [
+          "Your first job",
+          "Your qualification (and each refresher resets the cycle)",
+          "The course's publication",
+          "Your employer's anniversary"
+        ],
+        "answerIndex": 1,
+        "rationale": "The cycle runs from qualification.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Staying current between refreshers means\u2026",
+        "choices": [
+          "Nothing \u2014 wait for the refresher",
+          "Reading ODAPC guidance and agency changes as they issue",
+          "Asking donors",
+          "Following the laboratory's blog"
+        ],
+        "answerIndex": 1,
+        "rationale": "Currency is continuous, not quinquennial.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An error of yours cancels a test on March 3. Error correction training is due\u2026",
+        "choices": [
+          "By the next refresher",
+          "Within 30 days, including three consecutive error-free mocks",
+          "Only if the employer insists",
+          "At the MRO's convenience"
+        ],
+        "answerIndex": 1,
+        "rationale": "30 days, three mocks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Who may be told that a named donor tested at your site today?",
+        "choices": [
+          "Their coworkers",
+          "Only those Part 40 authorizes \u2014 the information itself is protected",
+          "Anyone with a business card",
+          "Local media on request"
+        ],
+        "answerIndex": 1,
+        "rationale": "Even attendance is test information.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The professional file should be reviewed\u2026",
+        "choices": [
+          "Never",
+          "Periodically \u2014 for expirations and gaps, like the site walk",
+          "Only during litigation",
+          "By the DER only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Audit your own file before an auditor does.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Donor difficulties during collection \u2014 shy bladder, a refusal event \u2014 are\u2026",
+        "choices": [
+          "Funny stories for the break room",
+          "Confidential events, handled without audience or commentary",
+          "Posted in the site log for all staff",
+          "Shared with the next donor as a warning"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dignity is part of confidentiality.",
+        "type": "recall"
+      },
+      {
+        "prompt": "If you cannot produce your attestation when an auditor asks, the practical effect is\u2026",
+        "choices": [
+          "None",
+          "Your qualification is unproven \u2014 documentation is part of the qualification",
+          "A small fine",
+          "The auditor asks your employer instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unproducible = unproven.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Part 40 changes inside your first five years (as oral fluid did in 2023) are\u2026",
+        "choices": [
+          "Effective at your next refresher",
+          "Your duty to learn as they issue \u2014 staying current is continuous",
+          "Optional for experienced collectors",
+          "Announced by donors"
+        ],
+        "answerIndex": 1,
+        "rationale": "Currency cannot wait for the refresher cycle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The collector's long-term reputation in a program rests most on\u2026",
+        "choices": [
+          "Speed",
+          "Collections and records that survive scrutiny, and donors treated with procedural dignity",
+          "Friendliness with DERs",
+          "Volume"
+        ],
+        "answerIndex": 1,
+        "rationale": "Defensibility plus dignity \u2014 the whole course in one line.",
+        "type": "recall"
+      }
+    ]
+  }
+}

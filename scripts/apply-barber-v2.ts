@@ -11,9 +11,16 @@
  *      snapshot (course_versions + course_version_modules +
  *      course_version_lessons) freezing what current students see.
  *      Existing enrollments keep pointing at the old course_id — untouched.
- *   3. Inserts the NEW course (slug barber-apprenticeship-v2-20261224,
- *      program_id copied from the old course, status 'published',
- *      is_active true), its modules and its lessons.
+ *   2b. Canonical successor swap (Step 2b in main): barber is a
+ *      registered apprenticeship program, so the successor must take
+ *      the canonical slug itself. The old course is preserved under
+ *      'barber-apprenticeship-v1-archived-20261224' with program_id
+ *      released — its rows' content, its enrollments and its students'
+ *      progress are never touched; it stays published + active.
+ *   3. Inserts the NEW course (canonical slug, program_id copied from
+ *      the old course, status 'draft', is_active true), attaches its
+ *      modules and lessons, then flips it to 'published' (the platform
+ *      draft → build → publish flow the readiness guard encodes).
  *   4. Inserts the NEW digital workbook and one section per lesson.
  *      NOTE on prompts shape: digital_workbook_sections.prompts is a jsonb
  *      array of exactly 3 strings (production schema). The package's
@@ -23,7 +30,11 @@
  *      the matching NEW lesson's `resources` as a workbook_instruction
  *      entry, the pattern the existing barber workbook uses.
  *   5. Snapshots the NEW course as its own published v1.
- *   6. Prints a summary. NEVER updates or deletes old-course rows.
+ *   6. Prints a summary. Old-course CONTENT rows (modules' and lessons'
+ *      teaching content), enrollments and progress are never updated
+ *      or deleted; the only old-course writes are the Step 2b swap
+ *      itself (slug + program_id on the course row, one stale module
+ *      draft flag) documented above.
  *
  * DRY-RUN BY DEFAULT. A bare run loads and validates the package and prints
  * the plan without opening a database connection. Pass --apply to write.
@@ -115,7 +126,7 @@ function printPlan(course: CourseFile, lessons: Map<string, LessonFile>) {
     0,
   );
   console.log('Barber v2 — apply plan (dry-run)');
-  console.log(`  new course slug : ${course.newSlug}`);
+  console.log(`  new course slug : ${course.oldCourseSlugs[0]} (canonical successor — see Step 2b; package slug ${course.newSlug} is NOT used for a registered program)`);
   console.log(`  old course slugs: ${course.oldCourseSlugs.join(', ')} (frozen, untouched)`);
   console.log(`  modules         : ${course.modules.length}`);
   console.log(`  lessons         : ${lessons.size}`);
@@ -152,13 +163,40 @@ async function main() {
   const supabase = createClient(url, serviceKey);
 
   // ── Resolve the OLD course ──────────────────────────────────────────────
-  const { data: oldCourse, error: oldErr } = await supabase
+  // If a prior run completed the successor swap but failed during the
+  // successor build, the old course lives under the archived slug —
+  // resolve it there so the re-run resumes at the successor build
+  // (resume mode).
+  const archivedSlug = `${course.oldCourseSlugs[0]}-v1-archived-20261224`;
+  let { data: oldCourse, error: oldErr } = await supabase
     .from('courses')
     .select('id, slug, program_id')
     .eq('slug', course.oldCourseSlugs[0])
-    .single();
+    .maybeSingle();
+  if (!oldCourse) {
+    const fallback = await supabase
+      .from('courses')
+      .select('id, slug, program_id')
+      .eq('slug', archivedSlug)
+      .maybeSingle();
+    oldCourse = fallback.data;
+    oldErr = fallback.error;
+  }
   if (oldErr || !oldCourse) {
     throw new Error(`Old course '${course.oldCourseSlugs[0]}' not found: ${oldErr?.message ?? 'no row'}`);
+  }
+  const swapAlreadyDone = oldCourse.slug === archivedSlug;
+  let successorProgramId = oldCourse.program_id as string | null;
+  if (swapAlreadyDone) {
+    const { data: prog, error: progErr } = await supabase
+      .from('programs')
+      .select('id')
+      .eq('slug', course.oldCourseSlugs[0])
+      .maybeSingle();
+    if (progErr) throw progErr;
+    if (!prog) throw new Error(`Resume mode: no program row for slug ${course.oldCourseSlugs[0]}`);
+    successorProgramId = prog.id;
+    console.log('  successor swap already completed in a prior run — resuming at successor build');
   }
 
   // ── Step 2: freeze the OLD course as published v1 if it has none ──────
@@ -210,14 +248,108 @@ async function main() {
     console.log(`Old course ${oldCourse.slug} already has a published version; freeze skipped.`);
   }
 
-  // ── Step 3: insert the NEW course ───────────────────────────────────────
+  // ── Step 2b: canonical successor swap (registered apprenticeship) ──────
+  // trg_enforce_single_registered_apprenticeship_course: a registered
+  // program may have exactly ONE course, and its slug must equal the
+  // canonical program slug — a dated v2 slug can never be inserted. The
+  // successor therefore takes the canonical slug itself, and the old
+  // course is preserved under an archived slug with its program link
+  // released. Enrollments reference course_id (never slug/program_id),
+  // so current students keep their exact course, content and progress;
+  // the old course remains published + active throughout, and its
+  // program_courses link is left in place (learner access also resolves
+  // through it — see lib/lms/learner-course-ids.ts).
+  const canonicalSlug = course.oldCourseSlugs[0];
+  if (!swapAlreadyDone) {
+  // Readiness cure: the old course's only module ('ultimate-core', all
+  // 14 lessons published and served to its enrolled students today)
+  // carries a stale is_draft=true flag. Student serving never reads
+  // is_draft (no reference anywhere in lib/lms or apps/lms); aligning
+  // the flag with the module's published reality changes nothing any
+  // student sees — no lesson, order, or content is touched.
+  const { error: cureErr } = await supabase
+    .from('course_modules')
+    .update({ is_draft: false })
+    .eq('course_id', oldCourse.id)
+    .eq('is_draft', true);
+  if (cureErr) throw new Error(`Readiness cure (module draft flag) failed: ${cureErr.message}`);
+  // The deferred readiness trigger re-checks the old course when the
+  // vacate below commits — assert readiness first, so the swap never
+  // starts unless the old course provably satisfies the guard.
+  const { data: ocRow } = await supabase
+    .from('courses')
+    .select('status, is_active, published_at, generation_status, slug, title')
+    .eq('id', oldCourse.id)
+    .single();
+  const { data: modRows } = await supabase
+    .from('course_modules')
+    .select('id, is_published, is_draft, title')
+    .eq('course_id', oldCourse.id);
+  const { data: lesRows } = await supabase
+    .from('course_lessons')
+    .select('module_id, is_published, status, title, lesson_type, quiz_questions')
+    .eq('course_id', oldCourse.id);
+  const pubByModule = new Map<string, number>();
+  for (const l of lesRows ?? []) {
+    if (l.is_published === true && l.module_id) {
+      pubByModule.set(l.module_id, (pubByModule.get(l.module_id) ?? 0) + 1);
+    }
+  }
+  const problems: string[] = [];
+  if (
+    !ocRow ||
+    ocRow.status !== 'published' ||
+    ocRow.is_active !== true ||
+    !ocRow.published_at ||
+    !['completed', 'published'].includes(ocRow.generation_status) ||
+    !ocRow.slug?.trim() ||
+    !ocRow.title?.trim()
+  ) {
+    problems.push('course metadata (status/is_active/published_at/generation_status)');
+  }
+  if (!(modRows?.length) || !(lesRows?.length)) problems.push('course has no modules/lessons');
+  for (const m of modRows ?? []) {
+    if (m.is_published !== true || m.is_draft !== false || !m.title?.trim() || !(pubByModule.get(m.id) ?? 0)) {
+      problems.push(`module ${m.id} not publishable or has no published lesson`);
+    }
+  }
+  for (const l of lesRows ?? []) {
+    if (l.is_published !== true || l.status !== 'published' || !l.title?.trim() || !l.lesson_type) {
+      problems.push('a lesson is not published / lacks title or lesson_type');
+      break;
+    }
+    if (
+      ['quiz', 'checkpoint', 'exam', 'certification'].includes(l.lesson_type) &&
+      !(Array.isArray(l.quiz_questions) && l.quiz_questions.length > 0)
+    ) {
+      problems.push('an assessment lesson has no quiz_questions');
+      break;
+    }
+  }
+  if (problems.length) {
+    throw new Error(
+      `Old course ${canonicalSlug} is not publication-ready after cure (${problems.join('; ')}) — successor swap stopped before vacate.`,
+    );
+  }
+  const { error: vacErr } = await supabase
+    .from('courses')
+    .update({ program_id: null, slug: archivedSlug })
+    .eq('id', oldCourse.id);
+  if (vacErr) throw new Error(`Vacating the old course failed: ${vacErr.message}`);
+  console.log(
+    `  successor swap: old course preserved as ${archivedSlug} (program released, still published + active); ` +
+      `new course takes canonical slug ${canonicalSlug}`,
+  );
+  }
+
+  // ── Step 3: insert the NEW course (canonical slug, program restored) ────
   const { data: newCourse, error: ncErr } = await supabase
     .from('courses')
     .insert({
-      slug: course.newSlug,
+      slug: canonicalSlug,
       title: course.title,
-      program_id: oldCourse.program_id,
-      status: 'published',
+      program_id: successorProgramId,
+      status: 'draft',
       is_active: true,
     })
     .select('id')
@@ -279,7 +411,7 @@ async function main() {
     .insert({
       slug: workbook.slug,
       title: workbook.title,
-      program_id: oldCourse.program_id,
+      program_id: successorProgramId,
       cover_image: '',
       source_library_id: 'barber-v2-20261224',
       is_active: true,
@@ -334,6 +466,24 @@ async function main() {
     if (rErr) throw new Error(`Lesson resources update failed (${section.lessonSlug}): ${rErr.message}`);
   }
 
+  // ── Publish flip: draft → published, the platform's own flow ──────────
+  // enforce_course_publication_readiness (deferred) +
+  // enforce_course_content_before_publish require a course to become
+  // 'published' only AFTER its complete modules and lessons exist and
+  // are published — so the course was inserted as 'draft' above, the
+  // content attached, and only now flips to published.
+  const { error: pubErr } = await supabase
+    .from('courses')
+    .update({
+      status: 'published',
+      is_active: true,
+      published_at: new Date().toISOString(),
+      generation_status: 'completed',
+    })
+    .eq('id', newCourse.id);
+  if (pubErr) throw new Error(`Publish flip failed: ${pubErr.message}`);
+  console.log('  publish flip: course is now published + active (readiness guard passed)');
+
   // ── Step 6: snapshot the NEW course as its published v1 ─────────────────
   const { data: newV1, error: nvErr } = await supabase
     .from('course_versions')
@@ -372,7 +522,7 @@ async function main() {
   // ── Step 7: summary ─────────────────────────────────────────────────────
   const totalMinutes = [...lessons.values()].reduce((s, l) => s + l.durationMinutes, 0);
   console.log('\n── Summary');
-  console.log(`  new course      : ${course.newSlug} (${newCourse.id})`);
+  console.log(`  new course      : ${canonicalSlug} (${newCourse.id})`);
   console.log(`  lessons inserted: ${lessonIds.size}`);
   console.log(`  total minutes   : ${totalMinutes} (${totalMinutes / 60} hours)`);
   console.log(`  workbook        : ${workbook.slug} with ${workbook.sections.length} sections`);

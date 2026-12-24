@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-20-stt-bat-atf-ebt",
+  "moduleSlug": "dtc-breath-alcohol",
+  "title": "STTs, BATs, the Alcohol Testing Form, and EBT Quality Assurance",
+  "type": "lesson",
+  "durationMinutes": 45,
+  "hourCategory": "Breath Alcohol Testing Overview",
+  "objectives": [
+    "Distinguish the STT and BAT roles and their qualification training under 40.213",
+    "Describe the Alcohol Testing Form (ATF) and how it parallels the CCF",
+    "State the EBT quality-assurance duties: calibration checks, the quality assurance plan, and device logs"
+  ],
+  "keyTerms": [
+    {
+      "term": "Screening Test Technician (STT)",
+      "definition": "A technician qualified under 40.213 to conduct alcohol screening tests only."
+    },
+    {
+      "term": "Breath Alcohol Technician (BAT)",
+      "definition": "A technician qualified under 40.213 to conduct screening and confirmation tests and to operate the EBT."
+    },
+    {
+      "term": "Alcohol Testing Form (ATF)",
+      "definition": "The federal form documenting an alcohol test \u2014 the alcohol program's counterpart to the CCF."
+    },
+    {
+      "term": "Evidential Breath Testing device (EBT)",
+      "definition": "A NHTSA-listed breath device approved for DOT confirmation tests, with printed results."
+    },
+    {
+      "term": "Quality Assurance Plan (QAP)",
+      "definition": "The device manufacturer's plan the BAT follows for calibration checks and maintenance of the EBT."
+    }
+  ],
+  "contentHtml": "<h2>STTs, BATs, the ATF, and EBT Quality Assurance</h2><p>Alcohol testing splits the technician role in two, and the split is the lesson. A <strong>Screening Test Technician (STT)</strong> may perform screening tests. A <strong>Breath Alcohol Technician (BAT)</strong> may perform screening and confirmation tests and operate the evidential device. Both qualify through training under 40.213 that mirrors your own qualification's shape: instruction on the rules and procedures, device-specific training, and proficiency demonstrations \u2014 for BATs, a series of error-free mock tests on the EBT, including tests in the ranges the device must measure. The parallel to 40.33 is deliberate and worth noticing: Part 40 trusts no technician, drug or alcohol, on knowledge alone.</p><h3>The ATF</h3><p>The Alcohol Testing Form does for alcohol what the CCF does for urine: it is the contemporaneous record. Its steps record the donor, the employer, the device and its serial number, the screening result, the waiting-period attestation, the confirmation result, and the technician's certification. A confirmation printed by the EBT is attached or transcribed per procedure \u2014 the device printout and the form together are the result's evidence. If you ever complete one in training, you will find the discipline familiar: facts observed, in order, no editorializing.</p><h3>Quality assurance \u2014 where alcohol results live or die</h3><p>Because there is no laboratory downstream, the EBT's trustworthiness is manufactured at the site: <strong>calibration checks</strong> with a known alcohol reference at the intervals the device's Quality Assurance Plan prescribes (and after specified events), recorded in the device log; an <strong>air blank of 0.00</strong> before every confirmation; and a device that stays on the NHTSA Conforming Products List, maintained per the manufacturer's QAP. A BAT who cannot produce the calibration log for the day of a test has the same problem as a collector who cannot produce a qualification file: the result may be real, but it cannot be proven. When you work beside BATs \u2014 as you will \u2014 respect the log the way you respect your own Copy 3 file.</p><h3>Your boundary, restated</h3><p>This module is an overview inside a collector program. It does not make you an STT or a BAT, and sites that blur the roles create the same defect as an unqualified urine collection: a test performed by the wrong person. If alcohol testing is part of your site's future, 40.213 training is a separate, defined path \u2014 and you now know its shape well enough to recognize when it has genuinely been completed.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "An STT may perform\u2026",
+        "choices": [
+          "Screening and confirmation tests",
+          "Screening tests only",
+          "Confirmations on saliva devices",
+          "MRO reviews"
+        ],
+        "answerIndex": 1,
+        "rationale": "STTs screen; BATs screen and confirm.",
+        "type": "recall"
+      },
+      {
+        "prompt": "BAT qualification under 40.213 includes\u2026",
+        "choices": [
+          "A written test only",
+          "Rule/procedure instruction, device training, and proficiency demonstrations with error-free mock tests",
+          "A state license",
+          "Employer attestation alone"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.213 mirrors 40.33: knowledge plus demonstrated proficiency.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before every confirmation test, the EBT must\u2026",
+        "choices": [
+          "Be recalibrated",
+          "Run an air blank that reads 0.00",
+          "Be restarted",
+          "Print a self-test page"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 0.00 air blank precedes the confirmation breath.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The ATF is to alcohol testing what the CCF is to urine testing: ",
+        "choices": [
+          "A billing form",
+          "The contemporaneous legal record of the test",
+          "An optional worksheet",
+          "A donor receipt only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The ATF is the alcohol program's custody-and-result record.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A BAT who cannot produce the EBT's calibration log for a test date has\u2026",
+        "choices": [
+          "No problem \u2014 logs are internal",
+          "An evidence problem: the result cannot be proven trustworthy, like a collector without a qualification file",
+          "A problem only if the result was positive",
+          "A problem the donor must fix"
+        ],
+        "answerIndex": 1,
+        "rationale": "Device QA records are the alcohol result's chain of proof.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-09-donor-preparation",
+  "moduleSlug": "dtc-collection-procedures",
+  "title": "Preparing the Donor: Identity, Instructions, and Belongings",
+  "type": "lesson",
+  "durationMinutes": 75,
+  "hourCategory": "DOT Urine Collection Procedures, Step by Step",
+  "objectives": [
+    "Verify donor identity to the 40.53 standard before any collection begins",
+    "Deliver the standard donor instructions: outer garments, belongings, handwashing, and the collection itself",
+    "Handle the no-photo-ID situation without either collecting unlawfully or turning a donor away wrongly"
+  ],
+  "keyTerms": [
+    {
+      "term": "Photo identification (40.53)",
+      "definition": "The donor presents acceptable photo ID; if none, an employer representative must identify the donor \u2014 the collector never collects an unidentified donor."
+    },
+    {
+      "term": "Outer garments",
+      "definition": "Coats, jackets, hats, and similar items the donor removes before collecting, because they can conceal substitution devices."
+    },
+    {
+      "term": "Belongings",
+      "definition": "Purses, briefcases, and bags that stay outside the enclosure during the collection."
+    },
+    {
+      "term": "Donor instructions",
+      "definition": "The standard explanation given to every donor: what will happen, in what order, and what is expected of them."
+    },
+    {
+      "term": "Positive identification",
+      "definition": "The collector's confirmation that the person in the room is the person named for the test \u2014 the first link of custody."
+    }
+  ],
+  "contentHtml": "<h2>Preparing the Donor: Identity, Instructions, and Belongings</h2><p>Every collection begins the same way, and the beginning is where substitution is cheapest to prevent. A donor who reaches the enclosure with a concealed device, a borrowed identity, or confusion about the process is a problem you created by rushing the first five minutes. Slow down; the sequence is the security.</p><h3>Step 1 \u2014 Positive identification (40.53)</h3><p>The donor presents acceptable photo identification \u2014 a driver's license, passport, or employer-issued photo ID. You compare the photo to the person, and the name to the name you were given for the test. If the donor has no acceptable photo ID, the rule is specific: an employer representative must identify the donor. If neither is possible, you do not collect. You contact the DER, document the outcome, and the donor is rescheduled \u2014 an unidentified specimen is worthless no matter how perfect the rest of the procedure, because custody begins with knowing whose specimen this is.</p><h3>Step 2 \u2014 Instructions</h3><p>Explain, in the same words you use for every donor: what will happen, the privacy they will have, the volume needed (at least 45 mL), that the temperature will be checked, that they will watch the sealing and initial the seals, and that they should not flush the toilet until you say so \u2014 a flushed toilet destroys evidence of dilution and is treated as a serious irregularity. Consistent instructions protect you as much as the donor: nobody can later claim they were told something different.</p><h3>Step 3 \u2014 Garments and belongings</h3><p>Before entering the enclosure, the donor removes outer garments \u2014 coat, jacket, hat \u2014 and leaves belongings (purse, briefcase, bag) outside. Pockets may be asked to be shown empty where the Guidelines direct. This is done matter-of-factly, the same for the executive and the new hire, because selective enforcement is both unfair and indefensible. Then, per 40.63(b), you instruct the donor to wash and dry their hands now \u2014 and you tell them, in so many words, not to wash their hands again until after they have delivered the specimen to you. From that moment the donor gets no further access to water or to anything that could adulterate or dilute a specimen, until the specimen is in your hands. Clean hands carry nothing into the enclosure; unwashed-after hands carry nothing out of it. Know the order and do not improvise it.</p><h3>Step 4 \u2014 The container</h3><p>You open the kit in the donor's presence, hand the donor the collection container (the donor may open its sealed wrapper or you may, per the Guidelines \u2014 the point is the donor sees it was sealed), and the donor enters the enclosure alone. From this moment until the specimen is back in your hands, the clock of the collection is running and your attention does not wander to paperwork, phones, or the next donor.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A donor arrives with no photo ID and no employer representative available. You\u2026",
+        "choices": [
+          "Collect \u2014 the DER sent them",
+          "Do not collect; contact the DER and document \u2014 identity is the first link of custody",
+          "Collect but mark the CCF 'ID unverified'",
+          "Ask a coworker to vouch"
+        ],
+        "answerIndex": 1,
+        "rationale": "Under 40.53, without photo ID an employer representative must identify the donor; otherwise no collection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does the donor remove outer garments and leave belongings outside?",
+        "choices": [
+          "Dress code",
+          "They can conceal substitution devices and adulterants; the control is applied to every donor, uniformly",
+          "To speed the collection",
+          "Only when you suspect something"
+        ],
+        "answerIndex": 1,
+        "rationale": "Uniform application of a security control \u2014 not suspicion-based.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The donor must be told not to flush because\u2026",
+        "choices": [
+          "Plumbing protection",
+          "Flushing destroys evidence bearing on dilution and specimen integrity",
+          "Noise disturbs other donors",
+          "It wastes bluing agent"
+        ],
+        "answerIndex": 1,
+        "rationale": "An unflushed bowl is evidence; the instruction is part of the standard script.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The collection container reaches the donor\u2026",
+        "choices": [
+          "Pre-opened on the counter",
+          "From a kit opened in the donor's presence, so the donor sees it was sealed",
+          "From the donor's own supplies",
+          "Whenever convenient"
+        ],
+        "answerIndex": 1,
+        "rationale": "The donor sees the kit opened \u2014 the seal's integrity is witnessed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Instructions to donors should be\u2026",
+        "choices": [
+          "Improvised to fit each donor",
+          "The same standard explanation for every donor, so no one can claim different treatment",
+          "Given only to nervous donors",
+          "Written only, never spoken"
+        ],
+        "answerIndex": 1,
+        "rationale": "Consistency is both fairness and defensibility.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

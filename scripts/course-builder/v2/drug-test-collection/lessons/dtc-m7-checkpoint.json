@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m7-checkpoint",
+  "moduleSlug": "dtc-flaws-integrity",
+  "title": "Checkpoint: Integrity, Flaws, and Corrections",
+  "type": "checkpoint",
+  "durationMinutes": 45,
+  "hourCategory": "Specimen Integrity, Fatal Flaws, and Correctable Flaws",
+  "objectives": [
+    "Confirm command of tampering signs, flaw classification, and correction procedure",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Fatal flaw",
+      "definition": "An identity/integrity defect that cancels the test and cannot be documented away."
+    },
+    {
+      "term": "Correctable flaw",
+      "definition": "A documentation defect, specimen identity intact, fixable by statement of fact or memorandum."
+    },
+    {
+      "term": "Validity testing",
+      "definition": "The laboratory's chemical determination of substitution or adulteration."
+    },
+    {
+      "term": "Statement of fact",
+      "definition": "The signed, dated correction instrument for correctable flaws."
+    },
+    {
+      "term": "30 days",
+      "definition": "The window for completing error correction training after an error cancels a test."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Integrity, Flaws, and Corrections</h2><p>Ten questions across the integrity module: what your senses can lawfully report, what only the laboratory can decide, which defects cancel a test, and how the survivable ones are repaired. The through-line: identity and integrity defects are fatal; documentation defects with identity intact are correctable; concealment converts the second kind into something worse than the first. Answer as the professional whose corrections are as documented as their collections.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A specimen with an in-range temperature has an unusual chemical odor and floating residue. Correct handling:",
+        "choices": [
+          "Pour it out and recollect privately",
+          "Document the observations factually and ship it \u2014 classification belongs to validity testing",
+          "Announce adulteration to the donor",
+          "Add a note predicting a positive"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observe, document, ship. The lab classifies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The CCF never made it into the shipping pouch; the specimen arrived at the lab alone. This is\u2026",
+        "choices": [
+          "Correctable by phone",
+          "A fatal flaw \u2014 a specimen without its custody form has no legal existence",
+          "The courier's problem only",
+          "Fixed by emailing a scan"
+        ],
+        "answerIndex": 1,
+        "rationale": "No CCF = fatal flaw.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A temperature box left unmarked, where the collector did perform the check and can attest the result, is\u2026",
+        "choices": [
+          "Fatal",
+          "Correctable by statement of fact",
+          "Ignored",
+          "Grounds for recollection always"
+        ],
+        "answerIndex": 1,
+        "rationale": "Attestable documentation gaps are correctable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Backdating a correction to make it look contemporaneous\u2026",
+        "choices": [
+          "Is standard practice",
+          "Converts a correctable flaw into a credibility failure \u2014 corrections are dated truthfully",
+          "Is required by the lab",
+          "Is fine if initialed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Corrections preserve the truth, including their own timing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Error correction training includes\u2026",
+        "choices": [
+          "One online quiz",
+          "Three consecutive error-free mock collections, within 30 days of the cancelling error",
+          "Shadowing for a week",
+          "Nothing practical"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.33 error correction: training + three error-free mocks, 30 days.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which observation is the strongest single tampering signal available to a collector?",
+        "choices": [
+          "Nervous donor",
+          "Temperature out of range within the four-minute check",
+          "Donor asked about the process",
+          "Specimen is dark yellow"
+        ],
+        "answerIndex": 1,
+        "rationale": "Temperature is the objective, timed measurement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor's specimen is pale and water-clear with no odor. You\u2026",
+        "choices": [
+          "Accuse the donor of dilution",
+          "Document factually; in-range temperature and no conduct signs mean the specimen ships and validity testing decides",
+          "Refuse to seal it",
+          "Recollect under observation automatically"
+        ],
+        "answerIndex": 1,
+        "rationale": "Appearance alone, without a named trigger, is documented \u2014 not acted on as proof.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Whether a cancelled test is recollected is decided by\u2026",
+        "choices": [
+          "The collector",
+          "The employer/MRO process on the cancelled result \u2014 not the collector",
+          "The laboratory's schedule",
+          "The donor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Recollection after cancellation is an employer/MRO determination.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The statement of fact must be\u2026",
+        "choices": [
+          "Verbal",
+          "Signed and dated by the collector, stating the true facts of the correction",
+          "Written by the DER",
+          "Kept private from the MRO"
+        ],
+        "answerIndex": 1,
+        "rationale": "Signed, dated, truthful, and sent as directed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A correctable flaw discovered by the laboratory at accessioning is usually survivable because\u2026",
+        "choices": [
+          "Labs are lenient",
+          "The specimen's identity and integrity are intact; only its documentation needs repair",
+          "The donor can re-sign",
+          "Copies exist elsewhere"
+        ],
+        "answerIndex": 1,
+        "rationale": "Identity intact = correctable; identity broken = fatal.",
+        "type": "recall"
+      }
+    ]
+  }
+}

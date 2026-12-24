@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-08-seals-bags-shipment-records",
+  "moduleSlug": "dtc-ccf-chain-of-custody",
+  "title": "Seals, Bags, Shipment, and Records: Closing the Custody Chain",
+  "type": "lesson",
+  "durationMinutes": 65,
+  "hourCategory": "The Federal Custody and Control Form",
+  "objectives": [
+    "Seal, date, and have the donor initial specimen bottles in the donor's presence",
+    "Package the specimen and Copy 1 for shipment so custody is provable at every handoff",
+    "State collector record-retention duties for CCF copies and collection records"
+  ],
+  "keyTerms": [
+    {
+      "term": "Specimen security bag",
+      "definition": "The sealed bag holding the specimen bottles and the absorbent sheet, with Copy 1 of the CCF in its separate pouch."
+    },
+    {
+      "term": "Initialing the seal",
+      "definition": "The donor initials each bottle seal after it is placed, confirming the sealed bottle is their specimen."
+    },
+    {
+      "term": "Chain of custody handoff",
+      "definition": "Each transfer of the specimen \u2014 collector to storage, storage to courier \u2014 documented so custody is continuous."
+    },
+    {
+      "term": "Record retention",
+      "definition": "The collector keeps collection records, including Copy 3 of the CCF, for at least one year (employers keep test records longer under 40.401)."
+    },
+    {
+      "term": "Laboratory accessioning",
+      "definition": "The lab's receipt inspection of the specimen and CCF, where seal and form defects are first detected."
+    }
+  ],
+  "contentHtml": "<h2>Seals, Bags, Shipment, and Records</h2><p>A collection is not finished when the donor leaves. It is finished when the specimen is sealed, packaged, documented, and moving through a custody chain you can prove \u2014 and when your own records can reconstruct the event a year later. This lesson closes the chain that Module 4 opened.</p><h3>Sealing \u2014 in the donor's presence</h3><p>The sequence is fixed and it happens in front of the donor: you pour and split the specimen (Module 5 details the volumes), place the tamper-evident seal over each bottle's cap and down its side, date the seals, and the donor initials each seal. The donor's initials are the donor's own testimony that the sealed bottle is the specimen they watched being sealed. If the donor refuses to initial, the collection still stands \u2014 note it in remarks and proceed (Module 6). Never seal a specimen after the donor has left the area; a seal the donor did not witness is a seal the donor can disown.</p><h3>Packaging and shipment</h3><p>Bottles go into the specimen security bag with the absorbent sheet; the bag is sealed. Copy 1 of the CCF goes in the bag's separate document pouch \u2014 never loose in the shipping container, never wrapped around a bottle. The sealed bag goes into the shipping container, which is closed and, where the courier system uses one, sealed with its own custody seal. If the specimen waits for a later pickup, it waits in secured storage under your control \u2014 a locked or access-controlled space, not a desk drawer in a public office. Every handoff (to storage, to the courier) should be reconstructable: who had it, when, and how you know. Ship as soon as practicable; a specimen aging on a shelf is a question waiting to be asked.</p><h3>Your records</h3><p>Copy 3 of the CCF is yours. File it \u2014 with your collection log if your site keeps one \u2014 and retain collection records for at least one year; know that the employer's retention duties under 40.401 run longer for results, and your copies may be requested within that window. Records are stored so donor information stays confidential: a CCF names a person and a test reason, and it is handled like the medical-adjacent document it is. When an auditor, an MRO with a question, or a DER calls about a collection from eight months ago, your file is your memory. Keep it like you will need it \u2014 because the collections that get questioned are never the ones you expect.</p><p>One last habit separates careful collectors from lucky ones: reconcile at the end of the day. Every kit opened has a specimen shipped, stored, or documented as an incomplete collection; every CCF copy is distributed or filed; every storage item is logged. Ten minutes of reconciliation is where the day's small mysteries get solved while they are still small.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The donor initials the bottle seals to\u2026",
+        "choices": [
+          "Prove they can write",
+          "Confirm, in their own hand, that the sealed bottle is their specimen, sealed in their presence",
+          "Authorize the laboratory",
+          "Waive their split-specimen rights"
+        ],
+        "answerIndex": 1,
+        "rationale": "Initialing is the donor's attestation tying them to the sealed specimen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Copy 1 of the CCF travels\u2026",
+        "choices": [
+          "In the donor's envelope",
+          "In the document pouch of the specimen security bag",
+          "Taped to the shipping box exterior",
+          "Separately by mail a week later"
+        ],
+        "answerIndex": 1,
+        "rationale": "Copy 1 rides in the security bag's pouch with the specimen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A specimen awaiting tomorrow's courier pickup waits\u2026",
+        "choices": [
+          "On your desk",
+          "In the collection enclosure",
+          "In secured, access-controlled storage under the collector's control",
+          "With the donor's supervisor"
+        ],
+        "answerIndex": 2,
+        "rationale": "Custody must be controlled at every moment, including storage waits.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Collector copies of the CCF are retained\u2026",
+        "choices": [
+          "Until the end of the week",
+          "For at least one year",
+          "Only for positive tests",
+          "They may be discarded once shipped"
+        ],
+        "answerIndex": 1,
+        "rationale": "Collectors retain collection records, including Copy 3, for at least one year.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Sealing a specimen after the donor has left the area is\u2026",
+        "choices": [
+          "Acceptable if done the same day",
+          "Prohibited practice \u2014 sealing and initialing happen in the donor's presence",
+          "Required for shy-bladder cases",
+          "Fine if a coworker watches"
+        ],
+        "answerIndex": 1,
+        "rationale": "A seal the donor did not witness is a seal the donor can disown.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

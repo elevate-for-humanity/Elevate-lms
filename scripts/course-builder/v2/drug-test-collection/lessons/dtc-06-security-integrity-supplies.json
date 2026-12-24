@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-06-security-integrity-supplies",
+  "moduleSlug": "dtc-collection-site",
+  "title": "Securing the Specimen: Bluing, Water, Kits, and Supplies",
+  "type": "lesson",
+  "durationMinutes": 65,
+  "hourCategory": "Collection Site Requirements, Security, and Integrity",
+  "objectives": [
+    "Prepare the collection enclosure: bluing agent, secured faucets, and removed adulterants",
+    "Inspect a specimen collection kit and reject compromised supplies",
+    "Maintain security of specimens, seals, and CCF stock between collections"
+  ],
+  "keyTerms": [
+    {
+      "term": "Bluing agent",
+      "definition": "A dye placed in the toilet tank and bowl water so any attempt to dilute a specimen with toilet water is visible."
+    },
+    {
+      "term": "Adulterant",
+      "definition": "A substance added to a specimen to interfere with laboratory testing \u2014 soap, bleach, eye drops, commercial products."
+    },
+    {
+      "term": "Dilution",
+      "definition": "Adding water (or drinking excess fluid) to lower drug concentration in a specimen; site controls target water added at the site."
+    },
+    {
+      "term": "Specimen collection kit",
+      "definition": "The sealed package containing the collection container, specimen bottles, and tamper-evident seals matched to a CCF."
+    },
+    {
+      "term": "Tamper-evident seal",
+      "definition": "The numbered seal placed over a specimen bottle cap; any opening attempt shows, and its number is recorded on the CCF."
+    }
+  ],
+  "contentHtml": "<h2>Securing the Specimen: Bluing, Water, Kits, and Supplies</h2><p>Most specimen tampering is not sophisticated. It is a cup dipped in a toilet bowl, a vial of substitute urine warmed in a waistband, a few drops of bleach from a bottle under the sink. Site security under 40.49 is designed to make the simple attacks visible or impossible \u2014 before the donor ever enters the room.</p><h3>Preparing the enclosure, every time</h3><ol><li><strong>Blue the water.</strong> Place bluing agent in the toilet bowl and tank so the water is visibly colored. If a specimen comes back pale blue, someone dipped the cup \u2014 you will know, and Module 7 teaches what happens next.</li><li><strong>Secure the faucets.</strong> Tape or otherwise secure the taps in the enclosure so they cannot be run during the collection. The donor washes and dries hands before entering, under the 40.63(b) instruction, and gets no access to water inside the enclosure at all.</li><li><strong>Strip the room.</strong> Remove or secure soap, cleaning products, cups, bottles, and anything that could adulterate or dilute. Check under the sink and on top of the tank \u2014 the places a previous donor could have stashed something for the next one.</li><li><strong>Check the trash.</strong> An emptied synthetic-urine kit or a torn seal in the bin tells you the room was used for rehearsal or worse. Note it, and heighten your attention for the next collection.</li></ol><h3>The kit</h3><p>Use only sealed, in-date specimen kits. Before the donor enters, but in the donor's presence once they arrive, the kit is opened and inspected: collection container, two specimen bottles, tamper-evident seals whose numbers match each other and will be recorded on the CCF. A kit with a broken seal, mismatched numbers, or a cracked bottle is not used \u2014 set it aside, document if needed, and open a fresh kit. Never pre-open kits 'to save time,' and never leave opened kits, seals, or CCF stock unsecured between donors: the chain of custody begins with supplies nobody else could touch.</p><h3>Between collections</h3><p>Completed specimens stay in your control or in secured storage until shipment \u2014 never on an open counter where another donor walks past. CCF stock is controlled the same way: a blank federal form in the wrong hands is a forgery kit. These habits sound administrative until the day a result is challenged and the first question is, 'Who else could have touched it?' Your answer must always be: no one.</p><p>Finally, treat supply security as inventory discipline: count kits and CCFs the way a pharmacy counts stock, and investigate discrepancies the day they appear. A missing kit is a curiosity; a pattern of missing kits is a program integrity event, and it belongs in front of the DER, not in a drawer.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Bluing agent in the toilet serves to\u2026",
+        "choices": [
+          "Sanitize the bowl",
+          "Make dilution with toilet water visible in the specimen",
+          "Test the specimen's pH",
+          "Comfort the donor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Blued water shows immediately if a specimen was diluted from the toilet.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Under 40.63(b), the donor washes and dries hands\u2026",
+        "choices": [
+          "Inside the enclosure, at the secured sink",
+          "Before providing the specimen, on your instruction \u2014 and not again until after the specimen is delivered to you",
+          "Only after the collection",
+          "Whenever they prefer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Wash and dry before, on instruction; no further water access until the specimen is in the collector's hands (40.63(b)).",
+        "type": "recall"
+      },
+      {
+        "prompt": "You open a kit and find a specimen bottle already cracked. You\u2026",
+        "choices": [
+          "Use it carefully",
+          "Set the kit aside and open a fresh, intact kit",
+          "Tape the crack",
+          "Ask the donor to choose"
+        ],
+        "answerIndex": 1,
+        "rationale": "Compromised supplies are never used; open a fresh kit.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Seal numbers on the kit must\u2026",
+        "choices": [
+          "Be written from memory later",
+          "Match the specimen bottles and be recorded on the CCF",
+          "Be kept secret from the donor",
+          "Match the donor's ID number"
+        ],
+        "answerIndex": 1,
+        "rationale": "Seal/specimen ID numbers tie the bottles to the CCF; a mismatch is a fatal flaw.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Between donors, blank CCF stock and seals are\u2026",
+        "choices": [
+          "Left on the counter for efficiency",
+          "Kept secured \u2014 uncontrolled forms and seals are a forgery and tampering risk",
+          "Given to donors to pre-read",
+          "Stored in the collection enclosure"
+        ],
+        "answerIndex": 1,
+        "rationale": "Forms and seals are controlled supplies; they stay secured.",
+        "type": "recall"
+      }
+    ]
+  }
+}

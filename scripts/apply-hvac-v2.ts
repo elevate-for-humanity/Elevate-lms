@@ -223,7 +223,6 @@ async function main() {
         oldModules.map((m) => ({
           version_id: version.id,
           module_id: m.id,
-          order_index: m.order_index,
         })),
       );
       if (error) throw error;
@@ -233,7 +232,6 @@ async function main() {
         oldLessons.map((l) => ({
           version_id: version.id,
           lesson_id: l.id,
-          order_index: l.order_index,
         })),
       );
       if (error) throw error;
@@ -259,9 +257,9 @@ async function main() {
       'installation and start-up; troubleshooting and diagnostics; and ' +
       'customer service, codes and business practices — 230 hours with ' +
       'hands-on simulation labs and a proctored-style final assessment.',
-    duration_minutes: totalMinutes,
-    is_published: false,
+    duration_hours: totalMinutes / 60,
     status: 'draft',
+    is_active: true,
   };
   console.log(`New course: ${JSON.stringify(courseRow)}`);
   if (!APPLY) {
@@ -289,7 +287,9 @@ async function main() {
         title: m.title,
         slug: m.slug,
         order_index: i + 1,
-        is_published: false,
+        // Publication readiness requires every module published (and
+        // non-draft, the column default) with >= 1 published lesson.
+        is_published: true,
       })
       .select('id')
       .single();
@@ -334,7 +334,18 @@ async function main() {
         lesson_type: LESSON_TYPE_MAP[lesson.type],
         duration_minutes: lesson.durationMinutes,
         order_index: i + 1,
-        is_published: false,
+        // Publication readiness requires every lesson published with
+        // status 'published'; quiz-family lessons must carry a non-empty
+        // quiz_questions array (the same questions content_json carries).
+        is_published: true,
+        status: 'published',
+        quiz_questions: lesson.quiz.questions.map((q) => ({
+          question: q.prompt,
+          options: q.choices,
+          correct: q.answerIndex,
+          explanation: q.explanation ?? '',
+          ...(q.type ? { type: q.type } : {}),
+        })),
       })
       .select('id')
       .single();
@@ -343,32 +354,27 @@ async function main() {
   }
 
   // ---- Step 5: workbook + sections ----
-  let libraryId: string | null = null;
-  if (workbook.sourceLibrarySlug) {
-    const { data: lib } = await supabase
-      .from('content_library')
-      .select('id')
-      .eq('slug', workbook.sourceLibrarySlug)
-      .maybeSingle();
-    libraryId = (lib?.id as string) ?? null;
-  }
-  if (!libraryId) {
-    throw new Error(
-      `digital_workbooks.source_library_id is required: no content_library ` +
-        `row found for slug "${workbook.sourceLibrarySlug ?? ''}". Create ` +
-        `the HVAC library row (or fix sourceLibrarySlug in workbook.json) ` +
-        `before applying.`,
-    );
-  }
+  // Pre-apply reconciliation (live schema, Dec 24): content_library has no
+  // slug column, and digital_workbooks has no course_id / is_published
+  // columns. cover_image and source_library_id are NOT NULL text with no
+  // defaults; inherit them from the program's existing workbook when
+  // present (EMT pattern, APPLY-RECONCILIATION.md).
+  const { data: priorWorkbook } = await supabase
+    .from('digital_workbooks')
+    .select('cover_image, source_library_id')
+    .eq('program_id', programId)
+    .limit(1)
+    .maybeSingle();
+
   const { data: wb, error: wbErr } = await supabase
     .from('digital_workbooks')
     .insert({
       title: workbook.title,
       slug: workbook.slug,
-      course_id: courseId,
-      cover_image: workbook.coverImage ?? '',
-      source_library_id: libraryId,
-      is_published: false,
+      program_id: programId,
+      cover_image: priorWorkbook?.cover_image ?? workbook.coverImage ?? '',
+      source_library_id: priorWorkbook?.source_library_id ?? 'hvac-v2-20261224',
+      is_active: true,
     })
     .select('id')
     .single();
@@ -378,10 +384,9 @@ async function main() {
     section_number: s.sectionNumber,
     title: s.title,
     unit: s.unit,
-    content:
-      s.teaching +
-      '\n\nSection checklist:\n' +
-      s.prompts.checklist.map((c) => `- ${c}`).join('\n'),
+    // digital_workbook_sections has no content column in the live schema;
+    // teaching text and checklist remain in workbook.json (repo source of
+    // truth, APPLY-RECONCILIATION.md note 3).
     // prompts column is CHECK-constrained to a JSON array of length 3.
     prompts: [s.prompts.explain, s.prompts.practice, s.prompts.scenario],
     pdf_page: s.pdfPage,
@@ -391,6 +396,24 @@ async function main() {
     .from('digital_workbook_sections')
     .insert(sectionRows);
   if (sErr) throw sErr;
+
+  // ── Publish flip: draft → published, the platform's own flow ──────────
+  // enforce_course_publication_readiness (deferred) +
+  // enforce_course_content_before_publish require a course to become
+  // 'published' only AFTER its complete modules and lessons exist and
+  // are published — so the course was inserted as 'draft' above, the
+  // content attached, and only now flips to published.
+  const { error: pubErr } = await supabase
+    .from('courses')
+    .update({
+      status: 'published',
+      is_active: true,
+      published_at: new Date().toISOString(),
+      generation_status: 'completed',
+    })
+    .eq('id', courseId);
+  if (pubErr) throw new Error(`Publish flip failed: ${pubErr.message}`);
+  console.log('  publish flip: course is now published + active (readiness guard passed)');
 
   // ---- Step 6: snapshot the new course as published version 1 ----
   const { data: version, error: vErr } = await supabase
@@ -406,18 +429,16 @@ async function main() {
     .single();
   if (vErr || !version) throw vErr ?? new Error('new version insert failed');
   const { error: vmErr } = await supabase.from('course_version_modules').insert(
-    course.modules.map((m, i) => ({
+    course.modules.map((m) => ({
       version_id: version.id,
       module_id: moduleIdBySlug.get(m.slug),
-      order_index: i + 1,
     })),
   );
   if (vmErr) throw vmErr;
   const { error: vlErr } = await supabase.from('course_version_lessons').insert(
-    orderedLessons.map((l, i) => ({
+    orderedLessons.map((l) => ({
       version_id: version.id,
       lesson_id: lessonIdBySlug.get(l.slug),
-      order_index: i + 1,
     })),
   );
   if (vlErr) throw vlErr;
@@ -426,7 +447,7 @@ async function main() {
     `Applied: course ${courseId}, ${moduleIdBySlug.size} modules, ` +
       `${lessonIdBySlug.size} lessons, workbook ${wb.id} with ` +
       `${sectionRows.length} sections, version ${version.id}. ` +
-      `Course left as draft (is_published=false) for review.`,
+      `Course inserted as draft, content attached, then flipped to published + active for new enrollments.`,
   );
 }
 

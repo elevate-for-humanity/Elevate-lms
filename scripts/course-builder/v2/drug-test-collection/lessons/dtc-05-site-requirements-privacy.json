@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-05-site-requirements-privacy",
+  "moduleSlug": "dtc-collection-site",
+  "title": "The Collection Site: Privacy, Access, and Posted Procedures",
+  "type": "lesson",
+  "durationMinutes": 70,
+  "hourCategory": "Collection Site Requirements, Security, and Integrity",
+  "objectives": [
+    "Describe what makes a location a designated collection site under Part 40",
+    "Set up a collection room that guarantees donor privacy and restricted access",
+    "State what must be posted and available at the site before the first donor arrives"
+  ],
+  "keyTerms": [
+    {
+      "term": "Designated collection site",
+      "definition": "A location meeting Part 40 requirements where DOT collections are performed, with privacy, security, and supplies in place."
+    },
+    {
+      "term": "Single-toilet room",
+      "definition": "The preferred collection enclosure: one toilet, full privacy, with water sources the collector can secure."
+    },
+    {
+      "term": "Restricted access",
+      "definition": "Only the donor enters the collection enclosure during a collection; no one else enters until the specimen is handed over."
+    },
+    {
+      "term": "Posted procedures",
+      "definition": "The collection procedures and donor information the site makes available where donors can see them."
+    },
+    {
+      "term": "Enunciator panel / stall",
+      "definition": "In a multi-stall facility, the single stall prepared and secured for DOT collections when no single-toilet room exists."
+    }
+  ],
+  "contentHtml": "<h2>The Collection Site: Privacy, Access, and Posted Procedures</h2><p>The room is part of the procedure. Part 40 collections happen at a designated collection site \u2014 a place set up so that a donor can provide a specimen in genuine privacy while nothing about the room lets a specimen be diluted, substituted, or swapped. Those two goals pull in opposite directions, and the site requirements in 40.41\u201340.49 exist to hold them together.</p><h3>What the site must provide</h3><ol><li><strong>Real privacy.</strong> The donor provides the specimen behind a closed, secured door, unobserved unless a Part 40 reason for observation exists (Module 6). A single-toilet room with a full door is the standard. In a multi-stall restroom, one stall is prepared and the rest of the room is cleared and secured for the duration \u2014 no other person enters while a collection is in progress.</li><li><strong>Restricted access.</strong> During a collection, access to the enclosure and to the area where specimens and forms are handled is limited to the donor and the collector. Other staff, other donors, and visitors wait outside. Access to the secured supplies and completed specimens is limited at all times, not only during collections.</li><li><strong>A place to work the paperwork.</strong> The collector needs a clean surface outside the enclosure where the donor and collector complete the CCF together, the specimen is inspected, sealed, and packaged \u2014 in view of the donor, never behind a closed door the donor cannot see through.</li><li><strong>Posted procedures.</strong> The site posts the collection procedures and information for donors. A donor who wants to know what will happen, in what order, and what their rights are (including the right to ask for the split specimen to be tested later) should be able to read it before the collection starts.</li></ol><h3>The pre-opening walk</h3><p>Before the first donor of the day, walk the site as an auditor would. Door closes and latches. No cleaning supplies, soap dispensers, or containers inside the enclosure that could serve as adulterants or diluents \u2014 or they are secured. Bluing agent stock is on hand. Specimen kits are sealed, in date, and stored secured. CCF stock is the current federal form. The area where you will stand with the donor is clean and private enough that CCF information \u2014 which includes the donor's name and the reason for the test \u2014 cannot be overheard by a waiting room. Every defect you find on this walk is a defect you fix before a donor arrives, not during a collection with the clock running.</p><p>A site that cannot meet these requirements is not a collection site that day. Escalate to the DER; do not improvise a collection in a room that cannot protect both the donor's privacy and the specimen's integrity.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "During a collection in a multi-stall restroom, the rule for the rest of the room is\u2026",
+        "choices": [
+          "Other donors may use distant stalls",
+          "The room is cleared and secured \u2014 no one else enters until the collection is complete",
+          "Staff may enter quietly",
+          "Only the donor's coworkers are barred"
+        ],
+        "answerIndex": 1,
+        "rationale": "Restricted access: the enclosure and room are secured for the duration of the collection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "On your pre-opening walk you find the soap dispenser inside the collection enclosure is full and unsecured. You\u2026",
+        "choices": [
+          "Ignore it \u2014 soap is harmless",
+          "Secure or remove it before any collection; unsecured substances in the enclosure are adulteration risks",
+          "Tell donors not to touch it",
+          "Note it for next week's walk"
+        ],
+        "answerIndex": 1,
+        "rationale": "Adulterant and diluent sources inside the enclosure must be secured before collecting.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The paperwork and sealing happen\u2026",
+        "choices": [
+          "In a back office, after the donor leaves",
+          "With the donor present, where the donor can watch the specimen being sealed and initial the seals",
+          "At the laboratory",
+          "Wherever is quiet"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sealing and initialing happen in the donor's presence, in view of the donor.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Posted procedures at the site serve to\u2026",
+        "choices": [
+          "Decorate the waiting area",
+          "Let donors read what will happen and what their rights are before the collection",
+          "Satisfy the laboratory",
+          "Replace collector training"
+        ],
+        "answerIndex": 1,
+        "rationale": "Donors must be able to see the procedures and their rights.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A site whose collection room door does not latch today is\u2026",
+        "choices": [
+          "Usable with a warning to donors",
+          "Not a collection site today \u2014 escalate to the DER rather than improvise",
+          "Usable for non-DOT tests only, run as DOT",
+          "Usable if a second staff member holds the door"
+        ],
+        "answerIndex": 1,
+        "rationale": "Privacy that cannot be secured means no collections until it is fixed.",
+        "type": "recall"
+      }
+    ]
+  }
+}

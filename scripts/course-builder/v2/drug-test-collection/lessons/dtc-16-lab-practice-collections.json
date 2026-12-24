@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-16-lab-practice-collections",
+  "moduleSlug": "dtc-proficiency-lab",
+  "title": "In the Laboratory: Supervised Practice Collections",
+  "type": "lesson",
+  "durationMinutes": 105,
+  "hourCategory": "Mock Collections and Initial Proficiency Demonstration",
+  "objectives": [
+    "Run complete practice collections under supervision, narrating each step against the procedure",
+    "Receive and apply monitor feedback on sequencing, documentation, and donor communication",
+    "Identify your personal error patterns before the proficiency demonstration begins"
+  ],
+  "keyTerms": [
+    {
+      "term": "Collection laboratory",
+      "definition": "The supervised practice setting where mock collections are performed with training specimens and scripted donors."
+    },
+    {
+      "term": "Narrated practice",
+      "definition": "Performing each step while stating it aloud, so the monitor can hear reasoning, not just watch hands."
+    },
+    {
+      "term": "Scripted donor",
+      "definition": "A classmate or instructor playing a donor role with set behaviors \u2014 shy bladder, questions, objections \u2014 for practice."
+    },
+    {
+      "term": "Monitor feedback",
+      "definition": "The qualified monitor's step-level corrections during practice, before any attested attempt."
+    },
+    {
+      "term": "Error pattern",
+      "definition": "A step an individual trainee repeatedly rushes or omits \u2014 the thing practice exists to find."
+    }
+  ],
+  "contentHtml": "<h2>In the Laboratory: Supervised Practice Collections</h2><p>Everything before this module was knowledge. This module is where knowledge becomes handwriting, timing, and voice. In the collection laboratory you will run complete collections \u2014 preparation, procedure, paperwork, packaging \u2014 on scripted donors with training specimens, under a monitor's eye, before a single attested mock is attempted. Practice is not the demonstration. Errors here are tuition; the same errors in the demonstration restart your count, and in the field they cancel tests.</p><h3>How practice runs</h3><ol><li><strong>Narrate everything.</strong> Perform each step while saying it: 'Verifying photo ID against the test name\u2026 securing outer garments\u2026 opening the kit in the donor's presence.' Narration exposes reasoning the monitor cannot see \u2014 a correct motion with a wrong reason is a future error, and this is where it gets caught.</li><li><strong>Use training specimens with known values.</strong> Your instructor prepares samples at set volumes and temperatures \u2014 50 mL at 96 \u00b0F, 30 mL at 97 \u00b0F, 55 mL at 87 \u00b0F \u2014 so your measurements and dispositions are graded against ground truth, not opinion. Call every number aloud, with its consequence.</li><li><strong>Take feedback at the step, not at the end.</strong> The monitor interrupts errors in the moment: a temperature read started late, a seal placed before the match check, remarks written in adjectives. Note every correction in your practice log; patterns across sessions are your personal study list.</li><li><strong>Rotate the donor chair.</strong> Playing the donor \u2014 especially the shy-bladder donor and the refusing-to-sign donor \u2014 teaches the room from the other side of the table: what clear instructions feel like, what a rushed collector feels like. You will collect better for having sat there.</li></ol><h3>What 'ready' looks like</h3><p>You are ready for the proficiency demonstration when three consecutive practice collections, across different scripts, run clean without monitor intervention: correct sequence, correct numbers, correct words, complete paperwork, custody closed. That standard is deliberately the demonstration's standard in miniature \u2014 three clean runs in practice predict five in the demonstration, and anything less sends you back to the step that broke, not to the beginning of the course. Bring your practice log to every session; it is the first document in the professional file you started in Module 2.</p><p><strong>Honesty note.</strong> Practice collections are rehearsal, not qualification, and this lesson's quiz measures whether you understand the laboratory's purpose. Qualification is attested performance only \u2014 the next two lessons.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The purpose of narrating steps during practice is to\u2026",
+        "choices": [
+          "Fill silence",
+          "Expose your reasoning to the monitor so wrong reasons behind right motions get corrected",
+          "Impress the donor",
+          "Slow the collection"
+        ],
+        "answerIndex": 1,
+        "rationale": "Narration makes reasoning audible and correctable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Training specimens at known volumes and temperatures are used so that\u2026",
+        "choices": [
+          "Practice is easier",
+          "Your measurements and dispositions are graded against ground truth",
+          "Real urine is avoided for cost",
+          "Donors stay anonymous"
+        ],
+        "answerIndex": 1,
+        "rationale": "Known values make feedback objective.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your monitor interrupts mid-collection to correct your seal sequence. This means\u2026",
+        "choices": [
+          "You have failed the course",
+          "Practice is working as designed \u2014 step-level correction is what practice is for",
+          "The demonstration has begun",
+          "You should restart the whole course"
+        ],
+        "answerIndex": 1,
+        "rationale": "Interruption in practice is tuition, not failure.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The readiness standard for attempting the proficiency demonstration is\u2026",
+        "choices": [
+          "Attending all sessions",
+          "Three consecutive clean practice collections across different scripts, without monitor intervention",
+          "Passing every written quiz",
+          "The instructor's general impression"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clean, uninterrupted practice runs predict demonstration success.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Playing the scripted donor in practice teaches\u2026",
+        "choices": [
+          "Acting",
+          "How instructions and pacing feel from the donor's side \u2014 which improves your collections",
+          "How to defeat the procedure",
+          "Nothing relevant"
+        ],
+        "answerIndex": 1,
+        "rationale": "The donor chair is a teaching position, not a break.",
+        "type": "recall"
+      }
+    ]
+  }
+}

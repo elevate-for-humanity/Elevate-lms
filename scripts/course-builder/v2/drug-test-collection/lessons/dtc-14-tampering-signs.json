@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-14-tampering-signs",
+  "moduleSlug": "dtc-flaws-integrity",
+  "title": "Reading the Specimen: Tampering, Substitution, and Adulteration",
+  "type": "lesson",
+  "durationMinutes": 60,
+  "hourCategory": "Specimen Integrity, Fatal Flaws, and Correctable Flaws",
+  "objectives": [
+    "Recognize the physical signs of substitution, dilution, and adulteration a collector can observe",
+    "Distinguish what the collector observes from what only the laboratory and MRO can determine",
+    "Execute the collector's response to tampering signs: direct observation recollection and factual documentation"
+  ],
+  "keyTerms": [
+    {
+      "term": "Substitution",
+      "definition": "Providing someone else's urine, synthetic urine, or another fluid in place of the donor's own specimen."
+    },
+    {
+      "term": "Adulteration",
+      "definition": "Adding a substance to the specimen to interfere with the laboratory's testing."
+    },
+    {
+      "term": "Dilution (at the site)",
+      "definition": "Adding water to the specimen during collection \u2014 the attack bluing and faucet controls exist to expose."
+    },
+    {
+      "term": "Validity testing",
+      "definition": "Laboratory testing of creatinine, specific gravity, pH, and oxidants that formally classifies a specimen as substituted or adulterated."
+    },
+    {
+      "term": "Observed conduct",
+      "definition": "What the collector personally sees or hears \u2014 a device, a container, a donor's actions \u2014 as distinct from suspicion or rumor."
+    }
+  ],
+  "contentHtml": "<h2>Reading the Specimen: Tampering, Substitution, and Adulteration</h2><p>Your eyes and nose are screening instruments, and like all instruments they have a defined range. This lesson teaches what falls inside it: the physical signs a collector can observe at the table, and the prescribed response to each. It also teaches the boundary: classification of a specimen as substituted or adulterated is a laboratory and MRO determination, built on creatinine, specific gravity, pH, and oxidant testing you cannot perform. Collectors who announce classifications exceed their instrument. Collectors who miss signs waste it.</p><h3>The signs</h3><ol><li><strong>Temperature.</strong> Your strongest signal, already covered: out of 90\u2013100 \u00b0F within four minutes means the specimen did not just leave this donor's body \u2014 whatever its source.</li><li><strong>Color and appearance.</strong> Blue or green tint (toilet water \u2014 your bluing agent reporting a dip), unnaturally pale and water-clear, foam or fizz that does not settle, visible crystals or residue, an oily sheen. Note what you see in plain words: 'specimen pale blue in color' is a record; 'specimen looked fake' is an opinion.</li><li><strong>Odor.</strong> Bleach, vinegar, strong chemical or perfumed smells, or the flat absence of any odor in a specimen that should have one. Odor alone is weaker evidence than temperature \u2014 it supports documentation and vigilance; combined with other signs it supports the observation trigger.</li><li><strong>Conduct and materials.</strong> A whizzinator-type device, a vial or bottle produced from clothing, a specimen container the donor brought in, sounds of pouring from a second container, a donor who entered with bulging pockets and left with flat ones. Observed conduct and materials are named triggers for direct observation under 40.67 \u2014 this is the category where your attention during the wait (Module 5) pays off.</li><li><strong>The room afterward.</strong> An emptied adulterant bottle in the trash, a stashed specimen container, a flushed toilet against instructions. The post-collection room check is an inspection, not housekeeping.</li></ol><h3>The response ladder</h3><p>Signs are not verdicts; they are triggers, and each trigger has a rung. Temperature out of range or observed tampering conduct/materials: immediate direct-observation recollection, both specimens to the laboratory, facts in remarks. Lesser signs \u2014 an odd color without other indicators: document factually, heighten attention, and let validity testing do its work; the laboratory's science will find what your senses suggested, if it is there. Never accuse the donor. Never pour out a suspicious specimen (the one exception in this course is the shy-bladder discard of an in-range, untampered partial \u2014 a different rule for a different situation). Never 'give them another chance' with a quiet private recollection: a second specimen collected without observation after a tampering trigger is a gift to exactly the conduct the trigger exists to catch.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A specimen comes back distinctly blue-tinted. The most likely explanation and your response:",
+        "choices": [
+          "Food coloring the donor drank; ignore",
+          "Toilet water dilution \u2014 your bluing agent is visible; document factually and follow the tampering-response procedure including direct-observation recollection",
+          "A laboratory matter only; ship silently",
+          "The donor is automatically positive"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bluing exists to expose exactly this; the response is procedural, not accusatory.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Classification of a specimen as substituted is made by\u2026",
+        "choices": [
+          "The collector, at the table",
+          "The laboratory's validity testing, verified through the MRO process",
+          "The DER",
+          "The donor's explanation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Creatinine/specific gravity determinations belong to the lab and MRO.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which is an observed-conduct trigger for direct observation?",
+        "choices": [
+          "The donor seemed nervous",
+          "A vial falls from the donor's clothing as they exit the enclosure",
+          "The donor asked many questions",
+          "The donor works a job you dislike"
+        ],
+        "answerIndex": 1,
+        "rationale": "Materials indicating a tampering attempt are a named 40.67 trigger.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A suspicious specimen (in-range temperature, strong bleach odor) is\u2026",
+        "choices": [
+          "Poured out",
+          "Kept, documented factually, and shipped \u2014 validity testing does the classifying; you do not destroy evidence",
+          "Recollected privately as a courtesy",
+          "Tested by you with a dipstick"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never destroy a specimen on suspicion; document and ship.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The correct remarks entry for an odd specimen is\u2026",
+        "choices": [
+          "'Donor obviously cheated.'",
+          "'Specimen pale blue in color; bleach-like odor noted at 10:42.'",
+          "'Seemed fake.'",
+          "No entry \u2014 remarks are for times only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Plain observed facts with times; no conclusions, no adjectives of character.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,569 @@
+{
+  "slug": "dtc-final-exam",
+  "moduleSlug": "dtc-staying-qualified",
+  "title": "Final Examination: Drug Test Collection",
+  "type": "exam",
+  "durationMinutes": 30,
+  "hourCategory": "Privacy, Professionalism, Records, and Staying Qualified",
+  "objectives": [
+    "Demonstrate integrated command of the full course: system, qualification, site, form, procedure, problems, flaws, laboratory, alcohol overview, specimen types, and professional duties",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "49 CFR Part 40",
+      "definition": "The governing regulation for every topic on this examination."
+    },
+    {
+      "term": "40.33(c)",
+      "definition": "The proficiency demonstration \u2014 the performance gate this examination does not replace."
+    },
+    {
+      "term": "Chain of custody",
+      "definition": "The unbroken, documented control of a specimen from donor to laboratory."
+    },
+    {
+      "term": "Error-free standard",
+      "definition": "The demonstration and practice standard: no fatal flaw, no correctable flaw, no missed step."
+    },
+    {
+      "term": "Scope of qualification",
+      "definition": "A collector performs only the collections their attestations cover \u2014 urine, and any separately qualified specimen types."
+    }
+  ],
+  "contentHtml": "<h2>Final Examination: Drug Test Collection</h2><p>Forty-four questions sampled from every module of the course, roughly in proportion to module hours. The examination tests integrated judgment: not only what the rule is, but which rule governs the situation in front of you and what you do in the next sixty seconds. Passing score is 80 percent.</p><p>One boundary, stated for the last time and meant permanently: this examination completes the knowledge requirement of your training. It does not qualify you to collect. Qualification is completed by the monitored proficiency demonstration of Module 8 and the attestation it produces \u2014 and maintained by the duties of Module 11. Answer as the collector that attestation will certify: numbers first, procedure always, documentation as if it will be read aloud.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The laboratory sends a DOT urine result to\u2026",
+        "choices": [
+          "The DER directly",
+          "The MRO, who verifies it before reporting to the employer",
+          "The collector",
+          "The donor first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Lab \u2192 MRO \u2192 DER. Always.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Copy 2 of the CCF must reach the MRO\u2026",
+        "choices": [
+          "With the specimen",
+          "Within 24 hours",
+          "Within five business days",
+          "Only for non-negative results"
+        ],
+        "answerIndex": 1,
+        "rationale": "Copy 2 to the MRO within 24 hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Who decides that a test is a follow-up test requiring direct observation?",
+        "choices": [
+          "The MRO after the result",
+          "The employer, by directing the test type before the collection",
+          "The donor",
+          "The laboratory"
+        ],
+        "answerIndex": 1,
+        "rationale": "Test type is set by the employer before collection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A collector asked by a donor 'did I pass?' must\u2026",
+        "choices": [
+          "Answer if the specimen looked fine",
+          "Decline \u2014 collectors never receive or discuss results",
+          "Refer the donor to the laboratory",
+          "Check with the DER and relay it"
+        ],
+        "answerIndex": 1,
+        "rationale": "The collector's knowledge ends at the collection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The exception allowing an immediate supervisor to collect applies when\u2026",
+        "choices": [
+          "The donor consents",
+          "No other qualified collector is available",
+          "It is a random test",
+          "The supervisor is also a BAT"
+        ],
+        "answerIndex": 1,
+        "rationale": "Unavailability of another qualified collector \u2014 the only exception.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Qualification under 40.33 requires, in order of the rule's structure\u2026",
+        "choices": [
+          "Experience first, training later",
+          "Qualification training on the listed subjects, then five consecutive error-free monitored mocks with written attestation",
+          "A state exam and a background check",
+          "Employer sponsorship and a fee"
+        ],
+        "answerIndex": 1,
+        "rationale": "Knowledge, then demonstrated performance, then attestation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A trainee who has passed this course's examinations but not yet the mocks may\u2026",
+        "choices": [
+          "Collect with a qualified collector in the building",
+          "Not perform collector functions until the attestation exists",
+          "Collect non-DOT tests under the federal form",
+          "Collect if the DER emails approval"
+        ],
+        "answerIndex": 1,
+        "rationale": "No attestation, no collections.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During a collection, the multi-stall restroom is\u2026",
+        "choices": [
+          "Open to staff",
+          "Cleared and secured; no one enters until the collection completes",
+          "Shared with one other donor",
+          "Monitored by camera"
+        ],
+        "answerIndex": 1,
+        "rationale": "Restricted access for the duration.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bluing agent that has worn off must be\u2026",
+        "choices": [
+          "Noted on the next CCF",
+          "Renewed before the next collection \u2014 the dilution control must actually work",
+          "Replaced with extra seals",
+          "Ignored if the donor is known"
+        ],
+        "answerIndex": 1,
+        "rationale": "Controls must function to count.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A completed specimen awaiting pickup may wait\u2026",
+        "choices": [
+          "In the enclosure",
+          "Under the collector's control or in secured storage only",
+          "With the donor's supervisor",
+          "On the reception desk if the office is quiet"
+        ],
+        "answerIndex": 1,
+        "rationale": "Controlled custody at every moment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Unsecured blank CCF stock is a risk because\u2026",
+        "choices": [
+          "It wastes paper",
+          "It enables forgery of the custody record",
+          "Donors dislike seeing forms",
+          "The laboratory surcharges for it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Forms are controlled supplies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The match check compares\u2026",
+        "choices": [
+          "Donor ID to the appointment list",
+          "Bottle A seal, Bottle B seal, and the CCF specimen ID \u2014 character for character, before shipment",
+          "The CCF to the invoice",
+          "Seal numbers to the kit box only"
+        ],
+        "answerIndex": 1,
+        "rationale": "The ten-second check that prevents the classic fatal flaw.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An error on the CCF is corrected by\u2026",
+        "choices": [
+          "Erasure and rewrite",
+          "Single line-through, initialed and dated, preserving the original entry",
+          "A fresh form, discarding the old",
+          "Correction fluid"
+        ],
+        "answerIndex": 1,
+        "rationale": "Corrections preserve; they never erase.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Step 5 is completed\u2026",
+        "choices": [
+          "At check-in",
+          "After the collection, by the donor, with the collector",
+          "By the laboratory",
+          "By the MRO"
+        ],
+        "answerIndex": 1,
+        "rationale": "The donor's certification follows the collection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Copy 3 of the CCF is\u2026",
+        "choices": [
+          "The donor's copy",
+          "The collector's copy, retained at least one year",
+          "Discarded at shipment",
+          "Sent to the state"
+        ],
+        "answerIndex": 1,
+        "rationale": "Copy 3 is yours; keep it a year or more, confidentially.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor with no photo ID and no employer representative available is\u2026",
+        "choices": [
+          "Collected under a number",
+          "Not collected; the DER is contacted and the outcome documented",
+          "Collected with a coworker's vouching",
+          "Asked to return with a photocopy of an ID"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.53: identification is the first link of custody.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The temperature strip is read at five minutes because the collector was sealing another specimen. The reading shows 96 \u00b0F. The problem is\u2026",
+        "choices": [
+          "None \u2014 in range is in range",
+          "The check is late; a late reading cannot prove body temperature, and the handling must follow the procedure for an unverifiable temperature, documented",
+          "The specimen must be warmed",
+          "The donor must be accused"
+        ],
+        "answerIndex": 1,
+        "rationale": "The four-minute deadline is part of the measurement.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 52 mL specimen at 98 \u00b0F pours as\u2026",
+        "choices": [
+          "A: 52 mL, no split for DOT",
+          "A: at least 30 mL, B: at least 15 mL, sealed and initialed in the donor's presence",
+          "A: 26 mL, B: 26 mL",
+          "A: 30 mL, remainder discarded"
+        ],
+        "answerIndex": 1,
+        "rationale": "Split minimums, witnessed sealing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The donor's initials on the seals signify\u2026",
+        "choices": [
+          "Payment received",
+          "The donor's attestation that the sealed bottles are their specimen, sealed in their presence",
+          "Consent to release results publicly",
+          "A waiver of the split right"
+        ],
+        "answerIndex": 1,
+        "rationale": "Initials tie the donor to the sealed specimen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After sealing, before the next donor, the collector\u2026",
+        "choices": [
+          "Takes a break",
+          "Re-inspects the enclosure: flush state, bluing, leftovers, security",
+          "Pre-opens the next kit",
+          "Files the CCF copy and stops there"
+        ],
+        "answerIndex": 1,
+        "rationale": "The room is re-secured between every pair of donors.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor presents 35 mL in range, no tampering signs. You\u2026",
+        "choices": [
+          "Add water to reach 45",
+          "Discard it before the donor, start the three-hour clock, offer up to 40 ounces, document times and amounts",
+          "Ship the 35 mL as Bottle A only",
+          "Combine it with the next attempt"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 40.193 sequence, exactly.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Three hours pass without a sufficient specimen. The collector\u2026",
+        "choices": [
+          "Records a refusal",
+          "Discontinues, documents, discards partials, notifies the DER; the medical path follows and the MRO decides",
+          "Extends the clock for effort",
+          "Collects a hair specimen instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "Discontinuation is a procedure, not a verdict.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor refuses to initial the seals but provided a full, valid specimen. The specimen\u2026",
+        "choices": [
+          "Is cancelled",
+          "Ships; the refusal is documented in remarks \u2014 it is not a refusal to test",
+          "Is recollected under observation",
+          "Waits for the MRO's permission"
+        ],
+        "answerIndex": 1,
+        "rationale": "The great exception, applied.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Direct observation is triggered by all of the following EXCEPT\u2026",
+        "choices": [
+          "Temperature out of range",
+          "Observed materials indicating a substitution attempt",
+          "Return-to-duty test type",
+          "The donor's request for privacy"
+        ],
+        "answerIndex": 3,
+        "rationale": "A privacy request is the donor's right, not a trigger.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The CCF arrives at the laboratory with a specimen ID one digit different from the seals. This is\u2026",
+        "choices": [
+          "Correctable by the collector's phone call",
+          "A fatal flaw \u2014 the test is cancelled",
+          "A laboratory data-entry issue",
+          "Fixed by the donor's statement"
+        ],
+        "answerIndex": 1,
+        "rationale": "ID mismatch breaks identity: fatal.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your signature is missing from a shipped CCF; the specimen's identity is certain. The flaw is\u2026",
+        "choices": [
+          "Fatal",
+          "Correctable \u2014 by your signed statement of fact, sent as directed",
+          "Ignored if the result is negative",
+          "Corrected by backdating"
+        ],
+        "answerIndex": 1,
+        "rationale": "Identity intact, documentation repaired transparently.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A specimen smells strongly of bleach and reads 99 \u00b0F. You\u2026",
+        "choices": [
+          "Pour it out",
+          "Document the observation factually and ship it; classification belongs to validity testing",
+          "Tell the donor it is adulterated",
+          "Recollect privately as a courtesy"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observe, document, ship. Never destroy, never accuse.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After your error cancels a test, your error correction training \u2014 three error-free mocks included \u2014 is due within\u2026",
+        "choices": [
+          "Five business days",
+          "30 days",
+          "Six months",
+          "The next refresher cycle"
+        ],
+        "answerIndex": 1,
+        "rationale": "30 days, with three consecutive error-free mocks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The five proficiency scenarios are\u2026",
+        "choices": [
+          "Five routine collections",
+          "Two uneventful, one insufficient quantity, one temperature out of range, one refusal to sign/initial",
+          "Chosen by the monitor on the day",
+          "Three urine, two oral fluid"
+        ],
+        "answerIndex": 1,
+        "rationale": "The fixed 40.33(c) set.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An error in the fourth mock\u2026",
+        "choices": [
+          "Is noted and the set continues",
+          "Restarts the consecutive count",
+          "Is corrected by statement of fact",
+          "Drops the requirement to four mocks"
+        ],
+        "answerIndex": 1,
+        "rationale": "Consecutive means consecutive.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The scenario lab in this course\u2026",
+        "choices": [
+          "Is the proficiency demonstration",
+          "Rehearses judgment and evidences readiness; it does not qualify anyone",
+          "Replaces two of the five mocks",
+          "Is scored by the MRO"
+        ],
+        "answerIndex": 1,
+        "rationale": "Simulation prepares; attested performance qualifies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Narration in practice collections is required because\u2026",
+        "choices": [
+          "Monitors prefer it",
+          "It exposes reasoning errors behind correct motions while correction is still free",
+          "It is part of the attestation",
+          "Donors request it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Audible reasoning is correctable reasoning.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The monitor's attestation records\u2026",
+        "choices": [
+          "Quiz averages",
+          "The scenarios performed, dates, and that each mock was error-free \u2014 signed in writing",
+          "The trainee's attitude",
+          "Employer satisfaction"
+        ],
+        "answerIndex": 1,
+        "rationale": "The attestation is the qualification document.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Readiness to attempt the demonstration is shown by\u2026",
+        "choices": [
+          "Finishing the lessons",
+          "Three consecutive clean practice collections across different scripts without monitor intervention",
+          "A perfect final examination",
+          "Thirty days of shadowing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Clean, varied, uninterrupted practice runs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A confirmed alcohol result of 0.03 means the employee\u2026",
+        "choices": [
+          "Committed a violation",
+          "Is removed from safety-sensitive duty for the prescribed period, without a violation",
+          "Is negative",
+          "Must provide a urine specimen"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 0.02\u20130.039 band: removal, not violation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Confirmation alcohol testing requires\u2026",
+        "choices": [
+          "An STT and a saliva device",
+          "A BAT, an EBT, a 0.00 air blank, and a wait of at least 15 minutes after screening",
+          "A collector and a CCF",
+          "Two screenings averaged"
+        ],
+        "answerIndex": 1,
+        "rationale": "The confirmation discipline in one line.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You are asked to cover a BAT confirmation shift with only your urine qualification. You\u2026",
+        "choices": [
+          "Accept \u2014 the skills transfer",
+          "Decline and refer to a qualified BAT; alcohol confirmation requires 40.213 qualification",
+          "Accept with the DER's verbal approval",
+          "Perform screening only and label it confirmation"
+        ],
+        "answerIndex": 1,
+        "rationale": "Boundaries are qualifications, not preferences.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hair testing's standard specimen and window are\u2026",
+        "choices": [
+          "Arm hair, 30 days",
+          "About 1.5 inches cut at the crown, ~90 days of history, missing the most recent days",
+          "Any hair provided from home, one year",
+          "Scalp hair, 24 hours"
+        ],
+        "answerIndex": 1,
+        "rationale": "Cut at the crown; months of history; blind at the near end.",
+        "type": "recall"
+      },
+      {
+        "prompt": "DOT oral fluid collection is always\u2026",
+        "choices": [
+          "Unobserved, like urine",
+          "Observed \u2014 the donor self-collects in the collector's full view",
+          "Performed by the donor at home",
+          "Split by halving one device"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observation is built into the method.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A non-DOT test's panel is set by\u2026",
+        "choices": [
+          "Part 40",
+          "Employer policy and state law",
+          "The collector",
+          "The device manufacturer"
+        ],
+        "answerIndex": 1,
+        "rationale": "Non-DOT panels live outside Part 40.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The oral fluid split specimen is obtained by\u2026",
+        "choices": [
+          "A second device collected in the same event",
+          "Cutting the pad in half",
+          "A second appointment",
+          "Laboratory division"
+        ],
+        "answerIndex": 0,
+        "rationale": "Dual devices, one event.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Refresher training is required\u2026",
+        "choices": [
+          "Every year",
+          "At least every five years",
+          "Only after errors",
+          "At the employer's discretion"
+        ],
+        "answerIndex": 1,
+        "rationale": "The five-year cycle.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Test information, including that a donor tested today, may be shared\u2026",
+        "choices": [
+          "With site staff generally",
+          "Only through the channels Part 40 authorizes and with the donor's consent where required",
+          "With the donor's supervisor informally",
+          "After anonymizing the name but keeping details"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.321 governs the information, not just the name.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The professional file's standard is that every document in it is\u2026",
+        "choices": [
+          "Recent",
+          "Producible on request \u2014 unproducible qualification is unproven qualification",
+          "Kept by the employer",
+          "Optional after five years"
+        ],
+        "answerIndex": 1,
+        "rationale": "Producibility is the standard.",
+        "type": "recall"
+      }
+    ]
+  }
+}

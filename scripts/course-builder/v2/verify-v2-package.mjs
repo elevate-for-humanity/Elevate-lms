@@ -48,6 +48,7 @@ const KNOWN_SIMS = new Set([
   'welding-weld-booth-lab', 'emt-patient-assessment-lab', 'cna-resident-care-lab',
   'cdl-pre-trip-inspection-lab', 'culinary-food-safety-lab', 'tax-preparation-practice-lab',
   'manifold-gauge-charging',
+  'drug-test-collection-lab',
 ]);
 
 let moduleHours = 0;

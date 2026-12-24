@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m3-checkpoint",
+  "moduleSlug": "dtc-collection-site",
+  "title": "Checkpoint: The Collection Site and Its Security",
+  "type": "checkpoint",
+  "durationMinutes": 45,
+  "hourCategory": "Collection Site Requirements, Security, and Integrity",
+  "objectives": [
+    "Confirm command of site requirements, restricted access, and specimen security controls",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Designated collection site",
+      "definition": "A location meeting Part 40 requirements where DOT collections are performed."
+    },
+    {
+      "term": "Restricted access",
+      "definition": "Only the donor enters the enclosure during a collection; supplies and specimens stay under controlled access at all times."
+    },
+    {
+      "term": "Bluing agent",
+      "definition": "Dye in toilet water making dilution visible."
+    },
+    {
+      "term": "Adulterant",
+      "definition": "A substance added to a specimen to interfere with testing."
+    },
+    {
+      "term": "Controlled supplies",
+      "definition": "Kits, seals, and CCF stock kept secured because their misuse enables tampering or forgery."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: The Collection Site and Its Security</h2><p>Ten questions on the physical half of collection integrity: what the site must be, who may be where, and how water, kits, seals, and forms are controlled. Review the essentials: privacy and restricted access during every collection; the enclosure stripped of adulterants and diluents; toilet water blued and faucets secured; kits sealed and inspected; specimens and CCF stock under the collector's control or secured storage at all times. If a question describes a shortcut you have seen in real life, answer with the rule, not the habit.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A second donor asks to wait inside the multi-stall restroom during a collection, promising to stay quiet. You\u2026",
+        "choices": [
+          "Allow it \u2014 courtesy matters",
+          "Decline \u2014 the room is cleared and secured for the duration of the collection, without exception",
+          "Allow it if the first donor agrees",
+          "Allow it for pre-employment tests only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Restricted access admits no exceptions for convenience.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The purpose of securing faucets in the enclosure is to\u2026",
+        "choices": [
+          "Save water",
+          "Prevent dilution of the specimen from the tap",
+          "Keep the donor from washing hands afterward",
+          "Meet plumbing code"
+        ],
+        "answerIndex": 1,
+        "rationale": "Tap water is the classic diluent; it is secured during the collection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A kit whose outer seal is intact but whose bottle seal numbers do not match is\u2026",
+        "choices": [
+          "Usable if you note it",
+          "Not usable \u2014 set it aside and open a fresh kit",
+          "Usable for non-DOT conversions",
+          "The donor's choice"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mismatched seal numbers become a fatal flaw; never start with them.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Where may a completed, sealed specimen wait before shipment?",
+        "choices": [
+          "On the waiting-room counter",
+          "In the donor's hands",
+          "Under the collector's control or in secured storage",
+          "In the collection enclosure"
+        ],
+        "answerIndex": 2,
+        "rationale": "Chain of custody requires controlled custody at every moment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Posted procedures at the site inform donors of\u2026",
+        "choices": [
+          "Laboratory methods",
+          "The collection process and their rights",
+          "Other donors' results",
+          "Pricing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Donors can read the process and their rights before collecting.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You find cleaning spray stored on top of the toilet tank before a collection. You\u2026",
+        "choices": [
+          "Leave it \u2014 it is above reach",
+          "Remove or secure it before collecting; it is a potential adulterant source",
+          "Ask the donor not to use it",
+          "Spray the bowl with it after bluing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Potential adulterants inside the enclosure are removed or secured.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Handwashing for the donor happens\u2026",
+        "choices": [
+          "Inside the enclosure, before providing",
+          "Before providing the specimen, on the collector's instruction \u2014 and not again until after the specimen is delivered to the collector",
+          "Only after the collection, as the first wash",
+          "At the donor's discretion"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.63(b): wash and dry before; no more water access until after handover.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bluing agent that has faded to clear means\u2026",
+        "choices": [
+          "The site is fine",
+          "Re-blue before the next collection; the dilution control is gone",
+          "Use extra seals instead",
+          "Note it on the next CCF"
+        ],
+        "answerIndex": 1,
+        "rationale": "The control must actually work to count.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Who may enter the enclosure while a donor is providing a specimen?",
+        "choices": [
+          "The collector, to hurry things along",
+          "No one \u2014 the donor is alone unless an authorized observation is in effect",
+          "A same-gender staff member routinely",
+          "The donor's supervisor"
+        ],
+        "answerIndex": 1,
+        "rationale": "Privacy is the default; observation exists only on Part 40 grounds.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Unsecured blank CCFs create risk because\u2026",
+        "choices": [
+          "Paper is expensive",
+          "A blank federal form in the wrong hands enables forgery of the custody record",
+          "Donors dislike clutter",
+          "The laboratory charges for replacements"
+        ],
+        "answerIndex": 1,
+        "rationale": "Forms are controlled supplies for exactly this reason.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-19-alcohol-testing-subpart-j",
+  "moduleSlug": "dtc-breath-alcohol",
+  "title": "Alcohol Testing Under Part 40: Subpart J and the Testing Sequence",
+  "type": "lesson",
+  "durationMinutes": 50,
+  "hourCategory": "Breath Alcohol Testing Overview",
+  "objectives": [
+    "Describe the alcohol testing sequence: screening test, waiting period, confirmation test",
+    "State the result thresholds that matter: below 0.02, 0.02\u20130.039, and 0.04 and above",
+    "Distinguish the alcohol rules from the drug rules a collector already knows"
+  ],
+  "keyTerms": [
+    {
+      "term": "Subpart J",
+      "definition": "The Part 40 subpart governing alcohol testing: devices, technicians, forms, and procedures (40.211\u201340.247)."
+    },
+    {
+      "term": "Screening test",
+      "definition": "The first alcohol test, which may use saliva or breath; a result of 0.02 or higher requires a confirmation test."
+    },
+    {
+      "term": "Confirmation test",
+      "definition": "A breath test on an evidential breath testing device (EBT), performed after a waiting period of at least 15 minutes (40.243)."
+    },
+    {
+      "term": "0.04 threshold",
+      "definition": "A confirmed result of 0.04 or higher is a Part 40 violation with removal and return-to-duty consequences."
+    },
+    {
+      "term": "0.02\u20130.039 band",
+      "definition": "A confirmed result in this band is not a violation, but the employee is removed from safety-sensitive duty for the period the rules prescribe (at least 24 hours or until the next scheduled duty, per agency rules)."
+    }
+  ],
+  "contentHtml": "<h2>Alcohol Testing Under Part 40: Subpart J</h2><p>This program qualifies you as a urine collector; alcohol testing is a neighboring discipline with its own technicians (the STT and BAT of the next lesson) and its own subpart. You learn it here for three reasons: collection sites commonly offer both services, donors and employers will assume you know it, and the CPC body of knowledge expects a collector to understand where drug procedure ends and alcohol procedure begins. What follows is an overview \u2014 it does not qualify you to perform alcohol tests, and this course will not pretend otherwise.</p><h3>The sequence</h3><ol><li><strong>Screening test.</strong> Conducted by an STT or BAT using an approved screening device \u2014 breath or saliva. A result below 0.02 ends the test as negative. A result of 0.02 or higher is not a conclusion; it buys a confirmation test.</li><li><strong>The waiting period.</strong> Before confirmation, at least 15 minutes pass (40.243) \u2014 long enough for mouth alcohol from a recent drink, mouthwash, or spray to dissipate. The donor is instructed not to eat, drink, smoke, or put anything in the mouth, and is observed so the instruction holds. Skipping or shortening this wait is the classic alcohol-testing error: it manufactures false confirmations out of mouthwash.</li><li><strong>Confirmation test.</strong> Performed by a BAT (not an STT) on an evidential breath testing device \u2014 an EBT on the NHTSA conforming products list, with an air blank (which must read 0.00) before the donor's breath is taken. The confirmation result is the result of record.</li></ol><h3>The thresholds</h3><p>Below 0.02: negative. 0.02 to 0.039: not a violation, but the employee may not perform safety-sensitive functions until the period the applicable rules prescribe has passed \u2014 removal is measured in hours (at least 24, or until the next scheduled duty period, under the agency rules). 0.04 and above: a violation, with immediate removal and the return-to-duty process ahead. Notice the structural difference from drug testing: alcohol results are known at the site, immediately \u2014 there is no laboratory-and-MRO pipeline for breath, which is why device quality assurance and the technician's documentation carry the whole evidentiary weight.</p><h3>Refusals and problems</h3><p>The refusal framework of 40.191 covers alcohol tests too: failure to appear, to remain, to provide a breath, or to cooperate. Insufficient breath has its own procedure (40.261) with a medical-evaluation path parallel to shy bladder's. If you are ever asked to 'just run the breath test too' without BAT qualification and a compliant device, the answer is the same as an unqualified collection: no \u2014 refer it to a qualified BAT.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A screening result of 0.03 requires\u2026",
+        "choices": [
+          "Recording a violation",
+          "A confirmation test on an EBT after a waiting period of at least 15 minutes",
+          "A second screening test immediately",
+          "A urine collection"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.02+ on screening triggers confirmation after the \u226515-minute wait (40.243).",
+        "type": "recall"
+      },
+      {
+        "prompt": "The confirmation test must be performed\u2026",
+        "choices": [
+          "By any collector",
+          "By a BAT on an evidential breath testing device, preceded by an air blank reading 0.00",
+          "By an STT with a saliva device",
+          "At the laboratory"
+        ],
+        "answerIndex": 1,
+        "rationale": "Confirmation is BAT + EBT work; the air blank must read 0.00.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A confirmed 0.03 result is\u2026",
+        "choices": [
+          "A violation",
+          "Not a violation, but the employee is removed from safety-sensitive duty for the prescribed period",
+          "Negative",
+          "A refusal"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 0.02\u20130.039 band: removal without violation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The 15-minute wait exists because\u2026",
+        "choices": [
+          "Donors need a break",
+          "Mouth alcohol dissipates; confirming too soon can manufacture a false result",
+          "The EBT needs warm-up",
+          "Regulation requires paperwork time"
+        ],
+        "answerIndex": 1,
+        "rationale": "The wait protects the confirmation from mouth-alcohol artifacts.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "This overview lesson qualifies you to\u2026",
+        "choices": [
+          "Perform BAT confirmations",
+          "Understand the alcohol program's structure and your boundary \u2014 it does not qualify you as an STT or BAT",
+          "Supervise BATs",
+          "Calibrate EBTs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Overview only; alcohol testing has its own qualification (40.213).",
+        "type": "recall"
+      }
+    ]
+  }
+}

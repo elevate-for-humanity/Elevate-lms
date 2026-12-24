@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-13-refusals-observation",
+  "moduleSlug": "dtc-problem-collections",
+  "title": "Refusals, Direct Observation, and Monitored Collections",
+  "type": "lesson",
+  "durationMinutes": 65,
+  "hourCategory": "Problem Collections: Shy Bladder, Refusals, and Direct Observation",
+  "objectives": [
+    "Recognize the conduct that constitutes a refusal to test under 40.191 and document it without deciding it",
+    "Conduct and arrange direct observation collections under 40.67, including the same-gender observer rule",
+    "Distinguish direct observation from monitored collection (40.69) and know when each applies"
+  ],
+  "keyTerms": [
+    {
+      "term": "Refusal to test (40.191)",
+      "definition": "Conduct including failing to appear or remain, failing to provide a specimen, failing to permit observation, or failing to cooperate \u2014 determined by the employer on the documented record."
+    },
+    {
+      "term": "Direct observation (40.67)",
+      "definition": "A collection where a same-gender observer watches the urine pass from the donor's body into the container; required in the situations 40.67 names."
+    },
+    {
+      "term": "Observer",
+      "definition": "The person who directly observes; must be the same gender as the donor and cannot be the collector unless the collector is of the same gender and serves as observer under the rule's conditions."
+    },
+    {
+      "term": "Monitored collection (40.69)",
+      "definition": "A collection where a same-gender monitor listens and controls access outside the enclosure without directly observing urination."
+    },
+    {
+      "term": "Return-to-duty / follow-up tests",
+      "definition": "Test types that are always directly observed under 40.67(b)."
+    }
+  ],
+  "contentHtml": "<h2>Refusals, Direct Observation, and Monitored Collections</h2><p>Two different tools live in this lesson, and confusing them is a serious error. A <strong>refusal</strong> is a conclusion about conduct \u2014 one the employer reaches on your documented record. <strong>Direct observation</strong> is a collection method \u2014 one you execute when the rule requires it. You document refusals; you perform observations. Never the reverse.</p><h3>Refusals \u2014 what conduct counts (40.191)</h3><p>An employee refuses to test by, among other conduct: failing to appear within a reasonable time, failing to remain until the process is complete, failing to provide a specimen, failing to provide enough specimen without a legitimate medical explanation (decided through the 40.193 path, not by you), failing to permit an authorized observation, failing to undergo a directed medical evaluation, or failing to cooperate with any part of the process. Your role at the moment of such conduct is narrow and vital: stay calm, state the consequence neutrally ('If you leave now, the employer will be told the collection could not be completed'), document the conduct and the exact words and times on the CCF remarks, and notify the DER. You do not announce 'that's a refusal' as a verdict, argue, or physically detain anyone. The record decides; you write the record.</p><p>And learn the great exception cold: <strong>a donor who refuses to sign the CCF or initial the seals has NOT refused the test.</strong> The collection is completed, the specimen ships, and the refusal to sign is a remarks entry. Treating it as a refusal is one of the most consequential errors a new collector can make \u2014 which is why it is one of your five proficiency scenarios.</p><h3>Direct observation (40.67) \u2014 when and how</h3><p>Direct observation is required: for return-to-duty and follow-up tests (always); when the first specimen's temperature is out of range; when the specimen shows signs of tampering or the collector observed conduct or materials indicating an attempt to substitute or adulterate; and when the MRO orders recollection under observation after an invalid result. When a trigger arises mid-collection, the observed recollection happens <strong>immediately</strong> \u2014 no fluids, no waiting period first. The observer must be the <strong>same gender</strong> as the donor, positioned to watch the urine pass from the donor's body into the container. The observer may not be the collector unless the collector is of the same gender and the arrangement meets the rule; when no same-gender observer is available, you stop, secure what exists, and call the DER \u2014 you do not improvise a cross-gender observation, ever. Conduct it with maximum procedural dignity: explain what will happen and why in neutral terms, no commentary, no apology, no embarrassment performed or permitted.</p><h3>Monitored collection (40.69)</h3><p>Where a site lacks a private single-toilet enclosure, a monitored collection may be used: a same-gender monitor remains outside the enclosure, able to hear, controlling access, while the donor collects unobserved inside. It is a site-accommodation method, not a suspicion method \u2014 do not reach for it as a halfway punishment. Know which method you are running and document it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A donor provides a full specimen, then refuses to sign Step 5 and refuses to initial the seals. Disposition:",
+        "choices": [
+          "Refusal to test \u2014 cancel and report",
+          "Not a refusal: complete the collection, ship the specimen, document the refusal to sign in remarks",
+          "Recollect under observation",
+          "Hold the specimen until the donor signs"
+        ],
+        "answerIndex": 1,
+        "rationale": "Refusal to sign/initial is expressly not a refusal to test.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A specimen reads 87 \u00b0F. The direct-observation recollection happens\u2026",
+        "choices": [
+          "After the shy-bladder waiting period",
+          "Immediately \u2014 no fluids or waiting first, and both specimens are sent to the laboratory",
+          "Only if the DER answers the phone",
+          "The next business day"
+        ],
+        "answerIndex": 1,
+        "rationale": "Temperature triggers immediate observed recollection; both specimens ship.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The observer in a direct observation must be\u2026",
+        "choices": [
+          "Any available staff member",
+          "The same gender as the donor, watching the urine pass from body to container",
+          "The donor's supervisor",
+          "A licensed clinician"
+        ],
+        "answerIndex": 1,
+        "rationale": "Same-gender observer, direct line of sight \u2014 40.67.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor stands up mid-preparation and says 'I'm not doing this' and walks toward the door. Your correct actions are to\u2026",
+        "choices": [
+          "Block the door",
+          "State the consequence neutrally, document the conduct, words, and time on the CCF, and notify the DER \u2014 you do not detain or deliver a verdict",
+          "Shout that it is a refusal",
+          "Complete the CCF as a negative"
+        ],
+        "answerIndex": 1,
+        "rationale": "Collectors document conduct and notify; employers determine refusals.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A monitored collection (40.69) differs from direct observation in that\u2026",
+        "choices": [
+          "The monitor watches the urination",
+          "The monitor stays outside, able to hear and control access, without directly observing \u2014 it accommodates sites without a private enclosure",
+          "It is used only for cause",
+          "It requires two collectors"
+        ],
+        "answerIndex": 1,
+        "rationale": "Monitored = outside and listening; observed = same-gender direct view.",
+        "type": "recall"
+      }
+    ]
+  }
+}

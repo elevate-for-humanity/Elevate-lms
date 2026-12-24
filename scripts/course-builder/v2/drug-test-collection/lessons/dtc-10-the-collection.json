@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-10-the-collection",
+  "moduleSlug": "dtc-collection-procedures",
+  "title": "The Collection: Privacy, Volume, Temperature, and Inspection",
+  "type": "lesson",
+  "durationMinutes": 75,
+  "hourCategory": "DOT Urine Collection Procedures, Step by Step",
+  "objectives": [
+    "Conduct the collection itself: donor privacy, the 45 mL minimum, and the four-minute temperature check at 90\u2013100 \u00b0F",
+    "Inspect the specimen for the visual signs that trigger further action",
+    "Apply the rule that an insufficient specimen is never combined with a later void (40.65)"
+  ],
+  "keyTerms": [
+    {
+      "term": "Minimum volume \u2014 45 mL",
+      "definition": "A DOT urine specimen must be at least 45 mL from a single void: at least 30 mL for Bottle A and 15 mL for Bottle B (40.65, 40.71)."
+    },
+    {
+      "term": "Temperature range \u2014 90\u2013100 \u00b0F",
+      "definition": "The specimen must read 90\u2013100 \u00b0F (32\u201338 \u00b0C) on the container's temperature strip, checked within 4 minutes of receipt (40.65)."
+    },
+    {
+      "term": "Four-minute rule",
+      "definition": "The temperature check happens no later than four minutes after the donor hands you the specimen \u2014 the window in which body temperature is provable."
+    },
+    {
+      "term": "Single void",
+      "definition": "A DOT specimen comes from one urination; specimens from separate voids are never combined (40.65(a))."
+    },
+    {
+      "term": "Specimen inspection",
+      "definition": "The collector's look at color, odor, and contents for signs of substitution or adulteration, recorded factually."
+    }
+  ],
+  "contentHtml": "<h2>The Collection: Privacy, Volume, Temperature, and Inspection</h2><p>The donor is in the enclosure. Your part now is disciplined waiting and then fast, exact work the moment the specimen reaches your hands. Three measurements decide what happens next, and each has a number attached. Learn the numbers cold: <strong>45 mL, four minutes, 90\u2013100 \u00b0F</strong>.</p><h3>Privacy while you wait</h3><p>The donor provides the specimen unobserved. You remain available \u2014 near enough to receive the specimen immediately and to hear anything irregular (running water, a long delay, a second voice) \u2014 but you do not watch, hover at the door, or hurry the donor. Privacy is not the absence of control; the room was secured in advance precisely so that privacy is safe to give.</p><h3>The handover \u2014 start your clock</h3><p>The moment the donor hands you the container, three checks run in order:</p><ol><li><strong>Volume.</strong> Is there at least 45 mL? That number is not arbitrary: Bottle A needs at least 30 mL for the laboratory's testing and Bottle B at least 15 mL for the split. Less than 45 mL total starts the shy-bladder procedure of Module 6 \u2014 and the insufficient specimen is handled exactly as 40.65 directs: if its temperature is in range and there are no tampering signs, it is discarded in front of the donor; it is <em>never</em> combined with a later void to reach 45 mL.</li><li><strong>Temperature \u2014 within four minutes.</strong> Read the strip on the container no later than four minutes after receiving it. 90\u2013100 \u00b0F (32\u201338 \u00b0C) is body temperature proving the specimen just left the donor. Mark the CCF's temperature box accordingly. Out of range is not a discussion: it triggers an immediate second collection under direct observation, with both specimens sent to the laboratory (Module 6).</li><li><strong>Inspection.</strong> Look at the specimen: color, clarity, anything floating, any odor that is wrong (bleach, vinegar, chemical sweetness). You are not a laboratory \u2014 you do not pronounce a specimen adulterated. You record what you observed, factually, and where the signs meet the Part 40 triggers, you act on them (direct observation recollection, remarks on the CCF).</li></ol><h3>Then, without breaking the donor's view</h3><p>The donor stays with you through sealing: pour Bottle A (at least 30 mL) and Bottle B (at least 15 mL), seal, date, donor initials \u2014 Module 4's closing sequence, performed now on a live specimen. Only once the specimen is in your hands does the handwashing restriction lift \u2014 the donor may wash again after delivering it, never before. Only when the specimen is sealed and the CCF is complete do you excuse the donor \u2014 and you check the enclosure before the next donor: flush state, bluing, anything left behind.</p><p>Every number in this lesson is a tripwire wired to a specific response. Your craft is not judging donors; it is noticing when a number is crossed and executing the response the rule prescribes.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The minimum DOT urine specimen volume, from a single void, is\u2026",
+        "choices": [
+          "30 mL",
+          "45 mL \u2014 at least 30 mL in Bottle A and 15 mL in Bottle B",
+          "60 mL",
+          "Whatever the donor can give"
+        ],
+        "answerIndex": 1,
+        "rationale": "45 mL total: 30 mL primary + 15 mL split (40.65, 40.71).",
+        "type": "recall"
+      },
+      {
+        "prompt": "The temperature must be read\u2026",
+        "choices": [
+          "Within 15 minutes",
+          "Within 4 minutes of receiving the specimen, and must read 90\u2013100 \u00b0F",
+          "Before the donor leaves the building",
+          "At the laboratory"
+        ],
+        "answerIndex": 1,
+        "rationale": "Four minutes, 90\u2013100 \u00b0F \u2014 the body-temperature proof.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor provides 30 mL with an in-range temperature. You\u2026",
+        "choices": [
+          "Pour it into Bottle A and skip the split",
+          "Combine it with the donor's next void to reach 45 mL",
+          "Discard it in front of the donor and start the shy-bladder procedure \u2014 specimens are never combined",
+          "Ship it as a partial"
+        ],
+        "answerIndex": 2,
+        "rationale": "Never combine voids (40.65(a)). Insufficient + in-range + no tampering signs = discard before the donor and begin 40.193 shy bladder.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "A specimen reads 88 \u00b0F at three minutes. The required response is\u2026",
+        "choices": [
+          "Warm it and re-read",
+          "Note it and ship",
+          "An immediate second collection under direct observation, with both specimens sent to the laboratory",
+          "Ask the donor to explain"
+        ],
+        "answerIndex": 2,
+        "rationale": "Out-of-range temperature triggers immediate direct-observation recollection; both specimens go to the lab.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You notice a strong bleach odor from the specimen. You\u2026",
+        "choices": [
+          "Announce the specimen is adulterated",
+          "Record the observation factually, and act on the Part 40 triggers it supports (direct observation recollection and remarks)",
+          "Pour it out",
+          "Ignore it \u2014 odor is not evidence"
+        ],
+        "answerIndex": 1,
+        "rationale": "Collectors record observations and execute prescribed responses; the laboratory and MRO judge the specimen.",
+        "type": "recall"
+      }
+    ]
+  }
+}

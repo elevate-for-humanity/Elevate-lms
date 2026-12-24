@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m9-checkpoint",
+  "moduleSlug": "dtc-breath-alcohol",
+  "title": "Checkpoint: Alcohol Testing Overview",
+  "type": "checkpoint",
+  "durationMinutes": 25,
+  "hourCategory": "Breath Alcohol Testing Overview",
+  "objectives": [
+    "Confirm command of the alcohol sequence, thresholds, roles, and the collector's boundary",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Subpart J",
+      "definition": "Part 40's alcohol testing subpart."
+    },
+    {
+      "term": "40.213",
+      "definition": "STT/BAT qualification training requirements."
+    },
+    {
+      "term": "40.243",
+      "definition": "The confirmation-test rule, including the minimum 15-minute wait."
+    },
+    {
+      "term": "Air blank",
+      "definition": "The EBT's pre-confirmation check that must read 0.00."
+    },
+    {
+      "term": "ATF",
+      "definition": "The Alcohol Testing Form, the alcohol program's federal record."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Alcohol Testing Overview</h2><p>Ten questions on the neighboring discipline: sequence, thresholds, roles, devices, and the boundary of your own qualification. The numbers: 0.02 triggers confirmation; at least 15 minutes of waiting; air blank 0.00; 0.02\u20130.039 removes without violating; 0.04 violates. The posture: this is an overview \u2014 a collector who knows exactly what they are not qualified to do is worth more than one who vaguely attempts everything.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Screening reads 0.01. The test\u2026",
+        "choices": [
+          "Proceeds to confirmation",
+          "Ends \u2014 below 0.02 is negative, no confirmation",
+          "Is repeated three times",
+          "Becomes a violation at the employer's option"
+        ],
+        "answerIndex": 1,
+        "rationale": "Below 0.02, the screening result stands as negative.",
+        "type": "recall"
+      },
+      {
+        "prompt": "During the 15-minute wait the donor\u2026",
+        "choices": [
+          "May eat and drink normally",
+          "Must not eat, drink, smoke, or put anything in the mouth, and is observed",
+          "Leaves the site",
+          "Provides a urine specimen"
+        ],
+        "answerIndex": 1,
+        "rationale": "The wait is a controlled observation period.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Confirmation tests are performed by\u2026",
+        "choices": [
+          "STTs",
+          "BATs, on an EBT",
+          "Collectors",
+          "The DER"
+        ],
+        "answerIndex": 1,
+        "rationale": "Confirmation is BAT work on an evidential device.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A confirmed 0.05 is\u2026",
+        "choices": [
+          "In the removal band",
+          "A Part 40 violation",
+          "Negative",
+          "A screening result"
+        ],
+        "answerIndex": 1,
+        "rationale": "0.04 and above, confirmed, is a violation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The EBT's calibration checks follow\u2026",
+        "choices": [
+          "The technician's judgment",
+          "The manufacturer's Quality Assurance Plan, logged",
+          "An annual state inspection only",
+          "No schedule"
+        ],
+        "answerIndex": 1,
+        "rationale": "QAP-prescribed checks, recorded in the device log.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Insufficient breath has a procedure parallel to shy bladder's, including\u2026",
+        "choices": [
+          "Instant refusal by the technician",
+          "A medical-evaluation path (40.261) before any refusal determination",
+          "Combining breaths across hours",
+          "A urine substitute"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.261 mirrors the medical path of 40.193.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The alcohol result of record is\u2026",
+        "choices": [
+          "The screening result",
+          "The confirmation result",
+          "The average of both",
+          "The donor's statement"
+        ],
+        "answerIndex": 1,
+        "rationale": "Confirmation is the result of record.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An air blank reading 0.01 before a confirmation means\u2026",
+        "choices": [
+          "Proceed \u2014 close enough",
+          "Do not proceed on that reading; the device check has failed and QA procedure governs",
+          "Subtract 0.01 from the result",
+          "The donor is positive"
+        ],
+        "answerIndex": 1,
+        "rationale": "The air blank must read 0.00.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Refusal conduct for alcohol tests is defined in\u2026",
+        "choices": [
+          "Agency policy only",
+          "40.191 \u2014 the same refusal framework as drug tests",
+          "The ATF instructions",
+          "State law"
+        ],
+        "answerIndex": 1,
+        "rationale": "One refusal framework covers both programs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your qualification as a urine collector authorizes you to\u2026",
+        "choices": [
+          "Screen for alcohol",
+          "Confirm alcohol tests if supervised",
+          "Neither screen nor confirm \u2014 alcohol testing requires its own 40.213 qualification",
+          "Train BATs"
+        ],
+        "answerIndex": 2,
+        "rationale": "Separate discipline, separate qualification.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-11-sealing-split-packaging",
+  "moduleSlug": "dtc-collection-procedures",
+  "title": "Splitting, Sealing, and Packaging the Specimen",
+  "type": "lesson",
+  "durationMinutes": 55,
+  "hourCategory": "DOT Urine Collection Procedures, Step by Step",
+  "objectives": [
+    "Pour the split specimen to the required volumes: Bottle A at least 30 mL, Bottle B at least 15 mL",
+    "Execute the sealing sequence \u2014 seal, date, donor initials \u2014 without breaking the donor's view",
+    "Package the specimen for the laboratory so Bottle B's rights are preserved"
+  ],
+  "keyTerms": [
+    {
+      "term": "Bottle A (primary)",
+      "definition": "The specimen bottle with at least 30 mL that the laboratory tests first."
+    },
+    {
+      "term": "Bottle B (split)",
+      "definition": "The sealed bottle with at least 15 mL, held unopened unless the donor timely requests its test at another laboratory after a verified non-negative."
+    },
+    {
+      "term": "Split specimen method",
+      "definition": "Every DOT urine collection is a split collection under 40.71 \u2014 there is no single-bottle DOT urine test."
+    },
+    {
+      "term": "Seal placement",
+      "definition": "The tamper-evident seal goes over the cap and down the bottle's side so any opening breaks it visibly."
+    },
+    {
+      "term": "Donor's split rights",
+      "definition": "After a verified positive or other non-negative, the donor has 72 hours from MRO notification to request Bottle B be tested at a second HHS-certified laboratory."
+    }
+  ],
+  "contentHtml": "<h2>Splitting, Sealing, and Packaging the Specimen</h2><p>The split specimen is the donor's insurance policy, and you are the one who funds it. Every DOT urine collection is a split collection under 40.71: Bottle A, at least 30 mL, is tested; Bottle B, at least 15 mL, stays sealed at the laboratory unless the donor \u2014 after a verified non-negative result \u2014 asks within 72 hours of the MRO's notification for Bottle B to be tested at a second HHS-certified laboratory. A Bottle B you short-poured, mis-sealed, or mislabeled is a right you took from the donor. Pour like it matters, because it is the part of your work most likely to be examined years later.</p><h3>The sequence</h3><ol><li><strong>Pour in the donor's presence.</strong> From the collection container into Bottle A to at least the 30 mL line, then Bottle B to at least 15 mL. If the total was 45 mL or more, both minimums are reachable \u2014 that is why 45 is the floor. Pour carefully; a spill that drops Bottle A below 30 mL is a collection problem you document and escalate, not one you top up from anywhere.</li><li><strong>Cap and seal each bottle.</strong> Cap firmly, then place the tamper-evident seal over the cap and down the side of the bottle so the cap cannot turn without breaking it. The seal carries the specimen ID that must match the CCF \u2014 run the match check now, while the donor is still present to initial.</li><li><strong>Date the seals; the donor initials them.</strong> You write the date; the donor writes their initials across each seal. This is the moment custody becomes personal: the donor has watched their specimen divided, sealed, and identified, and has signed the seals with their own hand.</li><li><strong>Complete Step 2 and Step 5 with the donor.</strong> Temperature, split notation, and the donor's certification signature \u2014 while the event is in front of both of you.</li><li><strong>Bag and package.</strong> Bottles into the security bag with the absorbent sheet, seal the bag, Copy 1 into the pouch, bag into the shipping container (Module 4). If Bottle B will travel with Bottle A \u2014 it does, in the same shipment \u2014 both bottles ride in the same bag.</li></ol><h3>Failure modes to refuse</h3><p>Never pour a split from a specimen you did not watch being provided in this collection. Never re-pour between bottles to 'balance' them after sealing. Never let the donor carry the bottles to another room. And never treat Bottle B as an afterthought: laboratories reject, and MROs cancel, over split defects exactly as over primary ones. The donor's 72-hour right depends on a bottle that was sealed correctly in a room they have long since left \u2014 by you.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Bottle B exists so that\u2026",
+        "choices": [
+          "The lab has a spare",
+          "The donor, after a verified non-negative, can have it tested at a second HHS-certified lab \u2014 requested within 72 hours of MRO notification",
+          "The employer can retest at will",
+          "The collector has a reference sample"
+        ],
+        "answerIndex": 1,
+        "rationale": "The split is the donor's right; the request window is 72 hours from MRO notification.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Correct pour minimums are\u2026",
+        "choices": [
+          "A: 15 mL, B: 30 mL",
+          "A: at least 30 mL, B: at least 15 mL",
+          "A: 45 mL, B: optional",
+          "Equal halves of whatever was provided"
+        ],
+        "answerIndex": 1,
+        "rationale": "Bottle A \u226530 mL, Bottle B \u226515 mL (40.71).",
+        "type": "recall"
+      },
+      {
+        "prompt": "The seal is placed\u2026",
+        "choices": [
+          "Around the bottle's neck only",
+          "Over the cap and down the side, so opening breaks it visibly",
+          "On the security bag only",
+          "After the donor leaves"
+        ],
+        "answerIndex": 1,
+        "rationale": "Over the cap and down the side \u2014 tamper-evident by construction.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You spill during the pour and Bottle A ends at 25 mL. You\u2026",
+        "choices": [
+          "Top it up from Bottle B after sealing B",
+          "Top it up from the collection container only if unsealed specimen remains; otherwise document and escalate per procedure \u2014 never re-pour between sealed bottles",
+          "Ship it without comment",
+          "Ask the donor for more urine to add to Bottle A"
+        ],
+        "answerIndex": 1,
+        "rationale": "Sealed bottles are never reopened or balanced; problems are documented and escalated.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Both bottles travel\u2026",
+        "choices": [
+          "In separate shipments a day apart",
+          "Together, in the same security bag and shipment",
+          "Bottle B stays at the site",
+          "Bottle B goes to the MRO"
+        ],
+        "answerIndex": 1,
+        "rationale": "A and B ship together in the same bag.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -168,17 +168,15 @@ async function main() {
 
     for (const mod of oldModules ?? []) {
       const { error } = await supabase.from('course_version_modules').insert({
-        course_version_id: version.id,
+        version_id: version.id,
         module_id: (mod as { id: string }).id,
-        snapshot: mod,
       });
       if (error) throw error;
     }
     for (const lesson of oldLessons ?? []) {
       const { error } = await supabase.from('course_version_lessons').insert({
-        course_version_id: version.id,
+        version_id: version.id,
         lesson_id: (lesson as { id: string }).id,
-        snapshot: lesson,
       });
       if (error) throw error;
     }
@@ -195,7 +193,7 @@ async function main() {
       title: course.title,
       program_id: oldCourse.program_id,
       org_id: (oldCourse as { org_id?: string }).org_id ?? null,
-      status: 'published',
+      status: 'draft',
       is_active: true,
       duration_hours: course.requiredHours,
     })
@@ -243,7 +241,7 @@ async function main() {
                   simulation: resolveSimulation(lesson.simulation.simulator, lesson.simulation.simId),
                 },
               }
-            : null,
+            : {}, // course_lessons.content_json is NOT NULL in the live schema
           is_published: true,
           status: 'published',
         })
@@ -255,9 +253,19 @@ async function main() {
   }
 
   // ── 4. Insert the workbook + sections ──
+  // digital_workbooks.cover_image and source_library_id are NOT NULL with
+  // no defaults; inherit from the program's existing workbook when present
+  // (EMT pattern, APPLY-RECONCILIATION.md).
+  const { data: priorWorkbook } = await supabase
+    .from('digital_workbooks')
+    .select('cover_image, source_library_id')
+    .eq('program_id', oldCourse.program_id)
+    .limit(1)
+    .maybeSingle();
+
   const { data: newWorkbook, error: wbErr } = await supabase
     .from('digital_workbooks')
-    .insert({ slug: workbook.slug, title: workbook.title, program_id: oldCourse.program_id, is_active: true })
+    .insert({ slug: workbook.slug, title: workbook.title, program_id: oldCourse.program_id, is_active: true, cover_image: priorWorkbook?.cover_image ?? '', source_library_id: priorWorkbook?.source_library_id ?? 'cna-v2-20261224' })
     .select('id')
     .single();
   if (wbErr) throw wbErr;
@@ -276,6 +284,24 @@ async function main() {
     });
     if (error) throw error;
   }
+
+  // ── Publish flip: draft → published, the platform's own flow ──────────
+  // enforce_course_publication_readiness (deferred) +
+  // enforce_course_content_before_publish require a course to become
+  // 'published' only AFTER its complete modules and lessons exist and
+  // are published — so the course was inserted as 'draft' above, the
+  // content attached, and only now flips to published.
+  const { error: pubErr } = await supabase
+    .from('courses')
+    .update({
+      status: 'published',
+      is_active: true,
+      published_at: new Date().toISOString(),
+      generation_status: 'completed',
+    })
+    .eq('id', newCourse.id);
+  if (pubErr) throw new Error(`Publish flip failed: ${pubErr.message}`);
+  console.log('  publish flip: course is now published + active (readiness guard passed)');
 
   // ── 5. Snapshot the NEW course as its published v1 ──
   const { data: newVersion, error: nvErr } = await supabase
@@ -302,13 +328,13 @@ async function main() {
   for (const mod of newModulesRows ?? []) {
     const { error } = await supabase
       .from('course_version_modules')
-      .insert({ course_version_id: newVersion.id, module_id: (mod as { id: string }).id });
+      .insert({ version_id: newVersion.id, module_id: (mod as { id: string }).id });
     if (error) throw error;
   }
   for (const lessonId of newLessonIds.values()) {
     const { error } = await supabase
       .from('course_version_lessons')
-      .insert({ course_version_id: newVersion.id, lesson_id: lessonId });
+      .insert({ version_id: newVersion.id, lesson_id: lessonId });
     if (error) throw error;
   }
 

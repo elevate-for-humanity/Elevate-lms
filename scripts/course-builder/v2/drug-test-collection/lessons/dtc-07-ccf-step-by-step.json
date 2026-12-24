@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-07-ccf-step-by-step",
+  "moduleSlug": "dtc-ccf-chain-of-custody",
+  "title": "The Federal CCF, Step by Step",
+  "type": "lesson",
+  "durationMinutes": 70,
+  "hourCategory": "The Federal Custody and Control Form",
+  "objectives": [
+    "Complete Steps 1\u20135 of the Federal Custody and Control Form accurately and in order",
+    "Match specimen bottle seal numbers to the CCF and catch a mismatch before shipment",
+    "State the retention and distribution rules for each copy of the form"
+  ],
+  "keyTerms": [
+    {
+      "term": "Federal Custody and Control Form (CCF)",
+      "definition": "The five-copy federal form that documents a DOT specimen from collection to laboratory; the legal spine of the test."
+    },
+    {
+      "term": "Step 1",
+      "definition": "Employer and testing information, completed by the collector from the employer's direction: company, DER contact, test reason."
+    },
+    {
+      "term": "Step 2",
+      "definition": "Collector-completed collection information: donor ID verification, specimen ID, temperature, and collection details."
+    },
+    {
+      "term": "Step 5",
+      "definition": "The donor's certification and signature, signed after the collection, attesting the specimen is theirs and was collected per procedure."
+    },
+    {
+      "term": "Remarks line",
+      "definition": "The CCF's record space for anything unusual: shy bladder times, refusals to sign, observed conduct, errors and their correction."
+    }
+  ],
+  "contentHtml": "<h2>The Federal CCF, Step by Step</h2><p>The CCF is not paperwork about the test. In every later dispute \u2014 grievance, audit, courtroom \u2014 the CCF <em>is</em> the test: the only contemporaneous record that this specimen came from this donor, was sealed with these numbers, and never left controlled custody. Complete it like it will be read aloud by someone hostile to it, because it may be.</p><h3>The steps</h3><ol><li><strong>Step 1 \u2014 employer and test information.</strong> Completed before or at the collection from the employer's direction: employer name and address, DER phone/fax, the MRO's information, and the reason for the test (pre-employment, random, post-accident, return-to-duty, and so on). The reason matters to you: return-to-duty and follow-up mean direct observation.</li><li><strong>Step 2 \u2014 collection information.</strong> You record that you verified the donor's identity, the specimen ID number (which must match the bottle seals exactly), whether the specimen was a split collection, the temperature reading and its timing, and the collection site's information. Every box here is a fact you personally observed \u2014 never a fact copied from another form.</li><li><strong>Step 3 \u2014 specimen bottle release.</strong> Completed as the specimen is sealed and released to the courier or stored for shipment: the date and the collector's attestation that the specimen was collected and sealed per procedure.</li><li><strong>Step 4 \u2014 the laboratory's section,</strong> completed at the lab on receipt. You never write in it \u2014 but you should know it exists, because the lab's accessioning check is where a seal-number mismatch first surfaces as a fatal flaw.</li><li><strong>Step 5 \u2014 the donor's certification.</strong> After the collection, the donor reads the certification, prints their name, signs, dates, and provides contact information. If the donor refuses to sign, Module 6 teaches the handling: the collection stands, and the refusal is documented \u2014 the form is never held hostage.</li></ol><h3>Working rules</h3><p>Use the current federal CCF \u2014 never an employer's homemade substitute for a DOT test. Write legibly in permanent ink; errors are corrected by a single line-through, initialed and dated, never erased or overwritten, with a memorandum or statement of fact when the correction needs explanation (Module 7). The remarks line is your professional voice in the record: shy-bladder times and fluid amounts, a refusal to sign, unusual conduct, a corrected error \u2014 if it happened and it is not in a box, it goes in remarks, factually and without editorializing. Opinions do not belong on the form; observations do.</p><p>Before any specimen leaves your hands, run the match check: seal number on Bottle A, seal number on Bottle B, specimen ID on the CCF \u2014 character for character. It takes ten seconds. It prevents the single most common fatal flaw in the program.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The specimen ID on the CCF must match\u2026",
+        "choices": [
+          "The donor's employee number",
+          "The numbers on the specimen bottle seals, character for character",
+          "The laboratory's accession number",
+          "The kit's outer box only"
+        ],
+        "answerIndex": 1,
+        "rationale": "CCF-to-seal mismatch is a fatal flaw; the match check happens before shipment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Step 5 of the CCF is\u2026",
+        "choices": [
+          "The laboratory's receipt section",
+          "The donor's certification and signature, completed after the collection",
+          "The collector's payment record",
+          "The MRO's verification"
+        ],
+        "answerIndex": 1,
+        "rationale": "Step 5 is the donor's certification, signed after providing the specimen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You make a writing error on the CCF. The correct correction is\u2026",
+        "choices": [
+          "Erase it cleanly",
+          "Cover it with correction fluid",
+          "Single line-through, initial and date it, with a statement of fact when explanation is needed",
+          "Start a new CCF and discard the old"
+        ],
+        "answerIndex": 2,
+        "rationale": "Corrections preserve the original entry: line-through, initials, date \u2014 never erasure.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The reason for the test in Step 1 matters to the collector because\u2026",
+        "choices": [
+          "It changes the price",
+          "Return-to-duty and follow-up tests require direct observation",
+          "It determines the laboratory",
+          "It is optional information"
+        ],
+        "answerIndex": 1,
+        "rationale": "Test type drives procedure: RTD and follow-up collections are directly observed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Facts that fit no box on the CCF \u2014 shy-bladder times, a refusal to sign \u2014 are recorded\u2026",
+        "choices": [
+          "On a sticky note",
+          "In the remarks, factually and without editorializing",
+          "By phone to the lab only",
+          "Nowhere; the boxes are the whole record"
+        ],
+        "answerIndex": 1,
+        "rationale": "The remarks line is the record for anything unusual that actually happened.",
+        "type": "recall"
+      }
+    ]
+  }
+}

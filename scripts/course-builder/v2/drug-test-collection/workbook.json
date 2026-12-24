@@ -1,0 +1,671 @@
+{
+  "title": "Drug Test Collection Workbook \u2014 DOT Specimen Collector (49 CFR Part 40)",
+  "slug": "drug-test-collection-workbook-v2",
+  "sections": [
+    {
+      "sectionNumber": 1,
+      "title": "How DOT Drug Testing Works: The People and the Pipeline",
+      "unit": "The DOT Drug Testing System and 49 CFR Part 40",
+      "pdfPage": 1,
+      "lessonSlug": "dtc-01-how-dot-testing-works",
+      "teaching": "Before you ever touch a collection kit, fix the map of the program in your head. Five parties touch a DOT test: the employer (through its DER), you the collector, the HHS-certified laboratory, the MRO, and the donor. Your specimen and your paperwork travel different roads \u2014 Copy 1 of the CCF rides with the specimen to the laboratory, Copy 2 reaches the MRO within 24 hours, and the result flows laboratory to MRO to DER. It never flows to you. In this section you will trace one test through the whole pipeline and mark every point where a collector error could break the chain, because that map is what the rest of this workbook hangs on.",
+      "prompts": {
+        "explain": "Explain, in your own words, why the collector is the only one of the five parties who never learns the test result \u2014 and why that separation protects the donor, the employer, and you.",
+        "checklist": [
+          "Draw the five-party pipeline from memory: DER, collector, laboratory, MRO, donor",
+          "Mark where Copy 1 and Copy 2 of the CCF each travel",
+          "Write the 24-hour deadline next to the MRO copy",
+          "List two things a collector must never say to a donor about results"
+        ],
+        "practice": "Take a blank CCF (training copy) and, without collecting anything, write out which copy goes where and by when, then check your answer against the lesson. Repeat until you can do it without looking.",
+        "scenario": "A donor you collected yesterday calls the site and asks you to 'just tell me if I passed, nobody will know.' Write exactly what you say, word for word, and name the rule your answer protects."
+      }
+    },
+    {
+      "sectionNumber": 2,
+      "title": "The Map of Part 40: Subparts, Agency Rules, and the Collection Guidelines",
+      "unit": "The DOT Drug Testing System and 49 CFR Part 40",
+      "pdfPage": 2,
+      "lessonSlug": "dtc-02-part-40-map",
+      "teaching": "Collectors work from three layers of paper, and confusing them causes real errors. Part 40 tells you HOW every DOT collection must run. The agency rules (FMCSA, FAA, FRA, FTA, PHMSA, USCG) tell the employer WHO is tested and WHEN. The Collection Guidelines give you the working choreography under Subpart E. In this section you will build the habit of asking, for any instruction you are handed: which layer does this come from, and does a higher layer say otherwise? That single habit \u2014 checking the source before you act \u2014 prevents the most common collector failure, which is following a confident instruction that was never Part 40 at all.",
+      "prompts": {
+        "explain": "Explain the difference between what Part 40 decides and what a DOT agency rule decides, using one concrete example of each from a trucking employer's program.",
+        "checklist": [
+          "Write the Subpart E section range (40.41\u201340.73) from memory",
+          "List the six DOT agencies with testing rules",
+          "Name the section for collector qualification (40.33) and for shy bladder (40.193)",
+          "Write the escalation rule: when a house rule conflicts with Part 40, Part 40 governs and the DER is told"
+        ],
+        "practice": "Find three instructions in any sample employer procedure you are given in class and label each one: Part 40 requirement, agency-rule matter, or employer house rule. Defend each label in one sentence.",
+        "scenario": "A site manager tells you, 'For our railroad donors we don't do split specimens \u2014 single bottle is fine.' Which layer is he contradicting, what do you do at the collection, and what do you document?"
+      }
+    },
+    {
+      "sectionNumber": 3,
+      "title": "Checkpoint: The DOT System and the Part 40 Map",
+      "unit": "The DOT Drug Testing System and 49 CFR Part 40",
+      "pdfPage": 3,
+      "lessonSlug": "dtc-m1-checkpoint",
+      "teaching": "Use this checkpoint section to consolidate the map before the course turns to your own qualification. The questions students miss here are almost always layer errors: crediting the collector with the MRO's job, or the employer's house rule with Part 40's authority. Redraw the pipeline and the three layers from memory, then check them against the lessons. If you cannot yet say, without hesitation, where a result goes, where Copy 2 goes, and which document you work from at the collection room door, this is the moment to fix that \u2014 every later section assumes it. Keep this page; it is the map you will re-draw from memory in the final section's closing audit.",
+      "prompts": {
+        "explain": "Explain why a collector who 'helpfully' tells a donor his likely result has damaged the program even if the guess turns out right.",
+        "checklist": [
+          "Redraw the five-party pipeline without looking",
+          "Write the destination and deadline for CCF Copies 1 and 2",
+          "Give one example each of a Part 40 matter and an agency-rule matter",
+          "State the conflict rule: Part 40 governs; the DER is told"
+        ],
+        "practice": "Write a three-sentence answer to a donor who asks, 'Who sees my result?' \u2014 accurate, complete, and within the collector's role.",
+        "scenario": "Your site's laminated procedure card says temperature checks are 'collector's discretion for known donors.' A donor is waiting. Walk through your next three actions in order."
+      }
+    },
+    {
+      "sectionNumber": 4,
+      "title": "Who May Collect: 49 CFR 40.31 and the Collector's Authority",
+      "unit": "The Collector: Roles, Responsibilities, and Qualification",
+      "pdfPage": 4,
+      "lessonSlug": "dtc-03-who-may-collect-40-31",
+      "teaching": "Section 40.31 is the gate before the gate: before technique, before the form, the right person has to be standing in the collector's position. This section works the three door questions \u2014 qualified and current? the donor's immediate supervisor? a relationship a reviewer would question? \u2014 until asking them is automatic. Pay attention to the texture of the rule: Part 40 cares about the appearance of compromise, not only proven bias, because a DOT result must be usable by people who were not in the room. Your documentation of a handoff is part of the collection record, not an admission of a problem.",
+      "prompts": {
+        "explain": "Explain why Part 40 bars the immediate supervisor from collecting even when everyone involved trusts that supervisor completely.",
+        "checklist": [
+          "Write the three door questions from memory",
+          "State the supervisor exception in one sentence, exactly",
+          "Name the escalation target when no neutral collector is available (the DER)",
+          "Note what status collectors hold under Part 40 (service agent) and one consequence of serious noncompliance"
+        ],
+        "practice": "For three sample assignments your instructor describes (a subordinate, a cousin, a stranger from a client company), state collect or hand off, and the rule that decides each.",
+        "scenario": "You are the only collector on a Saturday shift. Your spouse, a driver for a client company, is sent in for a random test. The DER's office is closed. Write your actions in order, including what you document and what you do not do."
+      }
+    },
+    {
+      "sectionNumber": 5,
+      "title": "Becoming Qualified: 49 CFR 40.33 Training and the Paper Trail",
+      "unit": "The Collector: Roles, Responsibilities, and Qualification",
+      "pdfPage": 5,
+      "lessonSlug": "dtc-04-qualification-training-40-33",
+      "teaching": "This section turns the regulation into your personal file. Qualification under 40.33 is two halves \u2014 knowledge and demonstrated performance \u2014 and it is only real when it is documented. As you work this section, start the habit you will keep for your whole career as a collector: if it is not written down and producible, it did not happen. Your training certificate and your monitor's attestation are the first two documents in that file, and the refresher and error-correction rules in Module 11 exist to keep the file alive. Note the scenarios of the five mocks now; Module 8 will ask you to perform them.",
+      "prompts": {
+        "explain": "Explain why DOT requires both a knowledge half and a performance half for collector qualification \u2014 what failure does each half catch that the other would miss?",
+        "checklist": [
+          "List the 40.33(b) training subjects from memory",
+          "Write the five mock scenarios in order",
+          "Write the two words that define the standard for the mocks (consecutive, error-free)",
+          "Name the two documents in your qualification file today"
+        ],
+        "practice": "Draft the one-page qualification summary you would hand an auditor: training completed (subjects, date), proficiency demonstration (date, monitor), and where the originals are kept.",
+        "scenario": "An employer asks you to start collecting tomorrow; your mocks are scheduled next week. The employer says the paperwork can 'catch up.' Write your reply and the section of Part 40 it rests on."
+      }
+    },
+    {
+      "sectionNumber": 6,
+      "title": "Checkpoint: Who May Collect and How a Collector Qualifies",
+      "unit": "The Collector: Roles, Responsibilities, and Qualification",
+      "pdfPage": 6,
+      "lessonSlug": "dtc-m2-checkpoint",
+      "teaching": "Checkpoints in this workbook are where you prove the gate rules are reflexes, not references. The 40.31 and 40.33 material is short, but it decides whether everything after it counts. Use this section to write out, from memory, the supervisor rule with its single exception, the five mock scenarios, and the two documents in a qualification file. Then test yourself against the scenarios: every one of them is a situation a working collector will actually meet in the first year, usually at the door, usually with a donor waiting and a schedule pressing. Gate rules reward exact wording \u2014 practice the exception's sentence until it cannot drift into something broader.",
+      "prompts": {
+        "explain": "Explain why the supervisor exception ('no other qualified collector available') is written so narrowly \u2014 what would happen to the program if it read 'whenever convenient'?",
+        "checklist": [
+          "State the 40.31 supervisor rule and its exception in one sentence each",
+          "List the five mock scenarios without looking",
+          "Name the consequence mechanism for serious service-agent violations (PIE)",
+          "Write where your own qualification documents will be kept"
+        ],
+        "practice": "Write the exact sentence you would say to a donor who is your subordinate, explaining the handoff without embarrassing either of you.",
+        "scenario": "A clinic offers you collecting work and says, 'We don't do the mock thing \u2014 our collectors learn on real donors, it's faster.' Identify every element of 40.33 this violates and what you would need to see before accepting."
+      }
+    },
+    {
+      "sectionNumber": 7,
+      "title": "The Collection Site: Privacy, Access, and Posted Procedures",
+      "unit": "Collection Site Requirements, Security, and Integrity",
+      "pdfPage": 7,
+      "lessonSlug": "dtc-05-site-requirements-privacy",
+      "teaching": "The room either protects the collection or it defeats it, and this section trains the pre-opening walk that decides which. You will learn to see the collection site the way an auditor \u2014 or a donor's attorney \u2014 would: the latch, the soap dispenser, the water sources, the sight lines to your paperwork table, the ears in the waiting room. Privacy and security are not opposites to balance by feel; Part 40 specifies both, and the site requirements are how both are satisfied at once. Work the walk in the order you will actually perform it, from the door to the kit shelf. Sites drift: a chair migrates into the enclosure, a poster comes down. The walk exists because yesterday's compliant room is not today's.",
+      "prompts": {
+        "explain": "Explain how a single unsecured soap dispenser inside the enclosure can endanger a verified positive result months later, step by step.",
+        "checklist": [
+          "Walk order: door and latch, enclosure contents, water sources, kit stock, CCF stock, paperwork area",
+          "Name two things that must never be reachable inside the enclosure",
+          "State who may be in the room during a collection (donor only)",
+          "Write the escalation when the site cannot meet requirements (DER; no improvised collections)"
+        ],
+        "practice": "Using your training site, perform the full pre-opening walk and write a defect list as if for an auditor \u2014 including the defects you find in a room your instructor has deliberately seeded with three problems.",
+        "scenario": "A donor arrives early and is waiting inside the restroom area 'to save time' when you arrive. Another donor is due in five minutes. Describe your actions before the first collection can begin."
+      }
+    },
+    {
+      "sectionNumber": 8,
+      "title": "Securing the Specimen: Bluing, Water, Kits, and Supplies",
+      "unit": "Collection Site Requirements, Security, and Integrity",
+      "pdfPage": 8,
+      "lessonSlug": "dtc-06-security-integrity-supplies",
+      "teaching": "Site security is a sequence of small physical acts \u2014 blue the water, tape the taps, strip the room, check the bin \u2014 and this section makes you able to say why each one exists. Every control answers a specific, known attack: dilution from the bowl, adulterant from under the sink, substitution from a stashed kit, a seal quietly swapped between donors. When you can name the attack, you stop experiencing the step as bureaucracy and start performing it as inspection. That shift \u2014 from checklist to inspection \u2014 is the difference between a collector who follows the procedure and one who can defend it.",
+      "prompts": {
+        "explain": "Explain the 40.63(b) handwashing rule \u2014 wash and dry before, no washing again until after handover \u2014 and the two attacks that ordering prevents (adulterant carried in on the hands; dilution or rinsing before handover).",
+        "checklist": [
+          "Enclosure prep order: blue water, secure faucets, strip adulterants, check trash and stash points",
+          "Kit inspection: sealed, in date, bottles intact, seal numbers matched",
+          "Name where completed specimens wait (collector's control or secured storage)",
+          "Name where blank CCFs and seals live between donors (secured)"
+        ],
+        "practice": "Prepare a training enclosure from scratch, narrating each step and the attack it answers. Your instructor will then inspect it as an auditor and read back any gap.",
+        "scenario": "You find a small empty bottle labeled as a detox drink in the enclosure trash after a collection, and the specimen from that collection is still on your table. What do you do about the specimen, the room, and the record \u2014 in order?"
+      }
+    },
+    {
+      "sectionNumber": 9,
+      "title": "Checkpoint: The Collection Site and Its Security",
+      "unit": "Collection Site Requirements, Security, and Integrity",
+      "pdfPage": 9,
+      "lessonSlug": "dtc-m3-checkpoint",
+      "teaching": "This checkpoint section is your site-audit rehearsal. The standard is not whether you can recite the controls but whether you would catch their absence in a real room on a busy morning. Work the scenarios as inspections: picture the room, find the failure, name the control that failed, and state the fix and its timing (before the collection, never during). If you missed the faded bluing or the spray bottle on the tank in these questions, build your pre-opening walk card from this section and carry it until the walk is automatic. Carry the walk card you write in this section until the sequence survives a busy morning without it.",
+      "prompts": {
+        "explain": "Explain why Part 40 treats the collection room itself as part of chain of custody, not just the form.",
+        "checklist": [
+          "Recite the enclosure prep sequence without notes",
+          "List three stash points to check (under sink, on tank, trash)",
+          "State the two places a specimen may lawfully wait",
+          "State the rule for other people in the room during a collection"
+        ],
+        "practice": "Write a one-page pre-opening walk card for your training site: every check, in walking order, with the attack each check answers in five words or fewer.",
+        "scenario": "Mid-morning, you discover the morning's first two collections were done with the enclosure faucet unsecured because a plumber had removed your tape. Both specimens are shipped. What do you do now, and what do you tell the DER?"
+      }
+    },
+    {
+      "sectionNumber": 10,
+      "title": "The Federal CCF, Step by Step",
+      "unit": "The Federal Custody and Control Form",
+      "pdfPage": 10,
+      "lessonSlug": "dtc-07-ccf-step-by-step",
+      "teaching": "The CCF rewards collectors who treat it as a legal instrument and punishes those who treat it as a form to finish. In this section you will complete training CCFs against scripted collections \u2014 including one with a shy bladder and one with a corrected error \u2014 until the habits set: facts you observed, in the right step, at the right time; corrections that preserve the original entry; remarks that state observations without opinions. Learn the copy map with the steps: Copy 1 to the laboratory with the specimen, Copy 2 to the MRO within 24 hours, Copy 3 retained by you, Copy 4 to the employer, Copy 5 to the donor.",
+      "prompts": {
+        "explain": "Explain why an erased-and-rewritten entry on a CCF damages a test more than the original error would have.",
+        "checklist": [
+          "Name what each of Steps 1, 2, 3, and 5 records and who completes it",
+          "State the match check (A seal, B seal, CCF ID) and when it runs",
+          "Write the correction method: line-through, initial, date, statement of fact if needed",
+          "List the destination of all five copies"
+        ],
+        "practice": "Complete two full training CCFs from instructor scripts \u2014 one routine, one shy bladder with documented times and fluid amounts \u2014 then exchange with a classmate and audit each other's forms line by line.",
+        "scenario": "You discover, after the donor has left, that you transposed two digits of the seal number on the CCF. The specimen is unshipped on your table. Describe your correction, your documentation, and whether the specimen ships."
+      }
+    },
+    {
+      "sectionNumber": 11,
+      "title": "Seals, Bags, Shipment, and Records: Closing the Custody Chain",
+      "unit": "The Federal Custody and Control Form",
+      "pdfPage": 11,
+      "lessonSlug": "dtc-08-seals-bags-shipment-records",
+      "teaching": "Custody is a story told by objects: a seal initialed in the donor's presence, a bag sealed with the right copy in the right pouch, a container whose every holder can be named. This section drills the closing sequence until it is one motion \u2014 split, seal, date, initial, bag, pouch, container, storage or courier \u2014 and then turns to the unglamorous half of custody: your own file. Copy 3, kept a year or more, stored confidentially, is what lets you answer for a collection long after you have forgotten the donor's face. Treat both halves with the same seriousness. The end-of-day reconciliation habit from the lesson belongs on this page too: kits, copies, and stored specimens accounted for, daily.",
+      "prompts": {
+        "explain": "Explain why the donor's initials on the seal protect the employer and the process, not just accuse the donor \u2014 what argument do they answer?",
+        "checklist": [
+          "Recite the closing sequence in order",
+          "State where Copy 1 rides and where Copy 3 lives",
+          "State the minimum retention for collector records (one year)",
+          "Name the two lawful waiting places for a specimen (collector's control, secured storage)"
+        ],
+        "practice": "Package three training specimens end to end \u2014 seals, initials with a classmate as donor, bag, pouch, container \u2014 then swap packages and audit each other's custody work for defects.",
+        "scenario": "A courier arrives while you are mid-collection with another donor and asks you to 'just hand over' yesterday's specimen from the storage cabinet yourself later \u2014 he'll sign for it now. What do you do, and what custody principle decides it?"
+      }
+    },
+    {
+      "sectionNumber": 12,
+      "title": "Checkpoint: The CCF and the Custody Chain",
+      "unit": "The Federal Custody and Control Form",
+      "pdfPage": 12,
+      "lessonSlug": "dtc-m4-checkpoint",
+      "teaching": "This checkpoint treats the CCF the way a hearing officer will: as the whole event, frozen. Work it as an audit exercise. For each question, ask not only 'what is right?' but 'what would the record show?' \u2014 because in every real dispute the record is all that speaks. If the copy map or the correction method is still effortful for you, redo the two lessons' practice work before moving on; Module 5 puts a live specimen in your hands and the form must be automatic by then. From here forward, every practice collection in this workbook is also a CCF exercise \u2014 the form is never an afterthought again.",
+      "prompts": {
+        "explain": "Explain why the CCF is called a contemporaneous record and why that quality \u2014 made at the time, by the person who was there \u2014 is what gives it weight.",
+        "checklist": [
+          "Recite the five copies and their destinations",
+          "Perform the match check aloud: A seal, B seal, CCF ID",
+          "State the correction method and when a statement of fact joins it",
+          "State your retention duty and the confidentiality rule for Copy 3"
+        ],
+        "practice": "Audit a completed training CCF your instructor has seeded with four defects (one fatal, three correctable). Identify each, classify it, and write the correction or the consequence for each.",
+        "scenario": "At shipment you catch that Bottle B's seal number differs from the CCF by one digit; the donor left an hour ago. State the flaw class, whether the specimen can ship as-is, and your next three actions."
+      }
+    },
+    {
+      "sectionNumber": 13,
+      "title": "Preparing the Donor: Identity, Instructions, and Belongings",
+      "unit": "DOT Urine Collection Procedures, Step by Step",
+      "pdfPage": 13,
+      "lessonSlug": "dtc-09-donor-preparation",
+      "teaching": "The first five minutes of a collection are where substitution is prevented, and this section rehearses them as a single unbroken sequence: identify, instruct, strip the risks, hand over a witnessed-sealed container. Practice the wording until it is identical every time \u2014 the same script for the executive and the new hire is not coldness, it is the fairness that makes the control defensible. Pay special attention to the identification rule: collectors feel social pressure to 'just collect' an unidentified donor, and 40.53 exists precisely for that moment. Donors remember the first five minutes longer than the rest of the collection; professionalism there is the program's public face.",
+      "prompts": {
+        "explain": "Explain why custody is said to begin with identification rather than with the specimen \u2014 what exactly breaks if the person was wrong?",
+        "checklist": [
+          "State the two lawful routes to positive identification (photo ID; employer representative)",
+          "Recite the donor instruction points: privacy, 45 mL, temperature check, sealing witnessed, do not flush",
+          "List what comes off and stays out (outer garments, belongings)",
+          "State what happens when identification is impossible (no collection; DER contacted; documented)"
+        ],
+        "practice": "Role-play the full donor preparation with a classmate three times: routine donor, donor without ID, donor who objects to removing a jacket. Use identical core wording each time.",
+        "scenario": "A donor presents an expired driver's license and a photo of a current one on his phone, and says the DER 'knows his face.' Walk through your decision and your documentation."
+      }
+    },
+    {
+      "sectionNumber": 14,
+      "title": "The Collection: Privacy, Volume, Temperature, and Inspection",
+      "unit": "DOT Urine Collection Procedures, Step by Step",
+      "pdfPage": 14,
+      "lessonSlug": "dtc-10-the-collection",
+      "teaching": "This is the lesson the whole course leans on, and this section is built around its three numbers: 45 mL, four minutes, 90\u2013100 \u00b0F. Each number is wired to a response, and the responses are not discretionary. Work the section until the handover sequence is one motion \u2014 receive, volume, temperature inside four minutes, inspect, seal in view \u2014 and until the two great prohibitions are reflexes: never combine voids, and never negotiate with an out-of-range temperature. In the lab you will perform this under a monitor's eye; here you build the mental choreography first. In the laboratory module you will be timed on exactly this sequence; build the rhythm here, on paper, first.",
+      "prompts": {
+        "explain": "Explain why the temperature must be read within four minutes rather than 'promptly' \u2014 what does the deadline prove that a later reading cannot?",
+        "checklist": [
+          "Recite the three numbers and what each triggers",
+          "State the discard rule for an insufficient, in-range, untampered specimen",
+          "State the two-specimen rule for an out-of-range temperature",
+          "List three inspection observations and the factual words you would write for each"
+        ],
+        "practice": "With training specimens (marked water samples at set volumes and temperatures), run ten handovers against a timer: call volume, temperature, and disposition aloud for each within the four-minute discipline.",
+        "scenario": "A donor hands you 50 mL that reads 101 \u00b0F. A coworker says, 'It's a hot day, close enough.' Give your disposition, the rule, and the exact remarks line you write."
+      }
+    },
+    {
+      "sectionNumber": 15,
+      "title": "Splitting, Sealing, and Packaging the Specimen",
+      "unit": "DOT Urine Collection Procedures, Step by Step",
+      "pdfPage": 15,
+      "lessonSlug": "dtc-11-sealing-split-packaging",
+      "teaching": "Collectors tend to treat the pour as the easy part. This section exists to correct that: the split is a legal right in liquid form, and its defects surface months later, at the exact moment a donor exercises the right and a laboratory finds a bottle that cannot honor it. Drill the volumes until they are physical knowledge \u2014 30 and 15, felt in the hand, not just recited \u2014 and the seal placement until it is one motion. Then learn the refusals: no re-pouring, no balancing, no sealing out of the donor's sight. Bottle B is where your professionalism is stored. When you practice the pour, have your observer watch only your hands and the donor's sight line \u2014 that is the view a reviewer will reconstruct.",
+      "prompts": {
+        "explain": "Explain the 72-hour split-specimen right to a donor in plain language, including what Bottle B is, where it waits, and what happens when the request is made.",
+        "checklist": [
+          "State the pour minimums and the total they imply",
+          "Demonstrate seal placement: over the cap, down the side",
+          "State who dates and who initials each seal",
+          "Write the two places Bottle B's integrity can be destroyed (the pour; the seal) and the control for each"
+        ],
+        "practice": "Pour and seal ten training splits against the clock with a classmate observing as donor: volumes verified, seals placed, initials and dates complete, match check spoken aloud each time.",
+        "scenario": "A donor says, 'Just put it all in one bottle \u2014 I don't need the split thing.' The test is a DOT pre-employment. Give your answer and the section that settles it."
+      }
+    },
+    {
+      "sectionNumber": 16,
+      "title": "Checkpoint: The Collection Procedure End to End",
+      "unit": "DOT Urine Collection Procedures, Step by Step",
+      "pdfPage": 16,
+      "lessonSlug": "dtc-m5-checkpoint",
+      "teaching": "This checkpoint compresses the whole routine collection into ten decisions. Use the section to build your end-to-end narration: say a full collection aloud, start to finish, with every number in place, and notice where your narration hesitates \u2014 that hesitation is your study list. The procedure should eventually run like a pre-flight check: identical every time, unhurried under pressure, and impossible to shortcut without noticing. Collectors are not paid for the ninety percent of collections that are routine; they are paid for performing the routine identically on the day something is wrong. If your end-to-end narration still skips a number, the laboratory is not the place to discover it \u2014 repair it in this section.",
+      "prompts": {
+        "explain": "Explain why a late temperature reading cannot simply be accepted when it shows an in-range value \u2014 what exactly can no longer be proven?",
+        "checklist": [
+          "Narrate a full collection in under two minutes with all numbers correct",
+          "State the flush rule and its consequence",
+          "State the disposition of a specimen whose temperature check was missed",
+          "Recite the split volumes and the sealing witnesses"
+        ],
+        "practice": "Run three full simulated collections against the clock with classmates rotating as donor and observer; the observer scores against the procedure sequence and reports every deviation, however small.",
+        "scenario": "It is 4:55 p.m., the courier leaves at 5:00, and a donor arrives for a random test. List the steps you will refuse to compress, and why each refusal protects the result."
+      }
+    },
+    {
+      "sectionNumber": 17,
+      "title": "Shy Bladder: The 40.193 Procedure, Timed and Documented",
+      "unit": "Problem Collections: Shy Bladder, Refusals, and Direct Observation",
+      "pdfPage": 17,
+      "lessonSlug": "dtc-12-shy-bladder",
+      "teaching": "Shy bladder is a documentation exercise wearing a clinical costume. The procedure itself is simple \u2014 discard, clock, fluids, supervision, discontinue or collect \u2014 but its outcome is decided later, by an MRO reading your remarks line. This section trains the remarks line as much as the procedure: exact times, exact amounts, exact words for what the donor did and did not do, and no character judgments anywhere. It also trains the emotional discipline of the three hours: unhurried, unembarrassed, identical for the donor you believe and the donor you doubt. Three hours is long enough for a donor to test every boundary the procedure has; the log is how you hold all of them kindly.",
+      "prompts": {
+        "explain": "Explain why the insufficient specimen is discarded rather than kept 'just in case,' and what rule about combining specimens that discard enforces.",
+        "checklist": [
+          "Recite the procedure in order: check, discard, clock, fluids, supervision, attempts, discontinue or collect",
+          "State the three numbers: 45 mL trigger, 3 hours, 40 ounces",
+          "State who decides refusal after a discontinuation (the MRO, after physician evaluation)",
+          "Write the five-business-day deadline for the medical evaluation"
+        ],
+        "practice": "Run a compressed shy-bladder simulation (instructor time-calls the hours): produce a complete remarks record for a donor who attempts at 0:40 (20 mL), 1:35 (30 mL), and 2:50 (50 mL), with fluid offers logged.",
+        "scenario": "At hour two, a shy-bladder donor asks to step outside for a cigarette and fresh air, alone. Give your answer, the custody reason behind it, and the remarks entry you make either way."
+      }
+    },
+    {
+      "sectionNumber": 18,
+      "title": "Refusals, Direct Observation, and Monitored Collections",
+      "unit": "Problem Collections: Shy Bladder, Refusals, and Direct Observation",
+      "pdfPage": 18,
+      "lessonSlug": "dtc-13-refusals-observation",
+      "teaching": "This section holds the two most mishandled ideas in collection work. The first is the refusal: new collectors either under-react (letting conduct pass undocumented) or over-react (announcing verdicts and arguing at the door). The rule is a posture \u2014 neutral words, exact documentation, DER notified \u2014 and you will practice the sentences until they are boring. The second is direct observation: a dignified, rule-bound method that exists for named triggers, performed by a same-gender observer, immediately. Confusing it with a punishment, or performing it casually, are both failures this section is designed to prevent.",
+      "prompts": {
+        "explain": "Explain why refusing to sign the CCF is not a refusal to test, and what would happen to donors' rights if collectors treated it as one.",
+        "checklist": [
+          "List five refusal conducts from 40.191",
+          "State the great exception (signing/initialing) and its disposition",
+          "List the direct-observation triggers, including the two always-observed test types",
+          "State the observer rules: same gender, direct view, immediate recollection"
+        ],
+        "practice": "Rehearse the three door scripts aloud: the leaving donor, the refusing-to-sign donor, and the donor being told an observed recollection is required. Neutral wording, no verdicts, no apologies that concede the procedure is optional.",
+        "scenario": "A female donor's specimen is out of temperature range. You are a male collector; the only other staff present is a male receptionist. The DER is at lunch. Lay out your next hour, step by step, including what happens to the first specimen."
+      }
+    },
+    {
+      "sectionNumber": 19,
+      "title": "Checkpoint: Problem Collections",
+      "unit": "Problem Collections: Shy Bladder, Refusals, and Direct Observation",
+      "pdfPage": 19,
+      "lessonSlug": "dtc-m6-checkpoint",
+      "teaching": "Problem collections are where collectors earn their qualification, and this checkpoint section is deliberately scenario-heavy. Work each question as a timeline: what happened, what the rule prescribes next, what you write, who you call. Notice how rarely the correct answer involves a judgment about the donor \u2014 the system is built so that you never need one. If the sign/initial exception or the discard rule still requires thought rather than reflex, return to the lessons before the laboratory module; in the lab, these situations arrive with a monitor watching and no pause button. These are the situations that generate complaints and grievances; the documentation you practice here is the program's defense and the donor's protection at once.",
+      "prompts": {
+        "explain": "Explain why the shy-bladder procedure forbids extending the three hours for a donor who is 'clearly trying,' even when the collector believes them.",
+        "checklist": [
+          "Recite the shy-bladder numbers and the discard rule",
+          "Name the decision-maker after a discontinuation",
+          "List the observation triggers and the always-observed test types",
+          "Write the refusal-documentation formula: conduct, words, times"
+        ],
+        "practice": "Produce a complete CCF remarks record for a scripted two-hour shy-bladder event ending in a refusal-to-remain: the donor leaves at hour two. Include every required entry in order.",
+        "scenario": "A donor completes a collection, then, while you seal, says 'Actually, I won't sign anything and you can't use that specimen.' Respond in the room, then write the remarks entry and the DER notification you make."
+      }
+    },
+    {
+      "sectionNumber": 20,
+      "title": "Reading the Specimen: Tampering, Substitution, and Adulteration",
+      "unit": "Specimen Integrity, Fatal Flaws, and Correctable Flaws",
+      "pdfPage": 20,
+      "lessonSlug": "dtc-14-tampering-signs",
+      "teaching": "This section sharpens the collector's oldest skill: noticing. You will work a graded series of specimen descriptions and room reports, sorting each into its correct rung \u2014 ignore, document, or trigger an observed recollection \u2014 and writing the remarks entry for each in plain factual words. The discipline being built is double: sensory attention (see the blue tint, smell the bleach, hear the second container) and verbal restraint (write what the senses reported, never what you concluded). Both halves matter equally in a hearing. Calibrate yourself: over-calling signs teaches donors the process is arbitrary; under-calling teaches them it is asleep. The rungs exist to keep you exact.",
+      "prompts": {
+        "explain": "Explain why a collector must never pour out a suspicious specimen, using the shy-bladder discard as the contrasting case where discarding IS required.",
+        "checklist": [
+          "List five observable signs and the plain words for each",
+          "State the two hard triggers for immediate observed recollection",
+          "State who classifies substitution and adulteration, and by what testing",
+          "Write the remarks formula: observation + time, no conclusions"
+        ],
+        "practice": "From your instructor's set of ten scripted specimen/room reports, assign each a rung (ignore / document / observed recollection) and write the remarks entry for the eight that require one.",
+        "scenario": "A specimen is in-range, normal color, no odor \u2014 but as the donor exits, you see the outline of a small bottle-shaped object in his waistband that was not there at preparation. Walk your response, including what you do NOT do."
+      }
+    },
+    {
+      "sectionNumber": 21,
+      "title": "Fatal Flaws, Correctable Flaws, and the Second Collection",
+      "unit": "Specimen Integrity, Fatal Flaws, and Correctable Flaws",
+      "pdfPage": 21,
+      "lessonSlug": "dtc-15-fatal-correctable-flaws",
+      "teaching": "Flaws are where professionalism is measured, because flaws are where concealment tempts. This section sorts defects the way the laboratory and MRO will \u2014 by whether the specimen's identity and integrity survive \u2014 and then drills the correction craft: the statement of fact, the memorandum, the line-through that preserves rather than hides. You will also learn the personal consequence structure: an error that cancels a test sends YOU back to training, within 30 days, mocks included. Knowing that in advance is not a threat; it is the reason the match check in Module 4 will feel worth its ten seconds forever.",
+      "prompts": {
+        "explain": "Explain the principle that separates fatal from correctable flaws in one sentence, then apply it to two defects your instructor names.",
+        "checklist": [
+          "List the fatal flaws from memory",
+          "List three correctable flaws and the instrument that corrects each",
+          "State the error-correction-training deadline and its mock requirement",
+          "Write the self-report rule: immediately, with facts, to the DER and as directed onward"
+        ],
+        "practice": "Draft a complete statement of fact for a scripted correctable flaw (unsigned CCF discovered at accessioning), including who you send it to and what you attach.",
+        "scenario": "You transposed the seal number on the CCF; the specimen is already with the courier. The DER says, 'Just fix your copy \u2014 the lab probably won't notice.' Write your response and your actions, in order."
+      }
+    },
+    {
+      "sectionNumber": 22,
+      "title": "Checkpoint: Integrity, Flaws, and Corrections",
+      "unit": "Specimen Integrity, Fatal Flaws, and Correctable Flaws",
+      "pdfPage": 22,
+      "lessonSlug": "dtc-m7-checkpoint",
+      "teaching": "Use this section to build the classification reflex: defect named, class assigned, instrument chosen, consequence stated \u2014 in one breath. The scenarios concentrate on the moments of temptation: the DER suggesting a quiet fix, the courier already gone, the donor long departed. In each, the correct move is the documented one, and the cost of the documented move is always smaller than the cost of the quiet one. Collectors are remembered, professionally, by how their worst day reads on paper. Your corrections will be read by people deciding whether to trust your next hundred collections. Write them like it.",
+      "prompts": {
+        "explain": "Explain why hiding a correctable flaw is treated more harshly by the program than committing it \u2014 what second, worse defect does concealment add?",
+        "checklist": [
+          "Classify six named defects without notes",
+          "State the correction instrument for each correctable class",
+          "Recite the error-correction rule: 30 days, three mocks",
+          "Write the self-report sequence for an error found after shipment"
+        ],
+        "practice": "Write two complete correction packages: (1) a statement of fact for an unsigned CCF found at accessioning; (2) a memorandum for a transposed phone digit caught before shipment, with the line-through shown.",
+        "scenario": "At accessioning, the lab reports your CCF's specimen ID is one digit off the seal \u2014 a mismatch, fatal class \u2014 and the error is yours. Write your next three actions and the training consequence you now owe, with its deadline."
+      }
+    },
+    {
+      "sectionNumber": 23,
+      "title": "In the Laboratory: Supervised Practice Collections",
+      "unit": "Mock Collections and Initial Proficiency Demonstration",
+      "pdfPage": 23,
+      "lessonSlug": "dtc-16-lab-practice-collections",
+      "teaching": "Practice is where your error patterns announce themselves, and this section is your practice log's home. Record every monitor correction verbatim, the step it attached to, and the fix you adopted \u2014 then watch for repetition across sessions, because the repeated correction is the one that will appear in your demonstration if you let it. The section also trains narration: writing out your step-narration script now, in full, means that in the laboratory your mouth can run the checklist while your hands learn the motions. Bring this log to your demonstration day; monitors respect a trainee who arrives knowing their own weak steps.",
+      "prompts": {
+        "explain": "Explain why a correct motion performed for a wrong reason is treated as an error in practice, even though the collection itself was unaffected.",
+        "checklist": [
+          "Write your full step-narration script for a routine collection",
+          "Log format ready: date, script, correction, step, fix adopted",
+          "State the readiness standard (three clean runs, different scripts, no intervention)",
+          "Name your two most frequent corrections so far \u2014 or the two you expect, honestly"
+        ],
+        "practice": "Run two narrated practice collections on different scripts; after each, write the monitor's corrections in the log and restate the corrected step aloud three times.",
+        "scenario": "Your practice partner keeps skipping the match check because 'the numbers have always matched.' As the observer, write the feedback you give \u2014 specific, at the step, and tied to the consequence the check prevents."
+      }
+    },
+    {
+      "sectionNumber": 24,
+      "title": "Mock Collection Lab: Run the Collection, Make the Calls",
+      "unit": "Mock Collections and Initial Proficiency Demonstration",
+      "pdfPage": 24,
+      "lessonSlug": "dtc-17-mock-collection-lab",
+      "teaching": "The scenario lab is a judgment gymnasium: the same decision points as the live laboratory, stripped of the physical performance so the decisions themselves can be isolated, scored, and repeated. Use this section after each attempt. For every missed step, write the rule that governed it and the lesson that teaches it \u2014 not just the right answer, because the right answer without the rule will desert you the first time a real donor varies the script. Track your hard fails separately: those are the choices that end real tests, and they must reach zero before your demonstration. Lab attempts are data, not verdicts \u2014 but only if you record them honestly, including the attempts you would rather forget.",
+      "prompts": {
+        "explain": "Explain the difference between what this lab certifies (nothing) and what it evidences (readiness) \u2014 and why the course insists on the distinction.",
+        "checklist": [
+          "Record attempt scores and dates",
+          "List every missed step with its governing rule",
+          "List every hard fail chosen, with the real-world consequence it mirrors",
+          "Write the review you completed before each re-run"
+        ],
+        "practice": "Run the lab three times across separate sittings. Between runs, re-read the lesson behind your worst step. Your target: two consecutive attempts with no hard fails and no missed inspection items.",
+        "scenario": "You hard-fail the lab by combining two voids 'because the donor was at 40 mL and it seemed wasteful.' Write the rule, the reason the rule exists, and what the correct disposition of the 40 mL specimen was."
+      }
+    },
+    {
+      "sectionNumber": 25,
+      "title": "The Five Mock Collections and the Monitor's Attestation",
+      "unit": "Mock Collections and Initial Proficiency Demonstration",
+      "pdfPage": 25,
+      "lessonSlug": "dtc-18-five-mocks-attestation",
+      "teaching": "This section is your demonstration dossier: the scenario list, the standard, and the paperwork, assembled before you perform. Read the five scenarios as a map of your examiner's mind \u2014 routine twice (consistency), then the three situations that carry consequences (short specimen, hot-or-cold specimen, unsigned form). For each, write your step sequence now, from memory, and check it against the lessons. After the demonstration, this section holds the record: dates, monitor, attestation location. It is the most important page in the workbook; treat it that way. After the attestation, file a copy with your employer or site as well \u2014 qualification you can prove in two places is qualification that survives a lost folder.",
+      "prompts": {
+        "explain": "Explain why the set contains two uneventful collections rather than one \u2014 what does the second routine run prove that the first cannot?",
+        "checklist": [
+          "Write the five scenarios and the governing rule inside each",
+          "State the restart rule in one sentence",
+          "Prepare the qualification file: certificate, attestation, storage location",
+          "Write the three standing duties after qualification"
+        ],
+        "practice": "Perform a full dress rehearsal of all five scenarios in sequence with a classmate monitoring against the step lists; log every deviation, then re-run only the scenarios that drew one.",
+        "scenario": "You complete four mocks cleanly. In the fifth, the scripted donor refuses to sign \u2014 and you hear yourself say, 'Then I'm afraid this counts as a refusal.' Stop the tape: identify the error, its consequence for your count, and the sentence you should have said."
+      }
+    },
+    {
+      "sectionNumber": 26,
+      "title": "Checkpoint: The Proficiency Laboratory",
+      "unit": "Mock Collections and Initial Proficiency Demonstration",
+      "pdfPage": 26,
+      "lessonSlug": "dtc-m8-checkpoint",
+      "teaching": "This checkpoint closes the laboratory module, and its section is where you assemble the demonstration-day plan: arrival, narration habit, the five scenarios in order, the step most likely to betray you (from your practice log), and the file waiting for the attestation. Write the plan now, while it is cheap. The collectors who struggle in demonstrations rarely lack knowledge; they lack a plan for the moment an early error shakes them. Yours should include the sentence you say to yourself when something goes wrong: name it, note it, finish the collection in front of you. The demonstration measures the collector the field will get. Arrive rested, unhurried, and already bored by the routine \u2014 boredom, here, is mastery.",
+      "prompts": {
+        "explain": "Explain why the demonstration standard is 'error-free' rather than 'passing score' \u2014 what is being certified that a percentage cannot express?",
+        "checklist": [
+          "Write your demonstration-day plan, including your personal risk step",
+          "Recite the five scenarios with the rule inside each",
+          "State the restart rule and the re-attempt path",
+          "Confirm your qualification file is assembled and its storage location written down"
+        ],
+        "practice": "Run one final narrated rehearsal of the refusal-to-sign scenario \u2014 the highest-failure mock \u2014 and have your monitor score only your words: neutral, rule-based, no verdict, no persuasion.",
+        "scenario": "Mid-demonstration, you realize two steps ago you forgot to have the donor remove a jacket in mock two. The collection is otherwise complete. Write your immediate actions and your expectation for the count \u2014 and the practice change you will make before re-attempting."
+      }
+    },
+    {
+      "sectionNumber": 27,
+      "title": "Alcohol Testing Under Part 40: Subpart J and the Testing Sequence",
+      "unit": "Breath Alcohol Testing Overview",
+      "pdfPage": 27,
+      "lessonSlug": "dtc-19-alcohol-testing-subpart-j",
+      "teaching": "Alcohol testing runs beside drug testing at most sites, and donors will not respect the boundary between your qualifications \u2014 you must. This section fixes the sequence (screen, wait, confirm), the three thresholds, and the one-sentence boundary you will use when asked to perform an alcohol test you are not qualified for. It also gives you the comparison employers actually ask about: why drug results take days through a laboratory and MRO while alcohol results are known in the room \u2014 and what that difference demands of the technician's device discipline. Keep the comparison card current; agency thresholds and device lists change, and an outdated card is worse than none.",
+      "prompts": {
+        "explain": "Explain why alcohol testing can lawfully produce an immediate result at the site while drug testing cannot \u2014 what replaces the laboratory and MRO in the alcohol chain?",
+        "checklist": [
+          "Recite the sequence: screening, \u226515-minute wait, EBT confirmation with 0.00 air blank",
+          "State the three bands and the consequence of each",
+          "Name who may screen (STT or BAT) and who may confirm (BAT)",
+          "Write your boundary sentence for an employer who asks you to 'just run the breath test'"
+        ],
+        "practice": "Build a one-page comparison card, drug vs. alcohol: who tests, what device/form, when the result exists, who verifies, what a refusal looks like. Keep it in your site binder.",
+        "scenario": "A screening test you are observing (as a trainee beside a BAT) reads 0.05 and the BAT reaches for the EBT immediately, saying the wait is 'for mouthwash cases.' Identify the error and the number that governs it."
+      }
+    },
+    {
+      "sectionNumber": 28,
+      "title": "STTs, BATs, the Alcohol Testing Form, and EBT Quality Assurance",
+      "unit": "Breath Alcohol Testing Overview",
+      "pdfPage": 28,
+      "lessonSlug": "dtc-20-stt-bat-atf-ebt",
+      "teaching": "This section completes the alcohol overview by fixing its personnel and paper: two technician grades with a hard boundary between them, a form that mirrors the CCF's discipline, and a device whose logbook carries the evidentiary weight a laboratory carries for urine. The transferable insight is structural \u2014 Part 40 builds every testing role the same way: defined scope, two-part qualification, a federal form, and records that outlive memory. Recognizing that architecture in a neighboring discipline makes you better at your own. If your site later sends you for 40.213 training, this section becomes your head start \u2014 the architecture will already be familiar.",
+      "prompts": {
+        "explain": "Explain why Part 40 splits screening from confirmation between two technician grades instead of letting one person do both \u2014 what error or pressure does the split defend against?",
+        "checklist": [
+          "State the STT/BAT scope line in one sentence",
+          "List what the ATF records, step by step",
+          "Name the three EBT QA pillars: calibration checks per QAP, 0.00 air blank, device log",
+          "Write where BAT/STT qualification requirements live (40.213)"
+        ],
+        "practice": "Draft the device-log audit you would perform as a site lead: given a month of EBT use, list every entry you expect to find and the gap that would concern you most.",
+        "scenario": "Your site's owner proposes that you, a qualified urine collector, 'cover' BAT confirmations on weekends after watching a video, since 'it's basically the same thing.' Write the refusal, citing the qualification structure, in language that keeps the working relationship intact."
+      }
+    },
+    {
+      "sectionNumber": 29,
+      "title": "Checkpoint: Alcohol Testing Overview",
+      "unit": "Breath Alcohol Testing Overview",
+      "pdfPage": 29,
+      "lessonSlug": "dtc-m9-checkpoint",
+      "teaching": "This checkpoint section consolidates the boundary as much as the facts. Working collectors are constantly invited across qualification lines by busy sites and confident employers, and the invitation usually arrives as flattery: 'you're basically trained for this.' Use the section to rehearse the two assets that protect you \u2014 the threshold numbers, which you should now hold cold, and the boundary sentence, which you should be able to say warmly, briefly, and without leaving room for negotiation. Boundaries held politely and early are cheaper than defects explained later \u2014 in alcohol work exactly as in urine work.",
+      "prompts": {
+        "explain": "Explain why an immediate, on-site alcohol result demands MORE device documentation than a drug test, not less \u2014 where did the laboratory's assurance go?",
+        "checklist": [
+          "Recite the alcohol numbers: 0.02, 15 minutes, 0.00, 0.02\u20130.039, 0.04",
+          "State the STT/BAT scope line",
+          "Name the alcohol counterpart of the CCF and of 40.33",
+          "Write your boundary sentence for out-of-scope alcohol work"
+        ],
+        "practice": "From memory, draw the alcohol sequence as a flowchart with every threshold on it; check it against the lessons and correct it in a different color so the corrections stay visible.",
+        "scenario": "A donor's screening reads 0.04. The donor begs the BAT to 'just do the confirmation now, I've been waiting' \u2014 four minutes into the wait. Write the BAT's correct response and the rule it protects."
+      }
+    },
+    {
+      "sectionNumber": 30,
+      "title": "Non-DOT Urine and Hair Collections: Same Hands, Different Rules",
+      "unit": "Non-DOT Collections: Urine, Hair, and Oral Fluid",
+      "pdfPage": 30,
+      "lessonSlug": "dtc-21-non-dot-urine-hair",
+      "teaching": "This section builds the wall between your two working worlds. You will sort collection elements \u2014 forms, panels, observation rules, consequences \u2014 into DOT, non-DOT, or both, and defend each sort. The errors that matter here are cross-contamination errors: a federal form on a workplace test, a workplace shortcut inside a federal collection, one specimen serving two masters. Collectors who work both worlds well are not the ones who know two procedures; they are the ones who always know which procedure they are inside. When an employer's non-DOT policy is silent on a point Part 40 would govern, the answer comes from the employer's program and the laboratory \u2014 ask before the collection, not after.",
+      "prompts": {
+        "explain": "Explain why 'we do it the DOT way for everything' is not the safe policy it sounds like \u2014 name one harm in each direction of the blend.",
+        "checklist": [
+          "State the form rule in both directions",
+          "Give the hair specimen specification and its window, with its blind spot",
+          "Name who sets a non-DOT panel",
+          "Write the two-collections rule for a donor present for both test types"
+        ],
+        "practice": "Prepare a two-column site card: DOT vs non-DOT \u2014 form, panel authority, observation basis, consequence path, result reviewer. Post it where collections are assigned.",
+        "scenario": "An employer's HR manager asks you to 'just add' a non-DOT 10-panel screen to a DOT collection using the same specimen, 'since he's already here.' Write your answer and the compliant alternative you offer."
+      }
+    },
+    {
+      "sectionNumber": 31,
+      "title": "Oral Fluid Collections and DOT Oral Fluid Qualification (40.35)",
+      "unit": "Non-DOT Collections: Urine, Hair, and Oral Fluid",
+      "pdfPage": 31,
+      "lessonSlug": "dtc-22-oral-fluid-40-35",
+      "teaching": "Oral fluid is where your field is going, and this section positions you for it: the method, the window, and the separate qualification that guards it. The deepest lesson is architectural \u2014 Part 40 kept the entire custody spine (identification, form, seals, flaws, attestation) and changed only the specimen's source, because the spine was never about urine. It was about proof. When you can see that, new specimen types stop being new worlds and become new chapters of the one you know. Watch this space professionally: as more laboratories certify for oral fluid, sites will add it quickly, and prepared collectors will be the ones asked first.",
+      "prompts": {
+        "explain": "Explain why oral fluid testing does not need a shy-bladder-style procedure with the same urgency \u2014 and what its corresponding insufficiency problem is instead.",
+        "checklist": [
+          "State the pre-collection mouth rule and the mouth inspection",
+          "Name the sufficiency signal (volume adequacy indicator) and the typical volume",
+          "Give the detection window and the test types it favors",
+          "Write the qualification citation (40.35) and its two halves"
+        ],
+        "practice": "Using a training device (or its demonstration model), perform the full oral fluid sequence on a classmate: mouth check, placement, indicator watch, tube sealing, documentation \u2014 narrated, against the procedure list.",
+        "scenario": "Your site's manager announces oral fluid DOT testing starts Monday and assigns you, urine-qualified only, to the first shift 'since it's basically saliva.' Write your response, the section you cite, and the interim arrangement you propose."
+      }
+    },
+    {
+      "sectionNumber": 32,
+      "title": "Checkpoint: Non-DOT, Hair, and Oral Fluid Collections",
+      "unit": "Non-DOT Collections: Urine, Hair, and Oral Fluid",
+      "pdfPage": 32,
+      "lessonSlug": "dtc-m10-checkpoint",
+      "teaching": "This checkpoint section is a sorting exercise for your whole specimen world. Build the master comparison \u2014 urine DOT, urine non-DOT, hair, oral fluid \u2014 across form, window, observation, qualification, and consequence, and keep it current as rules change (oral fluid's laboratory certification landscape is still developing). The collectors who get in trouble across specimen types are rarely ignorant of any one method; they are careless about which method they are in. This table is the antidote. The comparison table you build here belongs in the site binder beside the DOT/non-DOT site card from Module 10's first section.",
+      "prompts": {
+        "explain": "Explain to an employer, in plain terms, why you would recommend urine for a pre-employment program, hair for a look-back concern, and oral fluid for a post-accident response \u2014 one sentence each, grounded in windows.",
+        "checklist": [
+          "Complete the four-specimen comparison from memory, then verify it",
+          "State the separation rule and its two-collection consequence",
+          "Give both windows (hair, oral fluid) with their blind spots",
+          "Cite the qualification section for each DOT specimen type"
+        ],
+        "practice": "Assign three scripted donors (pre-employment DOT, employer-policy look-back, post-accident response) to specimen types with written justifications an employer could rely on.",
+        "scenario": "A clinic advertises 'DOT oral fluid testing' but its collectors hold only urine qualifications and no HHS-certified laboratory is yet testing their specimens. Identify the problems in that advertisement from this module's material."
+      }
+    },
+    {
+      "sectionNumber": 33,
+      "title": "Privacy, Records, Refresher, and Error Correction: Staying Qualified",
+      "unit": "Privacy, Professionalism, Records, and Staying Qualified",
+      "pdfPage": 33,
+      "lessonSlug": "dtc-23-privacy-records-refresher",
+      "teaching": "The final workbook section is an audit of you. Privacy, records, refresher dates, and correction duties are the parts of this profession with no monitor watching \u2014 which is exactly why they are in the course. Complete the section by assembling your professional file's table of contents with real dates (training, attestation) and future ones (refresher due), and by writing the confidentiality rules you will actually operate: where forms rest, what is never said, who may be told what. A qualification maintained in writing is a career; one maintained in memory is a countdown. The file and the calendar are the same discipline as the match check: small, scheduled, and non-negotiable.",
+      "prompts": {
+        "explain": "Explain why confidentiality in drug testing extends beyond names to details \u2014 and why that stricter standard is the correct one for this work.",
+        "checklist": [
+          "Assemble the professional file: certificate, attestation, log, workbook",
+          "Write your refresher due date (attestation + five years) in the file and a calendar",
+          "State the error-correction trigger and deadline from memory",
+          "List three confidentiality rules for your site's forms and conversations"
+        ],
+        "practice": "Conduct a privacy walk of your training site: every place a CCF, a result conversation, or a donor's difficulty could be seen or overheard. Write the fix for each exposure.",
+        "scenario": "A coworker asks, laughing, whether 'the shy-bladder guy from this morning' ever managed to produce. The donor is a driver for a client company your coworker services. Write your response and the rule behind it."
+      }
+    },
+    {
+      "sectionNumber": 34,
+      "title": "Checkpoint: Privacy, Records, and Staying Qualified",
+      "unit": "Privacy, Professionalism, Records, and Staying Qualified",
+      "pdfPage": 34,
+      "lessonSlug": "dtc-m11-checkpoint",
+      "teaching": "Close the workbook the way you will close every collection year: with an audit. This section verifies the maintenance duties are understood, then asks for the deliverable the whole workbook has been pointing at \u2014 a complete, dated, producible professional file and a calendar that knows your refresher date without being asked. If any earlier section is incomplete, finish it now; an auditor reading this workbook should find the same completeness you would demand of a CCF. This is the workbook's last teaching section before the final examination's study map; leave it complete, signed, and dated \u2014 the workbook should end the way a CCF ends, with nothing blank that should have been filled.",
+      "prompts": {
+        "explain": "Explain why the course ends on maintenance rather than technique \u2014 what failure mode of experienced collectors is this module built against?",
+        "checklist": [
+          "Confirm the professional file is complete: certificate, attestation, log, workbook",
+          "Write the refresher due date in two places",
+          "State the confidentiality rule and its citation (40.321)",
+          "Sign and date this final section as the workbook's closing entry"
+        ],
+        "practice": "Perform the privacy walk and the file audit in one pass; write the combined findings as a one-page memo to yourself, dated, and file it as the workbook's last page.",
+        "scenario": "Three years from now, an auditor asks for your qualification file and your refresher status, and a donor from last month has complained that site staff joked about his collection. Describe what the auditor finds in your file and what your site practices show \u2014 as you intend them to be."
+      }
+    },
+    {
+      "sectionNumber": 35,
+      "title": "Final Examination: Drug Test Collection",
+      "unit": "Privacy, Professionalism, Records, and Staying Qualified",
+      "pdfPage": 35,
+      "lessonSlug": "dtc-final-exam",
+      "teaching": "The final examination's workbook section is a study map, not another lesson. For each question you miss, the section asks for three things: the module the question came from, the rule or number that governs it, and the lesson section you will re-read. That discipline \u2014 miss, locate, repair \u2014 is the same discipline as error correction training, and it is the last habit the course installs. When your map is complete and your misses are repaired, you are ready for the demonstration: the examination has done all that paper can do. File the completed map with your practice log \u2014 together they are the study record your monitor will be glad to see.",
+      "prompts": {
+        "explain": "Explain, for the examination as a whole, what a passing score does and does not establish about your readiness to collect \u2014 in the language you would use with an employer.",
+        "checklist": [
+          "Record your score and date",
+          "Map every missed question to its module and governing rule",
+          "Write the re-reading you completed for each miss",
+          "Confirm the boundary: examination passed \u2260 qualified; attestation qualifies"
+        ],
+        "practice": "Re-take the examination after completing your repair map. Both attempts' scores and maps stay in this section as your study record.",
+        "scenario": "An employer offers you collecting work starting tomorrow, citing your final examination score of 96 percent. Your mocks are scheduled next week. Write the reply that protects the employer, the program, and you."
+      }
+    }
+  ]
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m2-checkpoint",
+  "moduleSlug": "dtc-collector-qualification",
+  "title": "Checkpoint: Who May Collect and How a Collector Qualifies",
+  "type": "checkpoint",
+  "durationMinutes": 25,
+  "hourCategory": "The Collector: Roles, Responsibilities, and Qualification",
+  "objectives": [
+    "Confirm command of 40.31 eligibility limits and the two halves of 40.33 qualification",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Public Interest Exclusion (PIE)",
+      "definition": "DOT's mechanism for excluding a service agent from DOT testing work for serious noncompliance."
+    },
+    {
+      "term": "Attestation",
+      "definition": "The monitor's written statement that the five mock collections were completed error-free."
+    },
+    {
+      "term": "Refresher training",
+      "definition": "Training a collector must complete at least every five years to remain qualified under 40.33."
+    },
+    {
+      "term": "Error correction training",
+      "definition": "Retraining required when a collector's error cancels a test, including three consecutive error-free mocks."
+    },
+    {
+      "term": "Neutrality",
+      "definition": "The collector's required impartiality toward every donor, protected by the supervisor and relationship limits of 40.31."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Who May Collect and How a Collector Qualifies</h2><p>Ten questions on the gate rules: who may stand in the collector's position (40.31) and what makes that person qualified (40.33). These are threshold rules \u2014 they decide whether a collection counts at all, before technique is ever judged. Review the load-bearing facts: the immediate supervisor collects only when no other qualified collector is available; close personal relationships are handed off or escalated to the DER; qualification is training plus five consecutive error-free monitored mocks with a written attestation; and documentation is part of the qualification, not an afterthought.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The section that states who may act as a urine collector is\u2026",
+        "choices": [
+          "40.33",
+          "40.31",
+          "40.61",
+          "40.191"
+        ],
+        "answerIndex": 1,
+        "rationale": "Section 40.31 covers who may collect; 40.33 covers how they qualify.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An error during mock collection number four means\u2026",
+        "choices": [
+          "The set still passes if the other four were clean",
+          "The consecutive count restarts",
+          "Only that mock is repeated",
+          "The monitor may waive it"
+        ],
+        "answerIndex": 1,
+        "rationale": "The five mocks must be consecutive and error-free; an error restarts the count.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A collector's qualification documentation must be\u2026",
+        "choices": [
+          "Kept by the laboratory",
+          "Kept by the collector and producible on request",
+          "Filed with the state",
+          "Verbal assurance is enough"
+        ],
+        "answerIndex": 1,
+        "rationale": "Documentation is part of qualification; the collector keeps it and produces it on demand.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Collecting your direct subordinate's specimen when another qualified collector is on site is\u2026",
+        "choices": [
+          "Permitted with documentation",
+          "Prohibited \u2014 the supervisor exception applies only when no other qualified collector is available",
+          "Permitted for random tests only",
+          "The DER's decision to make afterward"
+        ],
+        "answerIndex": 1,
+        "rationale": "The exception is unavailability of another qualified collector, nothing broader.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The monitor's role in the proficiency demonstration is to\u2026",
+        "choices": [
+          "Teach the course",
+          "Observe the mocks and attest in writing that they were error-free",
+          "Sign the CCFs",
+          "Report scores to the DER"
+        ],
+        "answerIndex": 1,
+        "rationale": "The monitor observes and attests in writing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Service agents who seriously violate Part 40 face\u2026",
+        "choices": [
+          "A warning letter only",
+          "Public Interest Exclusion from DOT testing work",
+          "A fine paid by the donor",
+          "Nothing \u2014 collectors are exempt"
+        ],
+        "answerIndex": 1,
+        "rationale": "PIE is DOT's exclusion mechanism for service agents.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which mock scenario set is correct?",
+        "choices": [
+          "Five uneventful collections",
+          "Two uneventful, one insufficient quantity, one temperature out of range, one refusal to sign/initial",
+          "Three uneventful, two refusals",
+          "Any five the monitor chooses"
+        ],
+        "answerIndex": 1,
+        "rationale": "The five scenarios are fixed by 40.33(c).",
+        "type": "recall"
+      },
+      {
+        "prompt": "A collector unsure whether a relationship bars a collection should\u2026",
+        "choices": [
+          "Collect and note the concern later",
+          "Hand off or escalate to the DER before collecting",
+          "Ask the donor to decide",
+          "Collect with a witness"
+        ],
+        "answerIndex": 1,
+        "rationale": "Neutrality doubts are resolved before the collection, by handoff or DER escalation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Qualification training under 40.33(b) includes\u2026",
+        "choices": [
+          "Laboratory testing methods",
+          "Problem collections, CCF completion, integrity, privacy, and staying current",
+          "MRO interviewing technique",
+          "Employer policy writing"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.33(b) lists the collector knowledge subjects.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Until the monitor's attestation exists, the trainee\u2026",
+        "choices": [
+          "May collect with supervision",
+          "May not perform collector functions",
+          "May collect non-DOT tests under DOT rules",
+          "May collect if the DER emails approval"
+        ],
+        "answerIndex": 1,
+        "rationale": "No attested proficiency demonstration, no collector functions.",
+        "type": "recall"
+      }
+    ]
+  }
+}

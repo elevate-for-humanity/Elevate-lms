@@ -57,8 +57,9 @@ if (totalMinutes !== course.requiredHours * 60) {
   throw new Error(`Package total ${totalMinutes} min != required ${course.requiredHours * 60} min`);
 }
 
-function simulationContentJson(lesson: LessonFile): Record<string, unknown> | null {
-  if (!lesson.simulation) return null;
+function simulationContentJson(lesson: LessonFile): Record<string, unknown> {
+  // course_lessons.content_json is NOT NULL in the live schema — {} not null.
+  if (!lesson.simulation) return {};
   try {
     return { experience: { simulation: resolveSimulation(lesson.simulation.simulator, lesson.simulation.simId) } };
   } catch {
@@ -119,7 +120,7 @@ async function main() {
   // 2. Insert the NEW course row.
   const { data: newCourse, error: newErr } = await supabase
     .from('courses')
-    .insert({ slug: course.newSlug, title: course.title, program_id: oldCourse.program_id, status: 'published', is_active: true })
+    .insert({ slug: course.newSlug, title: course.title, program_id: oldCourse.program_id, status: 'draft', is_active: true })
     .select('id').single();
   if (newErr) throw newErr;
 
@@ -161,9 +162,19 @@ async function main() {
   }
 
   // 4. Insert the workbook and its sections.
+  // digital_workbooks.cover_image and source_library_id are NOT NULL with
+  // no defaults; inherit from the program's existing workbook when present
+  // (EMT pattern, APPLY-RECONCILIATION.md).
+  const { data: priorWorkbook } = await supabase
+    .from('digital_workbooks')
+    .select('cover_image, source_library_id')
+    .eq('program_id', oldCourse.program_id)
+    .limit(1)
+    .maybeSingle();
+
   const { data: wbRow, error: wbErr } = await supabase
     .from('digital_workbooks')
-    .insert({ slug: workbook.slug, title: workbook.title, program_id: oldCourse.program_id, is_active: true })
+    .insert({ slug: workbook.slug, title: workbook.title, program_id: oldCourse.program_id, is_active: true, cover_image: priorWorkbook?.cover_image ?? '', source_library_id: priorWorkbook?.source_library_id ?? 'youth-culinary-v2-20261224' })
     .select('id').single();
   if (wbErr) throw wbErr;
   for (const section of workbook.sections) {
@@ -178,6 +189,24 @@ async function main() {
     });
     if (error) throw error;
   }
+
+  // ── Publish flip: draft → published, the platform's own flow ──────────
+  // enforce_course_publication_readiness (deferred) +
+  // enforce_course_content_before_publish require a course to become
+  // 'published' only AFTER its complete modules and lessons exist and
+  // are published — so the course was inserted as 'draft' above, the
+  // content attached, and only now flips to published.
+  const { error: pubErr } = await supabase
+    .from('courses')
+    .update({
+      status: 'published',
+      is_active: true,
+      published_at: new Date().toISOString(),
+      generation_status: 'completed',
+    })
+    .eq('id', newCourse.id);
+  if (pubErr) throw new Error(`Publish flip failed: ${pubErr.message}`);
+  console.log('  publish flip: course is now published + active (readiness guard passed)');
 
   // 5. Snapshot the NEW course as its published v1.
   const { data: newV1, error: nvErr } = await supabase

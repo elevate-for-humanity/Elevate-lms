@@ -148,7 +148,7 @@ async function main() {
   // 3. Insert the NEW course (program copied from the old course).
   const { data: newCourse, error: courseErr } = await supabase
     .from('courses')
-    .insert({ slug: course.newSlug, title: course.title, program_id: oldCourse.program_id, status: 'published', is_active: true })
+    .insert({ slug: course.newSlug, title: course.title, program_id: oldCourse.program_id, status: 'draft', is_active: true })
     .select('id').single();
   if (courseErr) throw courseErr;
 
@@ -184,7 +184,7 @@ async function main() {
           key_terms: lesson.keyTerms,
           learning_objectives: lesson.objectives,
           hour_category: lesson.type === 'exam' || lesson.type === 'checkpoint' ? 'exam' : lesson.type === 'simulation' ? 'practical' : 'didactic',
-          content_json: simulation ? { experience: { simulation } } : null,
+          content_json: simulation ? { experience: { simulation } } : {}, // course_lessons.content_json is NOT NULL in the live schema
           is_published: true,
           status: 'published',
         })
@@ -195,9 +195,19 @@ async function main() {
   }
 
   // 5. Insert the workbook and its sections, linked to the NEW lessons.
+  // digital_workbooks.cover_image and source_library_id are NOT NULL with
+  // no defaults; inherit from the program's existing workbook when present
+  // (EMT pattern, APPLY-RECONCILIATION.md).
+  const { data: priorWorkbook } = await supabase
+    .from('digital_workbooks')
+    .select('cover_image, source_library_id')
+    .eq('program_id', oldCourse.program_id)
+    .limit(1)
+    .maybeSingle();
+
   const { data: newWorkbook, error: wbErr } = await supabase
     .from('digital_workbooks')
-    .insert({ slug: workbook.slug, title: workbook.title, program_id: oldCourse.program_id })
+    .insert({ slug: workbook.slug, title: workbook.title, program_id: oldCourse.program_id, cover_image: priorWorkbook?.cover_image ?? '', source_library_id: priorWorkbook?.source_library_id ?? 'culinary-v2-20261224' })
     .select('id').single();
   if (wbErr) throw wbErr;
   for (const section of workbook.sections) {
@@ -214,6 +224,24 @@ async function main() {
     });
     if (secErr) throw secErr;
   }
+
+  // ── Publish flip: draft → published, the platform's own flow ──────────
+  // enforce_course_publication_readiness (deferred) +
+  // enforce_course_content_before_publish require a course to become
+  // 'published' only AFTER its complete modules and lessons exist and
+  // are published — so the course was inserted as 'draft' above, the
+  // content attached, and only now flips to published.
+  const { error: pubErr } = await supabase
+    .from('courses')
+    .update({
+      status: 'published',
+      is_active: true,
+      published_at: new Date().toISOString(),
+      generation_status: 'completed',
+    })
+    .eq('id', newCourse.id);
+  if (pubErr) throw new Error(`Publish flip failed: ${pubErr.message}`);
+  console.log('  publish flip: course is now published + active (readiness guard passed)');
 
   // 6. Snapshot the NEW course as its published v1.
   const { data: newVersion, error: nvErr } = await supabase

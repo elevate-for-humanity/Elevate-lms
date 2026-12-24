@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-22-oral-fluid-40-35",
+  "moduleSlug": "dtc-non-dot-collections",
+  "title": "Oral Fluid Collections and DOT Oral Fluid Qualification (40.35)",
+  "type": "lesson",
+  "durationMinutes": 45,
+  "hourCategory": "Non-DOT Collections: Urine, Hair, and Oral Fluid",
+  "objectives": [
+    "Describe oral fluid collection: device, observed self-collection, volume indicator, and split by dual devices",
+    "State the qualification structure for DOT oral fluid collectors under 40.35",
+    "Compare oral fluid's detection window and observation advantages against urine"
+  ],
+  "keyTerms": [
+    {
+      "term": "Oral fluid",
+      "definition": "Saliva collected on an absorbent pad or by expectoration, used as a DOT specimen type since the 2023 Part 40 revision (effective once HHS certifies laboratories for it)."
+    },
+    {
+      "term": "49 CFR 40.35",
+      "definition": "The Part 40 section setting qualification training and proficiency demonstration for oral fluid collectors."
+    },
+    {
+      "term": "Collection device",
+      "definition": "The FDA-cleared oral fluid collector with a volume adequacy indicator showing when enough specimen (commonly 1 mL) is gathered."
+    },
+    {
+      "term": "Observed self-collection",
+      "definition": "The donor collects their own oral fluid while the collector watches the entire process \u2014 oral fluid is always directly observed by design."
+    },
+    {
+      "term": "Dual-device split",
+      "definition": "Two devices used in one collection event provide the primary and split specimens for oral fluid testing."
+    }
+  ],
+  "contentHtml": "<h2>Oral Fluid Collections and 40.35</h2><p>Oral fluid \u2014 saliva \u2014 is the newest DOT specimen type, added to Part 40 in 2023, with collections becoming available as HHS certifies laboratories to test it. It solves urine's oldest problem by design: there is no privacy-versus-integrity trade-off, because the donor collects the specimen while the collector watches the whole thing. This lesson teaches the method and its qualification rule, 40.35, so that when oral fluid work reaches your site you recognize its structure \u2014 and its boundary, since oral fluid qualification is its own credential, not an automatic extension of your urine qualification.</p><h3>The collection</h3><p>The donor first empties their mouth: nothing eaten, drunk, smoked, or chewed for the period the procedure directs before collection, so the specimen is saliva, not lunch. The collector inspects the donor's mouth \u2014 a quick visual check for food, gum, or foreign material. The donor then places the collection device \u2014 an absorbent pad on a handle \u2014 in their mouth, typically between cheek and gum, and keeps it there until the device's <strong>volume adequacy indicator</strong> shows a sufficient specimen (commonly about 1 mL of oral fluid). The pad goes into its transport tube with the preservative buffer, is sealed, and the process repeats or a dual device provides the split: oral fluid's split specimen is a second device collected in the same event. Seals, initials, dates, and the CCF (in its oral fluid form) follow the discipline you already know \u2014 the custody architecture is identical; only the specimen's source has changed.</p><h3>What changes, what doesn't</h3><p>Detection: oral fluid reveals recent use \u2014 roughly the last 24\u201348 hours for most drugs \u2014 which makes it strong for reasonable-suspicion and post-accident testing and weaker for pre-employment history. Substitution: essentially designed out, since the collector watches the specimen leave the donor's mouth. Shy bladder: replaced by dry mouth, with its own waiting and documentation approach in the oral fluid procedures. Privacy: the donor's dignity problem disappears; the observed-collection problem disappears with it. What does not change: identification, documentation, custody, flaw discipline, and the rule that the collector performs only what they are qualified for.</p><h3>Qualification \u2014 40.35</h3><p>Section 40.35 builds the oral fluid collector the same way 40.33 builds the urine collector: qualification training on the oral fluid procedures and then a proficiency demonstration of consecutive error-free mock oral fluid collections, monitored and attested. If your site adds oral fluid, expect to complete that training as a distinct qualification and to file its attestation beside your urine one. The collectors who thrive as the program evolves are the ones who treat each specimen type as its own craft \u2014 same custody spine, new hands.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Oral fluid collection is distinctive because\u2026",
+        "choices": [
+          "It needs no identification",
+          "The donor self-collects while the collector observes the entire process \u2014 observation is built into the method",
+          "It uses no custody form",
+          "It cannot be split"
+        ],
+        "answerIndex": 1,
+        "rationale": "Always observed by design; that is its integrity advantage.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The volume adequacy indicator shows\u2026",
+        "choices": [
+          "The donor's identity",
+          "When enough oral fluid (commonly ~1 mL) has been collected on the device",
+          "A preliminary result",
+          "The specimen's temperature"
+        ],
+        "answerIndex": 1,
+        "rationale": "The indicator, not a guess, decides sufficiency.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Oral fluid's detection window is roughly\u2026",
+        "choices": [
+          "90 days",
+          "The last 24\u201348 hours for most drugs \u2014 recent use, not history",
+          "Six months",
+          "Identical to hair"
+        ],
+        "answerIndex": 1,
+        "rationale": "Recent-use specimen; that shapes where employers use it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your urine qualification under 40.33 authorizes DOT oral fluid collection\u2026",
+        "choices": [
+          "Automatically",
+          "Only after completing the separate 40.35 qualification training and proficiency demonstration",
+          "If the DER waives it",
+          "For screening only"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.35 is its own qualification, attestation included.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The oral fluid split specimen is\u2026",
+        "choices": [
+          "Half the pad, cut in two",
+          "A second device collected in the same collection event",
+          "Not required",
+          "The donor's second visit"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dual devices in one event provide primary and split.",
+        "type": "recall"
+      }
+    ]
+  }
+}

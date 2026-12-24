@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m5-checkpoint",
+  "moduleSlug": "dtc-collection-procedures",
+  "title": "Checkpoint: The Collection Procedure End to End",
+  "type": "checkpoint",
+  "durationMinutes": 35,
+  "hourCategory": "DOT Urine Collection Procedures, Step by Step",
+  "objectives": [
+    "Confirm command of donor preparation, the collection measurements, and the split-and-seal sequence",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "45 mL / 30 mL / 15 mL",
+      "definition": "The volume ladder: total specimen, Bottle A minimum, Bottle B minimum."
+    },
+    {
+      "term": "90\u2013100 \u00b0F in 4 minutes",
+      "definition": "The temperature standard and its deadline."
+    },
+    {
+      "term": "40.53",
+      "definition": "The identification rule: photo ID, or employer-representative identification."
+    },
+    {
+      "term": "40.71",
+      "definition": "The split-specimen rule: every DOT urine collection is a split collection."
+    },
+    {
+      "term": "Witnessed sealing",
+      "definition": "Sealing and initialing performed in the donor's presence, every time."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: The Collection Procedure End to End</h2><p>Ten questions walking one collection from the door to the shipping container: identification, instructions, garments and belongings, privacy, the three measurements, and the split-and-seal sequence. The numbers are the lesson: 45 mL total, 30 and 15 in the bottles, 90\u2013100 \u00b0F read within four minutes, 72 hours for the split request. If a scenario offers you a shortcut that a busy site might actually take, choose the rule \u2014 this checkpoint grades the collector you are becoming, not the habits of the sites you may have seen.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The correct order at donor preparation is\u2026",
+        "choices": [
+          "Collect, then verify ID if time permits",
+          "Identify, instruct, secure garments and belongings, open the kit in the donor's presence",
+          "Open the kit first, identify during the wait",
+          "Belongings first, ID at sealing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Preparation precedes the enclosure: ID, instructions, garments/belongings, witnessed kit opening.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A temperature strip read at six minutes shows 95 \u00b0F. The reading is\u2026",
+        "choices": [
+          "Valid \u2014 it is in range",
+          "Late \u2014 the check must occur within four minutes; the delay and its handling are documented and the procedure for an unverifiable temperature is followed",
+          " grounds to discard the specimen silently",
+          "Valid if the donor agrees"
+        ],
+        "answerIndex": 1,
+        "rationale": "The four-minute deadline is part of the measurement; a late read cannot prove body temperature.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The donor flushes the toilet before handing over the specimen. You\u2026",
+        "choices": [
+          "Ignore it",
+          "Treat it as a serious irregularity: inspect, document factually on the CCF, and follow the tampering-response procedure",
+          "Cancel the test yourself",
+          "Refill the bowl and proceed silently"
+        ],
+        "answerIndex": 1,
+        "rationale": "Flushing destroys dilution evidence; it is documented and handled as an integrity event.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which statement about handwashing is correct?",
+        "choices": [
+          "The donor washes inside the enclosure just before providing",
+          "The donor washes and dries hands before providing, on instruction, and must not wash again until after delivering the specimen to the collector",
+          "Handwashing is optional",
+          "The collector washes the donor's hands"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.63(b) fixes both the wash and the no-second-wash window.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A 47 mL specimen, temperature 97 \u00b0F at two minutes, pours to\u2026",
+        "choices": [
+          "A: 47 mL, no split needed",
+          "A: at least 30 mL, B: at least 15 mL, both sealed and initialed in the donor's presence",
+          "A: 32 mL, B: 15 mL, sealed after the donor leaves",
+          "Whatever the donor prefers"
+        ],
+        "answerIndex": 1,
+        "rationale": "Split minimums met, sealing witnessed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The kit is opened\u2026",
+        "choices": [
+          "The night before, to save time",
+          "In the donor's presence",
+          "By the donor alone in the enclosure",
+          "At the laboratory"
+        ],
+        "answerIndex": 1,
+        "rationale": "The donor witnesses that the kit was sealed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Outer garments come off because\u2026",
+        "choices": [
+          "Comfort",
+          "They can conceal substitution devices and adulterants, and the control applies uniformly to all donors",
+          "Regulation requires a uniform look",
+          "Only when the collector is suspicious"
+        ],
+        "answerIndex": 1,
+        "rationale": "A uniform security control, not a suspicion judgment.",
+        "type": "recall"
+      },
+      {
+        "prompt": "If the donor cannot be positively identified, the collection\u2026",
+        "choices": [
+          "Proceeds with a note",
+          "Does not happen; the DER is contacted and the outcome documented",
+          "Proceeds under a number instead of a name",
+          "Is converted to non-DOT"
+        ],
+        "answerIndex": 1,
+        "rationale": "No identification, no collection (40.53).",
+        "type": "recall"
+      },
+      {
+        "prompt": "After sealing, the enclosure is\u2026",
+        "choices": [
+          "Left for the next donor",
+          "Checked by you \u2014 flush state, bluing, anything left behind \u2014 before the next collection",
+          "Cleaned by the donor",
+          "Locked for the day"
+        ],
+        "answerIndex": 1,
+        "rationale": "The room is re-inspected and re-secured between donors.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Bottle B's request window after a verified non-negative is\u2026",
+        "choices": [
+          "24 hours",
+          "72 hours from the MRO's notification to the donor",
+          "30 days",
+          "There is no window"
+        ],
+        "answerIndex": 1,
+        "rationale": "72 hours, from MRO notification.",
+        "type": "recall"
+      }
+    ]
+  }
+}

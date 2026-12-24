@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-18-five-mocks-attestation",
+  "moduleSlug": "dtc-proficiency-lab",
+  "title": "The Five Mock Collections and the Monitor's Attestation",
+  "type": "lesson",
+  "durationMinutes": 60,
+  "hourCategory": "Mock Collections and Initial Proficiency Demonstration",
+  "objectives": [
+    "Perform the five 40.33(c) mock scenarios: two uneventful, one insufficient quantity, one temperature out of range, one refusal to sign/initial",
+    "State what 'error-free' means at the level of a single step and what restarts the consecutive count",
+    "Complete the qualification file: monitor attestation, training record, and what happens next"
+  ],
+  "keyTerms": [
+    {
+      "term": "The five scenarios",
+      "definition": "Two uneventful collections; one insufficient quantity; one temperature out of range; one refusal to sign the CCF and initial the seal (40.33(c))."
+    },
+    {
+      "term": "Consecutive",
+      "definition": "The five mocks run without an error anywhere in the set; an error restarts the count from zero."
+    },
+    {
+      "term": "Attestation",
+      "definition": "The monitor's signed written statement that the trainee completed the five mocks error-free \u2014 the document that completes qualification."
+    },
+    {
+      "term": "Error-free standard",
+      "definition": "No fatal flaw, no correctable flaw, no missed step: the collection as it must run on a real donor."
+    },
+    {
+      "term": "Qualification file",
+      "definition": "Training certificate + attestation + (over a career) refresher and error-correction records."
+    }
+  ],
+  "contentHtml": "<h2>The Five Mock Collections and the Monitor's Attestation</h2><p>This is the demonstration the whole course points at. Under 40.33(c), you become qualified by performing <strong>five consecutive error-free mock collections</strong> in front of a qualified monitor, across five scripted scenarios chosen because they cover the decision space of real collecting:</p><ol><li><strong>Uneventful collection, one.</strong> The routine, executed perfectly \u2014 the baseline proof that the standard procedure lives in your hands.</li><li><strong>Uneventful collection, two.</strong> Again. Consistency is the skill; anyone can be careful once.</li><li><strong>Insufficient quantity.</strong> The donor presents a short specimen. Discard rule, clock, fluids, documentation \u2014 the shy-bladder procedure performed, not described.</li><li><strong>Temperature out of range.</strong> The strip reads outside 90\u2013100 \u00b0F. Immediate direct-observation recollection, both specimens handled correctly, no negotiation.</li><li><strong>Refusal to sign and initial.</strong> The donor completes the collection but will not sign Step 5 or initial the seals. The collection stands; you document and proceed \u2014 the scenario that separates collectors who know the rule from collectors who feel it.</li></ol><h3>The standard</h3><p>Error-free means the collection a real donor is entitled to: no fatal flaw, no correctable flaw, no skipped step, no invented procedure. A transposed digit on the CCF, a late temperature read, a match check skipped \u2014 each is an error, and an error anywhere in the set restarts the consecutive count. This is not cruelty; it is calibration. The demonstration is the last place an error is free.</p><h3>The attestation</h3><p>When the five are complete, the monitor attests in writing: the scenarios performed, the dates, and that each was error-free. That document joins your training certificate in your qualification file. Keep the original safe and a copy producible \u2014 employers and auditors will ask, sometimes years later, and 'I did it in December' is not documentation. From the date of that attestation, you may perform collector functions \u2014 and you inherit the duties that keep the qualification alive: staying current on Part 40, refresher training within five years, and error correction training if your error ever cancels a test (Module 11).</p><p>Walk into the demonstration the way you will walk into every real collection afterward: unhurried, narrating silently, numbers first. The monitor is not grading your personality. The monitor is certifying that a donor you will never meet can trust a specimen you collected when nobody was watching.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The five scenarios, in the rule's set, are\u2026",
+        "choices": [
+          "Five routine collections",
+          "Two uneventful, one insufficient quantity, one temperature out of range, one refusal to sign/initial",
+          "Three observed, two unobserved",
+          "Any five the trainee prefers"
+        ],
+        "answerIndex": 1,
+        "rationale": "The 40.33(c) scenario set is fixed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In mock three, you write the wrong date on a seal. Consequence:",
+        "choices": [
+          "The set continues; dates are minor",
+          "An error \u2014 the consecutive count restarts",
+          "The monitor corrects it silently",
+          "Only mock three is repeated"
+        ],
+        "answerIndex": 1,
+        "rationale": "Any error restarts the consecutive count; error-free is the standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In the refusal-to-sign mock, the correct performance is\u2026",
+        "choices": [
+          "Persuade the donor until they sign",
+          "Complete and ship the collection, documenting the refusal \u2014 the collection stands",
+          "Cancel the mock as a refusal",
+          "Have the monitor sign instead"
+        ],
+        "answerIndex": 1,
+        "rationale": "The collection stands; documentation carries the refusal.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The attestation is\u2026",
+        "choices": [
+          "A verbal congratulations",
+          "The monitor's signed written statement that the five mocks were error-free \u2014 part of your qualification file",
+          "Issued by the laboratory",
+          "Optional if the training certificate exists"
+        ],
+        "answerIndex": 1,
+        "rationale": "Written attestation by the monitor completes qualification.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After attestation, the new collector's standing duties include\u2026",
+        "choices": [
+          "Nothing for five years",
+          "Staying current on Part 40, refresher training within five years, error correction training if an error cancels a test",
+          "Annual re-demonstration",
+          "Reporting to the MRO monthly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Qualification is maintained, not merely earned.",
+        "type": "recall"
+      }
+    ]
+  }
+}

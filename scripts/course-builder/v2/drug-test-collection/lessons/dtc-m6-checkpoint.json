@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m6-checkpoint",
+  "moduleSlug": "dtc-problem-collections",
+  "title": "Checkpoint: Problem Collections",
+  "type": "checkpoint",
+  "durationMinutes": 45,
+  "hourCategory": "Problem Collections: Shy Bladder, Refusals, and Direct Observation",
+  "objectives": [
+    "Confirm command of the shy-bladder timeline, refusal documentation, and observation methods",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "40.193",
+      "definition": "The shy-bladder rule: 3 hours, 40 ounces, documented attempts, discontinuation, medical path."
+    },
+    {
+      "term": "40.191",
+      "definition": "The refusal rule: the conduct that constitutes refusing a DOT test."
+    },
+    {
+      "term": "40.67",
+      "definition": "Direct observation: triggers, same-gender observer, immediate recollection."
+    },
+    {
+      "term": "40.69",
+      "definition": "Monitored collections for sites without a private enclosure."
+    },
+    {
+      "term": "Discontinuation",
+      "definition": "Ending an incomplete collection per rule, with documentation and DER notification \u2014 not a verdict."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Problem Collections</h2><p>Ten questions on the collections that go sideways. Hold the three postures: in shy bladder you run a clock and a log, not a judgment; at a refusal you write a record, not a verdict; in direct observation you execute a method, not a punishment. The numbers return: 45 mL, 3 hours, 40 ounces, five business days. And the exception that protects donors: refusing to sign is not refusing to test.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "A donor provides 40 mL in range, then 50 mL two hours later. Total collected for shipment:",
+        "choices": [
+          "90 mL combined",
+          "Only the 50 mL void \u2014 voids are never combined; the 40 mL was discarded at the shy-bladder start",
+          "The 40 mL only",
+          "Both, in separate bottles as A and B"
+        ],
+        "answerIndex": 1,
+        "rationale": "Never combine voids (40.65(a)); each attempt stands alone.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Who decides that a discontinued shy-bladder collection becomes a refusal?",
+        "choices": [
+          "The collector",
+          "The DER alone",
+          "The MRO, after the physician's medical evaluation",
+          "The laboratory"
+        ],
+        "answerIndex": 2,
+        "rationale": "The medical path runs employer \u2192 physician \u2192 MRO determination.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Direct observation is ALWAYS required for\u2026",
+        "choices": [
+          "Pre-employment tests",
+          "Return-to-duty and follow-up tests",
+          "Random tests",
+          "Post-offer tests"
+        ],
+        "answerIndex": 1,
+        "rationale": "RTD and follow-up collections are observed by rule (40.67(b)).",
+        "type": "recall"
+      },
+      {
+        "prompt": "During the shy-bladder wait, the donor\u2026",
+        "choices": [
+          "May leave and return",
+          "Remains at the site under supervision without public access",
+          "Waits in their car",
+          "Must be observed directly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Supervised presence preserves the specimen's trustworthiness.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Observed conduct suggesting a substitution device is discovered after a collection. The trigger supports\u2026",
+        "choices": [
+          "Ignoring it this once",
+          "An immediate direct-observation recollection, with the conduct documented",
+          "A warning to the donor",
+          "A call to the police"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observed tampering conduct is a 40.67 trigger.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Your remarks entry for a refusal event should contain\u2026",
+        "choices": [
+          "Your conclusion that the donor refused",
+          "The conduct, the donor's words, and the times \u2014 facts the employer decides on",
+          "A recommendation for discipline",
+          "Nothing; the DER saw the form"
+        ],
+        "answerIndex": 1,
+        "rationale": "Facts, words, times. The verdict belongs to the employer.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor who fails to remain until the process is complete has engaged in conduct that\u2026",
+        "choices": [
+          "Is a minor scheduling issue",
+          "Constitutes a refusal under 40.191, documented by you and determined by the employer",
+          " restarts the clock",
+          "Converts the test to non-DOT"
+        ],
+        "answerIndex": 1,
+        "rationale": "Failure to remain is named refusal conduct.",
+        "type": "recall"
+      },
+      {
+        "prompt": "In a monitored collection, the monitor is positioned\u2026",
+        "choices": [
+          "Inside, watching",
+          "Outside the enclosure, same gender, able to hear and control access",
+          "At the front desk",
+          "Behind a one-way mirror"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.69: outside, listening, controlling access.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Fluids during shy bladder are logged\u2026",
+        "choices": [
+          "Only the total",
+          "Each amount with its time, in the CCF remarks",
+          "On the donor's copy only",
+          "If the donor finishes them"
+        ],
+        "answerIndex": 1,
+        "rationale": "Amounts and times, contemporaneously, in remarks.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The medical evaluation after a discontinued shy bladder must be directed within\u2026",
+        "choices": [
+          "24 hours",
+          "Five business days",
+          "30 days",
+          "It is optional"
+        ],
+        "answerIndex": 1,
+        "rationale": "The employer directs the evaluation within five business days (40.193).",
+        "type": "recall"
+      }
+    ]
+  }
+}

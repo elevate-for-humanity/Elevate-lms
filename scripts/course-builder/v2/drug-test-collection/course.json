@@ -1,0 +1,123 @@
+{
+  "key": "drug-test-collection",
+  "newSlug": "drug-test-collection-v2-20261224",
+  "title": "Drug Test Collection \u2014 DOT Specimen Collector (49 CFR Part 40)",
+  "programSlug": "drug-test-collection",
+  "oldCourseSlugs": [],
+  "requiredHours": 32,
+  "hoursBasis": "Program syllabus (INTraining, Dec 24, 2026): 32 program training hours \u2014 26 classroom + 6 supervised collection laboratory \u2014 built to the collector qualification training (49 CFR 40.33(b)) and initial proficiency demonstration (40.33(c)) requirements. Occupation: Phlebotomists, SOC 31-9097.00. Credential: DATIA/NDASA Certified Professional Collector (CPC). Price $4,500 (owner-ruled).",
+  "modules": [
+    {
+      "slug": "dtc-part-40-system",
+      "title": "The DOT Drug Testing System and 49 CFR Part 40",
+      "subjectHours": 3,
+      "lessonSlugs": [
+        "dtc-01-how-dot-testing-works",
+        "dtc-02-part-40-map",
+        "dtc-m1-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-collector-qualification",
+      "title": "The Collector: Roles, Responsibilities, and Qualification",
+      "subjectHours": 2,
+      "lessonSlugs": [
+        "dtc-03-who-may-collect-40-31",
+        "dtc-04-qualification-training-40-33",
+        "dtc-m2-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-collection-site",
+      "title": "Collection Site Requirements, Security, and Integrity",
+      "subjectHours": 3,
+      "lessonSlugs": [
+        "dtc-05-site-requirements-privacy",
+        "dtc-06-security-integrity-supplies",
+        "dtc-m3-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-ccf-chain-of-custody",
+      "title": "The Federal Custody and Control Form",
+      "subjectHours": 3,
+      "lessonSlugs": [
+        "dtc-07-ccf-step-by-step",
+        "dtc-08-seals-bags-shipment-records",
+        "dtc-m4-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-collection-procedures",
+      "title": "DOT Urine Collection Procedures, Step by Step",
+      "subjectHours": 4,
+      "lessonSlugs": [
+        "dtc-09-donor-preparation",
+        "dtc-10-the-collection",
+        "dtc-11-sealing-split-packaging",
+        "dtc-m5-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-problem-collections",
+      "title": "Problem Collections: Shy Bladder, Refusals, and Direct Observation",
+      "subjectHours": 3,
+      "lessonSlugs": [
+        "dtc-12-shy-bladder",
+        "dtc-13-refusals-observation",
+        "dtc-m6-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-flaws-integrity",
+      "title": "Specimen Integrity, Fatal Flaws, and Correctable Flaws",
+      "subjectHours": 3,
+      "lessonSlugs": [
+        "dtc-14-tampering-signs",
+        "dtc-15-fatal-correctable-flaws",
+        "dtc-m7-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-proficiency-lab",
+      "title": "Mock Collections and Initial Proficiency Demonstration",
+      "subjectHours": 6,
+      "lessonSlugs": [
+        "dtc-16-lab-practice-collections",
+        "dtc-17-mock-collection-lab",
+        "dtc-18-five-mocks-attestation",
+        "dtc-m8-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-breath-alcohol",
+      "title": "Breath Alcohol Testing Overview",
+      "subjectHours": 2,
+      "lessonSlugs": [
+        "dtc-19-alcohol-testing-subpart-j",
+        "dtc-20-stt-bat-atf-ebt",
+        "dtc-m9-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-non-dot-collections",
+      "title": "Non-DOT Collections: Urine, Hair, and Oral Fluid",
+      "subjectHours": 2,
+      "lessonSlugs": [
+        "dtc-21-non-dot-urine-hair",
+        "dtc-22-oral-fluid-40-35",
+        "dtc-m10-checkpoint"
+      ]
+    },
+    {
+      "slug": "dtc-staying-qualified",
+      "title": "Privacy, Professionalism, Records, and Staying Qualified",
+      "subjectHours": 1,
+      "lessonSlugs": [
+        "dtc-23-privacy-records-refresher",
+        "dtc-m11-checkpoint",
+        "dtc-final-exam"
+      ]
+    }
+  ]
+}

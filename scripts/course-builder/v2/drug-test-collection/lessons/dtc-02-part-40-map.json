@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-02-part-40-map",
+  "moduleSlug": "dtc-part-40-system",
+  "title": "The Map of Part 40: Subparts, Agency Rules, and the Collection Guidelines",
+  "type": "lesson",
+  "durationMinutes": 65,
+  "hourCategory": "The DOT Drug Testing System and 49 CFR Part 40",
+  "objectives": [
+    "Locate the collection rules inside Part 40 (Subpart E) and the qualification rule at 40.33",
+    "Distinguish what Part 40 governs from what a DOT agency rule (FMCSA, FAA, FRA, FTA, PHMSA, USCG) governs",
+    "Use the DOT Urine Specimen Collection Procedures Guidelines as the step-level companion to the regulation"
+  ],
+  "keyTerms": [
+    {
+      "term": "49 CFR Part 40",
+      "definition": "The DOT regulation, 'Procedures for Transportation Workplace Drug and Alcohol Testing Programs,' that sets how every DOT test must be conducted."
+    },
+    {
+      "term": "Subpart E",
+      "definition": "The part of Part 40 (sections 40.41\u201340.73) that governs specimen collections: sites, personnel, forms, and procedures."
+    },
+    {
+      "term": "DOT agency rules",
+      "definition": "Each agency's own testing regulation (for example FMCSA Part 382) that says who is tested and when; Part 40 says how."
+    },
+    {
+      "term": "Collection Guidelines",
+      "definition": "DOT's Urine Specimen Collection Procedures Guidelines \u2014 the step-by-step companion document collectors work from day to day."
+    },
+    {
+      "term": "ODAPC",
+      "definition": "The DOT Office of Drug and Alcohol Policy and Compliance, which writes Part 40 and publishes interpretations and guidance."
+    }
+  ],
+  "contentHtml": "<h2>The Map of Part 40</h2><p>You do not need to memorize 300 sections of federal regulation. You need a reliable map: where the rule that governs your hands lives, and which document answers which kind of question. Collectors get into trouble in the gaps \u2014 following an employer's house rule where Part 40 speaks, or hunting Part 40 for something an agency rule decides.</p><h3>Three layers</h3><ol><li><strong>Part 40 \u2014 how.</strong> One regulation for all of transportation. Subpart A covers general provisions and definitions (40.3 holds the definitions, including what counts as a refusal). Subpart B covers employer responsibilities. Subpart C covers urine specimen collection personnel and sites. Subpart E (40.41\u201340.73) is your daily territory: the collection procedure itself. Subpart J covers alcohol testing. Subpart O covers the MRO. When this course cites a section in the 40.31\u201340.73 range, it is pointing at your layer.</li><li><strong>Agency rules \u2014 who and when.</strong> FMCSA (trucking, Part 382), FAA (aviation, Part 120), FRA (railroad, Part 219), FTA (transit, Part 655), PHMSA (pipeline, Part 199), and the Coast Guard each decide which employees are covered, which test types exist, and what happens after a result. A donor's question 'why am I being tested?' is answered by an agency rule and the employer's policy \u2014 not by you, and not by Part 40.</li><li><strong>The Collection Guidelines \u2014 step level.</strong> DOT's Urine Specimen Collection Procedures Guidelines translate Subpart E into the working sequence: how the room is set, what is said, what is written where. When the regulation states the requirement and you need the choreography, the Guidelines are the document. This course teaches to the Guidelines throughout.</li></ol><h3>Working rules for the map</h3><p><strong>Part 40 beats house rules.</strong> If an employer's written procedure conflicts with Part 40, Part 40 governs the collection and you follow it, documenting the conflict for the DER. <strong>The current version governs.</strong> Part 40 changes \u2014 oral fluid testing was added in 2023 \u2014 and 40.33 requires you to stay current on the parts that affect collectors. <strong>When in doubt, the DER and ODAPC guidance are your escalation path</strong>, not improvisation: a collection invented on the spot is a collection that cannot be defended.</p><p>Keep the map straight and the rest of this course slots into place: qualification at 40.33, shy bladder at 40.193, refusals at 40.191, direct observation at 40.67, the form at 40.45. You will meet each of them in its own module.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The step-by-step collection procedure a collector performs lives in\u2026",
+        "choices": [
+          "FMCSA Part 382",
+          "Part 40, Subpart E (40.41\u201340.73)",
+          "The employer's policy manual",
+          "The laboratory's SOP"
+        ],
+        "answerIndex": 1,
+        "rationale": "Subpart E of Part 40 governs specimen collections; agency rules decide who is tested and when.",
+        "type": "recall"
+      },
+      {
+        "prompt": "An employer's written procedure tells you to skip the temperature check for repeat donors. You\u2026",
+        "choices": [
+          "Follow the employer's procedure \u2014 they pay for the test",
+          "Follow Part 40, perform the check, and document the conflict for the DER",
+          "Skip the check but note it on the CCF",
+          "Refuse to collect for that employer again"
+        ],
+        "answerIndex": 1,
+        "rationale": "Part 40 governs the collection. House rules never override it; conflicts are documented to the DER.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Which document translates Subpart E into the working step sequence for collectors?",
+        "choices": [
+          "The DOT Urine Specimen Collection Procedures Guidelines",
+          "The Federal Register preamble",
+          "The MRO manual",
+          "The ATF instructions"
+        ],
+        "answerIndex": 0,
+        "rationale": "The Collection Guidelines are DOT's step-level companion to the regulation.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The definitions section of Part 40, including the definition framework collectors rely on, is\u2026",
+        "choices": [
+          "40.73",
+          "40.3",
+          "40.191",
+          "40.45"
+        ],
+        "answerIndex": 1,
+        "rationale": "Section 40.3 holds Part 40's definitions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor asks why she was selected for a random test. That question is answered by\u2026",
+        "choices": [
+          "Part 40, Subpart E",
+          "Your judgment as collector",
+          "The DOT agency rule and the employer's program \u2014 you refer her to the DER",
+          "The laboratory"
+        ],
+        "answerIndex": 2,
+        "rationale": "Who is tested and why is an agency-rule and employer matter; the collector refers the question to the DER.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,105 @@
+{
+  "slug": "dtc-17-mock-collection-lab",
+  "moduleSlug": "dtc-proficiency-lab",
+  "title": "Mock Collection Lab: Run the Collection, Make the Calls",
+  "type": "simulation",
+  "durationMinutes": 150,
+  "hourCategory": "Mock Collections and Initial Proficiency Demonstration",
+  "objectives": [
+    "Work a complete collection in the scenario lab: site readiness, identification, measurements, and disposition calls in order",
+    "Judge specimen and CCF defects in an inspection set and act on each correctly",
+    "Apply the shy-bladder, temperature, and refusal-to-sign rules under time pressure"
+  ],
+  "keyTerms": [
+    {
+      "term": "Scenario lab",
+      "definition": "A scored simulation of collection decisions; it rehearses judgment, and does not replace the in-person proficiency demonstration."
+    },
+    {
+      "term": "Hard fail",
+      "definition": "A choice that breaks a governing rule so seriously the attempt scores zero \u2014 mirroring the real-world consequence."
+    },
+    {
+      "term": "Disposition",
+      "definition": "The rule-prescribed outcome for a measurement or event: proceed, recollect under observation, discontinue, document."
+    },
+    {
+      "term": "Inspection set",
+      "definition": "A group of presented items or observations the learner must judge one by one as defective or serviceable."
+    },
+    {
+      "term": "Ground truth",
+      "definition": "The authored correct judgments the lab scores against, drawn from Part 40 and the Collection Guidelines."
+    }
+  ],
+  "contentHtml": "<h2>Mock Collection Lab: Run the Collection, Make the Calls</h2><p>This lab compresses a working morning into one scored attempt. You will ready a site, receive a donor, take measurements, and make the disposition calls this course has taught \u2014 including the two situations new collectors most often get wrong: the out-of-range temperature and the donor who will not sign. Work in order, trust the numbers, and remember that in this lab, as in the field, certain choices end the attempt the way they would end a test: combining specimens across voids, discarding a specimen that had to be kept, or collecting a donor whose identity was never established.</p><h3>How the lab is scored</h3><p>Inspection steps ask you to judge each presented item as a defect to act on or serviceable. Decision steps ask for the rule-prescribed action. Calculation steps ask for the arithmetic the procedure runs on \u2014 split volumes and the shy-bladder fluid cap. A choice marked as a hard fail scores the attempt zero, because in a real collection that choice destroys the test outright. Your score is computed from the authored standard; review any missed step against its lesson before re-running the lab.</p><h3>What this lab is \u2014 and is not</h3><p>The lab rehearses judgment at the decision points. It does not establish hands-on competence and it is not the 40.33(c) proficiency demonstration: that demonstration is performed in person, on the five scripted mock collections, under a monitor who attests in writing. Treat a high lab score as evidence you are ready to attempt the demonstration \u2014 nothing more, and nothing less.</p><h3>Before you begin</h3><ul><li>Site readiness is a judgment set: blue water, secured faucets, stripped room, matched seals.</li><li>45 mL, 30/15, four minutes, 90\u2013100 \u00b0F \u2014 the numbers decide; you execute.</li><li>Refusing to sign is not refusing to test. Combining voids is never permitted. An unidentified donor is never collected.</li></ul><h3>Running the lab well</h3><p>Take the attempt in one sitting, in order, without consulting the lessons mid-attempt \u2014 the field offers no pause button, and the lab's value is in showing you what your unaided judgment does under mild pressure. When the score returns, resist re-running immediately. The review discipline taught in this course \u2014 name the missed rule, re-read its lesson, then re-run \u2014 converts a failed attempt into the exact study you needed. Two consecutive clean attempts, in separate sittings, is the readiness signal to carry into your monitored demonstration.</p><p>Expect the inspection sets to be the hardest part. Real collection work is mostly inspection \u2014 of rooms, kits, specimens, and forms \u2014 and the lab weights it accordingly. If your inspection judgments are weak, your field errors will not announce themselves either; they will be found later, by a laboratory, in writing.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "In the lab, a 'hard fail' choice is one that\u2026",
+        "choices": [
+          "Loses the most points",
+          "Breaks a governing rule so seriously that the attempt scores zero \u2014 as the real test would be destroyed",
+          "The instructor dislikes",
+          "Takes too long"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hard fails mirror real-world test-destroying errors.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The lab's inspection steps require you to\u2026",
+        "choices": [
+          "Write essays",
+          "Judge each item as a defect to act on or serviceable, one by one",
+          "Rank items by severity",
+          "Ignore half the items"
+        ],
+        "answerIndex": 1,
+        "rationale": "Inspection = per-item defect judgment against the standard.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A perfect lab score means you are\u2026",
+        "choices": [
+          "A qualified collector",
+          "Ready to attempt the in-person proficiency demonstration \u2014 the lab does not itself qualify anyone",
+          "Exempt from the mocks",
+          "Certified for five years"
+        ],
+        "answerIndex": 1,
+        "rationale": "The lab rehearses judgment; qualification is attested in-person performance.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The calculation steps test\u2026",
+        "choices": [
+          "Advanced mathematics",
+          "The working arithmetic of the procedure \u2014 split volumes and the 40-ounce fluid cap",
+          "Billing",
+          "Laboratory chemistry"
+        ],
+        "answerIndex": 1,
+        "rationale": "Split-volume and fluid-cap arithmetic are daily collector math.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before re-running a failed lab attempt, you should\u2026",
+        "choices": [
+          "Repeat it immediately until it passes",
+          "Review each missed step against its lesson, then re-run",
+          "Ask for the answer key",
+          "Skip to the demonstration"
+        ],
+        "answerIndex": 1,
+        "rationale": "Review-then-rerun converts errors into instruction.",
+        "type": "recall"
+      }
+    ]
+  },
+  "simulation": {
+    "simulator": "scenario-sim",
+    "simId": "drug-test-collection-lab"
+  }
+}

@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m4-checkpoint",
+  "moduleSlug": "dtc-ccf-chain-of-custody",
+  "title": "Checkpoint: The CCF and the Custody Chain",
+  "type": "checkpoint",
+  "durationMinutes": 45,
+  "hourCategory": "The Federal Custody and Control Form",
+  "objectives": [
+    "Confirm command of CCF completion, correction, sealing, shipment, and retention",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Statement of fact",
+      "definition": "A signed, dated written explanation used to correct or clarify a CCF entry after the fact."
+    },
+    {
+      "term": "Fatal flaw (form)",
+      "definition": "A CCF/specimen defect that cannot be corrected and cancels the test \u2014 classically, mismatched specimen ID numbers."
+    },
+    {
+      "term": "Accessioning",
+      "definition": "The laboratory's receipt inspection where form and seal defects surface."
+    },
+    {
+      "term": "Copy distribution",
+      "definition": "Copy 1 laboratory, Copy 2 MRO, Copy 3 collector, Copy 4 employer, Copy 5 donor."
+    },
+    {
+      "term": "Contemporaneous record",
+      "definition": "A record made at the time of the event \u2014 the quality that makes the CCF legally weighty."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: The CCF and the Custody Chain</h2><p>Ten questions on the form and the chain it proves. The essentials: Steps 1, 2, 3, and 5 and who completes each; corrections by line-through, initial, and date; the seal-to-form match check before shipment; sealing and initialing only in the donor's presence; Copy 1 in the bag's pouch, Copy 2 to the MRO within 24 hours, Copy 3 in your file for at least a year. Answer as the record-keeper you are training to be \u2014 the standard is not 'close enough for a form,' it is 'defensible in a hearing.'</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Step 2 of the CCF records\u2026",
+        "choices": [
+          "The laboratory's findings",
+          "Identity verification, specimen ID, temperature, and collection details \u2014 facts the collector observed",
+          "The donor's medical history",
+          "Payment information"
+        ],
+        "answerIndex": 1,
+        "rationale": "Step 2 is the collector's own observed facts.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The single most common fatal flaw is\u2026",
+        "choices": [
+          "Messy handwriting",
+          "Specimen ID numbers on the CCF that do not match the bottle seals",
+          "A missing middle initial",
+          "Using blue ink"
+        ],
+        "answerIndex": 1,
+        "rationale": "The ID match is the classic fatal flaw \u2014 check it before shipment every time.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Copy 4 of the CCF goes to\u2026",
+        "choices": [
+          "The donor",
+          "The employer",
+          "The MRO",
+          "The laboratory"
+        ],
+        "answerIndex": 1,
+        "rationale": "Copy 4 is the employer's copy.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A correction on the CCF must\u2026",
+        "choices": [
+          "Remove all trace of the error",
+          "Leave the original entry readable: line-through, initial, date",
+          "Be made by the donor",
+          "Be approved by the laboratory first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Corrections preserve the record; they never erase it.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The remarks line is the proper place for\u2026",
+        "choices": [
+          "Your opinion of the donor",
+          "Factual notes: shy-bladder times and fluids, refusals to sign, unusual events",
+          "The expected result",
+          "Personal reminders"
+        ],
+        "answerIndex": 1,
+        "rationale": "Remarks carry facts, not opinions.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor refuses to initial the seals. The collection\u2026",
+        "choices": [
+          "Is cancelled",
+          "Stands \u2014 note the refusal in remarks and proceed",
+          "Must be recollected",
+          "Ships without seals"
+        ],
+        "answerIndex": 1,
+        "rationale": "Refusal to initial does not cancel a collection; document and proceed.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Specimens ship\u2026",
+        "choices": [
+          "Whenever the box is full",
+          "As soon as practicable, through a provable custody chain",
+          "Only on Fridays",
+          "After results are known"
+        ],
+        "answerIndex": 1,
+        "rationale": "Prompt shipment through documented custody.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The donor's Step 5 signature happens\u2026",
+        "choices": [
+          "Before the collection, at check-in",
+          "After the collection, as part of completing the form with the collector",
+          "At the laboratory",
+          "Only for positive tests"
+        ],
+        "answerIndex": 1,
+        "rationale": "Step 5 follows the collection.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your Copy 3 file must be stored\u2026",
+        "choices": [
+          "In your car",
+          "Confidentially \u2014 it names a donor and a test reason",
+          "Posted for auditors",
+          "With the specimens"
+        ],
+        "answerIndex": 1,
+        "rationale": "CCFs are confidential records.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The laboratory's accessioning inspection is where\u2026",
+        "choices": [
+          "Results are verified",
+          "Seal and form defects are first detected \u2014 including fatal flaws",
+          "The MRO interviews the donor",
+          "Bottle B is tested"
+        ],
+        "answerIndex": 1,
+        "rationale": "Accessioning catches custody defects at receipt.",
+        "type": "recall"
+      }
+    ]
+  }
+}

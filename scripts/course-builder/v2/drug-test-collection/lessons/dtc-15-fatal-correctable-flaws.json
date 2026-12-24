@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-15-fatal-correctable-flaws",
+  "moduleSlug": "dtc-flaws-integrity",
+  "title": "Fatal Flaws, Correctable Flaws, and the Second Collection",
+  "type": "lesson",
+  "durationMinutes": 75,
+  "hourCategory": "Specimen Integrity, Fatal Flaws, and Correctable Flaws",
+  "objectives": [
+    "Classify collection defects as fatal flaws (test cancelled) or correctable flaws (fixable with documentation)",
+    "Correct a correctable flaw properly: statement of fact, memorandum for the record, retraining where required",
+    "State when a flaw requires a second collection and how error correction training is triggered (40.33)"
+  ],
+  "keyTerms": [
+    {
+      "term": "Fatal flaw",
+      "definition": "A defect that cannot be corrected and cancels the test: classically, the specimen ID on the CCF does not match the bottle seals, the CCF is missing, or a seal is broken/tampered on receipt."
+    },
+    {
+      "term": "Correctable flaw",
+      "definition": "A defect fixable by documentation: for example, the collector's missing signature or an unchecked temperature box, corrected by a signed statement of fact."
+    },
+    {
+      "term": "Statement of fact",
+      "definition": "The collector's signed, dated written account used to correct a correctable flaw, sent to the laboratory/MRO as directed."
+    },
+    {
+      "term": "Memorandum for the record",
+      "definition": "A written explanation attached to the record clarifying an event or correction."
+    },
+    {
+      "term": "Error correction training (40.33(f))",
+      "definition": "Retraining a collector must complete within 30 days after an error that cancels a test, including three consecutive error-free mock collections."
+    }
+  ],
+  "contentHtml": "<h2>Fatal Flaws, Correctable Flaws, and the Second Collection</h2><p>Every collector eventually makes a paperwork error. The program's question is never whether you are flawless; it is whether you know which flaws kill a test, which can be repaired, and what repair actually requires. Collectors who hide errors convert correctable flaws into fatal ones. Collectors who report them promptly usually save the test.</p><h3>Fatal flaws \u2014 the test is cancelled</h3><p>A fatal flaw is a defect in the identity or integrity of the specimen that no document can cure:</p><ol><li><strong>Specimen ID mismatch.</strong> The number on the CCF does not match the numbers on the bottle seals. The specimen can no longer be proven to be the one the form describes.</li><li><strong>No CCF.</strong> A specimen arrives at the laboratory without its custody form \u2014 an anonymous bottle of urine with no legal existence.</li><li><strong>Broken or tampered seal on receipt.</strong> The seal that proves the bottle was never opened is broken or shows a different number \u2014 custody cannot be proven across the gap.</li><li><strong>Specimen leakage or insufficient volume in Bottle A on receipt</strong> in the circumstances Part 40 names, where the laboratory cannot test what it cannot account for.</li></ol><p>When a fatal flaw is discovered, the laboratory/MRO process cancels the test. If the flaw is yours, two duties follow: cooperate completely with the correction process, and complete <strong>error correction training within 30 days</strong> under 40.33 \u2014 including three consecutive error-free mock collections \u2014 before the lesson of the error is considered learned. Whether a second, new collection is required is the employer's/MRO's call on the cancelled result, not yours.</p><h3>Correctable flaws \u2014 the test can be saved</h3><p>A correctable flaw is a documentation defect where the specimen's identity and integrity are not in doubt:</p><ol><li><strong>Collector's printed name or signature missing on the CCF.</strong> Corrected by your signed statement of fact attesting you performed the collection.</li><li><strong>Temperature box not marked,</strong> where you can truthfully attest the check was performed and its result. (If you did not perform it, no statement can fix that \u2014 honesty about which case you are in is the whole game.)</li><li><strong>Clerical errors</strong> \u2014 a transposed digit caught and explained, a wrong date line \u2014 corrected by line-through with initials and date on the form where possible, or by memorandum where the form has already moved.</li></ol><h3>The working rules</h3><p>Report your own error the moment you find it \u2014 to the DER and, as directed, the laboratory/MRO \u2014 with the facts and your proposed correction. Never backdate, never quietly rewrite a form, never ask a donor to return and 'fix' a signature days later: each of those converts a correctable flaw into a credibility failure that no statement of fact can repair. The collectors who survive errors are the ones whose corrections are as well documented as their collections.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Which is a FATAL flaw?",
+        "choices": [
+          "Collector forgot to sign the CCF",
+          "Specimen ID on the CCF does not match the bottle seals",
+          "Temperature box left unmarked though the check was done",
+          "A transposed digit in the employer phone number, explained by memorandum"
+        ],
+        "answerIndex": 1,
+        "rationale": "Identity/integrity defects are fatal; documentation defects with intact identity are correctable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You realize at shipment that you never signed the CCF. The specimen's identity is certain. You\u2026",
+        "choices": [
+          "Forge the timeline by backdating a signature",
+          "Sign and provide a signed statement of fact as directed \u2014 a correctable flaw, corrected transparently",
+          "Discard the specimen",
+          "Ask the donor to return tomorrow to redo everything"
+        ],
+        "answerIndex": 1,
+        "rationale": "Missing collector signature is the textbook correctable flaw; the correction is documented, never disguised.",
+        "type": "recall"
+      },
+      {
+        "prompt": "After your error cancels a test, 40.33 requires\u2026",
+        "choices": [
+          "Nothing further",
+          "Error correction training within 30 days, including three consecutive error-free mock collections",
+          "A written apology only",
+          "Permanent decertification"
+        ],
+        "answerIndex": 1,
+        "rationale": "Error correction training within 30 days with three error-free mocks (40.33(f), per this program's syllabus).",
+        "type": "recall"
+      },
+      {
+        "prompt": "A seal arrives at the laboratory broken. The test\u2026",
+        "choices": [
+          "Proceeds if the donor is trusted",
+          "Is cancelled \u2014 custody across the gap cannot be proven",
+          "Is corrected by the courier's statement",
+          "Is retested from Bottle B automatically"
+        ],
+        "answerIndex": 1,
+        "rationale": "A broken seal is a fatal flaw: the chain cannot be proven.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You catch your own error two hours after shipment. Best action:",
+        "choices": [
+          "Hope the lab misses it",
+          "Report it immediately to the DER and as directed to the lab/MRO, with facts and proposed correction",
+          "Call the donor to keep it quiet",
+          "Rewrite your Copy 3 to match what should have happened"
+        ],
+        "answerIndex": 1,
+        "rationale": "Prompt self-reporting is what keeps flaws correctable; concealment is what makes them fatal.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

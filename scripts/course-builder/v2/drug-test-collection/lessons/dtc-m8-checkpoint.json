@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m8-checkpoint",
+  "moduleSlug": "dtc-proficiency-lab",
+  "title": "Checkpoint: The Proficiency Laboratory",
+  "type": "checkpoint",
+  "durationMinutes": 45,
+  "hourCategory": "Mock Collections and Initial Proficiency Demonstration",
+  "objectives": [
+    "Confirm command of practice discipline, the five scenarios, and the attestation standard",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Readiness standard",
+      "definition": "Three consecutive clean practice collections across scripts before attempting the demonstration."
+    },
+    {
+      "term": "Error-free",
+      "definition": "No fatal flaw, no correctable flaw, no missed step."
+    },
+    {
+      "term": "Restart rule",
+      "definition": "An error in any mock restarts the consecutive count of five."
+    },
+    {
+      "term": "Monitor",
+      "definition": "The qualified observer who gives practice feedback and signs the attestation."
+    },
+    {
+      "term": "Qualification file",
+      "definition": "Certificate + attestation + currency records, kept producible."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: The Proficiency Laboratory</h2><p>Ten questions on the performance half of qualification: what practice is for, what the demonstration demands, and what the attestation means. The written checkpoint cannot qualify you \u2014 nothing written can \u2014 but it can verify that you understand the standard you are about to be measured against: five scenarios, consecutive, error-free, monitored, attested in writing. If any element of that sentence is fuzzy, the laboratory will be an expensive way to learn it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Practice collections differ from the proficiency demonstration in that\u2026",
+        "choices": [
+          "They use different rules",
+          "Errors in practice are tuition; errors in the demonstration restart the count",
+          "Practice is unmonitored",
+          "Practice skips paperwork"
+        ],
+        "answerIndex": 1,
+        "rationale": "Same standard, different stakes.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The insufficient-quantity mock tests\u2026",
+        "choices": [
+          "Speed",
+          "The shy-bladder procedure performed: discard rule, clock, fluids, documentation",
+          "Donor persuasion",
+          "Laboratory skills"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.193 performed live.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A correctable flaw during a mock \u2014 say, a seal dated wrong \u2014 is\u2026",
+        "choices": [
+          "Acceptable in mocks",
+          "An error; the count restarts, because the standard is error-free",
+          "Corrected by the monitor's note",
+          "Only serious on real donors"
+        ],
+        "answerIndex": 1,
+        "rationale": "Error-free admits no flaws, fatal or correctable.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The monitor's attestation must be\u2026",
+        "choices": [
+          "Verbal",
+          "Written and signed, recording the scenarios and that they were error-free",
+          "Filed with the state",
+          "Renewed monthly"
+        ],
+        "answerIndex": 1,
+        "rationale": "Written attestation, kept in the qualification file.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Playing the scripted donor in classmates' mocks\u2026",
+        "choices": [
+          "Is optional filler",
+          "Builds the donor-side understanding that improves your own collections",
+          "Counts as one of your five",
+          "Is discouraged"
+        ],
+        "answerIndex": 1,
+        "rationale": "The donor chair teaches; it does not count toward your set.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Narration during practice exists to\u2026",
+        "choices": [
+          "Entertain the monitor",
+          "Make reasoning audible so it can be corrected before the demonstration",
+          "Replace documentation",
+          "Slow you down deliberately"
+        ],
+        "answerIndex": 1,
+        "rationale": "Reasoning you can hear is reasoning you can fix.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The temperature-out-of-range mock requires\u2026",
+        "choices": [
+          "A shy-bladder wait first",
+          "Immediate direct-observation recollection with both specimens handled per rule",
+          "Discarding the first specimen",
+          "DER approval before acting"
+        ],
+        "answerIndex": 1,
+        "rationale": "Immediate observed recollection; both specimens ship.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Your qualification file, complete, contains\u2026",
+        "choices": [
+          "This course's quiz scores",
+          "Training certificate and the monitor's written attestation, kept producible",
+          "A photo ID copy",
+          "Employer references"
+        ],
+        "answerIndex": 1,
+        "rationale": "Certificate + attestation = the proof of qualification.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The readiness standard before attempting the demonstration is\u2026",
+        "choices": [
+          "One clean practice run",
+          "Three consecutive clean practice collections across different scripts without intervention",
+          "Finishing the workbook",
+          "A month of shadowing"
+        ],
+        "answerIndex": 1,
+        "rationale": "Three clean, varied, uninterrupted runs.",
+        "type": "recall"
+      },
+      {
+        "prompt": "If you fail to complete the five mocks error-free on the first attempt day, you\u2026",
+        "choices": [
+          "Are barred from collecting forever",
+          "Practice the failed steps and re-attempt; the standard does not lower, and neither does your eligibility to reach it",
+          "May collect under supervision meanwhile",
+          "Receive the attestation anyway if quizzes were strong"
+        ],
+        "answerIndex": 1,
+        "rationale": "Re-practice and re-attempt; no attestation without the performance.",
+        "type": "recall"
+      }
+    ]
+  }
+}

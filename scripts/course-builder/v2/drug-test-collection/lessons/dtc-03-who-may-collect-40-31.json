@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-03-who-may-collect-40-31",
+  "moduleSlug": "dtc-collector-qualification",
+  "title": "Who May Collect: 49 CFR 40.31 and the Collector's Authority",
+  "type": "lesson",
+  "durationMinutes": 50,
+  "hourCategory": "The Collector: Roles, Responsibilities, and Qualification",
+  "objectives": [
+    "State who may serve as a DOT urine collector under 40.31",
+    "Apply the rule that a collector may not be the donor's immediate supervisor unless no other collector is available",
+    "Explain why a collector may not collect for a close personal relation and what to do instead"
+  ],
+  "keyTerms": [
+    {
+      "term": "49 CFR 40.31",
+      "definition": "The Part 40 section stating who may act as a urine specimen collector and the limits on that role."
+    },
+    {
+      "term": "Immediate supervisor",
+      "definition": "The person who directly supervises the donor's work; generally barred from collecting that donor's specimen."
+    },
+    {
+      "term": "Qualified collector",
+      "definition": "A collector who has completed the 40.33 training requirements and proficiency demonstration and keeps the documentation."
+    },
+    {
+      "term": "Conflict of interest",
+      "definition": "A relationship or interest that could compromise \u2014 or appear to compromise \u2014 the neutrality of a collection."
+    },
+    {
+      "term": "Service agent",
+      "definition": "Collectors are service agents under Part 40 and are subject to its service-agent provisions, including public interest exclusions for serious noncompliance."
+    }
+  ],
+  "contentHtml": "<h2>Who May Collect: 49 CFR 40.31</h2><p>Not everyone in the building may run a DOT collection. Section 40.31 answers the threshold question \u2014 who may collect \u2014 before 40.33 answers how that person becomes qualified. Both gates matter: a collection performed by the wrong person is defective even if every later step is perfect.</p><h3>The rule</h3><ol><li><strong>You must be trained and qualified under 40.33</strong> \u2014 the subject of the next lesson \u2014 and able to prove it with documentation. 'I watched someone do it once' is not qualification.</li><li><strong>You may not be the donor's immediate supervisor.</strong> The person who directs the donor's daily work does not collect that donor's specimen. The single exception: when no other qualified collector is available, the collection may proceed \u2014 a narrow emergency valve, not a scheduling convenience, and the circumstance belongs in the record.</li><li><strong>You may not collect where a close personal relationship compromises neutrality.</strong> Part 40's concern is both actual bias and its appearance: a spouse, close family member, or intimate partner's specimen is collected by someone else. If no one else is available, escalate to the DER rather than improvising.</li><li><strong>You act as a service agent.</strong> Collectors are service agents under Part 40. That status carries obligations \u2014 follow the regulation, keep records, cooperate with DOT oversight \u2014 and consequences: service agents who seriously violate Part 40 can be excluded from the program entirely through a Public Interest Exclusion.</li></ol><h3>At the door</h3><p>These rules are applied in the first thirty seconds, before any kit is opened. Ask yourself three questions on every assignment: Am I qualified and current? Am I this donor's immediate supervisor? Is there a relationship that a reviewer would question? A 'yes' to either of the last two means you hand the collection to another qualified collector or call the DER. That handoff is not a failure \u2014 it is the rule working. The failure is the collection that proceeds anyway and surfaces months later, in a grievance or an audit, with your name on the CCF.</p><p>Notice the pattern that will repeat through this course: Part 40 protects the process from the appearance of compromise as carefully as from compromise itself, because a result that cannot be trusted cannot be used.</p><h3>A note on small sites</h3><p>Small operations feel these rules most: the two-person clinic where the owner supervises every driver she collects. Part 40 does not exempt small sites; it gives them the DER escalation and the documented unavailability exception, and expects both to be used honestly rather than routinely. If your site regularly has only one collector, that is a staffing problem to solve with scheduling and cross-training \u2014 not a standing exception to manufacture at the door.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Under 40.31, a collector generally may NOT collect the specimen of\u2026",
+        "choices": [
+          "A donor from another company",
+          "An employee the collector directly supervises",
+          "A donor who arrives late",
+          "A first-time donor"
+        ],
+        "answerIndex": 1,
+        "rationale": "The immediate supervisor may not collect a subordinate's specimen, except when no other qualified collector is available.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You are the only qualified collector on site and your own brother arrives as a donor. The correct move is to\u2026",
+        "choices": [
+          "Collect \u2014 family is not mentioned in your site procedure",
+          "Escalate to the DER for another collector or direction rather than collecting a close relation's specimen yourself",
+          "Collect but have a coworker watch",
+          "Ask the donor to come back next week"
+        ],
+        "answerIndex": 1,
+        "rationale": "Close personal relationships compromise neutrality; escalate to the DER instead of improvising.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The exception that lets an immediate supervisor collect is\u2026",
+        "choices": [
+          "Whenever the schedule is tight",
+          "When no other qualified collector is available",
+          "When the donor consents in writing",
+          "Never \u2014 there is no exception in any circumstance"
+        ],
+        "answerIndex": 1,
+        "rationale": "The exception is narrow: no other qualified collector available.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Collectors are what kind of actor under Part 40?",
+        "choices": [
+          "Independent observers",
+          "Service agents, subject to Part 40's service-agent provisions including Public Interest Exclusion",
+          "Employer representatives",
+          "Laboratory subcontractors only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Collectors are service agents; serious noncompliance can lead to exclusion from DOT testing work.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A collection performed flawlessly by a person who was never 40.33-qualified is\u2026",
+        "choices": [
+          "Valid \u2014 procedure is what matters",
+          "Defective \u2014 qualification is a threshold requirement, not a formality",
+          "Valid if the DER approves afterward",
+          "Valid for non-DOT tests converted later"
+        ],
+        "answerIndex": 1,
+        "rationale": "Qualification under 40.33 is a gate: the wrong collector makes the collection defective regardless of technique.",
+        "type": "recall"
+      }
+    ]
+  }
+}

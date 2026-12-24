@@ -1,0 +1,161 @@
+{
+  "slug": "dtc-m10-checkpoint",
+  "moduleSlug": "dtc-non-dot-collections",
+  "title": "Checkpoint: Non-DOT, Hair, and Oral Fluid Collections",
+  "type": "checkpoint",
+  "durationMinutes": 25,
+  "hourCategory": "Non-DOT Collections: Urine, Hair, and Oral Fluid",
+  "objectives": [
+    "Confirm command of the DOT/non-DOT separation and the hair and oral fluid methods",
+    "Answer from the rule, not from site habit, on scenarios drawn from this module",
+    "Identify any personal miss pattern in this module and name the lesson section that repairs it"
+  ],
+  "keyTerms": [
+    {
+      "term": "Non-federal CCF",
+      "definition": "The custody form for non-DOT tests; never used for a DOT test, and vice versa."
+    },
+    {
+      "term": "90-day window",
+      "definition": "Hair testing's approximate detection period for a standard scalp specimen."
+    },
+    {
+      "term": "24\u201348-hour window",
+      "definition": "Oral fluid's approximate detection period for most drugs."
+    },
+    {
+      "term": "40.35",
+      "definition": "DOT oral fluid collector qualification: training plus attested proficiency demonstration."
+    },
+    {
+      "term": "Separation rule",
+      "definition": "One donor, one test, one rulebook at a time; specimens and forms are never shared across test types."
+    }
+  ],
+  "contentHtml": "<h2>Checkpoint: Non-DOT, Hair, and Oral Fluid Collections</h2><p>Ten questions on the wider specimen world: what changes when the test is not federal, what hair remembers and misses, how oral fluid is collected and who may collect it for DOT. The spine never changes \u2014 identification, custody, documentation, qualification \u2014 and that is exactly the point of the checkpoint: to prove you can hold the spine steady while the specimen, the form, and the rulebook change around it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Using a federal CCF for an employer's non-DOT test is\u2026",
+        "choices": [
+          "Efficient",
+          "A defect \u2014 forms are specific to the test's governing rules in both directions",
+          "Required in Indiana",
+          "Harmless if initialed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Federal form, federal tests only.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Hair testing cannot detect\u2026",
+        "choices": [
+          "Use 60 days ago",
+          "Use in the most recent several days \u2014 its blind spot at the near end",
+          "Marijuana",
+          "Cocaine"
+        ],
+        "answerIndex": 1,
+        "rationale": "Hair's window opens days after use, not immediately.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Before oral fluid collection, the collector\u2026",
+        "choices": [
+          "Asks the donor to rinse with mouthwash",
+          "Inspects the donor's mouth for food, gum, or foreign material after the no-intake period",
+          "Takes the donor's temperature",
+          "Requires a urine specimen first"
+        ],
+        "answerIndex": 1,
+        "rationale": "Mouth check follows the no-intake period.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor present for a DOT urine test and a non-DOT hair test receives\u2026",
+        "choices": [
+          "One combined collection",
+          "Two separate collections under their separate rules and forms",
+          "Whichever is faster",
+          "A DOT test only \u2014 dual testing is prohibited"
+        ],
+        "answerIndex": 1,
+        "rationale": "Two tests, two collections, two custodies.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Oral fluid's split specimen comes from\u2026",
+        "choices": [
+          "Cutting the pad",
+          "A second device in the same event",
+          "A return visit",
+          "The laboratory divides it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Dual-device split.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Marijuana on a non-DOT panel is governed by\u2026",
+        "choices": [
+          "Part 40",
+          "Employer policy and state law, which vary",
+          "The laboratory",
+          "Federal mandate"
+        ],
+        "answerIndex": 1,
+        "rationale": "Non-DOT panels are policy/state creatures.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The oral fluid collector watches the collection because\u2026",
+        "choices": [
+          "Donors cannot be trusted generally",
+          "The method is observed by design \u2014 the specimen's integrity comes from witnessed self-collection",
+          "Regulation requires punishment",
+          "The device is fragile"
+        ],
+        "answerIndex": 1,
+        "rationale": "Observation is the method's integrity mechanism.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Body hair may be collected when\u2026",
+        "choices": [
+          "The donor prefers it",
+          "Head hair is unavailable, under the laboratory's protocol, with its different window documented",
+          "Never",
+          "The test is non-DOT only"
+        ],
+        "answerIndex": 1,
+        "rationale": "Laboratory protocol governs, window documented.",
+        "type": "recall"
+      },
+      {
+        "prompt": "40.35's structure mirrors 40.33 in requiring\u2026",
+        "choices": [
+          "Only online training",
+          "Qualification training plus a monitored, attested proficiency demonstration of error-free mocks",
+          "A medical license",
+          "Five years of urine experience"
+        ],
+        "answerIndex": 1,
+        "rationale": "Same architecture, new specimen.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The custody spine across all specimen types is\u2026",
+        "choices": [
+          "Optional for non-DOT",
+          "Identification, documentation, custody, qualification \u2014 unchanged",
+          "Replaced by the laboratory's system",
+          "Only a DOT concern"
+        ],
+        "answerIndex": 1,
+        "rationale": "The spine is the profession; specimens vary.",
+        "type": "recall"
+      }
+    ]
+  }
+}

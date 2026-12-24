@@ -217,7 +217,7 @@ async function main() {
       slug: course.newSlug,
       title: course.title,
       program_id: oldCourse.program_id,
-      status: 'published',
+      status: 'draft',
       is_active: true,
     })
     .select('id')
@@ -337,6 +337,24 @@ async function main() {
       .eq('id', lessonId);
     if (rErr) throw new Error(`Lesson resources update failed (${section.lessonSlug}): ${rErr.message}`);
   }
+
+  // ── Publish flip: draft → published, the platform's own flow ──────────
+  // enforce_course_publication_readiness (deferred) +
+  // enforce_course_content_before_publish require a course to become
+  // 'published' only AFTER its complete modules and lessons exist and
+  // are published — so the course was inserted as 'draft' above, the
+  // content attached, and only now flips to published.
+  const { error: pubErr } = await supabase
+    .from('courses')
+    .update({
+      status: 'published',
+      is_active: true,
+      published_at: new Date().toISOString(),
+      generation_status: 'completed',
+    })
+    .eq('id', newCourse.id);
+  if (pubErr) throw new Error(`Publish flip failed: ${pubErr.message}`);
+  console.log('  publish flip: course is now published + active (readiness guard passed)');
 
   // ── Step 6: snapshot the NEW course as its published v1 ─────────────────
   const { data: newV1, error: nvErr } = await supabase

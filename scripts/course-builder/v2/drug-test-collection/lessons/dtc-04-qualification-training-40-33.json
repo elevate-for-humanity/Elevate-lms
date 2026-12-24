@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-04-qualification-training-40-33",
+  "moduleSlug": "dtc-collector-qualification",
+  "title": "Becoming Qualified: 49 CFR 40.33 Training and the Paper Trail",
+  "type": "lesson",
+  "durationMinutes": 45,
+  "hourCategory": "The Collector: Roles, Responsibilities, and Qualification",
+  "objectives": [
+    "List the knowledge areas 40.33(b) requires in collector qualification training",
+    "Describe the proficiency demonstration of 40.33(c) and the monitor's written attestation",
+    "State the documentation a collector must be able to produce and for how long it matters"
+  ],
+  "keyTerms": [
+    {
+      "term": "Qualification training (40.33(b))",
+      "definition": "Instruction covering Part 40 collection procedures, the CCF, problem collections, privacy and integrity, fatal and correctable flaws, and staying current \u2014 the knowledge half of qualification."
+    },
+    {
+      "term": "Proficiency demonstration (40.33(c))",
+      "definition": "Five consecutive error-free mock collections, monitored, covering set scenarios \u2014 the performance half of qualification."
+    },
+    {
+      "term": "Monitor",
+      "definition": "The qualified person who observes the mock collections and attests in writing that they were error-free."
+    },
+    {
+      "term": "Error-free",
+      "definition": "A mock collection completed with no flaw that would be fatal or require correction in a real collection."
+    },
+    {
+      "term": "Training documentation",
+      "definition": "The records proving qualification training and proficiency demonstration, which the collector must keep and produce on request."
+    }
+  ],
+  "contentHtml": "<h2>Becoming Qualified: 49 CFR 40.33</h2><p>Section 40.33 has two halves, and a collector needs both. The first half is knowledge: qualification training. The second half is performance: the proficiency demonstration. This course is built to deliver the first half and to prepare you for the second, which happens in person, monitored, in Module 8's laboratory.</p><h3>Half one \u2014 qualification training, 40.33(b)</h3><p>Your training must cover: all steps of the collection procedures in Subpart E; completion of the Federal CCF; problem collections \u2014 shy bladder, refusals, tampering, and the flaws that cancel tests; specimen integrity and security; donor privacy; your responsibilities as a service agent; and the duty to stay current on Part 40 and agency changes. Read that list again: it is the table of contents of this course. Each module that follows maps to a required subject, which is why no module here is optional decoration.</p><h3>Half two \u2014 proficiency demonstration, 40.33(c)</h3><p>Knowledge is then proven in performance: <strong>five consecutive error-free mock collections</strong>, monitored by a qualified monitor, covering five set scenarios \u2014 two uneventful collections, one collection where the donor provides an insufficient quantity of urine, one where the specimen temperature is out of range, and one where the donor refuses to sign the CCF and initial the specimen bottle seal. Consecutive means what it says: an error restarts the count. The monitor attests in writing that the five were error-free. Until that attestation exists, you do not perform collector functions \u2014 this is the line the syllabus of this program is built around.</p><h3>The paper trail</h3><p>Qualification that cannot be proven does not exist. Keep your training certificate and the monitor's attestation; employers and DOT auditors may demand them, and 40.33 makes producing documentation part of the qualification itself. You will also keep them current: refresher training at least every five years, and error correction training if a flaw of yours ever cancels a real test (Module 11 covers both). Treat your qualification file the way you treat a CCF \u2014 complete, accurate, and producible on request.</p><p><strong>Honesty note.</strong> Passing this course's quizzes completes the knowledge half. It does not, by itself, make you a qualified collector \u2014 the monitored mocks do that, and your instructor's attestation is the document that proves it.</p><p>One more structural point: nothing in 40.33 requires your training to come from a particular vendor or school. Employers, C/TPAs, professional associations, and programs like this one all deliver it. What the rule requires is coverage of the subjects, a genuine proficiency demonstration, and documentation \u2014 which is why your file, not a brand name, is what an auditor will ask for.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The two halves of 40.33 qualification are\u2026",
+        "choices": [
+          "A written exam and a background check",
+          "Qualification training (knowledge) and the proficiency demonstration (five error-free mocks)",
+          "Classroom hours and employer sponsorship",
+          "A state license and DOT registration"
+        ],
+        "answerIndex": 1,
+        "rationale": "40.33(b) is knowledge training; 40.33(c) is the monitored proficiency demonstration.",
+        "type": "recall"
+      },
+      {
+        "prompt": "The five mock collections must be\u2026",
+        "choices": [
+          "Any five, in any order, self-reported",
+          "Consecutive and error-free, monitored, with a written attestation",
+          "Performed on real donors",
+          "Completed within one hour"
+        ],
+        "answerIndex": 1,
+        "rationale": "Five consecutive error-free mocks, monitored, attested in writing \u2014 an error restarts the count.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which is NOT one of the five required mock scenarios?",
+        "choices": [
+          "Two uneventful collections",
+          "Insufficient quantity of urine",
+          "Temperature out of range",
+          "A donor who arrives without any appointment"
+        ],
+        "answerIndex": 3,
+        "rationale": "The set scenarios are: two uneventful, one insufficient quantity, one temperature out of range, one refusal to sign/initial.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Who attests that the mock collections were error-free?",
+        "choices": [
+          "The student",
+          "The monitor, in writing",
+          "The DER, by phone",
+          "The laboratory"
+        ],
+        "answerIndex": 1,
+        "rationale": "The qualified monitor observes and attests in writing.",
+        "type": "recall"
+      },
+      {
+        "prompt": "You passed every quiz in an online collector course but never did monitored mocks. Under 40.33 you are\u2026",
+        "choices": [
+          "Fully qualified",
+          "Not yet qualified \u2014 the proficiency demonstration is still missing",
+          "Qualified for non-DOT only",
+          "Qualified if your employer waives it"
+        ],
+        "answerIndex": 1,
+        "rationale": "Quizzes complete the knowledge half only. No attested mocks, no qualification.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

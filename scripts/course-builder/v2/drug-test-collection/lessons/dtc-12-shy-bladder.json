@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-12-shy-bladder",
+  "moduleSlug": "dtc-problem-collections",
+  "title": "Shy Bladder: The 40.193 Procedure, Timed and Documented",
+  "type": "lesson",
+  "durationMinutes": 70,
+  "hourCategory": "Problem Collections: Shy Bladder, Refusals, and Direct Observation",
+  "objectives": [
+    "Execute the shy-bladder procedure: discard rule, three-hour clock, up to 40 ounces of fluid, supervision, documentation",
+    "State what happens at the three-hour mark and the medical-evaluation path that follows (40.193)",
+    "Distinguish 'cannot' from 'will not' and explain why the collector never decides which one occurred"
+  ],
+  "keyTerms": [
+    {
+      "term": "Shy bladder (40.193)",
+      "definition": "The procedure when a donor cannot provide 45 mL: up to 3 hours and up to 40 oz of fluids to try again, fully documented."
+    },
+    {
+      "term": "The clock",
+      "definition": "The three hours start at the first presentation of an insufficient specimen; start and end times are recorded on the CCF."
+    },
+    {
+      "term": "40 ounces",
+      "definition": "The maximum fluid the collector urges the donor to drink across the waiting period, offered at reasonable intervals and logged."
+    },
+    {
+      "term": "Discontinuation",
+      "definition": "At three hours without a sufficient specimen, the collector stops, documents, notifies the DER, and discards any partial specimens."
+    },
+    {
+      "term": "Medical evaluation",
+      "definition": "After a discontinued shy-bladder collection, the employer directs the donor to a physician evaluation within five business days; the MRO decides cancellation or refusal."
+    }
+  ],
+  "contentHtml": "<h2>Shy Bladder: The 40.193 Procedure</h2><p>Shy bladder is the most common problem collection you will run, and the one where kindness and rigor must coexist. The donor who cannot produce 45 mL may be nervous, dehydrated, or managing a genuine medical condition \u2014 or may be stalling. Part 40 does not ask you to decide which. It gives you a procedure, 40.193, that treats every donor identically and lets physicians and the MRO sort out the rest.</p><h3>The procedure, in order</h3><ol><li><strong>The first short specimen.</strong> The donor presents less than 45 mL. Check its temperature and inspect it (Module 5). If the temperature is in range and there are no tampering signs, <strong>discard the insufficient specimen in front of the donor</strong> and note the time. If the temperature is out of range or tampering is suspected, do not discard \u2014 that specimen follows the direct-observation path of the next lesson. And remember the absolute rule: partial specimens are <strong>never combined</strong> across voids.</li><li><strong>Start the clock and say it aloud.</strong> The three hours begin at that first insufficient presentation. Tell the donor plainly: you have up to three hours, you will be offered fluids, and the attempts and amounts will be documented. Write the start time in the CCF remarks.</li><li><strong>Fluids: up to 40 ounces, at reasonable intervals.</strong> Urge \u2014 do not force \u2014 drinking. Water is typical. Log each amount and time in the remarks. A donor may decline to drink; declining fluids is <em>not</em> a refusal, and you document it neutrally.</li><li><strong>Supervision during the wait.</strong> The donor remains at the site under supervision, without access to the general public or a chance to leave and return \u2014 a donor who walks out and comes back has broken the conditions that make the eventual specimen trustworthy. Further attempts happen when the donor is ready, each one temperature-checked and inspected, each one documented.</li><li><strong>Success or the three-hour mark.</strong> A sufficient single void ends the procedure \u2014 collect it normally. If three hours pass without one, discontinue: note the discontinuation and times on the CCF, discard any partial specimens, notify the DER, and excuse the donor. Your documentation is now the whole story.</li></ol><h3>What happens after you</h3><p>A discontinued shy-bladder collection is not a refusal and not a pass. The employer directs the donor to a medical evaluation by a physician within five business days; the physician's findings go to the MRO, who determines whether a legitimate medical explanation exists \u2014 cancelling the test \u2014 or whether the failure to provide stands as a refusal. Your remarks line is an exhibit in that determination. Write it like one: times, amounts, observations, no adjectives about the donor's attitude.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "The three-hour shy-bladder clock starts\u2026",
+        "choices": [
+          "When the donor arrives",
+          "At the first presentation of an insufficient specimen",
+          "After the first fluids are offered",
+          "When the DER is notified"
+        ],
+        "answerIndex": 1,
+        "rationale": "The clock starts at the first insufficient presentation (40.193).",
+        "type": "recall"
+      },
+      {
+        "prompt": "An in-range, untampered 25 mL specimen is\u2026",
+        "choices": [
+          "Kept and topped up later",
+          "Discarded in front of the donor as the shy-bladder procedure begins",
+          "Shipped as a partial",
+          "Poured into Bottle B"
+        ],
+        "answerIndex": 1,
+        "rationale": "Discard before the donor; combining voids is prohibited.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Maximum fluids across the waiting period: ",
+        "choices": [
+          "Unlimited water",
+          "Up to 40 ounces, offered at reasonable intervals and logged",
+          "8 ounces per hour exactly",
+          "None \u2014 fluids are prohibited"
+        ],
+        "answerIndex": 1,
+        "rationale": "Up to 40 oz total, urged not forced, every amount documented.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor declines all fluids during the wait. That is\u2026",
+        "choices": [
+          "A refusal to test",
+          "Not a refusal \u2014 documented neutrally while the clock runs",
+          "Grounds to end the procedure early",
+          "A tampering sign"
+        ],
+        "answerIndex": 1,
+        "rationale": "Declining fluids is expressly not a refusal.",
+        "type": "recall"
+      },
+      {
+        "prompt": "At three hours with no sufficient specimen, you\u2026",
+        "choices": [
+          "Extend two more hours if the donor is trying",
+          "Discontinue, document times on the CCF, discard partials, notify the DER \u2014 the medical-evaluation path follows",
+          "Record a refusal yourself",
+          "Send the donor home with a return appointment you set"
+        ],
+        "answerIndex": 1,
+        "rationale": "Discontinue and document; the employer directs a physician evaluation within five business days and the MRO decides.",
+        "type": "scenario"
+      }
+    ]
+  }
+}

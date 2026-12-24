@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-01-how-dot-testing-works",
+  "moduleSlug": "dtc-part-40-system",
+  "title": "How DOT Drug Testing Works: The People and the Pipeline",
+  "type": "lesson",
+  "durationMinutes": 70,
+  "hourCategory": "The DOT Drug Testing System and 49 CFR Part 40",
+  "objectives": [
+    "Name the five parties in a DOT drug test and state what each one is responsible for",
+    "Trace a specimen from the collection room to a verified result in the correct order",
+    "Explain why the collector is the only party who handles both the donor and the specimen"
+  ],
+  "keyTerms": [
+    {
+      "term": "Designated Employer Representative (DER)",
+      "definition": "The employer's named contact who receives test communications from the collector, laboratory, and MRO, and who can direct an employee to be tested."
+    },
+    {
+      "term": "Medical Review Officer (MRO)",
+      "definition": "A licensed physician who reviews laboratory results, verifies legitimate medical explanations, and reports the final result to the employer."
+    },
+    {
+      "term": "Safety-sensitive employee",
+      "definition": "A worker performing a function a DOT agency regulates \u2014 driving a CDL vehicle, flying, crewing a vessel, working a pipeline \u2014 who is subject to Part 40 testing."
+    },
+    {
+      "term": "Consortium/Third-Party Administrator (C/TPA)",
+      "definition": "A service agent that administers parts of an employer's testing program, such as random pools and record keeping."
+    },
+    {
+      "term": "Split specimen",
+      "definition": "The donor's urine divided into a primary bottle (A) tested first and a sealed split bottle (B) held for a possible second test at the donor's request."
+    }
+  ],
+  "contentHtml": "<h2>How DOT Drug Testing Works: The People and the Pipeline</h2><p>A DOT drug test is not one event. It is a chain of custody that runs through five pairs of hands, and every link in that chain exists because a result can end a career, ground an aircraft, or be challenged in front of a judge. Your link \u2014 the collection \u2014 is the only one where the specimen and the person are in the same room. If your link fails, no laboratory science downstream can repair it.</p><h3>The five parties</h3><ol><li><strong>The employer and its DER.</strong> The employer decides who is tested and why (pre-employment, random, post-accident, reasonable suspicion, return-to-duty, follow-up). The Designated Employer Representative is the named human the program runs through: the DER receives your calls, including the call that says a collection could not be completed.</li><li><strong>The collector \u2014 you.</strong> You verify identity, run the collection exactly as Part 40 Subpart E prescribes, complete the Federal Custody and Control Form (CCF), and send the specimen and paperwork on their separate paths.</li><li><strong>The laboratory.</strong> An HHS-certified laboratory tests Bottle A, reports results to the MRO, and keeps Bottle B sealed unless the donor asks for it to be tested.</li><li><strong>The MRO.</strong> A physician who interviews the donor about medications and medical explanations before verifying a result as positive, negative, or cancelled.</li><li><strong>The donor.</strong> The safety-sensitive employee whose specimen it is \u2014 and the person whose rights to privacy, dignity, and an accurate process your procedure protects.</li></ol><h3>The pipeline, in order</h3><p>The DER directs the employee to your site. You collect and seal the specimen in the donor's presence. Copy 1 of the CCF travels with the specimen to the laboratory; Copy 2 goes to the MRO within 24 hours; the laboratory result goes to the MRO, never to you and never directly to the employer. The MRO verifies and reports to the DER. Notice what is missing: you never learn the result. A collector who asks about results, hints at them, or comments on a specimen's likely outcome has stepped outside the role \u2014 your job ends at a defensible collection.</p><h3>Why the procedure is written the way it is</h3><p>Part 40 collections are built to survive challenge. Every odd detail \u2014 bluing agent in the toilet, a temperature strip read within four minutes, seals initialed by the donor \u2014 answers an attack someone has actually made on a real test: the specimen was switched, diluted, someone else's, mishandled. When a step in this course seems fussy, it is because a test somewhere died for the lack of it.</p><p><strong>Scope note.</strong> This lesson teaches the system, not a skill you can be signed off on from a screen. Knowledge of the pipeline is the foundation; your qualification also requires the supervised proficiency demonstration in Module 8 \u2014 five consecutive error-free mock collections, monitored and attested in writing, under 49 CFR 40.33(c).</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Who receives the laboratory's result first and verifies it before the employer is told?",
+        "choices": [
+          "The collector",
+          "The Medical Review Officer (MRO)",
+          "The DER",
+          "The C/TPA"
+        ],
+        "answerIndex": 1,
+        "rationale": "The laboratory reports to the MRO, who verifies the result and reports it to the employer's DER.",
+        "type": "recall"
+      },
+      {
+        "prompt": "A donor asks you, the collector, whether his specimen 'looked clean.' The correct response is to\u2026",
+        "choices": [
+          "Reassure him \u2014 collectors can tell by color",
+          "Tell him the laboratory result usually takes two days",
+          "Explain that collectors never receive or discuss results; the process ends for you at a correct collection",
+          "Call the DER and ask"
+        ],
+        "answerIndex": 2,
+        "rationale": "Collectors never learn results. Discussing or predicting an outcome is outside the collector's role.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "Copy 2 of the CCF goes to\u2026",
+        "choices": [
+          "The donor",
+          "The laboratory, with the specimen",
+          "The MRO, within 24 hours",
+          "The employer's file only"
+        ],
+        "answerIndex": 2,
+        "rationale": "Copy 1 travels with the specimen to the lab; Copy 2 goes to the MRO within 24 hours.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Which party decides that a test is a return-to-duty test and tells the collector it requires direct observation?",
+        "choices": [
+          "The laboratory",
+          "The employer/DER, communicated to the collector before the collection",
+          "The MRO, after the result",
+          "The donor"
+        ],
+        "answerIndex": 1,
+        "rationale": "The employer directs the test type; the collector must know before collecting because return-to-duty and follow-up tests are directly observed.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Why does Part 40 prescribe collection steps in such detail?",
+        "choices": [
+          "To make collections slower",
+          "So a result can survive legal and regulatory challenge \u2014 each step answers a real attack on a real test",
+          "Because laboratories require it for their equipment",
+          "To standardize billing"
+        ],
+        "answerIndex": 1,
+        "rationale": "The procedure is a chain of custody built to be defended; every step protects the result's integrity.",
+        "type": "recall"
+      }
+    ]
+  }
+}

@@ -1,0 +1,101 @@
+{
+  "slug": "dtc-23-privacy-records-refresher",
+  "moduleSlug": "dtc-staying-qualified",
+  "title": "Privacy, Records, Refresher, and Error Correction: Staying Qualified",
+  "type": "lesson",
+  "durationMinutes": 20,
+  "hourCategory": "Privacy, Professionalism, Records, and Staying Qualified",
+  "objectives": [
+    "Apply donor privacy and confidentiality duties to records, conversations, and the collection room",
+    "State the refresher-training cycle (five years) and the error-correction trigger and deadline",
+    "Close the course by assembling the professional file and the habits that keep it current"
+  ],
+  "keyTerms": [
+    {
+      "term": "Confidentiality (40.321)",
+      "definition": "Part 40's limits on releasing drug and alcohol test information \u2014 records are disclosed only as the regulation and the donor's consent permit."
+    },
+    {
+      "term": "Refresher training",
+      "definition": "Collector retraining required at least every five years to maintain qualification (40.33)."
+    },
+    {
+      "term": "Error correction training",
+      "definition": "Retraining within 30 days after a collector error cancels a test, including three consecutive error-free mocks (40.33)."
+    },
+    {
+      "term": "Professional file",
+      "definition": "The collector's own records: qualification certificate, attestation, refresher and correction records, practice log."
+    },
+    {
+      "term": "Need to know",
+      "definition": "The working privacy rule: test information goes only to those the regulation authorizes to receive it."
+    }
+  ],
+  "contentHtml": "<h2>Privacy, Records, Refresher, and Error Correction</h2><p>The last module is about the long tail of the work: what you owe donors after they leave, and what you owe your own qualification for as long as you practice. Both duties are unglamorous. Both are where careers in this field quietly end when they are neglected.</p><h3>Privacy and confidentiality</h3><p>A drug test is among the most sensitive transactions in working life. Part 40's confidentiality rule (40.321) limits disclosure of test information to what the regulation authorizes and what the donor consents to \u2014 and your conduct fills the spaces the rule cannot reach. The CCF on your desk names a person and a reason; it is never left face-up in a public area, never discussed in a hallway, never the subject of a story at home \u2014 not even an anonymized one, because collection sites are small worlds and details identify people. In the room, privacy is procedural: the donor's body unobserved except on the rule's terms, their belongings handled without commentary, their difficulties (a shy bladder, a refusal event) treated without audience or amusement. A donor who trusts the process returns for the next test without dread and tells coworkers the process was fair. That reputation is a program asset you personally manufacture, one collection at a time.</p><h3>Staying qualified</h3><p>Qualification is a lease, not a deed. <strong>Refresher training at least every five years</strong> returns you to the procedures and their changes \u2014 Part 40 has already changed materially once in this decade (oral fluid, 2023), and it will change again inside your first five years. <strong>Error correction training within 30 days</strong> follows any error of yours that cancels a test, with three consecutive error-free mocks \u2014 Module 7's consequence, now filed where it belongs: in your calendar discipline, not your memory. And staying current is continuous: when ODAPC issues guidance or your agency rules change, the qualified collector reads it before the next donor, not after the next audit.</p><h3>The file, closed and kept</h3><p>Assemble the professional file this course has been building: training certificate, monitor's attestation, practice log, this workbook, and \u2014 over time \u2014 refresher certificates and any error-correction records. Know where it is, keep a copy producible, and review it annually the way you walk the collection site: looking for what has expired, faded, or gone missing. You are, from the day of your attestation, a small regulated institution of one. Run yourself like it.</p>",
+  "quiz": {
+    "passingScore": 80,
+    "questions": [
+      {
+        "prompt": "Test information may be disclosed\u2026",
+        "choices": [
+          "Freely within the collection site",
+          "Only as Part 40 authorizes and the donor consents (40.321) \u2014 need-to-know governs",
+          "To any employer who asks",
+          "After a year has passed"
+        ],
+        "answerIndex": 1,
+        "rationale": "Confidentiality is a rule with named channels, not a courtesy.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Refresher training is due\u2026",
+        "choices": [
+          "Annually",
+          "At least every five years",
+          "Only after an error",
+          "Never, once qualified"
+        ],
+        "answerIndex": 1,
+        "rationale": "Five-year refresher cycle under 40.33.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Error correction training follows\u2026",
+        "choices": [
+          "Any donor complaint",
+          "An error by the collector that cancels a test \u2014 within 30 days, with three error-free mocks",
+          "A laboratory request",
+          "Five years of service"
+        ],
+        "answerIndex": 1,
+        "rationale": "The trigger is a cancelling error; the deadline is 30 days.",
+        "type": "recall"
+      },
+      {
+        "prompt": "Telling an 'anonymized' story about a donor's shy bladder at home is\u2026",
+        "choices": [
+          "Harmless",
+          "A confidentiality failure \u2014 small worlds identify people, and the duty covers the information, not just the name",
+          "Required debriefing",
+          "Fine after a year"
+        ],
+        "answerIndex": 1,
+        "rationale": "Details identify; the duty attaches to the information.",
+        "type": "scenario"
+      },
+      {
+        "prompt": "The professional file's purpose is to\u2026",
+        "choices": [
+          "Decorate a binder",
+          "Prove qualification and currency on demand, across a whole career",
+          "Replace refresher training",
+          "Satisfy the laboratory"
+        ],
+        "answerIndex": 1,
+        "rationale": "Producible proof, maintained like the site itself.",
+        "type": "recall"
+      }
+    ]
+  }
+}

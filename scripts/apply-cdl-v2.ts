@@ -274,9 +274,8 @@ async function main() {
       slug: course.newSlug,
       title: course.title,
       program_id: oldCourse.program_id,
-      status: 'published',
+      status: 'draft',
       is_active: true,
-      published_at: new Date().toISOString(),
     })
     .select('id')
     .single();
@@ -308,7 +307,7 @@ async function main() {
               simulation: resolveSimulation(lesson.simulation.simulator, lesson.simulation.simId),
             },
           }
-        : null;
+        : {}; // course_lessons.content_json is NOT NULL in the live schema
 
       const { data: lessonRow, error: lError } = await supabase
         .from('course_lessons')
@@ -372,6 +371,24 @@ async function main() {
     });
     if (sError) throw sError;
   }
+
+  // ── Publish flip: draft → published, the platform's own flow ──────────
+  // enforce_course_publication_readiness (deferred) +
+  // enforce_course_content_before_publish require a course to become
+  // 'published' only AFTER its complete modules and lessons exist and
+  // are published — so the course was inserted as 'draft' above, the
+  // content attached, and only now flips to published.
+  const { error: pubErr } = await supabase
+    .from('courses')
+    .update({
+      status: 'published',
+      is_active: true,
+      published_at: new Date().toISOString(),
+      generation_status: 'completed',
+    })
+    .eq('id', newCourse.id);
+  if (pubErr) throw new Error(`Publish flip failed: ${pubErr.message}`);
+  console.log('  publish flip: course is now published + active (readiness guard passed)');
 
   // ── Step 5: snapshot the NEW course as its published v1 ─────────────────
   const { data: newVersion, error: nvError } = await supabase

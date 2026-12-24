@@ -474,7 +474,8 @@ test('same production workflow is a dependency before guarded web release, with 
  assert.match(release,/schema:\n\s+needs: \[schema-admission\]/);
  assert.match(release,/uses: \.\/\.github\/workflows\/supabase-migrations.yml/);
  assert.match(release,/release:\n\s+needs: \[schema\]/);
- assert.match(release,/Require cleared release hold and exact-main CI before schema writes/);
+ assert.match(release,/Require cleared release hold and exact-main revision before schema writes/);
+ assert.doesNotMatch(release,/requireExactLmsCI/);
  assert.match(migration,/environment: production/);assert.match(migration,/actions: read/);
  assert.match(migration,/version: 3\.4\.0/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
  assert.match(migration,/test "\$MIGRATION_SCOPE" = 'reviewed-2912'/);

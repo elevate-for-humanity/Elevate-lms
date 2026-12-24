@@ -30,8 +30,8 @@ export const BUILDING_SERVICES_TECHNICIAN: ProgramSchema = {
   sector: 'skilled-trades',
   category: 'Building Services',
   programType: 'apprenticeship',
-  heroImage: '/images/programs/efh-building-tech-hero.jpg',
-  heroImageAlt: 'Building services technician maintaining a commercial building',
+  heroImage: '/images/pages/plumbing-pipes.webp',
+  heroImageAlt: 'Building services technician repairing commercial building plumbing pipework',
   deliveryMode: 'in-person',
   deliveredBy: 'Partner',
   // No fixed calendar term is approved for the competency-based standard.

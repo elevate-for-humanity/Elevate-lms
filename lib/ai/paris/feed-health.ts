@@ -146,10 +146,14 @@ export async function recordParisFeedHealth(
     .limit(1000);
   if (waitingError) throw new Error(`PARIS_FEED_WAITING_READ_FAILED: ${waitingError.message}`);
 
+  // paris_execution_runs carries (run_id, repair_id, claimed_at) — there
+  // is no created_at column (production schema read-back, Dec 24, 2026;
+  // the schema-drift gate caught the original read). The execution's
+  // timestamp IS its claim time.
   const { data: executions, error: executionError } = await db
     .from('paris_execution_runs')
-    .select('created_at')
-    .order('created_at', { ascending: false })
+    .select('claimed_at')
+    .order('claimed_at', { ascending: false })
     .limit(1);
   if (executionError) throw new Error(`PARIS_FEED_EXECUTION_READ_FAILED: ${executionError.message}`);
 
@@ -157,7 +161,7 @@ export async function recordParisFeedHealth(
     now,
     lastTickAt: policyRows?.[0]?.last_tick_at ?? null,
     waitingCount: (waiting ?? []).length,
-    lastExecutionAt: executions?.[0]?.created_at ?? null,
+    lastExecutionAt: executions?.[0]?.claimed_at ?? null,
   });
 
   // Self-correction: a stale tick re-fires the monitor workflow. The

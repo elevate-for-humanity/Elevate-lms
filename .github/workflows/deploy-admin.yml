@@ -24,7 +24,7 @@ permissions:
 jobs:
   ownership:
     if: vars.GOOGLE_RELEASE_HOLD == 'false' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, elevate-critical]
+    runs-on: ubuntu-24.04
     timeout-minutes: 6
     permissions:
       contents: read
@@ -46,7 +46,7 @@ jobs:
     needs: ownership
     name: Verify Admin release prerequisites before cloud work
     if: vars.GOOGLE_RELEASE_HOLD != 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, elevate-critical]
+    runs-on: ubuntu-24.04
     timeout-minutes: 40
     permissions:
       contents: read
@@ -88,7 +88,7 @@ jobs:
     outputs:
       digest: ${{ steps.upload.outputs.digest }}
     if: vars.GOOGLE_RELEASE_HOLD != 'true' && (github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main')
-    runs-on: [self-hosted, elevate-critical]
+    runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 120
     env:
@@ -187,7 +187,7 @@ jobs:
       queue: max
     name: Deploy and verify Admin on Google
     if: vars.GOOGLE_RELEASE_HOLD != 'true' && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: [self-hosted, elevate-critical]
+    runs-on: ubuntu-24.04
     environment: production
     timeout-minutes: 30
     env:
@@ -332,7 +332,7 @@ jobs:
     name: Confirm Admin release jobs completed
     needs: [build-admin, deploy-admin, acceptance, voicemail-acceptance, employer-acceptance]
     if: ${{ always() && github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main' }}
-    runs-on: [self-hosted, elevate-critical]
+    runs-on: ubuntu-24.04
     timeout-minutes: 2
     steps:
       - name: Require build, deployment and completed acceptance

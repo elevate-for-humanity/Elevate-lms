@@ -401,9 +401,42 @@ export async function prepareParisRepair(id:string,runId:number){
  const db=await requireAdminClient();
  const dispatched=await db.from('paris_code_repairs').select('*').eq('id',id).single();
  if(dispatched.error)throw dispatched.error;
- const snapshot=dispatched.data;
+ let snapshot=dispatched.data;
+ // Owner-directed dispatch admission: a signed run can arrive for a
+ // repair the monitor has not dispatched yet — the row is still
+ // 'queued', so it carries no execution lease and the claim below
+ // could never match. That is exactly how run 51683679479's prepare
+ // phase job died: PARIS_LEASE_REQUIRED, the row untouched, the run
+ // unrecorded. The verified live run above IS the dispatch evidence
+ // the monitor's claim normally precedes, so admit the row through
+ // the monitor's own guarded transition — the same dispatch values,
+ // transition guard and ledger CAS as the tick's claim — and let the
+ // normal claim bind this run. Attempt eligibility mirrors the
+ // tick: an ineligible or replay-forbidden row is refused with its
+ // classified reason and left queued for the tick's disposition.
+ let admitted=false;
+ if(snapshot.status==='queued'){
+  if(!canDispatchParisRepairAttempt(snapshot)){
+   const replayForbidden=snapshot.release_sha!=null||snapshot.verification?.reconciliation?.replay===false;
+   throw Error(replayForbidden?'PARIS_REPAIR_REPLAY_FORBIDDEN':'PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED');
+  }
+  const admissionAt=new Date().toISOString();
+  const admission=await db.from('paris_code_repairs').update({
+   ...repairDispatchValues(snapshot),
+   attempt_history:[...(snapshot.attempt_history??[]),{event:'owner-directed-dispatch-admitted',runId,at:admissionAt}],
+   transition_guard:executionGuard(snapshot),
+  }).eq('id',id).eq('status','queued').eq('ledger_revision',snapshot.ledger_revision)
+   .eq('attempt_count',snapshot.attempt_count).select('*').maybeSingle();
+  if(admission.error)throw admission.error;
+  if(!admission.data)throw Error('REPAIR_ALREADY_CLAIMED');
+  snapshot=admission.data;
+  admitted=true;
+ }
  requireLease(snapshot);
- if(!(Date.parse(run.created_at)>=Math.floor(Date.parse(snapshot.dispatched_at)/1000)*1000))throw Error('PARIS_STALE_RUN');
+ // An admission created in this call for this verified run has no
+ // earlier dispatch to be stale against; the stale-run check keeps
+ // guarding every pre-existing dispatch unchanged.
+ if(!admitted&&!(Date.parse(run.created_at)>=Math.floor(Date.parse(snapshot.dispatched_at)/1000)*1000))throw Error('PARIS_STALE_RUN');
  const {data:row,error}=await db.from('paris_code_repairs').update({
   transition_guard:{...executionGuard(snapshot,'worker'),claim:runId},status:'patching',workflow_run_id:runId,updated_at:new Date().toISOString()}).eq('id',id).eq('status','dispatched').is('workflow_run_id',null).eq('ledger_revision',snapshot.ledger_revision).select('*').maybeSingle();
  if(error)throw error;

@@ -10,3 +10,24 @@ test('only a dispatched repair is eligible for the signed workflow claim',()=>{
  assert.match(prepare,/REPAIR_WORKFLOW_AUTHORITY_REQUIRED/);
  assert.match(prepare,/REPAIR_ALREADY_CLAIMED/);
 });
+
+test('a queued repair is admitted only through the guarded dispatch transition',()=>{
+ const prepare=source.slice(source.indexOf('export async function prepareParisRepair('),source.indexOf('export async function publishParisRepair('));
+ // Admission is gated on the row still being queued and on the same
+ // attempt eligibility the monitor tick applies.
+ assert.match(prepare,/snapshot\.status==='queued'/);
+ assert.match(prepare,/canDispatchParisRepairAttempt\(snapshot\)/);
+ assert.match(prepare,/PARIS_REPAIR_ATTEMPT_BUDGET_EXHAUSTED/);
+ assert.match(prepare,/PARIS_REPAIR_REPLAY_FORBIDDEN/);
+ // It writes the monitor's own dispatch values and transition guard,
+ // fenced by the row's status, ledger revision and attempt count —
+ // the same CAS shape as the tick's claim — never a direct claim.
+ assert.match(prepare,/repairDispatchValues\(snapshot\)/);
+ assert.match(prepare,/transition_guard:executionGuard\(snapshot\)/);
+ assert.match(prepare,/\.eq\('status','queued'\)\.eq\('ledger_revision',snapshot\.ledger_revision\)/);
+ assert.match(prepare,/owner-directed-dispatch-admitted/);
+ // The stale-run check still guards pre-existing dispatches; only an
+ // admission created in this call for this verified run skips it.
+ assert.match(prepare,/if\(!admitted&&!\(Date\.parse\(run\.created_at\)/);
+ assert.match(prepare,/requireLease\(snapshot\)/);
+});

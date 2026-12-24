@@ -421,16 +421,30 @@ jobs:
               # The Admin route emits a bounded, allow-listed failure code.
               # Preserve the failed mutation without retrying an ambiguous POST.
               raw=error.read(1024)
-              try: code=json.loads(raw).get('errorCode','PARIS_REPAIR_PHASE_FAILED')
+              payload=None
+              try:
+                payload=json.loads(raw)
+                code=payload.get('errorCode','PARIS_REPAIR_PHASE_FAILED') if isinstance(payload,dict) else 'PARIS_REPAIR_PHASE_FAILED'
               # A non-JSON body came from the gateway/load balancer, not the
               # Admin route's classified failure; never conflate the two.
               except (ValueError,TypeError): code='PARIS_ADMIN_GATEWAY_NON_JSON'
               if not isinstance(code,str) or not re.fullmatch(r'[A-Z0-9_]{5,64}',code):
                 code='PARIS_REPAIR_PHASE_FAILED'
+              # A dispatch refusal carries the repair row's classified
+              # state (its lifecycle status and recorded error code, both
+              # shape-bounded by the route) so the run log names why the
+              # row cannot be driven — e.g. a blocked row awaiting manual
+              # review — instead of only the generic refusal code.
+              refusal=''
+              if isinstance(payload,dict):
+                repair_status=payload.get('repairStatus')
+                repair_error=payload.get('repairErrorCode')
+                if isinstance(repair_status,str) and re.fullmatch(r'[a-z_]{3,32}',repair_status): refusal+=' repair_status='+repair_status
+                if isinstance(repair_error,str) and re.fullmatch(r'[A-Z0-9_]{5,64}',repair_error): refusal+=' repair_error='+repair_error
               if error.code == 503 and code in ('PARIS_INFERENCE_TEMPORARILY_UNAVAILABLE','PARIS_REPAIR_TURN_EXCEEDS_TIME_BUDGET'):
                 print('PARIS_PREPARE_DEFERRED HTTP 503 '+code+'; checkpoint preserved, waiting before retry',flush=True)
                 return 'PARIS_PREPARE_DEFERRED'
-              print('PARIS_PREPARE_REJECTED HTTP '+str(error.code)+' '+code,flush=True)
+              print('PARIS_PREPARE_REJECTED HTTP '+str(error.code)+' '+code+refusal,flush=True)
               raise
           result=None
           while time.monotonic()<deadline:
@@ -625,10 +639,27 @@ jobs:
           REPAIR_ID: ${{ inputs.repair_id }}
         run: |
           python3 - <<'PY'
-          import os,json,urllib.request
+          import os,json,urllib.request,urllib.error
           data=json.dumps({'phase':'publish','repairId':os.environ['REPAIR_ID'],'runId':int(os.environ['GITHUB_RUN_ID'])}).encode()
           req=urllib.request.Request(os.environ['PARIS_ADMIN_ORIGIN'].rstrip('/')+'/api/cron/paris-code-repair',data=data,headers={'Authorization':'Bearer '+os.environ['PARIS_ID_TOKEN'],'X-Paris-GitHub-Token':os.environ['GH_TOKEN'],'Content-Type':'application/json'})
-          result=json.load(urllib.request.urlopen(req,timeout=int(os.environ['PARIS_TICK_TIMEOUT_SECONDS'])))
+          try:
+            result=json.load(urllib.request.urlopen(req,timeout=int(os.environ['PARIS_TICK_TIMEOUT_SECONDS'])))
+          except urllib.error.HTTPError as error:
+            # Surface the route's bounded, allow-listed failure code (and a
+            # dispatch refusal's classified repair state) in the run log
+            # instead of dying on a bare traceback.
+            raw=error.read(1024)
+            payload=None
+            try:
+              payload=json.loads(raw)
+              code=payload.get('errorCode','PARIS_REPAIR_PHASE_FAILED') if isinstance(payload,dict) else 'PARIS_REPAIR_PHASE_FAILED'
+            except (ValueError,TypeError): code='PARIS_ADMIN_GATEWAY_NON_JSON'
+            refusal=''
+            if isinstance(payload,dict):
+              if isinstance(payload.get('repairStatus'),str): refusal+=' repair_status='+payload['repairStatus']
+              if isinstance(payload.get('repairErrorCode'),str): refusal+=' repair_error='+payload['repairErrorCode']
+            print('PARIS_PUBLISH_REJECTED HTTP '+str(error.code)+' '+str(code)+refusal,flush=True)
+            raise SystemExit(1)
           print(json.dumps({'status':result.get('status'),'sha':result.get('sha'),'verifiedLive':False}))
           PY
   report:

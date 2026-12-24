@@ -94,6 +94,23 @@ export async function getParisRepairPhaseJob({
   return data ?? null;
 }
 
+/** The repair row's dispatch state, read for the entry route's refusal
+ * check: status, the run the row is bound to, and its recorded error
+ * code. Null when the repair does not exist. */
+export async function getParisRepairDispatchState({
+  repairId,
+  db,
+}: {
+  repairId: string;
+  db?: Db;
+}): Promise<{ status: string; workflow_run_id: number | null; error_code: string | null } | null> {
+  const client = db ?? await requireAdminClient();
+  const { data, error } = await client.from('paris_code_repairs')
+    .select('status,workflow_run_id,error_code').eq('id', repairId).maybeSingle();
+  if (error) throw error;
+  return data ?? null;
+}
+
 export async function claimParisRepairPhaseJob({
   workerId,
   now = Date.now(),
@@ -279,6 +296,7 @@ export async function runParisRepairPhaseJob({
   now = Date.now(),
   leaseMs = REPAIR_PHASE_LEASE_MS,
   repairId,
+  runId,
   db,
   handlers,
 }: {
@@ -286,6 +304,7 @@ export async function runParisRepairPhaseJob({
   now?: number | Date;
   leaseMs?: number;
   repairId?: string;
+  runId?: number | null;
   db?: Db;
   handlers?: Partial<Record<RepairPhase, Handler>>;
 }): Promise<any> {
@@ -293,8 +312,17 @@ export async function runParisRepairPhaseJob({
   const job = await claimParisRepairPhaseJob({ workerId, now, leaseMs, repairId, db: client });
   if (!job) {
     if (repairId) {
-      const latest = await client.from('paris_repair_phase_jobs')
-        .select('*').eq('repair_id', repairId)
+      // A run-scoped caller (the signed workflow driving its own repair)
+      // is only ever answered by a phase job of its own run. A terminal
+      // job left behind by an earlier run is that run's outcome, not
+      // this one's: reporting it here killed a fresh owner dispatch in
+      // about a second on the previous run's stale failure, before its
+      // own phase job was ever enqueued (run 51681851186, 2026-12-24).
+      // Unscoped callers (the monitor tick) keep the repair-wide read.
+      let latestQuery = client.from('paris_repair_phase_jobs')
+        .select('*').eq('repair_id', repairId);
+      if (runId != null) latestQuery = latestQuery.eq('run_id', runId);
+      const latest = await latestQuery
         .order('created_at', { ascending: false }).limit(1).maybeSingle();
       if (latest.error) throw latest.error;
       if (latest.data?.status === 'completed') {

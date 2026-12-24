@@ -127,3 +127,8 @@ test('a zero-write planner completion is attributed to its named code, with or w
   assert.deepEqual(classifyParisPhaseError(new Error('PARIS_PATCH_FAILED: PARIS_PLANNER_COMPLETED_WITHOUT_CHANGE_EXTRA')),
     {errorCode:'PARIS_REPAIR_PHASE_FAILED',status:502});
 });
+
+test('the signed-run authority refusal is a classified 403, not a 502',()=>{
+  assert.deepEqual(classifyParisPhaseError(new Error('REPAIR_WORKFLOW_AUTHORITY_REQUIRED')),
+    {errorCode:'REPAIR_WORKFLOW_AUTHORITY_REQUIRED',status:403});
+});

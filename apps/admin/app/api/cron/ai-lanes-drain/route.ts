@@ -7,6 +7,8 @@ import {
   drainLaneQueue,
 } from '@/lib/ai/lizzy/engine';
 import { applyLizzyRecovery } from '@/lib/ai/lizzy/recovery';
+import { recordLizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
+import { produceZoraComplianceTasks } from '@/lib/ai/zora-producer';
 import { checkZoraSecret } from '@/lib/ai/zora-alarm';
 
 export const runtime = 'nodejs';
@@ -14,14 +16,21 @@ export const maxDuration = 300;
 export const dynamic = 'force-dynamic';
 
 /**
- * AI lanes drain — every 5 minutes via cron-scheduler queue-processors.
- * Before this, LIZZY drained 10/day inside the daily autopilot and
- * ELLIE/ZORA ai_tasks had no consumer at all. Now each lane drains up
- * to 10/tick (~2,880/day ceiling per lane) executing as itself:
- * ELLIE=learner/course support, LIZZY=operations, ZORA=scoped compliance actions.
+ * AI lanes drain — every 5 minutes via cron-scheduler queue-processors
+ * (the registration is in .github/workflows/cron-scheduler.yml; the
+ * Dec 14–23 gap was this route existing with NO scheduler calling
+ * it). Before this, LIZZY drained 10/day inside the daily autopilot
+ * and ELLIE/ZORA ai_tasks had no consumer at all. Now each lane
+ * drains executing as itself: ELLIE=learner/course support,
+ * LIZZY=operations (25/tick, so the 13-row pre-Dec 14 backlog clears
+ * in one sweep), ZORA=scoped compliance actions (10/tick).
  * PARIS queued work stays with the gated repair lane.
+ * ZORA's producer runs first in the same tick, so compliance work
+ * created from real platform sources is consumed by the drain below
+ * it — producer -> drain -> verdict in the compliance ledger.
  * LIZZY recovery disposition runs in the 08:00 UTC window (or
- * ?recovery=1). ZORA secret absence alarms here every tick.
+ * ?recovery=1). ZORA secret absence alarms here every tick. LIZZY's
+ * feed heartbeat + staleness verdict is recorded every tick.
  */
 async function handle(request: NextRequest) {
   const cronSecret = process.env.CRON_SECRET;
@@ -31,9 +40,19 @@ async function handle(request: NextRequest) {
   const db = await requireAdminClient();
   if (!db) return NextResponse.json({ error: 'Database unavailable' }, { status: 503 });
   try {
+    let zoraProducer: unknown = null;
+    try {
+      zoraProducer = await produceZoraComplianceTasks(db);
+    } catch (error) {
+      // A producer failure must not strand the lanes; it is reported
+      // in the response and the next tick retries the scan.
+      logger.error('[ai-lanes-drain] ZORA producer failed', error);
+      zoraProducer = { error: error instanceof Error ? error.message : 'zora_producer_failed' };
+    }
     const lanes: Record<string, unknown> = {};
     for (const agent of AI_LANE_AGENTS) {
-      const summary = await drainLaneQueue(createSupabaseLaneStore(db, agent), {}, 10, agent);
+      const limit = agent === 'LIZZY' ? 25 : 10;
+      const summary = await drainLaneQueue(createSupabaseLaneStore(db, agent), {}, limit, agent);
       lanes[agent] = {
         claimed: summary.claimed,
         completed: summary.completed,
@@ -51,7 +70,11 @@ async function handle(request: NextRequest) {
       ? await applyLizzyRecovery(createSupabaseLaneStore(db, 'LIZZY'), { now })
       : null;
     const zora = await checkZoraSecret(db as never, now);
-    return NextResponse.json({ success: true, lanes, recovery, zora });
+    const feed = await recordLizzyFeedHealth(db, now).catch((error) => {
+      logger.error('[ai-lanes-drain] LIZZY feed health recording failed', error);
+      return null;
+    });
+    return NextResponse.json({ success: true, lanes, zoraProducer, recovery, zora, feed });
   } catch (error) {
     logger.error('[ai-lanes-drain] failed', error);
     return NextResponse.json({ error: 'AI lanes drain failed' }, { status: 500 });

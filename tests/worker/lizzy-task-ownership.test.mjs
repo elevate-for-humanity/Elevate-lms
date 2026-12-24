@@ -9,7 +9,9 @@ const { drainLizzyQueue, executeLizzyTask, createSupabaseLizzyStore } =
   new Function('getAITool', 'planAIToolFromCommand', 'canAgentUseTool', engine + '\nreturn { drainLizzyQueue, executeLizzyTask, createSupabaseLizzyStore };')(
     name => ({ name, allowedAgents: ['LIZZY'], approvalRequired: false }),
     (_command, context) => context.toolName ? { name: context.toolName } : null,
-    (tool, agent) => tool.allowedAgents.includes(agent),
+    // Mirror the registry rule for the fixture tools above (no classification,
+    // so only the allowedAgents check applies).
+    (tool, agent) => Array.isArray(tool?.allowedAgents) && tool.allowedAgents.includes(agent),
   );
 
 function task(extra = {}) {

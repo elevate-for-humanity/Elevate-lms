@@ -2,8 +2,8 @@ name: Deploy Admin
 run-name: "Execute Admin release · ${{ github.sha }}"
 
 on:
-  # The reviewed web release controller dispatches after exact-main CI
-  # and schema verification. Do not race it with a push-triggered request.
+  # The reviewed web release controller dispatches after schema
+  # verification. Do not race it with a push-triggered request.
   workflow_call:
     inputs:
       requested_sha:
@@ -58,7 +58,7 @@ jobs:
       - uses: actions/setup-node@v6
         with:
           node-version: '22'
-      - name: Require green exact-main CI and the reviewed schema receipt
+      - name: Require the reviewed schema receipt for this exact commit
         env:
           GH_TOKEN: ${{ github.token }}
           REQUESTED_SHA: ${{ inputs.requested_sha }}
@@ -69,13 +69,12 @@ jobs:
             exit 1
           fi
           node --input-type=module -e '
-            import { requireExactLmsCI } from "./scripts/gcp/require-exact-lms-ci.mjs";
             import { waitForReviewedSchemaRelease } from "./scripts/gcp/require-reviewed-schema-release.mjs";
-            const ci = await requireExactLmsCI(process.env, { attempts: 90, intervalMs: 10000 });
+            const sha = process.env.REQUESTED_SHA || process.env.GITHUB_SHA;
             const schema = await waitForReviewedSchemaRelease(
-              { sha: ci.sha, token: process.env.GH_TOKEN }, { attempts: 60, intervalMs: 15000 }
+              { sha, token: process.env.GH_TOKEN }, { attempts: 60, intervalMs: 15000 }
             );
-            console.log(JSON.stringify({ ci, schema }));
+            console.log(JSON.stringify({ sha, schema }));
           '
 
   build-admin:

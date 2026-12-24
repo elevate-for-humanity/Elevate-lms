@@ -1,12 +1,14 @@
 import {pathToFileURL} from 'node:url';
 import {readApprovedReleaseClaim} from './claim-approved-release.mjs';
-import {requireExactLmsCI} from './require-exact-lms-ci.mjs';
 import {requireReviewedSchemaRelease} from './require-reviewed-schema-release.mjs';
 const repository='elevate-for-humanity/Elevate-lms';
 const workflows=Object.freeze({admin:'deploy-admin.yml',lms:'deploy-google-lms-trigger.yml',
  marketing:'deploy-google-marketing-trigger.yml',store:'deploy-google-store-runtime.yml'});
+// Owner order (Elizabeth Greene, Dec 23, 2026): releases no longer require
+// exact-commit CI success. verifyCI stays an injectable seam for tests.
+const noCIRequired = async () => {};
 export async function requireApprovedWebChild(env,{request=fetch,read=readApprovedReleaseClaim,
- verifyCI=requireExactLmsCI,verifySchema=requireReviewedSchemaRelease}={}){
+ verifyCI=noCIRequired,verifySchema=requireReviewedSchemaRelease}={}){
  const {GITHUB_SHA:sha,GH_TOKEN:token,REQUESTED_CONTROLLER_ID:parentId,GITHUB_RUN_ID:runId,RELEASE_COMPONENT:component}=env;
  if(env.GITHUB_REPOSITORY!==repository||env.GITHUB_REF!=='refs/heads/main'||env.GITHUB_EVENT_NAME!=='workflow_dispatch'||
   !Object.hasOwn(workflows,component)||env.GITHUB_WORKFLOW_REF!==`${repository}/.github/workflows/release-approved-google-web.yml@refs/heads/main`||

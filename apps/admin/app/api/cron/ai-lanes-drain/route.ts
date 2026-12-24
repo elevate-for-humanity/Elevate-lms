@@ -10,6 +10,7 @@ import { applyLizzyRecovery } from '@/lib/ai/lizzy/recovery';
 import { recordLizzyFeedHealth } from '@/lib/ai/lizzy/feed-health';
 import { produceZoraComplianceTasks } from '@/lib/ai/zora-producer';
 import { checkZoraSecret } from '@/lib/ai/zora-alarm';
+import { drainStudioMediaAcquisition } from '@/lib/studio/media-acquisition/worker';
 
 export const runtime = 'nodejs';
 export const maxDuration = 300;
@@ -74,7 +75,28 @@ async function handle(request: NextRequest) {
       logger.error('[ai-lanes-drain] LIZZY feed health recording failed', error);
       return null;
     });
-    return NextResponse.json({ success: true, lanes, zoraProducer, recovery, zora, feed });
+    // Server-side media acquisition: claims planning scene-gap studio_runs
+    // and sources licensed assets (Pexels API, then the held Envato
+    // session) so media runs never sit waiting on a browser session.
+    // Isolated in its own try/catch: a media failure must never break the
+    // lane drains, and it parks as a named result instead of throwing.
+    let media: Record<string, unknown>;
+    try {
+      const drained = await drainStudioMediaAcquisition(db as never, { limit: 3 });
+      media = {
+        claimed: drained.claimed,
+        runs: drained.summaries.map((summary) => ({
+          runId: summary.runId,
+          acquired: summary.acquired,
+          attached: summary.attached,
+          browserChannelRequired: summary.browserChannelRequired,
+        })),
+      };
+    } catch (error) {
+      logger.error('[ai-lanes-drain] media acquisition stage failed', error);
+      media = { error: error instanceof Error ? error.message : 'media acquisition failed' };
+    }
+    return NextResponse.json({ success: true, lanes, zoraProducer, recovery, zora, feed, media });
   } catch (error) {
     logger.error('[ai-lanes-drain] failed', error);
     return NextResponse.json({ error: 'AI lanes drain failed' }, { status: 500 });

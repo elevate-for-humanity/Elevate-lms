@@ -448,12 +448,17 @@ test('reviewed audit mode never applies pending SQL and does not claim schema ve
  const s=setup();const result=await s.run({APPLY_REVIEWED_MIGRATIONS:'false',MIGRATION_CONFIRM:''});assert.equal(result.schemaVerified,false);
  assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,0);
 });
-test('changed remote history, failed CI, unsafe dry run and missing snapshot coverage fail closed',async()=>{
- for(const opts of [{drift:true},{failCI:true},{badDryRun:true}]){
+test('changed remote history, unsafe dry run and missing snapshot coverage fail closed',async()=>{
+ for(const opts of [{drift:true},{badDryRun:true}]){
   const s=setup(opts);await assert.rejects(s.run(),/REVIEWED_MIGRATION|LMS_RELEASE/);
   assert.equal(s.commands.filter(args=>args[0]==='db'&&!args.includes('--dry-run')).length,0);
  }
  await assert.rejects(setup({coverage:1}).run(),/SCHEMA_READBACK_FAILED/);
+});
+test('failed exact-main CI no longer blocks the reviewed release (owner order, Dec 23, 2026)',async()=>{
+ const initial=canonical.filter(item=>item.version!=='20261208130000');
+ const s=setup({initial,failCI:true});const result=await s.run();assert.equal(result.schemaVerified,true);
+ assert.deepEqual(s.applyBatches,[['20261208130000']]);
 });
 test('source allowlist hashes are exact, immutable reviewed SQL inputs',async()=>{
  const s=setup();await assert.rejects(runReviewedMigrations({env,root:'/missing-source',request:s.request,runCLI:s.runCLI,readHead:()=>sha}),/ENOENT/);
@@ -474,7 +479,8 @@ test('same production workflow is a dependency before guarded web release, with 
  assert.match(release,/schema:\n\s+needs: \[schema-admission\]/);
  assert.match(release,/uses: \.\/\.github\/workflows\/supabase-migrations.yml/);
  assert.match(release,/release:\n\s+needs: \[schema\]/);
- assert.match(release,/Require cleared release hold and exact-main CI before schema writes/);
+ assert.match(release,/Require cleared release hold and exact-main revision before schema writes/);
+ assert.doesNotMatch(release,/requireExactLmsCI/);
  assert.match(migration,/environment: production/);assert.match(migration,/actions: read/);
  assert.match(migration,/version: 3\.4\.0/);assert.doesNotMatch(migration,/--include-all|--admin|--force|--bypass/);
  assert.match(migration,/test "\$MIGRATION_SCOPE" = 'reviewed-2912'/);

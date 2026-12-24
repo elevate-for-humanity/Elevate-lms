@@ -57,17 +57,25 @@ test('every successful current-main CI can release changes outside service path 
   assert.deepEqual(s.calls.filter(c => c.method === 'POST').map(c => c.body), [{ ref: 'main', inputs: { requested_sha: sha } }]);
   assert.ok(s.calls.every(c => !c.path.includes('/variables/')));
 });
-test('PR, fork, failed, wrong-workflow and non-main completions cannot make API calls', async () => {
-  const changes = [{ event: 'pull_request' }, { conclusion: 'failure' }, { conclusion: 'skipped' }, { head_branch: 'repair' }, { head_sha: 'bad' }, { name: 'Other' }, { path: '.github/workflows/other.yml' }, { head_repository: { full_name: 'attacker/fork' } }];
+test('PR, fork, wrong-workflow and non-main completions cannot make API calls', async () => {
+  const changes = [{ event: 'pull_request' }, { head_branch: 'repair' }, { head_sha: 'bad' }, { name: 'Other' }, { path: '.github/workflows/other.yml' }, { head_repository: { full_name: 'attacker/fork' } }];
   for (const change of changes) {
     const s = completionSetup();
-    assert.equal((await dispatchCompletedMainCI({ env: ciEnv, event: { workflow_run: { ...completedCI, ...change } }, request: s.request })).status, 'ignored_untrusted_or_unsuccessful_ci');
+    assert.equal((await dispatchCompletedMainCI({ env: ciEnv, event: { workflow_run: { ...completedCI, ...change } }, request: s.request })).status, 'ignored_untrusted_ci');
     assert.equal(s.calls.length, 0);
   }
   for (const change of [{ GITHUB_REPOSITORY: 'other/repo' }, { GITHUB_REF: 'refs/heads/repair' }, { GITHUB_EVENT_NAME: 'pull_request' }]) {
     const s = completionSetup();
     await dispatchCompletedMainCI({ env: { ...ciEnv, ...change }, event: { workflow_run: completedCI }, request: s.request });
     assert.equal(s.calls.length, 0);
+  }
+});
+test('failed or skipped current-main CI completions still hand off to the release controller', async () => {
+  for (const conclusion of ['failure', 'skipped']) {
+    const s = completionSetup();
+    const result = await dispatchCompletedMainCI({ env: ciEnv, event: { workflow_run: { ...completedCI, conclusion } }, request: s.request });
+    assert.equal(result.status, 'requested');
+    assert.equal(s.calls.filter(c => c.method === 'POST').length, 1);
   }
 });
 test('a set or missing release hold prevents completion dispatch without editing it', async () => {
@@ -147,14 +155,16 @@ test('full CI workflow_dispatch completion uses the existing trusted main releas
   assert.equal(s.calls.filter(c => c.method === 'POST').length, 1);
 });
 
-// The workflow itself must admit dispatched exact-main CI, not only the JS
-// handler: workflow-token merges need a real workflow_dispatch completion path.
-test('web release workflow accepts trusted dispatched CI and checks latest exact-main required gate', () => {
+// The workflow itself must admit a dispatched exact-main release, not only
+// the JS handler: workflow-token merges need a real workflow_dispatch
+// completion path. Owner order (Dec 23, 2026): no exact-commit CI gate.
+test('web release workflow admits trusted dispatched releases without an exact-commit CI gate', () => {
   const workflow = readFileSync(new URL('../../.github/workflows/release-approved-google-web.yml', import.meta.url), 'utf8');
   assert.match(workflow, /github\.event\.workflow_run\.event == 'push' \|\| github\.event\.workflow_run\.event == 'workflow_dispatch'/);
-  assert.match(workflow, /await requireExactLmsCI\(process\.env, \{ attempts: 90, intervalMs: 10000 \}\)/);
+  assert.doesNotMatch(workflow, /requireExactLmsCI/);
+  assert.doesNotMatch(workflow, /steps\.ci\.outputs\.ready/);
   assert.doesNotMatch(workflow, /event=push&per_page/);
-  assert.match(workflow, /if: steps\.ci\.outputs\.ready == 'true'/);
+  assert.match(workflow, /RELEASE_REVISION_MISMATCH/);
 });
 
 test('LMS release deduplication requires the named reusable rollout and acceptance handoff jobs', async () => {

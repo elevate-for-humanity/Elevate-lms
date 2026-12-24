@@ -1,4 +1,4 @@
-import { act, cleanup, render, screen, waitFor } from '@testing-library/react';
+import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import ParisApplicationWorkspace from '@/apps/marketing/app/apply/student/interview/ParisApplicationWorkspace';
 
@@ -36,7 +36,11 @@ describe('application document session lifecycle', () => {
       .mockReturnValueOnce(pending);
     vi.stubGlobal('fetch', fetch);
     render(<ParisApplicationWorkspace programs={[]} />);
-    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
+    // Dec 18, 2026: a new interview no longer auto-starts in English. The
+    // applicant first picks a language at the top of the interview; only
+    // that choice fires the start request.
+    const startButton = await screen.findByRole('button', { name: 'Continue in English' });
+    expect(fetch).toHaveBeenCalledTimes(1);
     expect(fetch).toHaveBeenNthCalledWith(1, '/api/paris/application-interview', {
       cache: 'no-store',
       // The workspace bounds the resume request with a 15s timeout signal
@@ -44,6 +48,8 @@ describe('application document session lifecycle', () => {
       // is unchanged.
       signal: expect.any(AbortSignal),
     });
+    fireEvent.click(startButton);
+    await waitFor(() => expect(fetch).toHaveBeenCalledTimes(2));
     expect(fetch).toHaveBeenNthCalledWith(
       2,
       '/api/paris/application-interview',
@@ -102,6 +108,8 @@ describe('application document session lifecycle', () => {
         }),
     );
     render(<ParisApplicationWorkspace programs={[]} />);
+    // The start now happens from the language gate (Dec 18, 2026).
+    fireEvent.click(await screen.findByRole('button', { name: 'Continue in English' }));
     expect(await screen.findByText('Unable to initialize interview')).toBeInTheDocument();
     expect(
       screen.queryByRole('region', { name: 'Session document panel' }),
@@ -115,12 +123,12 @@ describe('application document session lifecycle', () => {
     });
     vi.stubGlobal('fetch', fetch);
     render(<ParisApplicationWorkspace programs={[]} initialProgram="barber-apprenticeship" paymentPreference="plan" fundingPreference="workone" />);
-    expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Continue with the standard application / Continuar con la solicitud estándar' })).toHaveAttribute(
       'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone',
     );
     expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
     expect(fetch).toHaveBeenCalledTimes(1);
-    expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
+    expect(screen.getByRole('link', { name: 'Continue with the standard application / Continuar con la solicitud estándar' })).toHaveAttribute(
       'href', '/apply/student/form?program=barber-apprenticeship&intent=inquiry&payment=plan&funding=workone',
     );
     expect(screen.queryByRole('region', { name: 'Session document panel' })).not.toBeInTheDocument();
@@ -136,7 +144,7 @@ it.each([
   render(<ParisApplicationWorkspace programs={[]} />);
   expect(await screen.findByRole('alert')).toHaveTextContent('Unable to resume the application interview');
   expect(fetch).toHaveBeenCalledTimes(1);
-  expect(screen.getByRole('link', { name: 'Continue with the standard application' })).toHaveAttribute(
+  expect(screen.getByRole('link', { name: 'Continue with the standard application / Continuar con la solicitud estándar' })).toHaveAttribute(
     'href', '/apply/student/form?intent=inquiry',
   );
 });

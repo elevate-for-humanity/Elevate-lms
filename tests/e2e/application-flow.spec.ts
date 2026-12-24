@@ -66,7 +66,8 @@ test.describe('Application Flow', () => {
     await next.click();
     await expect(page.getByRole('heading', { name: 'Identity verification' })).toBeVisible();
     // An unassignable 000-area SSN and a one-pixel PNG exercise the isolated QA intake.
-    await page.getByLabel('Social Security Number', { exact: true }).fill('000-01-0001');
+    await page.getByLabel('Number Type / Tipo de número', { exact: true }).selectOption('ssn');
+    await page.getByLabel('Social Security Number or ITIN', { exact: true }).fill('000-01-0001');
     await page.getByLabel('Government-Issued ID Type *', { exact: true }).selectOption('drivers_license');
     await page.getByLabel('Issuing State', { exact: true }).fill('IN');
     await page.getByLabel('ID Expiration Date', { exact: true }).fill('2099-01-01');

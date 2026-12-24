@@ -583,6 +583,10 @@ test.describe('application entry audit', () => {
     // interview then started normally. 90s covers both calls; the
     // assertion itself is unchanged.
     const composer = page.getByPlaceholder(/Type your answer|Escriba su respuesta/i);
+    // A new interview opens on the bilingual language gate and starts the
+    // session only in the chosen language, so choose English before
+    // asserting the composer below.
+    await page.getByRole('button', { name: 'Continue in English' }).click();
     try {
       await expect(composer).toBeVisible({ timeout: 90_000 });
     } catch (error) {
@@ -599,6 +603,9 @@ test.describe('application entry audit', () => {
       const ready = await waitForServerReady(page.request, 60_000);
       if (!ready) throw error;
       await page.reload({ waitUntil: 'domcontentloaded' });
+      // The reload returns to the bilingual language gate; choose English
+      // again before re-running the identical composer assertion.
+      await page.getByRole('button', { name: 'Continue in English' }).click();
       await expect(composer).toBeVisible({ timeout: 90_000 });
     }
   });
@@ -624,6 +631,15 @@ test.describe('application entry audit', () => {
     test.setTimeout(300_000);
     await assertNoRuntimeFailure(page, '/apply/student');
     await expect(page).toHaveURL(/\/apply\/student\/interview(?:[?#]|$)/);
+    // The guided intake requires a language choice before the composer
+    // exists (#3400): both language gates must be offered alongside the
+    // standard-form fallback.
+    await expect(
+      page.getByRole('button', { name: 'Continue in English', exact: true }),
+    ).toBeEnabled();
+    await expect(
+      page.getByRole('button', { name: 'Continuar en español', exact: true }),
+    ).toBeEnabled();
     // PARIS intentionally offers the accessible standard form even when its
     // interview service is unavailable. Follow that actual application path;
     // requiring a composer here incorrectly rejects the working recovery UI.

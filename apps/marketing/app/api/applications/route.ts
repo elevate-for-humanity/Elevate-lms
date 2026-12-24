@@ -2,6 +2,12 @@ import { PUBLIC_CONTACT_PHONE } from '@/lib/config/public-contact-phone';
 import { EMT_INQUIRY_HREF, EMT_INQUIRY_MESSAGE, isEmtInquiryOnly } from '@/lib/programs/emt-inquiry-only';
 import { verifyPaidApplication, activatePaidApplication } from '@/lib/enrollment/paid-application';
 import { applicationMatchesProgram, resolveCanonicalSlug } from '@/lib/programs/slug';
+import {
+  applicationStatusTrackUrl,
+  closedApplicationStatusFilter,
+  duplicateApplicationMessage,
+  findBlockingApplication,
+} from '@/lib/applications/duplicate-application';
 import { paidInvoiceMatchesProgram, requiresSelfPayProgramPayment } from '@/lib/programs/paid-intake-policy.mjs';
 import { getEnchantedHeartsProgram } from '@/lib/partners/enchanted-hearts';
 import { isWorkforceFundingValue, workforceSourceOfferedFor } from '@/lib/programs/funding-options';
@@ -23,6 +29,10 @@ import { logCommunication } from '@/lib/admissions/status-emails';
 import { provisionAccount } from '@/lib/enrollment/provision-account';
 import {
   captureApplicationIdentity,
+  TAX_ID_FOLLOW_UP_NEXT_STEP,
+  taxIdFollowUpOf,
+  withTaxIdFollowUpDeferred,
+  withTaxIdFollowUpReceived,
   type ApplicationIdentityPacketInput,
 } from '@/lib/identity/application-identity';
 
@@ -155,6 +165,7 @@ function identityPacketFromBody(body: any): ApplicationIdentityPacketInput {
     : [];
   return {
     ssn: typeof body.ssn === 'string' && body.ssn.trim() ? body.ssn : null,
+    taxIdType: body.taxIdType === 'itin' || body.taxIdType === 'ssn' ? body.taxIdType : null,
     idType: body.idType || null,
     idState: body.idState || null,
     idExpiration: body.idExpiration || null,
@@ -164,6 +175,69 @@ function identityPacketFromBody(body: any): ApplicationIdentityPacketInput {
 
 function hasIdentityPacket(packet: ApplicationIdentityPacketInput): boolean {
   return Boolean(packet.ssn || (packet.documentIds && packet.documentIds.length > 0));
+}
+
+/**
+ * Tax-ID deferral follow-up (owner rule, Dec 23, 2026). A submission with
+ * taxIdType 'later' saves without an SSN/ITIN — the number must never
+ * hard-block an application — and staff get the follow-up on the
+ * application itself: metadata.tax_id_followup plus the next_step the
+ * applications queue works from. A later submission that captures the
+ * number resolves the flag in place. Best-effort by design: this
+ * bookkeeping must never fail a submission, so every failure only logs.
+ */
+async function syncTaxIdFollowUp(
+  db: Parameters<typeof captureApplicationIdentity>[0],
+  applicationId: string,
+  input: { deferred: boolean; received: boolean },
+): Promise<void> {
+  if (!input.deferred && !input.received) return;
+  try {
+    const { data: row } = await db
+      .from('applications')
+      .select('metadata, next_step')
+      .eq('id', applicationId)
+      .maybeSingle();
+    if (!row) return;
+    const metadata = (row.metadata ?? {}) as Record<string, unknown>;
+    if (input.deferred) {
+      const patch: Record<string, unknown> = {
+        metadata: withTaxIdFollowUpDeferred(metadata, {
+          taxIdType: 'deferred',
+          source: 'application_submission',
+        }),
+        updated_at: new Date().toISOString(),
+      };
+      if (!row.next_step) patch.next_step = TAX_ID_FOLLOW_UP_NEXT_STEP;
+      const { error } = await db.from('applications').update(patch).eq('id', applicationId);
+      if (error) {
+        logger.warn('[api/applications] tax-id follow-up write failed', {
+          applicationId,
+          error: error.message,
+        });
+      }
+      return;
+    }
+    const existing = taxIdFollowUpOf(metadata);
+    if (!existing || existing.status !== 'pending') return;
+    const patch: Record<string, unknown> = {
+      metadata: withTaxIdFollowUpReceived(metadata),
+      updated_at: new Date().toISOString(),
+    };
+    if (row.next_step === TAX_ID_FOLLOW_UP_NEXT_STEP) patch.next_step = null;
+    const { error } = await db.from('applications').update(patch).eq('id', applicationId);
+    if (error) {
+      logger.warn('[api/applications] tax-id follow-up resolve failed', {
+        applicationId,
+        error: error.message,
+      });
+    }
+  } catch (error) {
+    logger.warn('[api/applications] tax-id follow-up sync failed (non-fatal)', {
+      applicationId,
+      error: error instanceof Error ? error.message : String(error),
+    });
+  }
 }
 
 // CORS preflight for cross-origin form submissions
@@ -488,7 +562,7 @@ async function _POST(req: Request) {
 
     // Match historical names only when the record has no authoritative program ID.
     const programId = catalogResult.data.id;
-    const closedStatuses = '("rejected","withdrawn","duplicate")';
+    const closedStatuses = closedApplicationStatusFilter();
     const oneDayAgo = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
     const [emailMatches, phoneMatches] = await Promise.all([
       supabase.from('applications')
@@ -538,15 +612,21 @@ async function _POST(req: Request) {
       // Capture the identity packet BEFORE activation so the activation's
       // assembly can auto-approve it in the same run.
       const identityPacket = identityPacketFromBody(body);
+      let identitySsnStored = false;
       if (hasIdentityPacket(identityPacket)) {
-        await captureApplicationIdentity(supabase, {
+        const capture = await captureApplicationIdentity(supabase, {
           userId: paidEvidence.user.id,
           applicationId: activeApp.id,
           email: body.email,
           programSlug: program,
           packet: identityPacket,
         });
+        identitySsnStored = capture.ssnStored;
       }
+      await syncTaxIdFollowUp(supabase, activeApp.id, {
+        deferred: body.taxIdType === 'later',
+        received: identitySsnStored,
+      });
       const dashboardUrl = await activatePaidApplication(paidEvidence, activeApp.id);
       return NextResponse.json({ ok: true, existing: true, id: activeApp.id,
         program, referenceNumber: activeApp.reference_number, applicationStatus: 'enrolled',
@@ -593,6 +673,10 @@ async function _POST(req: Request) {
           updated_at: new Date().toISOString(),
         }).eq('id', activeApp.id);
         if (savedFunded.error) throw new Error('Full application could not be saved.');
+        await syncTaxIdFollowUp(supabase, activeApp.id, {
+          deferred: body.taxIdType === 'later',
+          received: false,
+        });
         return NextResponse.json(
           {
             ok: true,
@@ -756,7 +840,12 @@ async function _POST(req: Request) {
       type: confirmedIntent,
       intake_stage: fullEnrollment ? 'enrollment' : 'inquiry',
       metadata: { full_application_submitted_at: fullEnrollment ? new Date().toISOString() : null,
-        has_host_shop: body.hasHostShop || null, host_shop_name: body.hostShopName || null },
+        has_host_shop: body.hasHostShop || null, host_shop_name: body.hostShopName || null,
+        // Referral step (Dec 18, 2026): the picked host shop / referring
+        // salon or employer from the application. The readable value also
+        // lands in support_notes via the How Did You Hear notes line above;
+        // the picked shop's record id rides here when one was chosen.
+        referral: body.referral || null, referral_shop_id: body.referralShopId || null },
       ...(verifiedPaidInvoice ? { payment_status: 'paid', payment_provider: 'quickbooks',
         payment_amount_cents: verifiedPaidInvoice.total_cents,
         payment_received_at: verifiedPaidInvoice.paid_at } : {}),
@@ -902,8 +991,37 @@ async function _POST(req: Request) {
     }
 
     if (error?.code === '23505' && String(error.message).includes('unique_applicant_per_program')) {
+      // A genuinely ACTIVE application blocks this one (closed records —
+      // withdrawn / rejected / duplicate — are excluded by the lookup and
+      // by the index itself, so they never land here). Answer with a
+      // working path, in the applicant's language: the existing record's
+      // reference number, the public status tracker (reference + email,
+      // no account needed), and the Admissions phone. The old bare string
+      // pointed at a status check that did not exist for PARIS applicants
+      // (live E2E, Dec 18, 2026).
+      const submitLocale = body.locale === 'es' ? 'es' : 'en';
+      const blocking = await findBlockingApplication(
+        supabase,
+        { email: body.email, phone: normalizedPhone, programId, programSlug: program },
+        applicationMatchesProgram,
+      ).catch(() => null);
+      const referenceNumber = blocking?.reference_number ?? blocking?.id ?? null;
       return NextResponse.json(
-        { error: 'An application already exists for this program. Check your application status or contact Admissions.' },
+        {
+          ok: false,
+          duplicate: true,
+          error: referenceNumber
+            ? duplicateApplicationMessage(submitLocale, {
+                referenceNumber,
+                admissionsPhone: PLATFORM_DEFAULTS.mainPhone,
+              })
+            : submitLocale === 'es'
+              ? `Ya existe una solicitud activa para este programa. Llame a Admisiones al ${PLATFORM_DEFAULTS.mainPhone} y le ayudarán a consultar su estado. No es necesario enviar otra solicitud.`
+              : `An application already exists for this program. Call Admissions at ${PLATFORM_DEFAULTS.mainPhone} and they can look up its status with you. You do not need to submit another application.`,
+          referenceNumber,
+          statusUrl: referenceNumber ? applicationStatusTrackUrl(referenceNumber) : '/apply/track',
+          admissionsPhone: PLATFORM_DEFAULTS.mainPhone,
+        },
         { status: 409, headers: corsHeadersForOrigin(origin, allowedOrigins) },
       );
     }
@@ -919,7 +1037,10 @@ async function _POST(req: Request) {
       });
       return NextResponse.json(
         {
-          error: `Failed to save application. Please call ${PLATFORM_DEFAULTS.mainPhone} for immediate assistance.`,
+          error:
+            body.locale === 'es'
+              ? `No se pudo guardar la solicitud. Llame al ${PLATFORM_DEFAULTS.mainPhone} para recibir ayuda inmediata.`
+              : `Failed to save application. Please call ${PLATFORM_DEFAULTS.mainPhone} for immediate assistance.`,
           debug: process.env.NODE_ENV === 'development' ? (error as any)?.message : undefined,
         },
         { status: 500 },
@@ -931,14 +1052,16 @@ async function _POST(req: Request) {
     // known before this insert). Non-paid capture happens after provisioning
     // below, once the user id exists.
     const identityPacket = identityPacketFromBody(body);
+    let identitySsnStored = false;
     if (paidEvidence && hasIdentityPacket(identityPacket)) {
-      await captureApplicationIdentity(supabase, {
+      const capture = await captureApplicationIdentity(supabase, {
         userId: paidEvidence.user.id,
         applicationId: data.id,
         email: body.email,
         programSlug: program,
         packet: identityPacket,
       });
+      identitySsnStored = capture.ssnStored;
     }
 
     // Activate verified self-pay enrollment before sending admission notices.
@@ -1019,15 +1142,21 @@ async function _POST(req: Request) {
       // Identity capture for the provisioned account (paid capture ran above,
       // before activation). Assembly/auto-approval happens at approval.
       if (userId && hasIdentityPacket(identityPacket)) {
-        await captureApplicationIdentity(supabase, {
+        const capture = await captureApplicationIdentity(supabase, {
           userId,
           applicationId: data.id,
           email: body.email,
           programSlug: program,
           packet: identityPacket,
         });
+        identitySsnStored = capture.ssnStored;
       }
     }
+
+    await syncTaxIdFollowUp(supabase, data.id, {
+      deferred: body.taxIdType === 'later',
+      received: identitySsnStored,
+    });
 
     logger.info('[Applications] Saved', {
       applicationId: data.id,

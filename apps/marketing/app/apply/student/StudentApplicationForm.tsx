@@ -97,6 +97,7 @@ type StudentForm = {
   // Identity packet (owner rule, Dec 7 2026): collected on the application so
   // no later step re-asks. The SSN is never written to the saved draft.
   ssn: string;
+  taxIdType: 'ssn' | 'itin' | 'later';
   idType: string;
   idState: string;
   idExpiration: string;
@@ -118,7 +119,7 @@ const FALLBACK_PROGRAMS = [
   { value: 'hvac-technician', label: 'HVAC Technician' },
   { value: 'cdl-training', label: 'CDL Training (Class A/B)' },
   { value: 'barber-apprenticeship', label: 'Barber Apprenticeship' },
-  { value: 'cosmetology-apprenticeship', label: 'Cosmetology' },
+  { value: 'cosmetology-apprenticeship', label: 'Cosmetology / Hairstylist' },
   { value: 'esthetician-apprenticeship', label: 'Esthetician Apprenticeship' },
   { value: 'nail-technician-apprenticeship', label: 'Nail Technician Apprenticeship' },
   { value: 'phlebotomy', label: 'Phlebotomy Technician' },
@@ -201,6 +202,7 @@ function createEmptyForm(initialProgram: string, initialFundingSource = ''): Stu
     goals: '',
     howDidYouHear: '',
     ssn: '',
+    taxIdType: 'ssn',
     idType: 'drivers_license',
     idState: '',
     idExpiration: '',
@@ -393,8 +395,13 @@ export default function StudentApplicationForm({
       // Identity packet: collected once, here, so verify-identity never has
       // to re-ask. Mirrors the verification rules (passport needs no back).
       const ssnDigits = form.ssn.replace(/\D/g, '');
-      if (ssnDigits.length !== 9) {
-        return 'Enter your complete 9-digit Social Security number.';
+      // Tax-ID deferral (owner rule, Dec 23 2026): choosing "provide it
+      // later" skips the number entirely — Admissions collects it
+      // securely afterwards (never by email) and the server records a
+      // staff follow-up on the application. The ID uploads below stay
+      // required (owner rule, Dec 7 2026); only the number defers.
+      if (form.taxIdType !== 'later' && ssnDigits.length !== 9) {
+        return 'Enter your complete 9-digit Social Security number or ITIN. / Ingrese su número completo de 9 dígitos de Seguro Social o ITIN.';
       }
       if (!form.idType) return 'Select the type of government-issued ID you are providing.';
       if (form.idType !== 'passport' && !form.idState.trim()) {
@@ -515,7 +522,8 @@ export default function StudentApplicationForm({
       // Identity packet: the SSN travels only in this submission and is
       // hashed into the secure identity record server-side; the document ids
       // reference the staged uploads below.
-      ssn: form.ssn.replace(/\D/g, ''),
+      ssn: form.taxIdType === 'later' ? '' : form.ssn.replace(/\D/g, ''),
+      taxIdType: form.taxIdType,
       idType: form.idType,
       idState: form.idType === 'passport' ? undefined : form.idState.trim().toUpperCase(),
       idExpiration: form.idExpiration,
@@ -796,10 +804,10 @@ export default function StudentApplicationForm({
         <section className="space-y-5">
           <div>
             <h3 className="text-xl font-black text-slate-950">Identity verification</h3>
-            <p className="mt-1 text-sm text-slate-700">We collect your identity information once, here on your application, so you are never asked for it again. Your Social Security number is stored only as a secure verification record — never in plain text — and your ID images are kept in private storage. When your application is approved, your identity is verified automatically from this packet.</p>
+            <p className="mt-1 text-sm text-slate-700">We collect your identity information once, here on your application, so you are never asked for it again. You may use a Social Security number or an ITIN (Individual Taxpayer Identification Number) — select ITIN if you do not have a Social Security number. / Puede usar un número de Seguro Social o un ITIN; seleccione ITIN si no tiene número de Seguro Social. Your number is stored only as a secure verification record — never in plain text — and your ID images are kept in private storage. When your application is approved, your identity is verified automatically from this packet.</p>
           </div>
           <div className="grid gap-4 sm:grid-cols-2">
-            <div><label htmlFor="ssn" className={labelClass}>Social Security Number *</label><input id="ssn" aria-label="Social Security Number" name="ssn" required value={form.ssn} onChange={handleChange} className={fieldClass} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="XXX-XX-XXXX" /></div>
+            <div><label htmlFor="taxIdType" className={labelClass}>Number Type / Tipo de número</label><select id="taxIdType" name="taxIdType" value={form.taxIdType} onChange={handleChange} className={fieldClass}><option value="ssn">Social Security number (SSN)</option><option value="itin">ITIN — no Social Security number / ITIN — sin número de Seguro Social</option><option value="later">Provide it later — Admissions will add it with me / Lo proporcionaré después — Admisiones lo agregará conmigo</option></select></div><div><label htmlFor="ssn" className={labelClass}>Social Security Number or ITIN{form.taxIdType === 'later' ? '' : ' *'}</label><input id="ssn" aria-label="Social Security Number or ITIN" name="ssn" required={form.taxIdType !== 'later'} disabled={form.taxIdType === 'later'} value={form.ssn} onChange={handleChange} className={fieldClass} inputMode="numeric" autoComplete="off" maxLength={11} placeholder="XXX-XX-XXXX" />{form.taxIdType === 'later' && <p className="mt-1 text-sm text-slate-600">You can submit now without the number. Admissions will collect it securely with you — never by email. / Puede enviar ahora sin el número. Admisiones lo recopilará de forma segura con usted — nunca por correo electrónico.</p>}</div>
             <div><label htmlFor="idType" className={labelClass}>Government-Issued ID Type *</label><select id="idType" name="idType" required value={form.idType} onChange={handleChange} className={fieldClass}><option value="drivers_license">Driver's license</option><option value="state_id">State ID</option><option value="passport">Passport</option><option value="military_id">Military ID</option></select></div>
             {form.idType !== 'passport' && <div><label htmlFor="idState" className={labelClass}>Issuing State *</label><input id="idState" aria-label="Issuing State" name="idState" required value={form.idState} onChange={handleChange} className={fieldClass} maxLength={2} placeholder="IN" /></div>}
             <div><label htmlFor="idExpiration" className={labelClass}>ID Expiration Date *</label><input id="idExpiration" aria-label="ID Expiration Date" type="date" name="idExpiration" required value={form.idExpiration} onChange={handleChange} className={fieldClass} /></div>

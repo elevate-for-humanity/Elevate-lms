@@ -23,6 +23,10 @@ import {
   assembleApplicationIdentity,
   captureApplicationIdentity,
   evaluateIdentityPacket,
+  TAX_ID_FOLLOW_UP_NEXT_STEP,
+  taxIdFollowUpOf,
+  withTaxIdFollowUpDeferred,
+  withTaxIdFollowUpReceived,
 } from '@/lib/identity/application-identity';
 
 // ── In-memory Supabase fake ─────────────────────────────────────────────────
@@ -409,5 +413,59 @@ describe('assembleApplicationIdentity (approval time)', () => {
     });
     expect(result.approved).toBe(true);
     expect(db.rows('documents').every((d) => d.user_id === USER_ID)).toBe(true);
+  });
+});
+
+// ── Tax-ID follow-up flag (owner rule, Dec 23, 2026) ──────────────────────
+// An applicant who cannot provide an SSN/ITIN at application time defers
+// the number; the deferral is a staff-visible follow-up on the application
+// (metadata.tax_id_followup + next_step), never a hard block, and it
+// resolves in place when the number is later captured.
+
+describe('tax-ID follow-up flag', () => {
+  const t0 = new Date('2026-12-23T07:00:00.000Z');
+  const t1 = new Date('2026-12-24T07:00:00.000Z');
+
+  it('marks a deferral pending and preserves unrelated metadata', () => {
+    const next = withTaxIdFollowUpDeferred(
+      { full_application_submitted_at: 'x' },
+      { taxIdType: 'deferred', source: 'application_submission', now: t0 },
+    );
+    expect(next.full_application_submitted_at).toBe('x');
+    expect(taxIdFollowUpOf(next)).toEqual({
+      status: 'pending',
+      tax_id_type: 'deferred',
+      deferred_at: t0.toISOString(),
+      source: 'application_submission',
+    });
+  });
+
+  it('keeps the original deferred_at and kind across repeat deferrals', () => {
+    const first = withTaxIdFollowUpDeferred(null, { taxIdType: 'itin', source: 'manual', now: t0 });
+    const second = withTaxIdFollowUpDeferred(first, { taxIdType: 'deferred', source: 'application_submission', now: t1 });
+    const flag = taxIdFollowUpOf(second);
+    expect(flag?.deferred_at).toBe(t0.toISOString());
+    expect(flag?.tax_id_type).toBe('itin');
+    expect(flag?.status).toBe('pending');
+  });
+
+  it('resolves a pending flag when the number is received', () => {
+    const deferred = withTaxIdFollowUpDeferred({}, { source: 'application_submission', now: t0 });
+    const resolved = withTaxIdFollowUpReceived(deferred, { now: t1 });
+    const flag = taxIdFollowUpOf(resolved);
+    expect(flag?.status).toBe('received');
+    expect(flag?.received_at).toBe(t1.toISOString());
+    expect(flag?.deferred_at).toBe(t0.toISOString());
+  });
+
+  it('never reopens a received flag and no-ops without one', () => {
+    const deferred = withTaxIdFollowUpDeferred({}, { source: 's', now: t0 });
+    const received = withTaxIdFollowUpReceived(deferred, { now: t1 });
+    const redeferred = withTaxIdFollowUpDeferred(received, { source: 's', now: t1 });
+    expect(taxIdFollowUpOf(redeferred)?.status).toBe('received');
+    expect(taxIdFollowUpOf(withTaxIdFollowUpReceived({ other: 1 }, { now: t1 }))).toBeNull();
+    expect(taxIdFollowUpOf(null)).toBeNull();
+    expect(taxIdFollowUpOf({ tax_id_followup: { status: 'bogus' } })).toBeNull();
+    expect(TAX_ID_FOLLOW_UP_NEXT_STEP).toContain('never by email');
   });
 });

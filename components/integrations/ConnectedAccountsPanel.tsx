@@ -77,7 +77,7 @@ export default function ConnectedAccountsPanel({
       setBusy(connectionId);
       setError(null);
       try {
-        const response = await fetch(`/api/admin/dev-studio/connections/${connectionId}`, {
+        const response = await fetch(`/api/admin/dev-studio/connections/by-id/${connectionId}`, {
           method: 'DELETE',
         });
         if (!response.ok) {

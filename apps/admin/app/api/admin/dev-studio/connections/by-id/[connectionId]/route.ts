@@ -9,7 +9,12 @@ export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
 
 /**
- * DELETE /api/admin/dev-studio/connections/[connectionId]
+ * DELETE /api/admin/dev-studio/connections/by-id/[connectionId]
+ *
+ * (The by-id segment exists because Next.js forbids sibling dynamic
+ * segments with different names: [provider] already occupies this level
+ * for the OAuth start/callback routes, whose URLs are registered with
+ * the providers and cannot move.)
  *
  * Disconnects one of the signed-in user's own connections: the
  * provider grant is revoked where the provider supports it, the

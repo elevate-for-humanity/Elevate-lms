@@ -50,7 +50,7 @@ describe('connected accounts — surface wiring contract', () => {
       `${base}/route.ts`,
       `${base}/[provider]/start/route.ts`,
       `${base}/[provider]/callback/route.ts`,
-      `${base}/[connectionId]/route.ts`,
+      `${base}/by-id/[connectionId]/route.ts`,
     ]) {
       expect(read(rel)).toContain('apiRequireDevStudio');
     }

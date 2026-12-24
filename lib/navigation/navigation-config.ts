@@ -18,6 +18,8 @@ import {
   FileText,
   GraduationCap,
   LayoutDashboard,
+  ListChecks,
+  Megaphone,
   MessageSquare,
   Palette,
   Plus,
@@ -25,7 +27,9 @@ import {
   Mail,
   Settings,
   Shield,
+  Store,
   Target,
+  UserPlus,
   Users,
 } from 'lucide-react';
 import { PortalRouter } from '@/lib/routing/portal-router';
@@ -398,12 +402,39 @@ export const ROLE_NAVIGATION: Record<NavigationRole, NavSection[]> = {
   staff: [
     {
       id: 'staff',
+      label: 'My Workspace',
       items: [
         { id: 'dashboard', label: 'Dashboard', href: p('staff'), icon: LayoutDashboard },
-        { id: 'students', label: 'Students', href: p('staff', 'students'), icon: Users },
-        { id: 'courses', label: 'Courses', href: p('staff', 'courses'), icon: BookOpen },
-        { id: 'reports', label: 'Reports', href: p('staff', 'reports'), icon: BarChart3 },
+        { id: 'tasks', label: 'My Tasks', href: p('staff', 'tasks'), icon: ClipboardList },
+        { id: 'messages', label: 'Messages', href: p('staff', 'messages'), icon: MessageSquare },
         { id: 'training', label: 'Staff Training', href: p('staff', 'training'), icon: GraduationCap },
+        { id: 'skills', label: 'My Skills', href: p('staff', 'skills'), icon: Award },
+        { id: 'settings', label: 'Settings', href: p('staff', 'settings'), icon: Settings },
+      ],
+    },
+    {
+      id: 'staff-students',
+      label: 'Students & Cases',
+      items: [
+        { id: 'students', label: 'Students', href: p('staff', 'students'), icon: Users },
+        { id: 'admissions', label: 'Admissions', href: p('staff', 'admissions'), icon: UserPlus },
+        { id: 'cases', label: 'Cases', href: p('staff', 'cases'), icon: FileText },
+        { id: 'attendance', label: 'Attendance', href: p('staff', 'attendance'), icon: Calendar },
+        { id: 'hours', label: 'Hours & Attendance', href: p('staff', 'hours'), icon: Clock },
+        { id: 'competencies', label: 'Competency Sign-Offs', href: p('staff', 'competencies'), icon: ClipboardCheck },
+      ],
+    },
+    {
+      id: 'staff-operations',
+      label: 'Operations',
+      items: [
+        { id: 'courses', label: 'Courses', href: p('staff', 'courses'), icon: BookOpen },
+        { id: 'campaigns', label: 'Campaigns', href: p('staff', 'campaigns'), icon: Megaphone },
+        { id: 'booth-renters', label: 'Booth Renters', href: p('staff', 'booth-renters'), icon: Store },
+        { id: 'qa-checklist', label: 'QA Checklist', href: p('staff', 'qa-checklist'), icon: ListChecks },
+        { id: 'customer-service', label: 'Customer Service', href: p('staff', 'customer-service'), icon: Phone },
+        { id: 'processes', label: 'Processes', href: p('staff', 'processes'), icon: Target },
+        { id: 'reports', label: 'Reports', href: p('staff', 'reports'), icon: BarChart3 },
       ],
     },
   ],

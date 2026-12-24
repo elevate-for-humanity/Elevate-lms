@@ -150,6 +150,49 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     // Dynamic discovery is optional during image compilation.
   }
 
+  // Tenant/business presences are first-class sitemap citizens (owner ruling,
+  // Dec 24, 2026: every business presence gets the same setup as Elevate
+  // itself). Published hosted sites are discovered from the database — never
+  // hand-listed — both at their /sites/<subdomain> path on the main origin
+  // and at every active custom domain attached to them.
+  let tenantSiteRoutes: MetadataRoute.Sitemap = [];
+  try {
+    const db = await getDb();
+    const { data: sites } = await db
+      .from('user_websites')
+      .select('id, subdomain, updated_at')
+      .eq('is_published', true)
+      .not('subdomain', 'is', null);
+    const published = (sites ?? []).filter(
+      (site: any) => typeof site.subdomain === 'string' && site.subdomain.trim().length > 0,
+    );
+    tenantSiteRoutes = published.map((site: any) => ({
+      url: `${PUBLIC_SITE_ORIGIN}/sites/${site.subdomain}`,
+      lastModified: new Date(site.updated_at || Date.now()),
+      changeFrequency: 'weekly' as const,
+      priority: 0.75,
+    }));
+    const siteIds = published.map((site: any) => site.id);
+    if (siteIds.length > 0) {
+      const { data: domains } = await db
+        .from('website_domains')
+        .select('hostname, website_id, updated_at')
+        .eq('status', 'active')
+        .in('website_id', siteIds);
+      for (const domain of domains ?? []) {
+        if (typeof domain.hostname !== 'string' || domain.hostname.trim().length === 0) continue;
+        tenantSiteRoutes.push({
+          url: `https://${domain.hostname.trim().toLowerCase()}/`,
+          lastModified: new Date(domain.updated_at || Date.now()),
+          changeFrequency: 'weekly' as const,
+          priority: 0.8,
+        });
+      }
+    }
+  } catch {
+    // Dynamic tenant discovery is optional during image compilation.
+  }
+
   const seen = new Set<string>();
   return [
     ...staticRoutes,
@@ -161,6 +204,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...staticBlogRoutes,
     ...databaseBlogRoutes,
     ...hostShopRoutes,
+    ...tenantSiteRoutes,
   ].filter((entry) => {
     if (seen.has(entry.url)) return false;
     seen.add(entry.url);

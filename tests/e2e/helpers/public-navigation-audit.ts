@@ -2,6 +2,12 @@ import { expect, test } from '@playwright/test';
 import { NAV_ITEMS } from '../../../lib/navigation';
 import { pauseVisibleSlideshows } from './pause-visible-slideshows';
 import { BEAUTY_TRADES } from '../../../lib/programs/beauty-trade-navigation';
+import {
+  isConfirmedCrossOriginPrefetchAbort,
+  trackFailedRequests,
+  trackRedirectedRequests,
+  type CapturedBrowserError,
+} from './browser-runtime-errors';
 
 const origin = 'https://www.elevateforhumanity.org';
 const destinations = [...new Set(NAV_ITEMS.flatMap(item => [item.href, ...(item.subItems ?? []).map(sub => sub.href)]).filter((href): href is string => Boolean(href?.startsWith('/'))))];
@@ -25,9 +31,12 @@ export function registerPublicNavigationAudit() {
   });
 
   for (const href of destinations) {
-    test(`navigation destination ${href}: content, images, layout and client errors`, async ({ page }) => {
+    test(`navigation destination ${href}: content, images, layout and client errors`, async ({ page, browserName }) => {
       const errors: string[] = [];
-      page.on('pageerror', error => errors.push(error.message));
+      const pageErrors: CapturedBrowserError[] = [];
+      const redirects = trackRedirectedRequests(page);
+      const failedRequests = trackFailedRequests(page);
+      page.on('pageerror', error => pageErrors.push({ message: error.message, stack: error.stack, time: Date.now() }));
       page.on('response', response => { if (response.url().startsWith(origin + '/') && response.status() >= 500) errors.push(`HTTP ${response.status()} ${new URL(response.url()).pathname}`); });
       const response = await page.goto(origin + href, { waitUntil: 'domcontentloaded' });
       expect(response?.status(), href).toBeLessThan(400);
@@ -87,6 +96,15 @@ export function registerPublicNavigationAudit() {
       }
       expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth + 1), `${href} overflows horizontally`).toBe(true);
       expect(errors).toEqual([]);
+      // WebKit reports Next.js prefetches that the portal router redirects
+      // across subdomains as "due to access control checks" page errors.
+      // Excuse only an error paired with the observed cross-origin redirect
+      // of a prefetch/RSC request for the exact URL; anything else fails.
+      expect(
+        pageErrors
+          .filter(error => !isConfirmedCrossOriginPrefetchAbort(error, redirects, browserName, failedRequests))
+          .map(error => error.message),
+      ).toEqual([]);
     });
   }
 

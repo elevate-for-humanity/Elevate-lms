@@ -2,6 +2,12 @@ import { pauseVisibleSlideshows } from './helpers/pause-visible-slideshows';
 import { registerPublicNavigationAudit } from './helpers/public-navigation-audit';
 import { expect, test } from '@playwright/test';
 import { observeDocumentStability } from './helpers/document-stability';
+import {
+  isConfirmedCrossOriginPrefetchAbort,
+  trackFailedRequests,
+  trackRedirectedRequests,
+  type CapturedBrowserError,
+} from './helpers/browser-runtime-errors';
 
 const website = 'https://www.elevateforhumanity.org/';
 
@@ -25,10 +31,12 @@ test('legacy portal URLs redirect before streaming a dashboard document', async 
   await testInfo.attach('legacy-portal-http-redirects', { body: JSON.stringify(evidence), contentType: 'application/json' });
 });
 
-test('public startup stays visible without reloads, client exceptions or competing narration', async ({ page }, testInfo) => {
+test('public startup stays visible without reloads, client exceptions or competing narration', async ({ page, browserName }, testInfo) => {
   test.setTimeout(60_000);
-  const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+  const pageErrors: CapturedBrowserError[] = [];
+  const redirects = trackRedirectedRequests(page);
+  const failedRequests = trackFailedRequests(page);
+  page.on('pageerror', error => pageErrors.push({ message: error.message, stack: error.stack, time: Date.now() }));
   let navigations = 0;
   page.on('framenavigated', frame => { if (frame === page.mainFrame()) navigations += 1; });
   const documentState = observeDocumentStability(page);
@@ -82,8 +90,16 @@ test('public startup stays visible without reloads, client exceptions or competi
     await page.waitForTimeout(500);
   }
   const finalDocument = await documentState();
-  await testInfo.attach('public-startup-evidence', { body: JSON.stringify({ headingVisibleMs, navigations, baselineDocument, finalDocument, samples, scrollingAudioCounts, errors }), contentType: 'application/json' });
-  expect(errors).toEqual([]);
+  // WebKit reports Next.js prefetches that the portal router redirects
+  // across subdomains as "due to access control checks" page errors (the
+  // homepage showcase links at a path that 307s to the LMS login). Excuse
+  // only an error paired with the observed cross-origin redirect of a
+  // prefetch/RSC request for the exact URL; anything else stays a failure.
+  const unexcusedErrors = pageErrors.filter(
+    error => !isConfirmedCrossOriginPrefetchAbort(error, redirects, browserName, failedRequests),
+  );
+  await testInfo.attach('public-startup-evidence', { body: JSON.stringify({ headingVisibleMs, navigations, baselineDocument, finalDocument, samples, scrollingAudioCounts, errors: pageErrors, redirects, failedRequests, unexcusedErrors }), contentType: 'application/json' });
+  expect(unexcusedErrors.map(error => error.message)).toEqual([]);
   // framenavigated also fires for history.replaceState (including Next's
   // initial history reconciliation). A reload must preserve neither the
   // document-request history nor the document's performance time origin.
@@ -92,9 +108,11 @@ test('public startup stays visible without reloads, client exceptions or competi
   expect(scrollingAudioCounts.every(count => count <= 1)).toBe(true);
 });
 
-test('public narration survives blocked browser storage and remains controllable', async ({ page }) => {
-  const errors: string[] = [];
-  page.on('pageerror', error => errors.push(error.message));
+test('public narration survives blocked browser storage and remains controllable', async ({ page, browserName }) => {
+  const pageErrors: CapturedBrowserError[] = [];
+  const redirects = trackRedirectedRequests(page);
+  const failedRequests = trackFailedRequests(page);
+  page.on('pageerror', error => pageErrors.push({ message: error.message, stack: error.stack, time: Date.now() }));
   await page.addInitScript(() => {
     for (const name of ['getItem', 'setItem'] as const) {
       Object.defineProperty(Storage.prototype, name, { configurable: true, value: () => { throw new DOMException('Storage blocked', 'SecurityError'); } });
@@ -109,7 +127,11 @@ test('public narration survives blocked browser storage and remains controllable
   await expect(replay).toHaveAttribute('aria-pressed', 'false');
   await replay.click();
   await expect(stop).toBeVisible();
-  expect(errors).toEqual([]);
+  expect(
+    pageErrors
+      .filter(error => !isConfirmedCrossOriginPrefetchAbort(error, redirects, browserName, failedRequests))
+      .map(error => error.message),
+  ).toEqual([]);
 });
 
 test('password recovery confirmation preserves its origin and reports an invalid link safely', async ({ page }, testInfo) => {

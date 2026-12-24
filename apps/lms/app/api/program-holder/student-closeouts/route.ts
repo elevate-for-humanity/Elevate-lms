@@ -2,6 +2,7 @@
 import { NextResponse } from 'next/server';
 import { requireProgramHolder } from '@/lib/auth/require-program-holder';
 import { sendEmail } from '@/lib/email/sendgrid';
+import { recordCloseoutCredential } from '@/lib/lms/record-closeout-credential';
 import { logger } from '@/lib/logger';
 
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-5][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -122,6 +123,25 @@ export async function POST(request: Request) {
   const studentName = enrollment.full_name || enrollment.email || 'Student';
   const programName =
     program?.title || program?.name || enrollment.program_slug || 'Assigned program';
+
+  // Completion → credential producer (register #106): the enrollment
+  // flags written above are not what Career Services reads. Record the
+  // certificate, the institutional credential row, and the transcript
+  // in the same flow, so a completer never reaches the career funnel
+  // with zero credential rows. Failures are logged inside the helper
+  // and surfaced in this response — never swallowed.
+  const credential = await recordCloseoutCredential(ctx.db, {
+    enrollmentId: enrollment.id,
+    userId: enrollment.user_id,
+    programId: enrollment.program_id,
+    programName,
+    studentName,
+    studentEmail: enrollment.email || undefined,
+    totalHours: hours,
+    trainingEndDate: end,
+    certificateIssuedDate: certificateDate,
+  });
+
   const notificationMessage = `${holderName} marked ${studentName} complete and ready for testing.`;
 
   const { error: notificationError } = await ctx.db.from('staff_notifications').insert({
@@ -161,5 +181,11 @@ export async function POST(request: Request) {
     );
   }
 
-  return NextResponse.json({ ok: true, emailSent: emailResult.success });
+  return NextResponse.json({
+    ok: true,
+    emailSent: emailResult.success,
+    credentialRecorded:
+      credential.errors.length === 0 && Boolean(credential.certificateId),
+    credentialErrors: credential.errors,
+  });
 }

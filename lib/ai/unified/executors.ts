@@ -61,6 +61,7 @@ import {
   type LizzyTaskStore,
 } from '../lizzy/engine';
 import { buildStudentEllieContext } from '@/lib/ellie/student-ellie';
+import { recordComplianceEvent } from '@/lib/ai/compliance-ledger';
 // allowJs import of the .mjs verifier, the same pattern
 // lib/ai/runtime/code-repair.ts uses for this module.
 import { verifyProducedOutput, zoraTaskFinality, commandFromTask } from '../runtime/zora-verification.mjs';
@@ -364,6 +365,28 @@ export function zoraVerifyExecutor(deps: UnifiedEngineDeps = {}): AgentExecutor 
     const saved = await memory.read(scope,`verify:${taskId}`);
     if(saved?.writtenBy!==AIAgent.ZORA || (saved.value as ZoraVerificationRecord)?.signature!==record.signature)
       throw new Error('ZORA_RECEIPT_NOT_PERSISTED');
+    // ZORA's verdict home (Dec 23, 2026): the signed verdict is also
+    // recorded in the compliance ledger (compliance_events) with her
+    // attribution and signature, so a verdict exists as ledger proof
+    // and not only as shared memory. A ledger failure fails this
+    // contribution closed — the verdict is not reported as recorded
+    // when it is not.
+    if (deps.db) {
+      await recordComplianceEvent(deps.db, {
+        agentType: 'ZORA',
+        action: 'zora.verdict_signed',
+        taskId,
+        verdict: record.verdict,
+        signature: record.signature,
+        details: {
+          tool: 'zora.verification',
+          goal: title,
+          subject_type: record.subjectType,
+          subject_id: record.subjectId,
+          reasons: record.reasons,
+        },
+      });
+    }
     return {
       output: {
         engine: 'zora-verification',

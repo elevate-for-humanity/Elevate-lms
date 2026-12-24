@@ -28,6 +28,46 @@ export type AIToolDefinition = {
 const ADMIN_ROLES = ['admin', 'super_admin', 'staff'] as const;
 const PRIVILEGED_ADMIN_ROLES = ['admin', 'super_admin'] as const;
 const DEVSTUDIO_AGENTS = ['PARIS', 'LIZZY', 'ZORA'] as const;
+// Dev Studio WRITE/execution tools are PARIS + LIZZY only (ZORA
+// capability audit, Dec 23, 2026). ZORA's Dev Studio role is
+// verification: she reads studio state (the DEVSTUDIO_AGENTS read
+// tools) and signs verdicts in the task runner — she does not execute
+// commands, run tests, or drive a browser. Listing her on the write
+// tools advertised capabilities the write-scope map always vetoed
+// (repair_branches/testing are PARIS scopes); the listing and the
+// authorization now agree.
+// ELLIE was removed from studio.engineering.execute in the all-lane
+// audit (Dec 23, 2026) on the same grounds: engineering execution is
+// PARIS work — the lane engine blocks any non-LIZZY dispatch of the
+// tool as "engineering/repair is PARIS work", the engineering service
+// is PARIS's own code (lib/devstudio/engineering-execution.ts), and
+// ELLIE's scope map denies repair_branches. Her lane is curriculum;
+// her Dev Studio work runs through the courses.* tools.
+const DEVSTUDIO_EXECUTION_AGENTS = ['PARIS', 'LIZZY'] as const;
+
+// All-lane registry honesty (Dec 23, 2026 audit): a write tool lists
+// an agent in allowedAgents only when the write-scope map authorizes
+// that agent for it, resolving to the agent's OWN lane scope (the
+// global scope, or an explicit per-agent override in
+// write-capabilities.ts). This audit closed the cross-lane residue
+// the per-lane audits had not covered: PARIS was de-listed from
+// ELLIE's courses.edit / courses.publish and LIZZY's video.generate /
+// trials.manage — his scope map denies curriculum_corrections and
+// operational_records outright, so the listings advertised
+// capabilities he could never use (canAgentUseTool already returned
+// false for every one; the listings now agree). Two advertised
+// shapes remain by recorded intent, both pinned in tests:
+// (1) PARIS stays listed on courses.generate — the combined-PARIS
+// Dev Studio surface's governed-builder repertoire, pinned by
+// tests/unit/paris-course-integration.test.ts. It is a listing, not
+// an executability grant: PARIS still cannot use the tool (scope
+// denial unchanged); ELLIE authors and LIZZY dispatches.
+// (2) The universal gates: tools whose scope is hard-denied for
+// every agent (payment_changes / credential_awards /
+// record_deletion — human-only money, credential and deletion
+// surfaces) and migrations.run / migrations.applyAll, whose
+// database_administration scope is granted to no agent
+// (super_admin role + human confirmation only).
 
 function queryPath(
   path: string,
@@ -91,7 +131,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'high',
     scope: 'platform',
-    allowedAgents: DEVSTUDIO_AGENTS,
+    allowedAgents: DEVSTUDIO_EXECUTION_AGENTS,
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['command'],
     approvalRequired: true,
@@ -110,7 +150,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'medium',
     scope: 'platform',
-    allowedAgents: ['PARIS', 'ELLIE', 'LIZZY', 'ZORA'],
+    allowedAgents: DEVSTUDIO_EXECUTION_AGENTS,
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['task'],
     approvalRequired: false,
@@ -144,7 +184,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'high',
     scope: 'platform',
-    allowedAgents: ['PARIS', 'LIZZY'],
+    allowedAgents: ['PARIS'],
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['id'],
     approvalRequired: true,
@@ -260,7 +300,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     description:'Apply a requested text change to the selected canonical course or lesson. Published courses receive a separate draft revision; publication is never inferred from editing.',
     method:'POST',path:'/api/admin/dev-studio/course-edit',
     classification:'write',risk:'medium',scope:'platform',
-    allowedAgents:['PARIS','ELLIE','LIZZY'],allowedRoles:PRIVILEGED_ADMIN_ROLES,
+    allowedAgents:['ELLIE'],allowedRoles:PRIVILEGED_ADMIN_ROLES,
     requiredInput:['courseId','goal'],approvalRequired:false,idempotent:false,
     timeoutMs:120_000,retryAttempts:1,audit:true,
   },
@@ -269,7 +309,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     description:'Publish a selected accepted Ultimate course build through the existing release checks.',
     method:'POST',path:'/api/admin/ultimate-course-builder/publish',
     classification:'write',risk:'high',scope:'platform',
-    allowedAgents:['PARIS','ELLIE','LIZZY'],allowedRoles:PRIVILEGED_ADMIN_ROLES,
+    allowedAgents:['ELLIE'],allowedRoles:PRIVILEGED_ADMIN_ROLES,
     requiredInput:['buildId'],approvalRequired:true,confirmationPhrase:'CONFIRM PUBLISH COURSE',
     idempotent:true,timeoutMs:120_000,retryAttempts:1,audit:true,
   },
@@ -615,7 +655,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'high',
     scope: 'user',
-    allowedAgents: ['LIZZY', 'ZORA'],
+    allowedAgents: ['ZORA'],
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['userId'],
     approvalRequired: true,
@@ -633,7 +673,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'medium',
     scope: 'user',
-    allowedAgents: ['ELLIE', 'LIZZY', 'ZORA'],
+    allowedAgents: ['ELLIE', 'ZORA'],
     allowedRoles: ADMIN_ROLES,
     requiredInput: ['userId'],
     approvalRequired: false,
@@ -683,7 +723,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'critical',
     scope: 'platform',
-    allowedAgents: ['LIZZY', 'PARIS'],
+    allowedAgents: ['PARIS'],
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     approvalRequired: true,
     confirmationPhrase: 'CONFIRM BULK EMAIL',
@@ -701,7 +741,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'medium',
     scope: 'platform',
-    allowedAgents: ['PARIS', 'LIZZY'],
+    allowedAgents: ['LIZZY'],
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['action', 'projectName', 'title', 'prompt', 'durationSeconds', 'aspectRatio'],
     approvalRequired: true,
@@ -719,7 +759,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'low',
     scope: 'platform',
-    allowedAgents: DEVSTUDIO_AGENTS,
+    allowedAgents: DEVSTUDIO_EXECUTION_AGENTS,
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     approvalRequired: false,
     idempotent: false,
@@ -735,7 +775,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'critical',
     scope: 'platform',
-    allowedAgents: ['PARIS', 'LIZZY'],
+    allowedAgents: ['PARIS'],
     allowedRoles: ['super_admin'],
     approvalRequired: true,
     confirmationPhrase: 'CONFIRM DEPLOY',
@@ -821,7 +861,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'medium',
     scope: 'user',
-    allowedAgents: ['PARIS', 'LIZZY'],
+    allowedAgents: ['LIZZY'],
     allowedRoles: ADMIN_ROLES,
     approvalRequired: false,
     idempotent: true,
@@ -837,7 +877,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'medium',
     scope: 'platform',
-    allowedAgents: DEVSTUDIO_AGENTS,
+    allowedAgents: DEVSTUDIO_EXECUTION_AGENTS,
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['url'],
     approvalRequired: false,
@@ -855,7 +895,7 @@ export const AI_TOOL_REGISTRY: readonly AIToolDefinition[] = [
     classification: 'write',
     risk: 'medium',
     scope: 'platform',
-    allowedAgents: DEVSTUDIO_AGENTS,
+    allowedAgents: DEVSTUDIO_EXECUTION_AGENTS,
     allowedRoles: PRIVILEGED_ADMIN_ROLES,
     requiredInput: ['task'],
     approvalRequired: false,

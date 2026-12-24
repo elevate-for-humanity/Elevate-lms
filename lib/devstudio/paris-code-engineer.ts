@@ -28,6 +28,7 @@ import { classifySearchFailure, type SearchFallback } from './github-search-fall
 import { getGitHubAppToken } from '@/lib/devstudio/github-app-token';
 import { logger } from '@/lib/logger';
 import { PARIS_SYSTEM_IDENTITY } from '@/lib/ai/paris-identity';
+import { LONG_JOB_DEADLINE_MS } from '@/lib/ai/deadline-chain';
 import { PARIS_REPAIR_ACTION_POLICY, PARIS_REPAIR_WRITE_ONLY_POLICY } from './paris-repair-action-policy.mjs';
 
 export const runtime = 'nodejs';
@@ -428,7 +429,7 @@ type RepairContinuation = {
 
 export async function stageParisCodeRepair(task: string, repairId?: string, actorId?: string, continuation?: RepairContinuation) {
   // Reserve 15 seconds for the durable checkpoint write and route response.
-  return repairRequestDeadline.run(Date.now() + 285_000,
+  return repairRequestDeadline.run(Date.now() + LONG_JOB_DEADLINE_MS,
     () => stageParisCodeRepairWithinRequest(task, repairId, actorId, continuation));
 }
 

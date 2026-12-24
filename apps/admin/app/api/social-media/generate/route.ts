@@ -4,9 +4,11 @@ import { withAuth } from '@/lib/with-auth';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { generateBlogSocialPackage } from '@/lib/social/blog-social-pipeline';
 import { aiChat } from '@/lib/ai/ai-service';
+import { longJobDeadlineSignal } from '@/lib/ai/deadline-chain';
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
+export const maxDuration = 300;
 
 type GenerateBody = {
   contentSource?: 'blog' | 'ai' | 'manual';
@@ -32,6 +34,7 @@ const _POST = withAuth(
     if (contentSource === 'ai') {
       try {
         const result = await aiChat({
+          signal: longJobDeadlineSignal(),
           messages: [
             { role: 'system', content: 'You write short, professional social media posts for a workforce training institute. Return one post per line, no numbering, no markdown.' },
             { role: 'user', content: `Write ${Math.min(count, 30)} distinct social media posts${body.program && body.program !== 'all' ? ` about the ${body.program} program` : ' about career training and apprenticeship programs'} at Elevate for Humanity in Indianapolis. Each post under 280 characters, include a call to action, no invented statistics or dates.` },

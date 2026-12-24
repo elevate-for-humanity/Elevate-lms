@@ -4,6 +4,7 @@ import { apiRequireAdmin } from '@/lib/admin/guards';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { safeError, safeInternalError } from '@/lib/api/safe-error';
 import { aiChat, isAIAvailable } from '@/lib/ai/ai-service';
+import { longJobDeadlineSignal } from '@/lib/ai/deadline-chain';
 import { CourseExperienceSchema } from '@/lib/course-factory/experience-contract';
 import { hydrateProcessEnv } from '@/lib/secrets';
 import {
@@ -15,7 +16,7 @@ import {
 
 export const runtime = 'nodejs';
 export const dynamic = 'force-dynamic';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 const BodySchema = z.object({
   lessonTitle: z.string().min(1).max(200),
@@ -70,6 +71,7 @@ Include at least 6 specific flashcards, 2 quick clips, 3 knowledge checks, 1 exe
       metadata: { course_title: courseTitle, lesson_title: lessonTitle },
     });
     const result = await aiChat({
+      signal: longJobDeadlineSignal(),
       messages: [
         {
           role: 'system',

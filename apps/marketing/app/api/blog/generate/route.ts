@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server';
 
 import { createClient } from '@/lib/supabase/server';
 import { aiChat, isAIAvailable } from '@/lib/ai/ai-service';
+import { longJobDeadlineSignal } from '@/lib/ai/deadline-chain';
 import { applyRateLimit } from '@/lib/api/withRateLimit';
 import { withApiAudit } from '@/lib/audit/withApiAudit';
 import { PLATFORM_DEFAULTS } from '@/lib/config/platform-config';
 import { getVerifiedUser } from '@/lib/auth/resolve-session';
 export const runtime = 'nodejs';
-export const maxDuration = 60;
+export const maxDuration = 300;
 
 export const dynamic = 'force-dynamic';
 
@@ -77,6 +78,7 @@ async function _POST(request: NextRequest) {
     }
 
     const completion = await aiChat({
+      signal: longJobDeadlineSignal(),
       messages: [
         {
           role: 'system',
@@ -98,6 +100,7 @@ async function _POST(request: NextRequest) {
 
     // Generate title and excerpt
     const metaCompletion = await aiChat({
+      signal: longJobDeadlineSignal(),
       messages: [
         {
           role: 'system',

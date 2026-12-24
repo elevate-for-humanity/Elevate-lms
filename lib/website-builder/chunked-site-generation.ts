@@ -1,0 +1,337 @@
+/**
+ * Chunked website generation — the generation service beneath the
+ * ai-generate route.
+ *
+ * The single-shot generation this replaces asked the owned CPU model
+ * for a whole 4-8 page site in one turn (~5,212 estimated prompt tokens,
+ * 10,000 completion tokens): ~554s of prefill + decode at the calibrated
+ * CPU rates against a 270s provider clamp, so it died at the route
+ * deadline on every run and no generated site ever landed. The dispatch
+ * budget (lib/ai/providers/elevate.ts) now refuses that turn fast; this
+ * service makes the job SUCCEED by breaking it into passes that fit:
+ *
+ *   Phase 1A  shell  — branding, contact, footer, SEO, navigation
+ *   Phase 1B  plan   — the page list, each page with a brief excerpt
+ *                      distilled from the customer's brief (the only
+ *                      facts that page may use) and a section plan
+ *   Phase 2   pages  — one call per page, carrying the page's excerpt
+ *                      (~1,500 estimated prompt tokens, ~900 completion
+ *                      tokens worst case), split into section groups
+ *                      when a page cannot fit whole
+ *   Assembly         — shell + per-page sections merged into the exact
+ *                      payload shape the route's validation, design
+ *                      and commit path already consumes
+ *
+ * Every pass is one ai.chat turn under the job's correlation id, so
+ * paris_runtime_events shows job -> chunks -> assembly as real rows.
+ * Chunk contents can be handed back via `completedChunks` to resume a
+ * job without re-running (or re-billing) finished passes.
+ */
+import {
+  ChunkedGenerationError,
+  executeChunk,
+  recordChunkedJobEvent,
+  type ChunkOutcome,
+  type ChunkRunContext,
+  type ChunkSpec,
+  type ChunkTurnRunner,
+} from '@/lib/ai/chunked-generation';
+import { PARIS_SYSTEM_IDENTITY } from '@/lib/ai/paris-identity';
+import type { WebsiteDesignChoices } from './design-choices';
+
+/**
+ * The load-bearing design rules from the single-shot prompt, condensed
+ * so they can ride in every chunk. The full prompt spent most of its
+ * tokens re-stating these per call; the chunked passes share this one
+ * statement of them.
+ */
+const SITE_DESIGN_RULES = `You are PARIS, a senior website strategist and designer inside Elevate Website Builder. Return ONLY valid JSON, no markdown fences, no commentary. Design a polished, specific website for this exact business — never a generic template. Avoid filler phrases ("welcome to", "quality service", "your trusted partner", "solutions for you", "we are committed to excellence") and never invent statistics, testimonials, ratings, outcomes, prices, discounts, licenses, staff identities or other material claims. Never invent contact information, hours, destinations, social profiles or media URLs: copy contact details unchanged from the brief and omit what the brief does not supply. Use only these section types: hero, rich_text, features, services, products, gallery, image, video, faq, team, cta, contact_form, booking. Every page has an intentional hero, substantive sections and a contextual next-step CTA. For image-bearing sections set content.image to "" and include a descriptive content.imageBrief (subject, framing, mood, palette, orientation, alt-text intent); keep supplied image URLs unchanged. A contact page includes a contact_form whose fields include an email field named exactly "email" (field types: text, email, tel, textarea, select); never request passwords, SSNs, payment data or health records. Use internal links matching the generated page slugs.`;
+
+const SHELL_SHAPE = `{"branding":{"primaryColor":"#hex","secondaryColor":"#hex","accentColor":"#hex","backgroundColor":"#hex","textColor":"#hex","logoText":"text","logoImage":"","tagline":"text"},"contact":{"email":"","phone":"","address":"","hours":[]},"footer":{"showLogo":false,"layout":"stacked","socialLinks":[],"showContactDetails":false,"linkGroups":[{"label":"Company","pageIds":["home"]}]},"seo":{"title":"text","description":"text","keywords":["text"]},"navigationGroups":[{"label":"Explore","pageIds":["home"]}]}`;
+
+const PLAN_SHAPE = `{"pages":[{"id":"home","slug":"/","title":"Home","navLabel":"Home","showInNavigation":true,"seo":{"title":"text","description":"text","keywords":["text"]},"briefExcerpt":"distilled facts for this page, at most 80 words","sections":[{"type":"hero","purpose":"one line"}]}],"morePages":true}`;
+
+const SECTION_SHAPES = `Section objects are {"type":..., "content":{...}, "settings":{...}}. Content shapes by type — hero: {"eyebrow","title","text","buttonText","buttonHref","image":"","introductionTitle":"","backdropImage":""} with settings {"align":"left","introductionPlacement":"in-hero","backdropPosition":"full","backdropOpacity":12}; rich_text: {"eyebrow","title","text","image":"","imageAlt":"","imageBrief","buttonText","buttonHref"} with settings {"layout":"split","imagePosition":"right"}; features: {"title","items":[{"title","description"}]}; services: {"title","items":[{"title","description","href"}]}; cta: {"title","text","buttonText","buttonHref"} (for a guided priority selector use settings {"layout":"choices"} and content {"title","text","choicesLabel","items":[{"label","description","href","buttonText"}],"buttonText","buttonHref"}); faq: {"title","items":[{"question","answer"}]}; gallery/image/video: {"title","image":"","imageAlt":"","imageBrief"}; team: {"title","items":[{"name","role","bio","image":""}]} — only people named in the brief; products: {"title","items":[{"name","description","href"}]} — only offerings named in the brief, prices only when the brief states them; booking: {"title","text","buttonText","buttonHref"}; contact_form: {"title":"Contact us","fields":[{"name":"name","label":"Name","type":"text","required":true},{"name":"email","label":"Email","type":"email","required":true},{"name":"message","label":"How can we help?","type":"textarea","required":true}]}.`;
+
+export type SitePagePlan = {
+  id: string;
+  slug: string;
+  title: string;
+  navLabel?: string;
+  showInNavigation?: boolean;
+  seo?: { title?: string; description?: string; keywords?: string[] };
+  briefExcerpt: string;
+  sections: { type: string; purpose?: string }[];
+};
+
+export type ChunkedSiteGenerationInput = {
+  /** The route's structured brief JSON (answers + design preferences). */
+  structuredBrief: string;
+  businessName: string;
+  designPreferences: WebsiteDesignChoices;
+  designDirection?: string | null;
+  jobId?: string;
+  signal?: AbortSignal;
+  /** Injectable turn runner (tests). Defaults to aiChat. */
+  runTurn?: ChunkTurnRunner;
+  /** Contents of chunks already completed by an earlier run, by id. */
+  completedChunks?: ReadonlyMap<string, string>;
+  timeoutMs?: number;
+};
+
+export type ChunkedSiteGenerationResult = {
+  /** The assembled payload in the exact shape the route's downstream
+   * validation/design/commit path consumes (the former single-shot
+   * JSON: navigationGroups, contact, footer, branding, pages, seo).
+   * Loosely typed for the same reason the single-shot JSON.parse was:
+   * the route's validators and sanitizePages normalize it. */
+  generated: Record<string, any> & { pages: any[] };
+  jobId: string;
+  /** Every chunk outcome, in execution order (split chunks carry
+   * children). The ledger rows under the job's correlation id are the
+   * durable copy of this tree. */
+  chunks: ChunkOutcome[];
+};
+
+function cleanJson(content: string): Record<string, unknown> {
+  const parsed = JSON.parse(content.replace(/```json?/gi, '').replace(/```/g, '').trim());
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Generation chunk did not return a JSON object');
+  }
+  return parsed as Record<string, unknown>;
+}
+
+function parsesAsJsonObject(content: string): boolean {
+  try {
+    cleanJson(content);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+function designSummary(input: ChunkedSiteGenerationInput): string {
+  const prefs = input.designPreferences;
+  return [
+    `Template direction: ${input.designDirection || prefs.template}.`,
+    `Hero layout: ${prefs.layout}. Density: ${prefs.density}. Image style: ${prefs.imageStyle}.`,
+    'Honor these design preferences exactly.',
+  ].join(' ');
+}
+
+function systemMessage(): { role: 'system'; content: string } {
+  return { role: 'system', content: PARIS_SYSTEM_IDENTITY };
+}
+
+function shellChunkSpec(input: ChunkedSiteGenerationInput): ChunkSpec {
+  return {
+    id: 'shell',
+    desiredMaxTokens: 550,
+    validate: parsesAsJsonObject,
+    messages: [
+      systemMessage(),
+      {
+        role: 'user',
+        content: `${SITE_DESIGN_RULES}\n\n${designSummary(input)}\n\nPHASE 1A — SITE SHELL. From the verified business brief below, return ONLY the site shell (branding, contact, footer, SEO, navigation groups) as JSON in exactly this shape — no pages, no sections:\n${SHELL_SHAPE}\n\nChoose a coherent color system with a distinctive point of view for this business rather than default blue/purple gradients. Keep the tagline specific to the brief. Brief:\n${input.structuredBrief}`,
+      },
+    ],
+  };
+}
+
+function planChunkSpec(
+  input: ChunkedSiteGenerationInput,
+  part: 'a' | 'b',
+  alreadyPlanned: SitePagePlan[],
+): ChunkSpec {
+  const scope =
+    part === 'a'
+      ? 'Plan the FIRST group of pages: at most 4, starting with Home (slug "/"). Set "morePages": true if this business needs more pages than this group, otherwise false.'
+      : `The first group already planned these pages: ${alreadyPlanned.map((page) => `${page.id} (${page.slug})`).join(', ') || 'none'}. Plan the REMAINING pages this business needs: at most 4 more, never repeating a planned page. Return an empty "pages" array if none are needed. Set "morePages": false.`;
+  return {
+    id: part === 'a' ? 'plan-a' : 'plan-b',
+    desiredMaxTokens: 800,
+    validate: (content) => {
+      if (!parsesAsJsonObject(content)) return false;
+      return Array.isArray(cleanJson(content).pages);
+    },
+    messages: [
+      systemMessage(),
+      {
+        role: 'user',
+        content: `${SITE_DESIGN_RULES}\n\n${designSummary(input)}\n\nPHASE 1B — PAGE PLAN. From the verified business brief below, plan the pages this business truly needs (4-8 total including Home; never create empty interior pages). ${scope} For each page, "briefExcerpt" distills the facts from the brief that page cannot be written without — at most 80 words, inventing nothing. Plan 3-7 sections per page (Home 6-9), each with a one-line purpose. Return ONLY JSON in this shape:\n${PLAN_SHAPE}\n\nBrief:\n${input.structuredBrief}`,
+      },
+    ],
+  };
+}
+
+function normalizePagePlan(raw: unknown, index: number): SitePagePlan | null {
+  if (!raw || typeof raw !== 'object' || Array.isArray(raw)) return null;
+  const page = raw as Record<string, unknown>;
+  const slug = typeof page.slug === 'string' && page.slug.trim() ? page.slug.trim() : index === 0 ? '/' : `/page-${index + 1}`;
+  const title = typeof page.title === 'string' && page.title.trim() ? page.title.trim() : slug === '/' ? 'Home' : slug.replace(/\//g, ' ').trim();
+  const id = typeof page.id === 'string' && page.id.trim() ? page.id.trim() : slug === '/' ? 'home' : slug.replace(/^\//, '').replace(/\//g, '-') || `page-${index + 1}`;
+  const sections = Array.isArray(page.sections)
+    ? page.sections
+        .filter((section): section is Record<string, unknown> => !!section && typeof section === 'object' && !Array.isArray(section))
+        .map((section) => ({
+          type: typeof section.type === 'string' ? section.type : 'rich_text',
+          ...(typeof section.purpose === 'string' ? { purpose: section.purpose } : {}),
+        }))
+    : [];
+  return {
+    id,
+    slug,
+    title,
+    ...(typeof page.navLabel === 'string' ? { navLabel: page.navLabel } : {}),
+    ...(typeof page.showInNavigation === 'boolean' ? { showInNavigation: page.showInNavigation } : {}),
+    ...(page.seo && typeof page.seo === 'object' && !Array.isArray(page.seo) ? { seo: page.seo as SitePagePlan['seo'] } : {}),
+    briefExcerpt: typeof page.briefExcerpt === 'string' ? page.briefExcerpt : '',
+    sections,
+  };
+}
+
+/** The chunk spec that writes one planned page. Exported for tests. */
+export function buildPageChunkSpec(
+  input: ChunkedSiteGenerationInput,
+  shell: Record<string, unknown>,
+  page: SitePagePlan,
+): ChunkSpec {
+  const shellCompact = JSON.stringify({ branding: shell.branding ?? {}, contact: shell.contact ?? {} });
+  const writeSections = (sections: SitePagePlan['sections']): string =>
+    `Write ONLY these sections of the page, in this order: ${JSON.stringify(sections.map((section) => section.type))}.`;
+  const baseContent = (scope: string) =>
+    `${SITE_DESIGN_RULES}\n\n${designSummary(input)}\n\nPHASE 2 — WRITE ONE PAGE. ${scope} Return ONLY JSON: {"sections":[...]} with every requested section written in full, in order. ${SECTION_SHAPES}\n\nUse the site shell for brand voice and contact facts, and the page plan's brief excerpt as your only source of facts.\n\nSite shell: ${shellCompact}\n\nPage plan: ${JSON.stringify(page)}`;
+  const specFor = (sections: SitePagePlan['sections'], suffix: string, desired: number): ChunkSpec => ({
+    id: `page:${page.id}${suffix}`,
+    desiredMaxTokens: desired,
+    validate: (content) => {
+      if (!parsesAsJsonObject(content)) return false;
+      return Array.isArray(cleanJson(content).sections);
+    },
+    messages: [systemMessage(), { role: 'user', content: baseContent(writeSections(sections)) }],
+    split:
+      sections.length >= 2
+        ? () => {
+            const half = Math.ceil(sections.length / 2);
+            return [
+              specFor(sections.slice(0, half), `${suffix}:g1`, 650),
+              specFor(sections.slice(half), `${suffix}:g2`, 650),
+            ];
+          }
+        : undefined,
+  });
+  return specFor(page.sections, '', 1000);
+}
+
+/** Flatten a page chunk outcome (direct or split into section groups)
+ * into the page's sections, in plan order. Exported for tests. */
+export function sectionsFromOutcome(outcome: ChunkOutcome): unknown[] {
+  if (outcome.children) {
+    return outcome.children.flatMap((child) => sectionsFromOutcome(child));
+  }
+  if (!outcome.content) return [];
+  const parsed = cleanJson(outcome.content);
+  return Array.isArray(parsed.sections) ? parsed.sections : [];
+}
+
+async function defaultTurnRunner(input: {
+  messages: { role: 'system' | 'user' | 'assistant'; content: string }[];
+  maxTokens: number;
+  correlationId: string;
+  signal?: AbortSignal;
+}): Promise<{ content: string }> {
+  const { aiChat } = await import('@/lib/ai/ai-service');
+  const result = await aiChat({
+    messages: input.messages,
+    maxTokens: input.maxTokens,
+    temperature: 0.5,
+    correlationId: input.correlationId,
+    signal: input.signal,
+  });
+  return { content: result.content ?? '' };
+}
+
+export async function generateSiteChunked(
+  input: ChunkedSiteGenerationInput,
+): Promise<ChunkedSiteGenerationResult> {
+  const jobId = input.jobId ?? `sitegen:${Date.now().toString(36)}`;
+  const ctx: ChunkRunContext = {
+    jobId,
+    runTurn: input.runTurn ?? defaultTurnRunner,
+    signal: input.signal,
+    completedChunks: input.completedChunks,
+    timeoutMs: input.timeoutMs,
+  };
+  const startedAt = Date.now();
+  const chunks: ChunkOutcome[] = [];
+  await recordChunkedJobEvent(jobId, 'started', 0);
+  try {
+    // Phase 1A — shell.
+    const shellOutcome = await executeChunk(shellChunkSpec(input), ctx);
+    chunks.push(shellOutcome);
+    if (!shellOutcome.content) throw new Error('Site shell chunk returned no content');
+    const shell = cleanJson(shellOutcome.content);
+
+    // Phase 1B — page plan, in up to two groups.
+    const planAOutcome = await executeChunk(planChunkSpec(input, 'a', []), ctx);
+    chunks.push(planAOutcome);
+    if (!planAOutcome.content) throw new Error('Page plan chunk returned no content');
+    const planA = cleanJson(planAOutcome.content);
+    const pages: SitePagePlan[] = [];
+    const seenSlugs = new Set<string>();
+    const addPages = (raw: unknown) => {
+      if (!Array.isArray(raw)) return;
+      for (const item of raw) {
+        const plan = normalizePagePlan(item, pages.length);
+        if (!plan || seenSlugs.has(plan.slug)) continue;
+        seenSlugs.add(plan.slug);
+        pages.push(plan);
+      }
+    };
+    addPages(planA.pages);
+    if (planA.morePages === true && pages.length < 8) {
+      const planBOutcome = await executeChunk(planChunkSpec(input, 'b', pages), ctx);
+      chunks.push(planBOutcome);
+      if (planBOutcome.content) addPages(cleanJson(planBOutcome.content).pages);
+    }
+    if (!pages.length) {
+      throw new ChunkedGenerationError(
+        'CHUNK_FAILED',
+        `Chunked site generation job ${jobId} produced an empty page plan`,
+        'plan-a',
+      );
+    }
+
+    // Phase 2 — one chunk per page (split into section groups when a
+    // page cannot fit whole), assembled in plan order.
+    const generatedPages: unknown[] = [];
+    for (const page of pages) {
+      const outcome = await executeChunk(buildPageChunkSpec(input, shell, page), ctx);
+      chunks.push(outcome);
+      generatedPages.push({
+        id: page.id,
+        slug: page.slug,
+        title: page.title,
+        navLabel: page.navLabel ?? page.title,
+        showInNavigation: page.showInNavigation !== false,
+        ...(page.seo ? { seo: page.seo } : {}),
+        sections: sectionsFromOutcome(outcome),
+      });
+    }
+
+    const generated: ChunkedSiteGenerationResult['generated'] = {
+      navigationGroups: shell.navigationGroups,
+      contact: shell.contact,
+      footer: shell.footer,
+      branding: shell.branding,
+      seo: shell.seo,
+      pages: generatedPages,
+    };
+    await recordChunkedJobEvent(jobId, 'assembled', Date.now() - startedAt);
+    await recordChunkedJobEvent(jobId, 'completed', Date.now() - startedAt);
+    return { generated, jobId, chunks };
+  } catch (error) {
+    await recordChunkedJobEvent(jobId, 'failed', Date.now() - startedAt, error);
+    throw error;
+  }
+}

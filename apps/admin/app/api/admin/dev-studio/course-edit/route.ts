@@ -3,13 +3,14 @@ import {apiRequireAdmin} from '@/lib/admin/guards';
 import {applyRateLimit} from '@/lib/api/withRateLimit';
 import {requireAdminClient} from '@/lib/supabase/admin';
 import {aiChat} from '@/lib/ai/ai-service';
+import {longJobDeadlineSignal} from '@/lib/ai/deadline-chain';
 import {executePaidInference,paidArtifactFingerprint,reservePaidInference} from '@/lib/ai/paid-inference-gateway';
 import {getCourseBuilderCreditOwner} from '@/lib/course-builder/credits';
 import {saveCourseEdit,validateCourseEdit} from '@/lib/course-builder/workspace-edit.mjs';
 import {safeInternalError} from '@/lib/api/safe-error';
 export const runtime='nodejs';
 export const dynamic='force-dynamic';
-export const maxDuration=120;
+export const maxDuration=300;
 const uuid=(value:unknown):value is string=>typeof value==='string'&&/^[a-f0-9]{8}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{4}-[a-f0-9]{12}$/i.test(value);
 export async function POST(req:NextRequest){
  const auth=await apiRequireAdmin(req);if(auth.error)return auth.error;
@@ -43,6 +44,7 @@ export async function POST(req:NextRequest){
    provider:'configured',model:'configured',operation:'course-workspace-edit',projectedCostMicros:100000});
   if(authorization.decision!=='approved'||!authorization.requestId)return NextResponse.json({error:'AI editing requires generation authorization.',decision:authorization.decision,requestId:authorization.requestId},{status:409});
   const execution=await executePaidInference({db,authorize:async()=>authorization,dispatch:()=>aiChat({
+   signal:longJobDeadlineSignal(),
    messages:[{role:'system',content:system},{role:'user',content:JSON.stringify(context)+'\nInstruction: '+body.goal}],
    temperature:0.2,maxTokens:8000})});
   const text=execution.value?.content?.trim().replace(/^\x60\x60\x60(?:json)?\s*/,'').replace(/\s*\x60\x60\x60$/,'');

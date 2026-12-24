@@ -15,6 +15,10 @@ vi.mock('@/lib/tenant/website-claims', () => ({ loadVerifiedWebsiteClaims: async
 vi.mock('@/lib/tenant/published-website-snapshot', () => ({ loadPublishedWebsiteSnapshot: async () => null }));
 vi.mock('@/lib/tenant/site-validation', async original => ({ ...await original<any>(), validateSiteConfig: () => ({ valid: true, errors: [], warnings: [] }) }));
 vi.mock('@/lib/ai/orchestrator', () => ({ runAITask: state.generate }));
+// Generation is chunked now (lib/website-builder/chunked-site-generation):
+// the service's turns run through aiChat, one call per chunk, so the
+// route's AI seam is aiChat keyed by the chunk correlation id.
+vi.mock('@/lib/ai/ai-service', async original => ({ ...await original<any>(), aiChat: state.generate }));
 vi.mock('@/lib/apps/website-builder-trial', () => ({ consumeWebsiteBuilderCredits: async () => ({ allowed: true, isTrial: true, balance: 1000 }), WEBSITE_BUILDER_TRIAL: { credits: 1000 } }));
 vi.mock('@/lib/api/withRateLimit', () => ({ applyRateLimit: async () => null }));
 vi.mock('@/lib/audit/withApiAudit', () => ({ withApiAudit: (_path: string, handler: any) => handler }));
@@ -55,7 +59,14 @@ async function explicitSave() {
 beforeEach(() => {
   vi.clearAllMocks(); state.plan = 'starter'; state.charges = 0; state.duringGeneration = null;
   state.sites = [{ id: websiteId, user_id: 'owner', site_name: 'Example Business', organization_id: 'org', subdomain: 'example', site_config: buildDefaultSiteConfig({ organizationName: 'Example Business', contactEmail: 'owner@example.com' }), is_published: false, updated_at: '2026-11-29T12:00:00Z' }];
-  state.generate.mockImplementation(async () => { if (state.duringGeneration) await state.duringGeneration(); return { content: '{}' }; });
+  state.generate.mockImplementation(async (options: any) => {
+    if (state.duringGeneration) await state.duringGeneration();
+    const correlationId: string = options?.correlationId ?? '';
+    if (correlationId.includes(':chunk:shell')) return { content: JSON.stringify({ branding: { logoText: 'Generated Business', tagline: 'Generated tagline' }, contact: { email: '', phone: '', address: '', hours: [] }, footer: { showLogo: false, layout: 'stacked', socialLinks: [], showContactDetails: false, linkGroups: [] }, seo: { title: 'Generated Business', description: '', keywords: [] }, navigationGroups: [] }), provider: 'elevate' };
+    if (correlationId.includes(':chunk:plan-')) return { content: JSON.stringify({ pages: [{ id: 'home', slug: '/', title: 'Home', navLabel: 'Home', showInNavigation: true, seo: { title: 'Home', description: '', keywords: [] }, briefExcerpt: 'A local training business.', sections: [{ type: 'hero', purpose: 'Introduce the business' }] }], morePages: false }), provider: 'elevate' };
+    if (correlationId.includes(':chunk:page:')) return { content: JSON.stringify({ sections: [{ type: 'hero', content: { title: 'Generated hero title', text: 'Generated introduction.' }, settings: {} }] }), provider: 'elevate' };
+    return { content: '{}', provider: 'elevate' };
+  });
   state.rpc.mockImplementation(async (name, args) => {
     const current = state.sites.find(site => site.id === args.p_website_id);
     if (args.p_website_id && (!current || current.updated_at !== args.p_expected_updated_at)) return { data: null, error: { code: 'P0409' } };

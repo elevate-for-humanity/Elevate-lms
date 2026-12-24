@@ -1,0 +1,222 @@
+name: Verify Cloud Run secret bindings (T-A4)
+on:
+  push:
+    branches: [main]
+    paths: ['.github/workflows/verify-cloud-run-bindings.yml']
+  workflow_dispatch:
+permissions:
+  contents: read
+  actions: write
+  id-token: write
+concurrency:
+  group: verify-cloud-run-bindings
+  cancel-in-progress: false
+jobs:
+  dispatch:
+    if: github.event_name == 'push'
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh api --method POST "repos/$GITHUB_REPOSITORY/actions/workflows/verify-cloud-run-bindings.yml/dispatches" -f ref=main
+  verify:
+    if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    environment: production
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: '24'
+      - uses: google-github-actions/auth@v3
+        with:
+          project_id: elegant-racer-299721
+          workload_identity_provider: projects/484736877039/locations/global/workloadIdentityPools/elevate-github/providers/github-main
+          service_account: elevate-github-deploy@elegant-racer-299721.iam.gserviceaccount.com
+      - uses: google-github-actions/setup-gcloud@v3
+        with:
+          skip_install: true
+      - name: Describe every Cloud Run service binding; verify the five T-A4 pairs; fix additive gaps; re-verify (names and sources only, never values)
+        run: |
+          node --input-type=module <<'NODE'
+          import {google, PROJECT} from './scripts/gcp/runtime-config.mjs';
+          const out = (o) => console.log(JSON.stringify(o));
+          const j = (args) => JSON.parse(google(args));
+          const fixes = [];
+
+          function inventory() {
+            const services = j(['run', 'services', 'list', '--platform=managed', '--project', PROJECT, '--format=json']);
+            return services.map((s) => {
+              const c = s.spec?.template?.spec?.containers?.[0] || {};
+              const secretEnvs = {};
+              const plainEnvs = [];
+              for (const e of c.env || []) {
+                const ref = e.valueFrom?.secretKeyRef;
+                if (ref) secretEnvs[e.name] = {secret: ref.name, version: ref.key};
+                else if (e.value !== undefined) plainEnvs.push(e.name);
+              }
+              return {
+                service: s.metadata?.name,
+                region: s.metadata?.labels?.['cloud.googleapis.com/location'] || null,
+                sa: s.spec?.template?.spec?.serviceAccountName || 'default-compute',
+                secretEnvs, plainEnvs,
+              };
+            });
+          }
+
+          function secretState(name) {
+            try { j(['secrets', 'describe', name, '--project', PROJECT, '--format=json']); }
+            catch { return {exists: false, latestEnabled: false, accessors: []}; }
+            let latestEnabled = false;
+            try {
+              const state = google(['secrets', 'versions', 'describe', 'latest', '--secret', name, '--project', PROJECT, '--format=value(state)']);
+              latestEnabled = state === 'ENABLED';
+            } catch {}
+            let accessors = [];
+            try {
+              const pol = j(['secrets', 'get-iam-policy', name, '--project', PROJECT, '--format=json']);
+              for (const b of pol.bindings || []) {
+                if (b.role === 'roles/secretmanager.secretAccessor') accessors.push(...(b.members || []));
+              }
+            } catch {}
+            return {exists: true, latestEnabled, accessors};
+          }
+
+          function projectAccessors() {
+            try {
+              const pol = j(['projects', 'get-iam-policy', PROJECT, '--format=json']);
+              const members = new Set();
+              for (const b of pol.bindings || []) {
+                if (['roles/secretmanager.secretAccessor', 'roles/secretmanager.admin'].includes(b.role)) {
+                  for (const m of b.members || []) members.add(m);
+                }
+              }
+              return members;
+            } catch { return new Set(); }
+          }
+
+          function evaluate(rows) {
+            const find = (env) => rows.filter((r) => r.secretEnvs[env]);
+            const res = {};
+            const gh = find('GITHUB_TOKEN');
+            res.github_token = {
+              bindings: gh.map((r) => ({service: r.service, secret: r.secretEnvs['GITHUB_TOKEN'].secret})),
+              verdict: gh.length ? 'PROVEN' : 'ABSENT',
+            };
+            const a = find('ELEVATE_LLM_SECRET');
+            const w = find('LLM_WORKER_SECRET');
+            const aS = a.map((r) => r.secretEnvs['ELEVATE_LLM_SECRET'].secret);
+            const wS = w.map((r) => r.secretEnvs['LLM_WORKER_SECRET'].secret);
+            const shared = aS.filter((s) => wS.includes(s));
+            res.llm_pair = {
+              adminSide: a.map((r) => ({service: r.service, secret: r.secretEnvs['ELEVATE_LLM_SECRET'].secret})),
+              workerSide: w.map((r) => ({service: r.service, secret: r.secretEnvs['LLM_WORKER_SECRET'].secret})),
+              verdict: shared.length ? 'PROVEN' : (a.length && w.length ? 'MISMATCHED' : (!a.length && !w.length ? 'ABSENT' : 'PARTIAL')),
+            };
+            const st = rows.filter((r) => r.secretEnvs['STUDIO_BROWSER_SECRET'] || r.plainEnvs.includes('STUDIO_BROWSER_SECRET'));
+            res.studio_browser_secret = {
+              presentOn: st.map((r) => ({service: r.service, bound: r.secretEnvs['STUDIO_BROWSER_SECRET'] ? 'secret' : 'literal'})),
+              verdict: st.length ? 'PROVEN' : 'ABSENT',
+            };
+            const tax = [
+              ...find('TAX_DATA_ENCRYPTION_KEY').map((r) => ({env: 'TAX_DATA_ENCRYPTION_KEY', service: r.service, secret: r.secretEnvs['TAX_DATA_ENCRYPTION_KEY'].secret})),
+              ...find('TAX_ENCRYPTION_KEY').map((r) => ({env: 'TAX_ENCRYPTION_KEY', service: r.service, secret: r.secretEnvs['TAX_ENCRYPTION_KEY'].secret})),
+            ];
+            res.tax_key = {bindings: tax, verdict: tax.length ? 'PROVEN' : 'ABSENT'};
+            return res;
+          }
+
+          function accessorPass(rows, projAcc) {
+            // For every target binding: secret exists + latest ENABLED + consuming SA can access.
+            const targets = [];
+            for (const r of rows) {
+              for (const env of ['GITHUB_TOKEN', 'ELEVATE_LLM_SECRET', 'LLM_WORKER_SECRET', 'TAX_DATA_ENCRYPTION_KEY', 'TAX_ENCRYPTION_KEY']) {
+                if (r.secretEnvs[env]) targets.push({service: r.service, region: r.region, sa: r.sa, env, secret: r.secretEnvs[env].secret});
+              }
+            }
+            const report = [];
+            for (const t of targets) {
+              const st = secretState(t.secret);
+              let accessor = st.accessors.includes('serviceAccount:' + t.sa) || projAcc.has('serviceAccount:' + t.sa);
+              let fixed = false;
+              if (st.exists && st.latestEnabled && !accessor && t.sa !== 'default-compute') {
+                try {
+                  google(['secrets', 'add-iam-policy-binding', t.secret, '--project', PROJECT, '--member', 'serviceAccount:' + t.sa, '--role', 'roles/secretmanager.secretAccessor', '--condition=None', '--quiet']);
+                  accessor = true; fixed = true;
+                  fixes.push({fix: 'grant_secretAccessor', secret: t.secret, member: t.sa});
+                } catch {}
+              }
+              report.push({...t, secretExists: st.exists, latestEnabled: st.latestEnabled, accessor, accessorFixed: fixed});
+            }
+            return report;
+          }
+
+          function bindEnv(row, env, secret) {
+            google(['run', 'services', 'update', row.service, '--project', PROJECT, '--region', row.region, '--update-secrets', env + '=' + secret + ':latest', '--quiet']);
+            fixes.push({fix: 'bind_env_secret', service: row.service, env, secret});
+          }
+
+          let rows = inventory();
+          out({phase: 'inventory', serviceCount: rows.length});
+          let verdicts = evaluate(rows);
+          out({phase: 'initial', ...verdicts});
+
+          // --- Additive fixes for fully absent bindings whose GSM secret is usable ---
+          const byName = (name) => rows.filter((r) => r.service === name);
+          if (verdicts.github_token.verdict === 'ABSENT') {
+            const st = secretState('elevate-admin-github-token');
+            const target = byName('elevate-admin');
+            if (st.exists && st.latestEnabled && target.length === 1) {
+              try { bindEnv(target[0], 'GITHUB_TOKEN', 'elevate-admin-github-token'); } catch {}
+            }
+          }
+          if (verdicts.llm_pair.verdict === 'PARTIAL') {
+            const a = rows.filter((r) => r.secretEnvs['ELEVATE_LLM_SECRET']);
+            const w = rows.filter((r) => r.secretEnvs['LLM_WORKER_SECRET']);
+            if (!a.length && w.length) {
+              const secret = w[0].secretEnvs['LLM_WORKER_SECRET'].secret;
+              const target = rows.find((r) => r.plainEnvs.includes('ELEVATE_LLM_URL')) || byName('elevate-admin')[0];
+              if (target) { try { bindEnv(target, 'ELEVATE_LLM_SECRET', secret); } catch {} }
+            } else if (!w.length && a.length) {
+              const secret = a[0].secretEnvs['ELEVATE_LLM_SECRET'].secret;
+              const target = byName('elevate-owned-llm')[0];
+              if (target) { try { bindEnv(target, 'LLM_WORKER_SECRET', secret); } catch {} }
+            }
+          }
+          if (verdicts.tax_key.verdict === 'ABSENT') {
+            const st = secretState('elevate-marketing-tax-data-encryption-key');
+            const target = byName('elevate-marketing');
+            if (st.exists && st.latestEnabled && target.length === 1) {
+              try { bindEnv(target[0], 'TAX_DATA_ENCRYPTION_KEY', 'elevate-marketing-tax-data-encryption-key'); } catch {}
+            }
+          }
+
+          rows = inventory();
+          verdicts = evaluate(rows);
+          const projAcc = projectAccessors();
+          const accessors = accessorPass(rows, projAcc);
+          out({phase: 'accessors', bindings: accessors});
+
+          // --- PBX GSM side: the four provisioner-managed secrets ---
+          const pbxNames = ['elevate-pbx-provisioning-token', 'elevate-pbx-supabase-service-role', 'elevate-paris-turn-token', 'elevate-paris-ari-password'];
+          const pbx = {};
+          for (const name of pbxNames) {
+            const st = secretState(name);
+            pbx[name] = {exists: st.exists, latestEnabled: st.latestEnabled, accessorBindings: st.accessors.length};
+          }
+          const pbxVerdict = Object.values(pbx).every((s) => s.exists && s.latestEnabled && s.accessorBindings > 0) ? 'PROVEN' : 'PARTIAL';
+          out({phase: 'pbx', verdict: pbxVerdict, secrets: pbx});
+
+          const pairVerdicts = {
+            github_token: verdicts.github_token.verdict,
+            llm_pair: verdicts.llm_pair.verdict,
+            studio_browser_secret: verdicts.studio_browser_secret.verdict,
+            tax_key: verdicts.tax_key.verdict,
+            pbx: pbxVerdict,
+          };
+          const accessorProblems = accessors.filter((b) => !(b.secretExists && b.latestEnabled && b.accessor));
+          out({phase: 'final', result: Object.values(pairVerdicts).every((v) => v === 'PROVEN') && !accessorProblems.length ? 'ALL_PROVEN' : 'SEE_PAIRS', pairs: pairVerdicts, accessorProblems, fixes});
+          NODE

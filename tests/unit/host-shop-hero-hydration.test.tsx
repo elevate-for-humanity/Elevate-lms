@@ -4,7 +4,7 @@ import { renderToString } from 'react-dom/server';
 import HostShopShowcase from '@/components/programs/beauty/HostShopShowcase';
 import { FEATURED_BEAUTY_HOST_PARTNERS } from '@/lib/apprenticeship-programs/host-partners';
 
-vi.mock('@/components/voice/useNaturalVoice', () => ({ stopAllNaturalVoicePlayback: vi.fn() }));
+vi.mock('@/components/voice/useNaturalVoice', () => ({ stopAllNaturalVoicePlayback: vi.fn(), claimSpeechChannel: vi.fn(), registerSpeechAudio: vi.fn(() => () => {}) }));
 const shops = FEATURED_BEAUTY_HOST_PARTNERS.slice(0, 2);
 afterEach(cleanup);
 

@@ -159,15 +159,28 @@ describe('automatic page narration', () => {
     visible = 'a'; fireEvent.scroll(window); await advance(850);
     expect(voice.play.mock.calls.map(([text]) => text)).toEqual(['Tour a', 'Tour b']);
   });
-  it('finishes the active script and pauses before reading the latest visible section', async () => {
+  it('stops the active script when a different section takes over the screen, pauses, then reads the new section', async () => {
     setup(); await advance(1400);
-    visible = 'b'; fireEvent.scroll(window); await advance(3000);
     expect(voice.play).toHaveBeenCalledTimes(1);
-    await act(async () => { voice.play.mock.calls[0][1].onEnded(); });
-    await advance(999);
+    visible = 'b'; fireEvent.scroll(window); await advance(250);
+    // The scroll settled on section b: section a's speech stops at once
+    // instead of talking over the section now on screen.
+    expect(voice.stop).toHaveBeenCalled();
+    expect(voice.play).toHaveBeenCalledTimes(1);
+    await advance(969);
     expect(voice.play).toHaveBeenCalledTimes(1);
     await advance(1);
     expect(voice.play.mock.calls.map(([text]) => text)).toEqual(['Tour a', 'Tour b']);
+  });
+  it('stops the active script when its section has scrolled off the screen entirely', async () => {
+    setup(); await advance(1400);
+    // Both sections off screen (the harness parks non-visible sections at
+    // top: 2000): the speaking section has left the screen, so it stops
+    // and nothing new starts.
+    visible = 'none';
+    fireEvent.scroll(window); await advance(3000);
+    expect(voice.stop).toHaveBeenCalled();
+    expect(voice.play).toHaveBeenCalledTimes(1);
   });
   it('releases the narration slot when another voice takes over', async () => {
     setup(); await advance(1400);

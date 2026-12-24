@@ -13,16 +13,20 @@ describe('homepage scroll narration lifecycle', () => {
     expect(source).toContain("window.localStorage.setItem(NARRATION_PREFERENCE_KEY, 'on')");
   });
 
-  it('keeps narration playing through small mobile scroll movement', () => {
+  it('times narration to the screen: same section keeps speaking, a new dominant section stops the old speech', () => {
     const scrollHandler = source.slice(
       source.indexOf('const synchronizeNarrationToScroll'),
       source.indexOf("window.addEventListener('scroll'"),
     );
-    // A combined guard is equivalent to two early returns and prevents
-    // restarts on a section boundary or on small movements within a section.
-    expect(scrollHandler).toMatch(/if \(!visible\s*\|\|\s*visible === current\) return|if \(visible === current\) return;?[\s\S]*?if \(!visible\) return/);
-    expect(scrollHandler).not.toContain('lastNarrationRef.current = null');
-    expect(scrollHandler).not.toContain('stop()');
+    // Small movements within the speaking section never restart it.
+    expect(scrollHandler).toContain('if (visible && visible === current) return;');
+    // A different section taking over the screen — or the speaking section
+    // leaving it — stops the old speech, and the standard section pause
+    // times the handoff so the two speeches never run into each other.
+    expect(scrollHandler).toContain('stop()');
+    expect(scrollHandler).toContain('lastNarrationRef.current = null');
+    expect(scrollHandler).toContain('SECTION_PAUSE_MS');
+    expect(scrollHandler).toContain('sectionVisibleRatio(current)');
     expect(scrollHandler).toContain('void narrateVisibleSection()');
     expect(source).toContain("window.addEventListener('scroll', synchronizeNarrationToScroll");
     expect(source).not.toContain("window.addEventListener('wheel'");

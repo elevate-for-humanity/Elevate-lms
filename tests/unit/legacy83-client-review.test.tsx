@@ -8,7 +8,7 @@ import { TenantIntroduction } from '@/components/tenant/TenantIntroduction';
 import { legacy83ReviewSlides } from '@/lib/tenant/legacy83-review-slides';
 
 const { play, stop } = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn() }));
-vi.mock('@/components/voice/useNaturalVoice', () => ({ useNaturalVoice: () => ({play,stop,isLoading:false,isPlaying:false,error:null}) }));
+vi.mock('@/components/voice/useNaturalVoice', () => ({ useNaturalVoice: () => ({play,stop,isLoading:false,isPlaying:false,error:null}), claimSpeechChannel: vi.fn(), registerSpeechAudio: vi.fn(() => () => {}), stopAllNaturalVoicePlayback: vi.fn() }));
 afterEach(() => { cleanup(); vi.clearAllMocks(); });
 const original = restoreLegacy83ApprovedReference(saved);
 

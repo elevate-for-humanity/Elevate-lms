@@ -15,12 +15,16 @@ describe('program and apprenticeship experience regressions', () => {
     expect(source).toContain('!showWelcome && !isOpen ? (');
   });
 
-  it('keeps program narration active after the hero leaves the viewport', () => {
+  it('times hero speech to the screen: scroll-started voiceover stops on scroll-away, visitor-started sound keeps playing', () => {
     const source = read('components/marketing/HeroVideo.tsx');
-    expect(source).toContain('Leaving the hero must not interrupt narration');
-    expect(source).toContain(
-      'if (!entry?.isIntersecting || entry.intersectionRatio < 0.2) return;',
-    );
+    // The voiceover sits on the page's single speech channel.
+    expect(source).toContain('registerSpeechAudio(audio)');
+    expect(source).toContain('claimSpeechChannel(audio)');
+    // Only playback the scroll started is stopped when the hero leaves the
+    // viewport; the sound control remains the visitor's own choice.
+    expect(source).toContain('scrollStartedAudioRef');
+    expect(source).toContain('if (scrollStartedAudioRef.current) {');
+    expect(source).toContain('audioRef.current?.pause()');
   });
 
   it('keeps Salon Saloon visible if its video cannot load and publishes its script', () => {

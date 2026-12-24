@@ -1,7 +1,7 @@
 import { act, cleanup, fireEvent, render, screen, waitFor } from '@testing-library/react';
 import { afterEach, expect, it, vi } from 'vitest';
 const natural = vi.hoisted(() => ({ play: vi.fn(), stop: vi.fn() }));
-vi.mock('@/components/voice/useNaturalVoice', () => ({ useNaturalVoice: () => ({ ...natural, isPlaying:false, isLoading:false }) }));
+vi.mock('@/components/voice/useNaturalVoice', () => ({ useNaturalVoice: () => ({ ...natural, isPlaying:false, isLoading:false }), claimSpeechChannel: vi.fn(), registerSpeechAudio: vi.fn(() => () => {}), stopAllNaturalVoicePlayback: vi.fn() }));
 import { TenantIntroduction } from '@/components/tenant/TenantIntroduction';
 import { introductionMediaUrl } from '@/components/tenant/TenantRecordedIntroduction';
 import { TenantPreviewProvider } from '@/components/tenant/TenantPreviewContext';
